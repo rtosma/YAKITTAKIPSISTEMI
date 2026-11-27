@@ -24,3 +24,4 @@ void test_cmd(void);
 void test_rfid(void);
 void test_queue(void);
 void test_sync(void);
+void test_lists(void);

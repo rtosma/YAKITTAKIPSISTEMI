@@ -1,6 +1,7 @@
 #include <stdlib.h>
 
 #include "yt_api.h"
+#include "yt_lists.h"
 #include "yt_queue.h"
 #include "yt_test.h"
 
@@ -237,4 +238,87 @@ void test_sync(void)
     CHECK(yt_api_parse_sync_batch(-1, NULL, res, 8, &m) == YT_API_RETRY);
     CHECK(yt_api_parse_sync_batch(503, NULL, res, 8, &m) == YT_API_RETRY);
     CHECK(yt_api_parse_sync_batch(401, "{\"error\":\"INVALID_HARDWARE_SIGNATURE\"}", res, 8, &m) == YT_API_RETRY);
+}
+
+void test_lists(void)
+{
+    static sim_t sim;
+    memset(sim.mem, 0xFF, sizeof sim.mem);
+    sim.cut_after = -1;
+    yt_flash_t fl = { &sim, SECTOR, SECTORS, sim_read, sim_write, sim_erase };
+    const size_t SLOT = 4 * SECTOR, A = 0, B = SLOT;
+    yt_lists_writer_t w;
+    yt_lists_info_t info;
+    char plate[YT_LISTS_PLATE_MAX], driver[YT_LISTS_DRIVER_MAX];
+
+    /* --- yaz (sunucu sırasıyla), aç, ara --- */
+    CHECK(yt_lists_begin(&w, &fl, A, SLOT) == 0);
+    CHECK(yt_lists_add_entry(&w, "04A1B2C3D4E5F6", "34 CTP 82", "Ahmet Yılmaz") == 0);
+    CHECK(yt_lists_add_entry(&w, "922E5832", "34 BKT 19", "Mehmet Demir") == 0);
+    CHECK(yt_lists_add_entry(&w, "CARD-881204", "41 KCL 05", "İbrahim Çelik") == 0);
+    CHECK(yt_lists_add_denied(&w, "11223344") == 0);
+    CHECK(yt_lists_add_denied(&w, "922E5832") == 0);   /* hem listede hem kara listede */
+    CHECK(yt_lists_add_entry(&w, "FFFF0000", "X", "") != 0); /* denylist'ten sonra whitelist yok */
+    CHECK(yt_lists_begin(&w, &fl, A, SLOT) == 0);      /* baştan, hatasız */
+    CHECK(yt_lists_add_entry(&w, "04A1B2C3D4E5F6", "34 CTP 82", "Ahmet Yılmaz") == 0);
+    CHECK(yt_lists_add_entry(&w, "922E5832", "34 BKT 19", "Mehmet Demir") == 0);
+    CHECK(yt_lists_add_entry(&w, "CARD-881204", "41 KCL 05", "İbrahim Çelik") == 0);
+    CHECK(yt_lists_add_denied(&w, "11223344") == 0);
+    CHECK(yt_lists_add_denied(&w, "922E5832") == 0);
+    CHECK(!yt_lists_open(&fl, A, SLOT, &info));        /* başlık yazılmadan geçersiz */
+    CHECK(yt_lists_commit(&w, 1, 1795698636, "800aacce8489dde7", "Gebze Ana Şantiye") == 0);
+    CHECK(yt_lists_open(&fl, A, SLOT, &info));
+    CHECK(info.generation == 1 && info.wl_count == 3 && info.dl_count == 2 && info.synced_at_s == 1795698636);
+    CHECK_STR(info.version, "800aacce8489dde7");
+    CHECK_STR(info.site, "Gebze Ana Şantiye");
+    CHECK(yt_lists_find(&fl, A, &info, "CARD-881204", plate, driver) == 1);
+    CHECK_STR(plate, "41 KCL 05");
+    CHECK_STR(driver, "İbrahim Çelik");
+    CHECK(yt_lists_find(&fl, A, &info, "04A1B2C3D4E5F6", plate, NULL) == 1);
+    CHECK_STR(plate, "34 CTP 82");
+    CHECK(yt_lists_find(&fl, A, &info, "DEADBEEF", plate, driver) == 0);
+    CHECK(yt_lists_find(&fl, A, &info, "", plate, driver) == 0);
+    CHECK(yt_lists_is_denied(&fl, A, &info, "922E5832"));
+    CHECK(yt_lists_is_denied(&fl, A, &info, "11223344"));
+    CHECK(!yt_lists_is_denied(&fl, A, &info, "04A1B2C3D4E5F6"));
+
+    /* --- sunucu sırası bozuksa (tekrar / geri) yazım reddedilir --- */
+    CHECK(yt_lists_begin(&w, &fl, B, SLOT) == 0);
+    CHECK(yt_lists_add_entry(&w, "B", "34 A 1", "") == 0);
+    CHECK(yt_lists_add_entry(&w, "A", "34 A 2", "") == -3);
+    CHECK(yt_lists_commit(&w, 2, 1, "v", "s") == -3);   /* hatalı görüntü etkinleşemez */
+
+    /* --- yenileme yarıda kesilirse (başlık yarım) eski liste geçerli kalır --- */
+    CHECK(yt_lists_begin(&w, &fl, B, SLOT) == 0);
+    CHECK(yt_lists_add_entry(&w, "AAAA0001", "06 YEN 01", "") == 0);
+    sim.cut_after = 40;
+    CHECK(yt_lists_commit(&w, 2, 1795700000, "yeni", "Gebze Ana Şantiye") == 0);
+    CHECK(!yt_lists_open(&fl, B, SLOT, &info));
+    CHECK(yt_lists_open(&fl, A, SLOT, &info) && info.generation == 1);
+    /* Gövdede tek bit bozulursa da geçersiz. */
+    CHECK(yt_lists_begin(&w, &fl, B, SLOT) == 0);
+    CHECK(yt_lists_add_entry(&w, "AAAA0001", "06 YEN 01", "") == 0);
+    CHECK(yt_lists_commit(&w, 2, 1795700000, "yeni", "Gebze Ana Şantiye") == 0);
+    CHECK(yt_lists_open(&fl, B, SLOT, &info) && info.generation == 2);
+    sim.mem[B + YT_LISTS_HEADER_SIZE + YT_LISTS_UID_MAX + 1] &= 0x0F;  /* plakanın 2. harfi */
+    CHECK(!yt_lists_open(&fl, B, SLOT, &info));
+
+    /* --- kapasite: sığmayan liste etkinleşmez --- */
+    CHECK(yt_lists_begin(&w, &fl, B, SECTOR) == 0);
+    char uid[16];
+    int ok = 0;
+    for (int i = 0; i < 100; i++) {
+        snprintf(uid, sizeof uid, "U%05d", i);
+        if (yt_lists_add_entry(&w, uid, "34 A 1", "") != 0) break;
+        ok++;
+    }
+    CHECK(ok == (SECTOR - YT_LISTS_HEADER_SIZE) / YT_LISTS_ENTRY_SIZE);
+    CHECK(yt_lists_commit(&w, 3, 1, "v", "s") == -1);
+
+    /* --- UTF-8: uzun sürücü adı harf ortasından bölünmez --- */
+    char d[8];
+    yt_utf8_copy(d, sizeof d, "ÇŞĞÜÖİ");          /* her biri 2 bayt: 7 baytlık yere 3 harf */
+    CHECK_STR(d, "ÇŞĞ");
+    yt_utf8_copy(d, sizeof d, "abc");
+    CHECK_STR(d, "abc");
 }

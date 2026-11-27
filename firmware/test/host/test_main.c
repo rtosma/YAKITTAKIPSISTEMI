@@ -16,6 +16,7 @@ int main(void)
         { "rfid (FW-1302)", test_rfid },
         { "queue (FW-1309)", test_queue },
         { "sync-batch (FW-1309)", test_sync },
+        { "lists (FW-1310)", test_lists },
     };
     for (size_t i = 0; i < sizeof suites / sizeof suites[0]; i++) {
         int before = yt_test_failures;

@@ -55,6 +55,7 @@ add_executable(yt_core_tests
   ${CORE}/yt_pn532.c
   ${CORE}/yt_rfid.c
   ${CORE}/yt_queue.c
+  ${CORE}/yt_lists.c
 )
 target_include_directories(yt_core_tests PRIVATE ${CORE}/include)
 target_compile_options(yt_core_tests PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)

@@ -43,14 +43,18 @@ double yt_ml_to_liters(uint64_t ml)
 
 /* ---------- oturum işareti ---------- */
 
-uint32_t yt_crc32(const uint8_t *data, size_t len)
+uint32_t yt_crc32_update(uint32_t crc, const uint8_t *data, size_t len)
 {
-    uint32_t crc = 0xFFFFFFFFu;
     for (size_t i = 0; i < len; i++) {
         crc ^= data[i];
         for (int b = 0; b < 8; b++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
     }
-    return ~crc;
+    return crc;
+}
+
+uint32_t yt_crc32(const uint8_t *data, size_t len)
+{
+    return ~yt_crc32_update(0xFFFFFFFFu, data, len);
 }
 
 yt_marker_phase_t yt_marker_phase_for(const yt_session_t *s)

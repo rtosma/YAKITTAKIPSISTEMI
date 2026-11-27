@@ -101,6 +101,9 @@ bool yt_marker_restore(const yt_session_marker_t *m, yt_session_t *s, int64_t no
 /** CRC-32 (IEEE 802.3, yansıtılmış 0xEDB88320) — kayıt bütünlüğü için. */
 uint32_t yt_crc32(const uint8_t *data, size_t len);
 
+/** Parça parça CRC-32: c = 0xFFFFFFFF ile başla, her parçada güncelle, sonunda ~c. */
+uint32_t yt_crc32_update(uint32_t c, const uint8_t *data, size_t len);
+
 #ifdef __cplusplus
 }
 #endif
