@@ -1,10 +1,11 @@
 #include "yt_persist.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #define MARKER_MAGIC 0x4D535459u /* "YTSM" (little-endian) */
-#define MARKER_VERSION 1u
+#define MARKER_VERSION 2u
 
 /* ---------- totalizatör commit politikası ---------- */
 
@@ -77,6 +78,9 @@ void yt_marker_from_session(const yt_session_t *s, yt_session_marker_t *m)
     m->session_id[sizeof m->session_id - 1] = '\0';
     memcpy(m->idempotency_key, s->idempotency_key, sizeof m->idempotency_key);
     m->idempotency_key[sizeof m->idempotency_key - 1] = '\0';
+    m->offline = s->offline;
+    memcpy(m->card_id, s->card_id, sizeof m->card_id);
+    m->card_id[sizeof m->card_id - 1] = '\0';
 }
 
 static void put_u32(uint8_t *p, uint32_t v)
@@ -100,7 +104,8 @@ size_t yt_marker_encode(const yt_session_marker_t *m, uint8_t *buf, size_t cap)
 {
     size_t sid_len = bounded_len(m->session_id, YT_SESSION_ID_MAX - 1);
     size_t key_len = bounded_len(m->idempotency_key, YT_IDEMPOTENCY_MAX - 1);
-    size_t need = 4 + 4 + 8 + 1 + sid_len + 1 + key_len + 4;
+    size_t card_len = bounded_len(m->card_id, YT_CARD_ID_MAX - 1);
+    size_t need = 4 + 4 + 8 + 1 + sid_len + 1 + key_len + 1 + card_len + 4;
     if (!buf || cap < need) return 0;
 
     size_t p = 0;
@@ -108,7 +113,7 @@ size_t yt_marker_encode(const yt_session_marker_t *m, uint8_t *buf, size_t cap)
     buf[p++] = MARKER_VERSION;
     buf[p++] = (uint8_t)m->phase;
     buf[p++] = (uint8_t)m->end_reason;
-    buf[p++] = 0;
+    buf[p++] = m->offline ? 1 : 0;
     uint64_t bits;
     memcpy(&bits, &m->start_totalizer, sizeof bits);
     put_u32(buf + p, (uint32_t)bits); p += 4;
@@ -117,6 +122,8 @@ size_t yt_marker_encode(const yt_session_marker_t *m, uint8_t *buf, size_t cap)
     memcpy(buf + p, m->session_id, sid_len); p += sid_len;
     buf[p++] = (uint8_t)key_len;
     memcpy(buf + p, m->idempotency_key, key_len); p += key_len;
+    buf[p++] = (uint8_t)card_len;
+    memcpy(buf + p, m->card_id, card_len); p += card_len;
     put_u32(buf + p, yt_crc32(buf, p)); p += 4;
     return p;
 }
@@ -125,14 +132,15 @@ bool yt_marker_decode(const uint8_t *buf, size_t len, yt_session_marker_t *m)
 {
     memset(m, 0, sizeof *m);
     if (!buf || len < 4 + 4 + 8 + 1 + 1 + 4 || len > YT_MARKER_ENCODED_MAX) return false;
-    if (get_u32(buf) != MARKER_MAGIC || buf[4] != MARKER_VERSION) return false;
+    uint8_t ver = buf[4];
+    if (get_u32(buf) != MARKER_MAGIC || (ver != 1 && ver != MARKER_VERSION)) return false;
     if (yt_crc32(buf, len - 4) != get_u32(buf + len - 4)) return false;
 
     size_t body_end = len - 4;
     size_t p = 5;
     uint8_t phase = buf[p++];
     uint8_t reason = buf[p++];
-    p++; /* ayrılmış */
+    uint8_t flags = buf[p++]; /* v1'de ayrılmış (0) */
     uint64_t bits = (uint64_t)get_u32(buf + p) | (uint64_t)get_u32(buf + p + 4) << 32;
     p += 8;
     double start;
@@ -143,8 +151,21 @@ bool yt_marker_decode(const uint8_t *buf, size_t len, yt_session_marker_t *m)
     memcpy(m->session_id, buf + p, sid_len);
     p += sid_len;
     size_t key_len = buf[p++];
-    if (key_len == 0 || key_len > YT_IDEMPOTENCY_MAX - 1 || p + key_len != body_end) return false;
+    if (key_len == 0 || key_len > YT_IDEMPOTENCY_MAX - 1 || p + key_len > body_end) return false;
     memcpy(m->idempotency_key, buf + p, key_len);
+    p += key_len;
+    size_t card_len = 0;
+    if (ver >= 2) {
+        if (p + 1 > body_end) return false;
+        card_len = buf[p++];
+        if (card_len > YT_CARD_ID_MAX - 1 || p + card_len != body_end) return false;
+        memcpy(m->card_id, buf + p, card_len);
+        if (memchr(m->card_id, '\0', card_len)) return false;
+    } else if (p != body_end || flags != 0) {
+        return false;
+    }
+    if (flags > 1) return false;
+    m->offline = flags & 1;
 
     if (phase != YT_MARKER_ACTIVE && phase != YT_MARKER_FINALIZING) return false;
     if (reason >= YT_END__COUNT) return false;
@@ -165,6 +186,8 @@ bool yt_marker_restore(const yt_session_marker_t *m, yt_session_t *s, int64_t no
         return false;
     }
     yt_session_restore_abnormal(s, m->session_id, m->idempotency_key, m->start_totalizer, now_ms);
+    s->offline = m->offline;
+    snprintf(s->card_id, sizeof s->card_id, "%s", m->card_id);
     /* İkmal normal bitmiş ve sayaç o anda commit edilmişti: veri kaybı yok, asıl sebep
      * korunur. ACTIVE'de veya iki kez yeniden başlanmışsa ABNORMAL_RESTART kalır. */
     if (m->phase == YT_MARKER_FINALIZING && m->end_reason != YT_END_NONE) {

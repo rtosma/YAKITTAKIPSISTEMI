@@ -72,6 +72,24 @@ bool yt_session_on_auth_granted(yt_session_t *s, const char *session_id, double 
     return true;
 }
 
+bool yt_session_on_offline_authorized(yt_session_t *s, const char *local_id, double max_allowed_liters,
+                                      double totalizer_now, int64_t now_ms)
+{
+    if (s->state != YT_S_REQUESTING) return false;
+    if (!local_id || !local_id[0] || !(max_allowed_liters > 0) || !isfinite(max_allowed_liters)) return false;
+    copy_str(s->session_id, sizeof s->session_id, local_id);
+    copy_str(s->idempotency_key, sizeof s->idempotency_key, local_id);
+    s->offline = true;
+    s->max_allowed_liters = max_allowed_liters;
+    s->start_totalizer = totalizer_now;
+    s->last_heartbeat_ms = 0;
+    s->last_ack_ms = now_ms;
+    s->authorized_at_ms = now_ms;
+    s->last_flow_ms = now_ms;
+    enter(s, YT_S_AUTHORIZED, now_ms);
+    return true;
+}
+
 bool yt_session_on_auth_denied(yt_session_t *s, const char *error_code, int64_t now_ms)
 {
     if (s->state != YT_S_REQUESTING) return false;
@@ -171,7 +189,10 @@ void yt_session_tick(yt_session_t *s, double session_liters, bool flowing, int64
         cut_and_finalize(s, YT_END_LIMIT_REACHED, now_ms);
         return;
     }
-    if (now_ms - s->last_ack_ms >= YT_LINK_LOST_CUTOFF_MS) {
+    if (s->offline) {
+        /* Sunucu yok: heartbeat yanıtı beklenmez; akış başlayınca PUMPING (ekran/kayıt için). */
+        if (s->state == YT_S_AUTHORIZED && flowing) enter(s, YT_S_PUMPING, now_ms);
+    } else if (now_ms - s->last_ack_ms >= YT_LINK_LOST_CUTOFF_MS) {
         cut_and_finalize(s, YT_END_LINK_LOST, now_ms);
         return;
     }
@@ -188,7 +209,7 @@ void yt_session_tick(yt_session_t *s, double session_liters, bool flowing, int64
 
 bool yt_session_heartbeat_due(const yt_session_t *s, int64_t now_ms)
 {
-    if (s->state != YT_S_AUTHORIZED && s->state != YT_S_PUMPING) return false;
+    if (s->offline || (s->state != YT_S_AUTHORIZED && s->state != YT_S_PUMPING)) return false;
     return s->last_heartbeat_ms == 0 || now_ms - s->last_heartbeat_ms >= YT_HEARTBEAT_INTERVAL_MS;
 }
 
