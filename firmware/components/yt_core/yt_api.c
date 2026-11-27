@@ -361,3 +361,105 @@ int64_t yt_api_parse_iso8601(const char *s)
     if (strcmp(p, "Z") != 0) return -1; /* sunucu her zaman UTC "Z" döner */
     return to_epoch_ms(y, mon, d, h, mi, sec, ms);
 }
+
+/* 1970'ten bu yana gün → Gregoryen tarih (Howard Hinnant'ın civil_from_days'i). */
+static void civil_from_days(int64_t z, int *y, int *m, int *d)
+{
+    z += 719468;
+    const int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+    const int64_t doe = z - era * 146097;
+    const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const int64_t mp = (5 * doy + 2) / 153;
+    *d = (int)(doy - (153 * mp + 2) / 5 + 1);
+    *m = (int)(mp < 10 ? mp + 3 : mp - 9);
+    *y = (int)(yoe + era * 400 + (*m <= 2));
+}
+
+size_t yt_api_format_iso8601(int64_t ms, char *out, size_t cap)
+{
+    if (!out || ms <= 0) return 0;
+    int64_t days = ms / 86400000LL;
+    int64_t rem = ms % 86400000LL;
+    int y, mo, d;
+    civil_from_days(days, &y, &mo, &d);
+    int n = snprintf(out, cap, "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ", y, mo, d, (int)(rem / 3600000),
+                     (int)(rem / 60000 % 60), (int)(rem / 1000 % 60), (int)(rem % 1000));
+    return (n > 0 && (size_t)n < cap) ? (size_t)n : 0;
+}
+
+size_t yt_api_body_sync_batch(char *buf, size_t cap, const yt_qrec_t *recs, size_t n)
+{
+    if (!buf || !recs || n == 0) return 0;
+    writer_t w = { buf, cap, 0, cap > 0 };
+    put(&w, "{\"records\":[");
+    for (size_t i = 0; i < n; i++) {
+        const yt_qrec_t *r = &recs[i];
+        char ts[32], num[24];
+        if (!yt_api_format_iso8601(r->device_ts_ms, ts, sizeof ts) || !r->site[0] || !r->plate[0]) return 0;
+        if (i) put(&w, ",");
+        snprintf(num, sizeof num, "%" PRIu32, r->seq);
+        put(&w, "{\"localSequenceId\":");
+        put(&w, num);
+        put(&w, ",\"deviceTimestamp\":");
+        put_str(&w, ts);
+        put(&w, ",\"siteName\":");
+        put_str(&w, r->site);
+        put(&w, ",\"vehiclePlate\":");
+        put_str(&w, r->plate);
+        if (r->tank[0]) {
+            put(&w, ",\"tankName\":");
+            put_str(&w, r->tank);
+        }
+        put(&w, ",\"amountLiters\":");
+        put_num(&w, r->liters, 3);
+        if (r->driver[0]) {
+            put(&w, ",\"driverName\":");
+            put_str(&w, r->driver);
+        }
+        if (r->flow_rate_lpm > 0) {
+            put(&w, ",\"flowRateLpm\":");
+            put_num(&w, r->flow_rate_lpm, 1);
+        }
+        put(&w, "}");
+    }
+    put(&w, "]}");
+    return finish(&w);
+}
+
+yt_api_outcome_t yt_api_parse_sync_batch(int http_status, const char *json, yt_sync_result_t *results, size_t cap,
+                                         size_t *n)
+{
+    *n = 0;
+    cJSON *root = json ? cJSON_Parse(json) : NULL;
+    yt_api_outcome_t out;
+    if (http_status == 200 && success_true(root)) {
+        const cJSON *arr = cJSON_GetObjectItemCaseSensitive(root, "results");
+        const cJSON *it;
+        cJSON_ArrayForEach(it, arr) {
+            if (*n >= cap) break;
+            double seq = 0;
+            char st[32];
+            if (!json_number(it, "localSequenceId", &seq) || seq < 1) continue;
+            copy_json_str(it, "status", st, sizeof st);
+            yt_sync_result_t *r = &results[*n];
+            r->seq = (uint32_t)seq;
+            copy_json_str(it, "error", r->error, sizeof r->error);
+            if (strcmp(st, "ACCEPTED") == 0 || strcmp(st, "DUPLICATE_SKIPPED") == 0) {
+                r->state = YT_QSTATE_SYNCED;
+            } else if (strcmp(st, "ERROR") == 0) {
+                r->state = YT_QSTATE_PARKED;
+            } else {
+                continue; /* bilinmeyen durum: kayıt bekler, sonra yeniden gönderilir */
+            }
+            (*n)++;
+        }
+        out = YT_API_OK;
+    } else {
+        /* 400: şema/gövde hatası — aynısını göndermek aynı sonucu verir. Diğer her şey (ağ, 5xx,
+         * 429, saat, imza/secret rotasyonu) geçici: kayıtlar saklanır, sonra yeniden. */
+        out = (http_status == 400) ? YT_API_REJECTED : YT_API_RETRY;
+    }
+    cJSON_Delete(root);
+    return out;
+}

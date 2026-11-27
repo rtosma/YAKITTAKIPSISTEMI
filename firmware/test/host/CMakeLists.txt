@@ -44,6 +44,7 @@ add_executable(yt_core_tests
   test_api.c
   test_cmd.c
   test_rfid.c
+  test_queue.c
   ${CORE}/yt_hmac.c
   ${CORE}/yt_flow.c
   ${CORE}/yt_session.c
@@ -53,6 +54,7 @@ add_executable(yt_core_tests
   ${CORE}/yt_cmd.c
   ${CORE}/yt_pn532.c
   ${CORE}/yt_rfid.c
+  ${CORE}/yt_queue.c
 )
 target_include_directories(yt_core_tests PRIVATE ${CORE}/include)
 target_compile_options(yt_core_tests PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)

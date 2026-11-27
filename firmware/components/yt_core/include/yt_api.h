@@ -17,6 +17,7 @@
 #include <stdint.h>
 
 #include "yt_hmac.h"
+#include "yt_queue.h"
 #include "yt_session.h"
 
 #ifdef __cplusplus
@@ -100,6 +101,30 @@ int64_t yt_api_parse_http_date(const char *s);
 
 /** ISO-8601 UTC "2026-11-26T13:10:36.123Z" → epoch ms. Geçersizse -1. */
 int64_t yt_api_parse_iso8601(const char *s);
+
+/** epoch ms → "2026-11-26T13:10:36.123Z". Dönüş: uzunluk (0 = sığmadı / geçersiz). */
+size_t yt_api_format_iso8601(int64_t ms, char *out, size_t cap);
+
+/* ---------- çevrimdışı toplu senkron (rehber §7, FW-1309) ---------- */
+
+#define YT_SYNC_BATCH_MAX 8          /* tek istekte kayıt (RAM: gövde ≈ 3 KB) */
+#define YT_SYNC_BODY_MAX 4096
+
+/** POST /telemetry/sync-batch gövdesi. Dönüş: uzunluk, 0 = sığmadı. */
+size_t yt_api_body_sync_batch(char *buf, size_t cap, const yt_qrec_t *recs, size_t n);
+
+typedef struct {
+    uint32_t seq;
+    yt_qstate_t state;                      /* SYNCED (ACCEPTED/DUPLICATE_SKIPPED) | PARKED (ERROR) */
+    char error[YT_API_CODE_MAX];
+} yt_sync_result_t;
+
+/**
+ * Kayıt bazlı yanıt. OK: results[0..*n) doldurulur. REJECTED: istek bütünüyle reddedildi (400 —
+ * gövde/şema hatası; yeniden göndermek aynı sonucu verir). RETRY: ağ / 5xx / 429 / saat / imza.
+ */
+yt_api_outcome_t yt_api_parse_sync_batch(int http_status, const char *json, yt_sync_result_t *results, size_t cap,
+                                         size_t *n);
 
 #ifdef __cplusplus
 }
