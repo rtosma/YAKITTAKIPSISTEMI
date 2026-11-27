@@ -16,6 +16,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "yt_failopen.h"
 #include "yt_hmac.h"
 #include "yt_queue.h"
 #include "yt_session.h"
@@ -125,6 +126,33 @@ typedef struct {
  */
 yt_api_outcome_t yt_api_parse_sync_batch(int http_status, const char *json, yt_sync_result_t *results, size_t cap,
                                          size_t *n);
+
+/* ---------- çevrimdışı yetki listeleri (rehber §8, FW-1310) ---------- */
+
+#define YT_WL_PAGE_LIMIT 25          /* sayfa ≈ 2,5 KB JSON (yanıt tamponu 4 KB) */
+
+/** GET /telemetry/fail-open-policy. Başarıda p->received = true. */
+yt_api_outcome_t yt_api_parse_failopen_policy(int http_status, const char *json, yt_failopen_policy_t *p);
+
+typedef void (*yt_api_wl_cb)(void *ctx, const char *uid, const char *plate, const char *driver);
+
+typedef struct {
+    char version[17];
+    char site[57];
+    char next_cursor[21];      /* "" = son sayfa */
+    int total;
+    int count;                 /* bu sayfadaki geçerli kayıt */
+} yt_api_wl_page_t;
+
+/** GET /telemetry/rfid-whitelist?limit&after — her kayıt için cb. */
+yt_api_outcome_t yt_api_parse_whitelist_page(int http_status, const char *json, yt_api_wl_page_t *page,
+                                             yt_api_wl_cb cb, void *ctx);
+
+typedef void (*yt_api_uid_cb)(void *ctx, const char *uid);
+
+/** GET /telemetry/rfid-denylist — her uid için cb. */
+yt_api_outcome_t yt_api_parse_denylist(int http_status, const char *json, char *version, size_t vcap,
+                                       yt_api_uid_cb cb, void *ctx, int *count);
 
 #ifdef __cplusplus
 }

@@ -322,3 +322,84 @@ void test_lists(void)
     yt_utf8_copy(d, sizeof d, "abc");
     CHECK_STR(d, "abc");
 }
+
+typedef struct {
+    int n;
+    char uids[8][21];
+    char plates[8][17];
+    char drivers[8][64];
+} collect_t;
+
+static void collect_wl(void *ctx, const char *uid, const char *plate, const char *driver)
+{
+    collect_t *c = ctx;
+    if (c->n >= 8) return;
+    snprintf(c->uids[c->n], 21, "%s", uid);
+    snprintf(c->plates[c->n], 17, "%s", plate);
+    snprintf(c->drivers[c->n], 64, "%s", driver);
+    c->n++;
+}
+
+static void collect_uid(void *ctx, const char *uid)
+{
+    collect_wl(ctx, uid, "", "");
+}
+
+void test_list_api(void)
+{
+    /* Politika — sunucunun GERÇEK cihaz yanıtı (rehber §8). */
+    yt_failopen_policy_t p;
+    CHECK(yt_api_parse_failopen_policy(200,
+        "{\"success\":true,\"data\":{\"id\":\"system-default\",\"offlineDispenseAllowed\":true,\"failClose\":false,"
+        "\"maxLitersPerVehicle\":200,\"maxDailyDispensesPerVehicle\":1,\"whitelistFreshnessHours\":24}}", &p) == YT_API_OK);
+    CHECK(p.received && p.offline_dispense_allowed && !p.fail_close);
+    CHECK_NEAR(p.max_liters_per_vehicle, 200, 0);
+    CHECK(p.max_daily_dispenses_per_vehicle == 1 && p.whitelist_freshness_hours == 24);
+    /* Eski (ham DB satırı) biçim alınmamış sayılır — çevrimdışı ikmal kapalı kalır. */
+    CHECK(yt_api_parse_failopen_policy(200,
+        "{\"success\":true,\"data\":{\"offline_dispense_allowed\":true,\"max_liters_per_vehicle\":\"200\"}}", &p) ==
+          YT_API_REJECTED);
+    CHECK(!p.received);
+    CHECK(yt_api_parse_failopen_policy(-1, NULL, &p) == YT_API_RETRY && !p.received);
+
+    /* Whitelist sayfası */
+    collect_t c = { 0 };
+    yt_api_wl_page_t pg;
+    CHECK(yt_api_parse_whitelist_page(200,
+        "{\"success\":true,\"data\":{\"version\":\"800aacce8489dde7\",\"generatedAt\":\"2026-11-27T12:50:17.132Z\","
+        "\"siteName\":\"Gebze Ana Şantiye\",\"totalCount\":3,\"entries\":["
+        "{\"cardUid\":\"04A1B2C3D4E5F6\",\"vehiclePlate\":\"34 CTP 82\",\"driverName\":\"Ahmet Yılmaz\"},"
+        "{\"cardUid\":\"\",\"vehiclePlate\":\"X\"},"
+        "{\"cardUid\":\"CARD-881204\",\"vehiclePlate\":\"41 KCL 05\",\"driverName\":\"Ibrahim Çelik\"}],"
+        "\"nextCursor\":\"CARD-881204\"}}", &pg, collect_wl, &c) == YT_API_OK);
+    CHECK(pg.count == 2 && c.n == 2 && pg.total == 3);
+    CHECK_STR(pg.version, "800aacce8489dde7");
+    CHECK_STR(pg.site, "Gebze Ana Şantiye");
+    CHECK_STR(pg.next_cursor, "CARD-881204");
+    CHECK_STR(c.uids[1], "CARD-881204");
+    CHECK_STR(c.plates[0], "34 CTP 82");
+    CHECK_STR(c.drivers[0], "Ahmet Yılmaz");
+    c.n = 0;
+    CHECK(yt_api_parse_whitelist_page(200,
+        "{\"success\":true,\"data\":{\"version\":\"v\",\"siteName\":\"S\",\"totalCount\":0,\"entries\":[],"
+        "\"nextCursor\":null}}", &pg, collect_wl, &c) == YT_API_OK);
+    CHECK(pg.next_cursor[0] == '\0' && pg.count == 0);       /* son sayfa */
+    CHECK(yt_api_parse_whitelist_page(200, "{\"success\":true,\"data\":{\"version\":\"v\",\"entr", &pg, NULL, NULL) ==
+          YT_API_REJECTED);                                     /* kesik yanıt */
+    CHECK(yt_api_parse_whitelist_page(503, NULL, &pg, NULL, NULL) == YT_API_RETRY);
+
+    /* Denylist */
+    char ver[17];
+    int n = 0;
+    c.n = 0;
+    CHECK(yt_api_parse_denylist(200,
+        "{\"success\":true,\"data\":{\"version\":\"abc123\",\"deniedCardUids\":[\"922E5832\",\"\",\"11223344\"]}}",
+        ver, sizeof ver, collect_uid, &c, &n) == YT_API_OK);
+    CHECK(n == 2 && c.n == 2);
+    CHECK_STR(ver, "abc123");
+    CHECK_STR(c.uids[0], "922E5832");
+    CHECK(yt_api_parse_denylist(200, "{\"success\":true,\"data\":{\"version\":\"empty\",\"deniedCardUids\":[]}}", ver,
+                                sizeof ver, collect_uid, &c, &n) == YT_API_OK && n == 0);
+    CHECK(yt_api_parse_denylist(200, "{\"success\":true,\"data\":{\"deniedCardUids\":[\"A", ver, sizeof ver, NULL, NULL,
+                                &n) == YT_API_REJECTED);
+}

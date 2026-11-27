@@ -463,3 +463,90 @@ yt_api_outcome_t yt_api_parse_sync_batch(int http_status, const char *json, yt_s
     cJSON_Delete(root);
     return out;
 }
+
+/* ---------- çevrimdışı yetki listeleri ---------- */
+
+static yt_api_outcome_t list_failure(int http_status)
+{
+    return (http_status == 400 || http_status == 404) ? YT_API_REJECTED : YT_API_RETRY;
+}
+
+yt_api_outcome_t yt_api_parse_failopen_policy(int http_status, const char *json, yt_failopen_policy_t *p)
+{
+    memset(p, 0, sizeof *p);
+    if (http_status != 200) return list_failure(http_status);
+    cJSON *root = json ? cJSON_Parse(json) : NULL;
+    const cJSON *d = cJSON_GetObjectItemCaseSensitive(root, "data");
+    double maxl = 0, daily = 0, fresh = 0;
+    const cJSON *allowed = cJSON_GetObjectItemCaseSensitive(d, "offlineDispenseAllowed");
+    const cJSON *fc = cJSON_GetObjectItemCaseSensitive(d, "failClose");
+    bool ok = success_true(root) && cJSON_IsBool(allowed) && cJSON_IsBool(fc) &&
+              json_number(d, "maxLitersPerVehicle", &maxl) && json_number(d, "maxDailyDispensesPerVehicle", &daily) &&
+              json_number(d, "whitelistFreshnessHours", &fresh);
+    if (ok) {
+        p->received = true;
+        p->offline_dispense_allowed = cJSON_IsTrue(allowed);
+        p->fail_close = cJSON_IsTrue(fc);
+        p->max_liters_per_vehicle = maxl;
+        p->max_daily_dispenses_per_vehicle = (int)daily;
+        p->whitelist_freshness_hours = (int)fresh;
+    }
+    cJSON_Delete(root);
+    /* Eksik/yanlış biçimli politika ALINMAMIŞ sayılır (çevrimdışı ikmal kapalı — güvenli taraf). */
+    return ok ? YT_API_OK : YT_API_REJECTED;
+}
+
+yt_api_outcome_t yt_api_parse_whitelist_page(int http_status, const char *json, yt_api_wl_page_t *page,
+                                             yt_api_wl_cb cb, void *ctx)
+{
+    memset(page, 0, sizeof *page);
+    if (http_status != 200) return list_failure(http_status);
+    cJSON *root = json ? cJSON_Parse(json) : NULL;
+    const cJSON *d = cJSON_GetObjectItemCaseSensitive(root, "data");
+    const cJSON *entries = cJSON_GetObjectItemCaseSensitive(d, "entries");
+    double total = 0;
+    if (!success_true(root) || !cJSON_IsArray(entries) || !json_number(d, "totalCount", &total)) {
+        cJSON_Delete(root);
+        return YT_API_REJECTED; /* kesik/bozuk sayfa: liste yazılmaz, eskisi geçerli kalır */
+    }
+    copy_json_str(d, "version", page->version, sizeof page->version);
+    copy_json_str(d, "siteName", page->site, sizeof page->site);
+    copy_json_str(d, "nextCursor", page->next_cursor, sizeof page->next_cursor);
+    page->total = (int)total;
+    const cJSON *e;
+    cJSON_ArrayForEach(e, entries) {
+        char uid[21], plate[17], driver[64];
+        copy_json_str(e, "cardUid", uid, sizeof uid);
+        copy_json_str(e, "vehiclePlate", plate, sizeof plate);
+        copy_json_str(e, "driverName", driver, sizeof driver);
+        if (!uid[0] || !plate[0]) continue;
+        if (cb) cb(ctx, uid, plate, driver);
+        page->count++;
+    }
+    cJSON_Delete(root);
+    return page->version[0] ? YT_API_OK : YT_API_REJECTED;
+}
+
+yt_api_outcome_t yt_api_parse_denylist(int http_status, const char *json, char *version, size_t vcap,
+                                       yt_api_uid_cb cb, void *ctx, int *count)
+{
+    *count = 0;
+    if (vcap) version[0] = '\0';
+    if (http_status != 200) return list_failure(http_status);
+    cJSON *root = json ? cJSON_Parse(json) : NULL;
+    const cJSON *d = cJSON_GetObjectItemCaseSensitive(root, "data");
+    const cJSON *uids = cJSON_GetObjectItemCaseSensitive(d, "deniedCardUids");
+    if (!success_true(root) || !cJSON_IsArray(uids)) {
+        cJSON_Delete(root);
+        return YT_API_REJECTED; /* kesik yanıt (çok büyük liste) da buraya düşer */
+    }
+    copy_json_str(d, "version", version, vcap);
+    const cJSON *u;
+    cJSON_ArrayForEach(u, uids) {
+        if (!cJSON_IsString(u) || !u->valuestring || !u->valuestring[0]) continue;
+        if (cb) cb(ctx, u->valuestring);
+        (*count)++;
+    }
+    cJSON_Delete(root);
+    return YT_API_OK;
+}
