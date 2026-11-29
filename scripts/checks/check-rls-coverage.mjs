@@ -73,4 +73,19 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
+// GRANT … ON ALL TABLES yalnızca o ana kadar yaratılmış tabloları kapsar: sonrasında yaratılana
+// app_user erişemez (tek uygulamalı sıfır kurulum). Önce yazılmış bir REVOKE'u da geri açar.
+const statements = sql.replace(/--[^\n]*/g, (c) => ' '.repeat(c.length));
+const grantAt = statements.search(/GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO app_user/i);
+const lineOf = (i) => statements.slice(0, i).split('\n').length;
+const misplaced = [
+  ...[...statements.matchAll(/CREATE TABLE IF NOT EXISTS\s+(\w+)/gi)].filter((m) => m.index > grantAt).map((m) => `CREATE TABLE ${m[1]} (satır ${lineOf(m.index)}) GRANT'ten sonra`),
+  ...[...statements.matchAll(/REVOKE[^;]*\bON\s+(\w+)\s+FROM app_user/gi)].filter((m) => m.index < grantAt).map((m) => `REVOKE … ON ${m[1]} (satır ${lineOf(m.index)}) GRANT'ten önce`)
+];
+if (grantAt < 0 || misplaced.length > 0) {
+  console.error('[check-rls-coverage] HATA: app_user yetkileri schema.sql sonundaki YETKİLER bölümünde verilmeli (tablolar → GRANT → REVOKE):\n');
+  for (const m of grantAt < 0 ? ['GRANT ALL … ON ALL TABLES … TO app_user bulunamadı'] : misplaced) console.error(`  - ${m}`);
+  process.exit(1);
+}
+
 console.log(`[check-rls-coverage] OK — ${tenantTables.length} tenant tablosunun hepsinde RLS (ENABLE + FORCE + POLICY) mevcut: ${tenantTables.join(', ')}`);

@@ -343,6 +343,7 @@ jobs:
           # göremezdi — politika dosyada var, veritabanında yok.
           PGPASSWORD=postgres psql -h localhost -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 -f backend/src/db/schema.sql
           PGPASSWORD=postgres psql -h localhost -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 -f backend/src/db/seed_mock_data.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 -At -f scripts/checks/app-user-grants.sql > /tmp/grants-1.txt
 
       # TEST_PLAN.md §4 — projede migration aracı YOK: schema.sql yalnızca boş bir
       # veritabanında (docker-entrypoint-initdb.d) uygulanıyor. Mevcut bir DB'ye
@@ -355,6 +356,10 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 -q -f backend/src/db/schema.sql
           PGPASSWORD=postgres psql -h localhost -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 -q -f backend/src/db/seed_mock_data.sql
           echo "schema.sql ve seed dolu bir veritabanına hatasız yeniden uygulandı."
+          # Sıfır kurulum (tek uygulama) ile güncellenen kurulum AYNI yetkilere sahip olmalı.
+          PGPASSWORD=postgres psql -h localhost -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 -At -f scripts/checks/app-user-grants.sql > /tmp/grants-2.txt
+          test "$(wc -l < /tmp/grants-1.txt)" -gt 50
+          diff /tmp/grants-1.txt /tmp/grants-2.txt || { echo "HATA: app_user yetkileri ilk uygulamada eksik/farklı (< ilk, > ikinci)." >&2; exit 1; }
 
       - name: Start Backend Server (background)
         run: |
