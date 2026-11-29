@@ -96,7 +96,7 @@ Backend her satırı **pino JSON** yazar (`level`, `time`, `msg`, `traceId`, `te
 - Prometheus: 15 gün / 5 GB üst sınır (`--storage.tsdb.retention.*`). Seri sayısı: bugün backend ≈ 300 + (kullanılan route × durum sınıfı × 15).
 - Loki: 14 gün; disk kullanımı log hacmine bağlıdır (hata logları ve istek logları). `LOG_LEVEL=warn` (production şablonu) hacmi düşürür.
 - Yedekleme: Grafana/Prometheus/Loki verisi **yedeklenmez** (yeniden üretilebilir/geçici); dashboard'lar ve yapılandırma git'tedir.
-- Yük altında doğrulama: `scripts/test-ops1107.mjs --live` çalışan yığında hedefleri, tüm dashboard ifadelerini, Loki etiketlerini ve kardinaliteyi doğrular.
+- Yük altında doğrulama: `scripts/tests/test-ops1107.mjs --live` çalışan yığında hedefleri, tüm dashboard ifadelerini, Loki etiketlerini ve kardinaliteyi doğrular.
 
 ## 6. Bilinen sınırlar
 

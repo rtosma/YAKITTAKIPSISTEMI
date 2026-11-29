@@ -78,7 +78,7 @@ CI, her uyarının runbook dosyası + başlığı + beş bölümü içerdiğini 
 
 1. **Birim testi (promtool, CI'da):** `deploy/monitoring/tests/alerts.test.yml` her kuralı **gerçek `for` süreleriyle** ateşletir ve eşik altında sessiz bırakır (asgari trafik, küçük filo, `for` dolmadan, tmpfs…);
    doğru şiddet/etiket/açıklama/runbook_url ile ateşlediğini de doğrular. Dosya `alert-scenarios.mjs` + kurallardan **üretilir** (elle düzenlenmez; CI drift'i yakalar).
-2. **Canlı tatbikat (bildirim zinciri, `node scripts/test-ops1108.mjs --live`):** yalıtılmış geçici bir Prometheus + Alertmanager + sahte exporter/webhook alıcısı ayağa kalkar; **kritik uyarıların hepsi yapay olarak tetiklenir**
+2. **Canlı tatbikat (bildirim zinciri, `node scripts/tests/test-ops1108.mjs --live`):** yalıtılmış geçici bir Prometheus + Alertmanager + sahte exporter/webhook alıcısı ayağa kalkar; **kritik uyarıların hepsi yapay olarak tetiklenir**
    (aynı gerçek kurallar; yalnızca `for` ve Alertmanager bekleme süreleri saniyelere indirilir) ve şu doğrulanır: her critical `oncall` alıcısına ulaştı (şiddet, runbook_url dahil), warning'ler `team`'e,
    info hiç gitmedi, critical→warning ve BackendDown→belirti bastırması çalışıyor, 3 disk bölümü **tek** bildirimde gruplandı, çözülünce "resolved" geldi, Watchdog kalp atışı akıyor.
    Ayrıca gerçek kanal (Telegram/e-posta) için manuel tatbikat: staging'de `amtool alert add TestAlert severity=critical summary=tatbikat` ile nöbet zincirini çeyrekte bir deneyin (nöbetçi ack süresini not edin).
@@ -95,7 +95,7 @@ Süresiz/geniş (`alertname=~".+"`) susturma yapılmaz.
 2. Senaryo: `scripts/monitoring/alert-scenarios.mjs` — ateşleme + en az bir sessiz durum → `node scripts/monitoring/generate-rule-tests.mjs`.
 3. Runbook: `docs/runbooks/<alan>.md` içine `## <AlertName>` + beş bölüm.
 4. Metrik yeniyse [OBSERVABILITY.md](OBSERVABILITY.md) kataloğu ve kardinalite politikası.
-5. `node scripts/test-ops1108.mjs` (ve kritikse `--live`) yeşil.
+5. `node scripts/tests/test-ops1108.mjs` (ve kritikse `--live`) yeşil.
 
 ## 8. Bilinen sınırlar
 

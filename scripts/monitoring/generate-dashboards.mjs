@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ==============================================================================
 // OPS-1107 — Grafana dashboard'larını ÜRETİR (tek doğruluk kaynağı bu dosya; çıktı deploy/monitoring/grafana/dashboards/ altına
-// commit'lenir, scripts/test-ops1107.mjs commit'li JSON ile üretimin AYNI olduğunu doğrular — elle düzenlenip sapma olmasın).
+// commit'lenir, scripts/tests/test-ops1107.mjs commit'li JSON ile üretimin AYNI olduğunu doğrular — elle düzenlenip sapma olmasın).
 //
 // İKİ AYRI dashboard (Teknik Not: "İş metrikleri teknik metriklerden ayrı dashboard'da olmalı; yönetici event loop lag'ine bakmaz"):
 //   yakit-technical : HTTP/çalışma zamanı/DB/MQTT/altyapı + loglar  (operasyon/geliştirici)

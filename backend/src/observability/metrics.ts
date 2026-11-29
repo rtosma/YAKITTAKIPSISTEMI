@@ -155,7 +155,7 @@ const businessRefreshErrors = new client.Counter({ name: 'yakit_business_metrics
 export async function refreshBusinessMetrics(): Promise<void> {
   try {
     // Tembel içe aktarma: adminDb ağır/yerel bağımlılıklar (argon2 vb.) çeker; metrik kayıt defterini yalnızca tanım/dokümantasyon araçları
-    // (scripts/test-ops1107.mjs) yüklüyorsa bunları yüklemek gerekmez.
+    // (scripts/tests/test-ops1107.mjs) yüklüyorsa bunları yüklemek gerekmez.
     const { getBusinessMetricsSnapshot } = await import('../db/adminDb');
     const s = await getBusinessMetricsSnapshot();
     for (const state of ['registered', 'active', 'offline', 'blocked'] as const) devices.set({ state }, s.devices[state]);

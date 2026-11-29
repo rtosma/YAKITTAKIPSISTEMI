@@ -7,7 +7,7 @@ import { Company } from '../types';
 //
 // `INITIAL_COMPANIES` yalnızca giriş yapılmadan önceki ilk React state değeri.
 // Bu dosya prod bundle'ına GİRER: buraya asla kullanıcı adı/parola ya da başka
-// bir kimlik bilgisi eklemeyin (bkz. scripts/check-frontend-bundle.mjs).
+// bir kimlik bilgisi eklemeyin (bkz. scripts/checks/check-frontend-bundle.mjs).
 // ==============================================================================
 
 export const INITIAL_COMPANIES: Company[] = [

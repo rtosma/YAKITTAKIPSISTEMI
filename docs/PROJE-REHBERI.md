@@ -4,7 +4,7 @@
 > Bu rehber kodla birlikte güncellenir: veritabanı şeması, rol matrisi, uç sayıları ve rapor kataloğu **koddan üretilir** ve CI'da güncel mi diye denetlenir (`node scripts/generate-project-guide.mjs --check`). Eskimiş rehber, rehber olmamasından kötüdür.
 
 **Hızlı yol (30 dakika):** [§7 Ortam kurulumu](#7-ortam-kurulumu-adım-adım) → [§6 Çalışma kuralları](#6-repo-yapısı-branch-commit-ve-pr-kuralları) → [§2 Modül haritası](#2-modül-haritası-18-grup) → bir issue seç.
-Terimler için [SOZLUK.md](SOZLUK.md) · projeyi teknik olmayan birine anlatmak için [SUNUM-REHBERI.md](SUNUM-REHBERI.md). Diğer belgeler: [Donanım entegrasyonu](HARDWARE_INTEGRATION_GUIDE.md) · [Saha kurulum](SAHA_KURULUM.md) · [Operatör kitabı](OPERATOR_EL_KITABI.md) · [Ortamlar](ENVIRONMENTS.md) · [Dağıtım/geri alma](DEPLOY_ROLLBACK.md) · [Gözlemlenebilirlik](OBSERVABILITY.md) · [Uyarılar/runbook](ALERTING.md) · [[KVKK](SOZLUK.md#pii)](KVKK_ENVANTER.md) · [Saklama](DATA_RETENTION.md) · [Yedekleme](BACKUP_RESTORE.md) · [Kaos testi](CHAOS_TESTING.md) · [Sırlar](SECRETS.md) · [Test planı](../TEST_PLAN.md).
+Terimler için [SOZLUK.md](SOZLUK.md) · projeyi teknik olmayan birine anlatmak için [SUNUM-REHBERI.md](SUNUM-REHBERI.md). Diğer belgeler: [Donanım entegrasyonu](HARDWARE_INTEGRATION_GUIDE.md) · [Saha kurulum](SAHA_KURULUM.md) · [Operatör kitabı](OPERATOR_EL_KITABI.md) · [Ortamlar](ENVIRONMENTS.md) · [Dağıtım/geri alma](DEPLOY_ROLLBACK.md) · [Gözlemlenebilirlik](OBSERVABILITY.md) · [Uyarılar/runbook](ALERTING.md) · [[KVKK](SOZLUK.md#pii)](KVKK_ENVANTER.md) · [Saklama](DATA_RETENTION.md) · [Yedekleme](BACKUP_RESTORE.md) · [Kaos testi](CHAOS_TESTING.md) · [Sırlar](SECRETS.md) · [Test planı](TEST_PLAN.md).
 
 ---
 
@@ -41,9 +41,9 @@ Issue kodları `GRUP-NNN` biçimindedir; kodda ilgili yorumlarda ve commit başl
 | **FE** Frontend | React SPA: Yönetici / Şantiye / Geliştirici panelleri, [Socket.io](SOZLUK.md#websocket) canlı veri, rol koruması, sessiz token yenileme | AUTH | `frontend/src/` | `frontend/src/**/*.test.*`, `frontend/e2e/` |
 | **FW** Firmware | ESP32 pompa ünitesi (RFID, akışmetre, röle, MQTT/HTTPS, offline kuyruk, [OTA](SOZLUK.md#ota), ekran) | IOT, FUEL | **bu depoda yok** — sözleşme: `docs/HARDWARE_INTEGRATION_GUIDE.md`, `docs/operator/device-messages.json` | HIL testleri (TEST-1005, açık) |
 | **RES** Dayanıklılık | Zod doğrulama, global hata yönetimi, yapısal log, graceful degradation, health/ready, Sentry | tümü | `middleware/errorHandler.ts`, `services/readinessService.ts`, `observability/` | [ERROR_TRACKING](ERROR_TRACKING.md) · `test_res90*` |
-| **TEST** Test | Entegrasyon, yük (k6), kaos, e2e, sözleşme testleri | tümü | `backend/test/`, `scripts/test-*.mjs`, `frontend/e2e/` | §13 · [TEST_PLAN](../TEST_PLAN.md) |
+| **TEST** Test | Entegrasyon, yük (k6), kaos, e2e, sözleşme testleri | tümü | `backend/test/`, `scripts/tests/test-*.mjs`, `frontend/e2e/` | §13 · [TEST_PLAN](TEST_PLAN.md) |
 | **OPS** DevOps | Docker, CI/CD, ortamlar, sıfır kesinti + geri alma, yedek/[PITR](SOZLUK.md#pitr), izleme, uyarı/runbook | tümü | `.github/workflows/`, `docker-compose*.yml`, `scripts/`, `deploy/` | [DEPLOY_ROLLBACK](DEPLOY_ROLLBACK.md) · [OBSERVABILITY](OBSERVABILITY.md) · [BACKUP_RESTORE](BACKUP_RESTORE.md) |
-| **DOC** Doküman | Bu rehber, sözlük, sunum, donanım şartnamesi, saha/operatör kitapları | — | `docs/` | `scripts/test-doc*.mjs` |
+| **DOC** Doküman | Bu rehber, sözlük, sunum, donanım şartnamesi, saha/operatör kitapları | — | `docs/` | `scripts/tests/test-doc*.mjs` |
 
 ---
 
@@ -235,7 +235,7 @@ deploy/  docker/    Ortam şablonları, izleme yapılandırması, EMQX
 
 **PR kontrol listesi (birleşmeden önce):**
 1. İlgili testler yazıldı ve **gerçek servislerle** yeşil (fixture değerleri elle hesaplandı, §13).
-2. Guard'lar yeşil: `node scripts/check-*.mjs` (RLS, ham pool, process.env, env örneği, rate-limit hijyeni, workflow YAML, bağımlılık denetimi, PII log, migrasyon güvenliği).
+2. Guard'lar yeşil: `node scripts/checks/check-*.mjs` (RLS, ham pool, process.env, env örneği, rate-limit hijyeni, workflow YAML, bağımlılık denetimi, PII log, migrasyon güvenliği).
 3. Yeni tenant tablosu → RLS + `retentionCatalog.ts` sınıflandırması + (kişisel veri ise) `piiInventory.ts`.
 4. Yeni ortam değişkeni → `config/env.ts` + `backend/.env.example` + dağıtım şablonları (`check-env-example-sync`, `test-ops1104`).
 5. Belge etkileniyorsa güncellendi (üretilen bölümler için `node scripts/generate-project-guide.mjs`).
@@ -297,11 +297,11 @@ Tip denetimi: `npm run lint` (kökten: backend + frontend `tsc --noEmit`).
   ```
   (`docker` CLI gerektiren testler — kaos, res905 — **host'tan** çalışır: `cd backend && set -a && . ../.env && set +a && npx tsx test/test_test1007_chaos.ts`.)
 - **Frontend:** `cd frontend && npx vitest run` (birim) · `npx playwright test` (e2e).
-- **Sözleşme/guard:** `node scripts/check-rls-coverage.mjs`, `node scripts/test-ops1104.mjs`, `node scripts/test-doc1206.mjs` … (docker gerekmez).
+- **Sözleşme/guard:** `node scripts/checks/check-rls-coverage.mjs`, `node scripts/tests/test-ops1104.mjs`, `node scripts/tests/test-doc1206.mjs` … (docker gerekmez).
 - Tek test dosyası kuralı: `/auth/login` çağıran her test dosyası önce rate-limit anahtarlarını temizler (`check-test-rate-limit-hygiene`).
 
 ### 7.4 Firmware / cihaz
-Firmware `firmware/` altında (ESP-IDF v5.3; derleme, pinler ve röle güvenliği: [firmware/README](../firmware/README.md)). Donanımdan bağımsız çekirdek (HMAC, akışmetre, ikmal durum makinesi, fail-open, güç kesintisi kurtarma) bilgisayarda test edilir; imaj CI'da derlenip ESP32 QEMU'sunda açılış testinden geçer ve QEMU'da çalışan firmware gerçek backend ve MQTT broker'ına karşı uçtan uca ikmal, uzaktan kalibrasyon ve uzaktan kesme yapar (`backend/test/test_fw_qemu_e2e.ts`); sürücüler donanım geldiğinde sahada doğrulanır. Sunucu tarafını cihaz olmadan geliştirmek için: testler cihaz HMAC isteklerini **simüle eder** (`backend/test/test_fuel401_dispense_session.ts`, `test_test1007_chaos.ts` içindeki cihaz simülatörü). Protokol sözleşmesi [HARDWARE_INTEGRATION_GUIDE](HARDWARE_INTEGRATION_GUIDE.md); ekran mesajları `docs/operator/device-messages.json`; sahaya kurulum [SAHA_KURULUM](SAHA_KURULUM.md). Eski Arduino prototipi: `hardware/esp32veriakışı.cpp` (tarihsel; pin ve [K-faktörü](SOZLUK.md#k-factor) varsayılanları buradan alındı).
+Firmware `firmware/` altında (ESP-IDF v5.3; derleme, pinler ve röle güvenliği: [firmware/README](../firmware/README.md)). Donanımdan bağımsız çekirdek (HMAC, akışmetre, ikmal durum makinesi, fail-open, güç kesintisi kurtarma) bilgisayarda test edilir; imaj CI'da derlenip ESP32 QEMU'sunda açılış testinden geçer ve QEMU'da çalışan firmware gerçek backend ve MQTT broker'ına karşı uçtan uca ikmal, uzaktan kalibrasyon ve uzaktan kesme yapar (`backend/test/test_fw_qemu_e2e.ts`); sürücüler donanım geldiğinde sahada doğrulanır. Sunucu tarafını cihaz olmadan geliştirmek için: testler cihaz HMAC isteklerini **simüle eder** (`backend/test/test_fuel401_dispense_session.ts`, `test_test1007_chaos.ts` içindeki cihaz simülatörü). Protokol sözleşmesi [HARDWARE_INTEGRATION_GUIDE](HARDWARE_INTEGRATION_GUIDE.md); ekran mesajları `docs/operator/device-messages.json`; sahaya kurulum [SAHA_KURULUM](SAHA_KURULUM.md). Eski Arduino prototipi: `hardware/esp32-arduino-prototip.cpp` (tarihsel; pin ve [K-faktörü](SOZLUK.md#k-factor) varsayılanları buradan alındı).
 
 ### 7.5 Sık kurulum sorunları
 | Belirti | Çözüm |
@@ -542,7 +542,7 @@ Rapor çatısı (`reports/`): SQL-tanımlı (tablo/sütun/filtre **sabit kodlu**
 
 ## 12. Yol haritası: faz → modül → issue
 
-Orijinal faz planı için [ISSUES_ROADMAP.md](../ISSUES_ROADMAP.md). Aşağıdaki tablo **anlık durumdur** (2026-09-21; güncel liste için `curl -s "https://api.github.com/repos/rtosma/YAKITTAKIPSISTEMI/issues?state=open&per_page=100"`).
+Orijinal faz planı için [ISSUES_ROADMAP.md](ISSUES_ROADMAP.md). Aşağıdaki tablo **anlık durumdur** (2026-09-21; güncel liste için `curl -s "https://api.github.com/repos/rtosma/YAKITTAKIPSISTEMI/issues?state=open&per_page=100"`).
 
 | Faz | Odak | Gruplar | Durum (kod) | Açık iş / not |
 |---|---|---|---|---|
@@ -560,15 +560,15 @@ Orijinal faz planı için [ISSUES_ROADMAP.md](../ISSUES_ROADMAP.md). Aşağıdak
 | Katman | Nasıl | Nerede |
 |---|---|---|
 | Entegrasyon (ana) | Gerçek Postgres/Redis/EMQX'e karşı, HTTP + doğrudan SQL; fixture sayıları **elle hesaplanır**; test sonunda temizlik | `backend/test/*.ts` |
-| Sözleşme / drift | Belge↔kod, şablon↔şema, katalog↔belge tutarlılığı (docker gerekmez) | `scripts/test-*.mjs`, `generate-*.mjs --check` |
-| Guard (statik) | RLS kapsamı, ham pool, `process.env`, PII log, migrasyon güvenliği, workflow, bağımlılık, gitleaks | `scripts/check-*.mjs` |
+| Sözleşme / drift | Belge↔kod, şablon↔şema, katalog↔belge tutarlılığı (docker gerekmez) | `scripts/tests/test-*.mjs`, `generate-*.mjs --check` |
+| Guard (statik) | RLS kapsamı, ham pool, `process.env`, PII log, migrasyon güvenliği, workflow, bağımlılık, gitleaks | `scripts/checks/check-*.mjs` |
 | Frontend | vitest (birim/bileşen) + Playwright (e2e) | `frontend/src/**/*.test.*`, `frontend/e2e/` |
 | Kaos / dayanıklılık | Bağımlılık çökmeleri, 72 sa kesinti, paket kaybı | [CHAOS_TESTING](CHAOS_TESTING.md) |
 | Yük | k6 | `scripts/load-test/` |
 | Operasyonel tatbikat | Dağıtım/rollback, yedek geri yükleme, uyarı zinciri | `docs/deploy-drills/`, `docs/restore-drills/`, `test-ops1108 --live` |
 | Sahada | Devreye alma kabulü (KRT-01…10), kullanılabilirlik testi | [SAHA_KURULUM](SAHA_KURULUM.md), [operator/KULLANILABILIRLIK_TESTI](operator/KULLANILABILIRLIK_TESTI.md) |
 
-**Kültür:** (1) mock yerine gerçek bağımlılık; (2) test yazınca **mutasyonla** kanıtla (davranışı boz → test kırılmalı); (3) belge iddiası = test edilen iddia (drift testleri); (4) tekrarlanabilirlik (tohumlu kaos, sabit tarihli fixture, kendi verisini temizleyen test); (5) her kabul kriteri için ölçülebilir eşik. Ayrıntılı plan: [TEST_PLAN.md](../TEST_PLAN.md).
+**Kültür:** (1) mock yerine gerçek bağımlılık; (2) test yazınca **mutasyonla** kanıtla (davranışı boz → test kırılmalı); (3) belge iddiası = test edilen iddia (drift testleri); (4) tekrarlanabilirlik (tohumlu kaos, sabit tarihli fixture, kendi verisini temizleyen test); (5) her kabul kriteri için ölçülebilir eşik. Ayrıntılı plan: [TEST_PLAN.md](TEST_PLAN.md).
 
 **Saha devreye alma kontrol listesi:** [SAHA_KURULUM.md](SAHA_KURULUM.md) + imzalanabilir [form](saha-kurulum/DEVREYE_ALMA_FORMU.html).
 
@@ -597,4 +597,4 @@ Orijinal faz planı için [ISSUES_ROADMAP.md](../ISSUES_ROADMAP.md). Aşağıdak
 
 ---
 
-*Bu belge: DOC-1203. Üretilen bölümler: `scripts/generate-project-guide.mjs`. Doğrulama: `scripts/test-doc1203.mjs`.*
+*Bu belge: DOC-1203. Üretilen bölümler: `scripts/generate-project-guide.mjs`. Doğrulama: `scripts/tests/test-doc1203.mjs`.*

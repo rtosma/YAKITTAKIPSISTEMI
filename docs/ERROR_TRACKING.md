@@ -52,7 +52,7 @@ yine 200 döner (istemci retry fırtınası olmaz), sunucu loguna uyarı yazıl�
 - `SENTRY_AUTH_TOKEN` + `SENTRY_ORG` + `SENTRY_PROJECT` tanımlıysa `@sentry/vite-plugin` haritaları **`release = VITE_APP_VERSION`** adıyla Sentry'ye yükler ve yüklemeden sonra siler. Token, Docker'a ARG/ENV değil **BuildKit secret**
   olarak geçer (imaj katmanlarında/`docker history`'de görünmez): `docker-compose.yml → secrets.sentry_auth_token` (ortam değişkeni kaynaklı).
 - Token yoksa yükleme atlanır; `.map` dosyaları her durumda `Dockerfile`'da imaja girmeden **silinir** (ayrıca nginx `*.map` → 404).
-- **Doğrulama (CI):** `node scripts/test-res907.mjs --build` paketi derler, her `.js` için `.map` üretildiğini ve `sourceMappingURL` olmadığını doğrular ve pakette bir konumu (`SOURCEMAP_PROBE`) `.map` ile **`src/utils/sentry.ts` satır 18'e geri çözer**.
+- **Doğrulama (CI):** `node scripts/tests/test-res907.mjs --build` paketi derler, her `.js` için `.map` üretildiğini ve `sourceMappingURL` olmadığını doğrular ve pakette bir konumu (`SOURCEMAP_PROBE`) `.map` ile **`src/utils/sentry.ts` satır 18'e geri çözer**.
 - Yükleme yapılmadıysa Sentry'deki frontend stack'leri minify halde görünür — release'in yüklendiğini Sentry → Releases → Artifacts'ten teyit edin (canlı yükleme, kimlik bilgisi gerektiği için **manuel** doğrulanır).
 
 ## 5. Sürüm / release takibi

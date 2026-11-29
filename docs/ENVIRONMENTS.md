@@ -58,7 +58,7 @@ ile, yeni replika eklenmeden **önce** uygular — hata olursa hiçbir konteyner
 Şema idempotenttir (`IF NOT EXISTS` / `DO` blokları; CI ikinci uygulamayı da doğrular). `seed_mock_data.sql` üretimde **uygulanmaz**.
 
 Blue/green geçişte eski replika yeni şemayla bir süre birlikte çalıştığı için şema değişikliği yalnızca **eklemeli** olmalıdır.
-CI'daki `scripts/check-migration-safety.mjs` taban sürüme göre **yeni eklenen** ifadeleri tarar ve şunlarda kırmızı yanar:
+CI'daki `scripts/checks/check-migration-safety.mjs` taban sürüme göre **yeni eklenen** ifadeleri tarar ve şunlarda kırmızı yanar:
 
 `DROP TABLE`, `DROP COLUMN`, `RENAME`, `ALTER COLUMN … TYPE`, `ALTER COLUMN … SET NOT NULL`, `DEFAULT`'suz `ADD COLUMN … NOT NULL`,
 `TRUNCATE`, `DROP TYPE/INDEX/SCHEMA`, koşulsuz `DELETE FROM`.

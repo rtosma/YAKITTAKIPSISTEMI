@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * 1) Kimlik bilgisi sızıntısı: formlar önceden 'camsa'/'gebze-santiye' +
  *    '123456' ile DOLU geliyordu ve mock/index.ts tüm demo hesapların
  *    kullanıcı adı + parolasını prod bundle'ına gömüyordu (seed'deki gerçek
- *    hesaplarla birebir aynı). Bundle tarafı scripts/check-frontend-bundle.mjs
+ *    hesaplarla birebir aynı). Bundle tarafı scripts/checks/check-frontend-bundle.mjs
  *    ile, form tarafı burada korunuyor.
  * 2) Hook sırası: `if (isAuthenticated) return <Navigate/>` useState'lerden
  *    ÖNCEydi — isAuthenticated false→true olduğunda React "Rendered fewer

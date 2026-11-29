@@ -8,7 +8,7 @@ import { getBusinessMetricsSnapshot } from '../src/db/adminDb';
 
 /**
  * OPS-1107 (#184) — Prometheus metrikleri: GERÇEK çalışan backend'in /metrics çıktısı + arka plan iş metriği yenileyicisi +
- * kardinalite kontrolü. Prometheus/Grafana/Loki yığını scripts/test-ops1107.mjs'in (--live) konusudur.
+ * kardinalite kontrolü. Prometheus/Grafana/Loki yığını scripts/tests/test-ops1107.mjs'in (--live) konusudur.
  */
 
 const API_URL = process.env.API_URL || 'http://localhost:5000/api/v1';

@@ -1,7 +1,7 @@
 /**
  * TEST_PLAN.md §5.1 / §5.2 — Canlı güvenlik başlığı + CORS davranışı testi.
  *
- * scripts/check-security-headers.mjs YAPILANDIRMAYI statik olarak denetler
+ * scripts/checks/check-security-headers.mjs YAPILANDIRMAYI statik olarak denetler
  * (CI'da nginx olmadığı için orada canlı test çalışamaz). Bu dosya ise
  * ÇALIŞAN sunucunun gerçekten ne döndürdüğünü doğrular — ikisi birbirinin
  * yerine geçmez: yapılandırma doğru görünüp ara katman sırası yüzünden
@@ -100,7 +100,7 @@ async function run() {
     skip(
       'Test 5-8: nginx güvenlik başlıkları',
       `nginx (${NGINX_URL}) erişilemiyor — CI'da beklenen durum (orada backend çıplak çalışır). ` +
-        'Bu katman scripts/check-security-headers.mjs ile statik olarak denetleniyor.'
+        'Bu katman scripts/checks/check-security-headers.mjs ile statik olarak denetleniyor.'
     );
   } else {
     const csp = nginxRes.headers.get('content-security-policy');

@@ -29,7 +29,7 @@ Tüm koda aynı eşik anlamsızdır: DB'ye bağlı `tenantDb.ts`/`routes/` enteg
 | Frontend genel (arayüz dahil) | **%20 taban** (ölçüm ≈ %24) — yalnızca çöküşü yakalar; **yükseltilir, düşürülmez** | aynı |
 
 - Backend kapsamı **bilerek dardır** (`coverage.include`): yalnızca saf modüller. Yeni bir saf modül eklerseniz `UNIT_SCOPE`'a ekleyin.
-- `backend/src/fuel/` ve `backend/src/fleet/` altına eklenen **her dosya** `ENGINE_FILES`'a girmek zorundadır — `scripts/test-test1006.mjs` bunu dayatır; yeni bir hesap motoru testsiz eşikten kaçamaz.
+- `backend/src/fuel/` ve `backend/src/fleet/` altına eklenen **her dosya** `ENGINE_FILES`'a girmek zorundadır — `scripts/tests/test-test1006.mjs` bunu dayatır; yeni bir hesap motoru testsiz eşikten kaçamaz.
 - Ölçüm anında backend kapsamı ≈ %99,7 (133 test, < 1 sn).
 
 ## Test veri fabrikaları
@@ -52,7 +52,7 @@ const gorunum = toCamel(arac);                                    // ön yüz i�
 
 ## Eşik davranışı nasıl kanıtlanıyor?
 
-`scripts/test-test1006.mjs` her CI koşusunda küçük bir "probe" projesiyle vitest'i **gerçekten** çalıştırır: yeterli coverage → çıkış 0; eşik altı → çıkış ≠ 0; aynı coverage genel %50 eşikle geçer ama hesap-motoru dosyasına %90 eşik konunca kırılır. Böylece "eşik altında build kırılır" iddiası konfigürasyon okunarak değil, davranışla sınanır.
+`scripts/tests/test-test1006.mjs` her CI koşusunda küçük bir "probe" projesiyle vitest'i **gerçekten** çalıştırır: yeterli coverage → çıkış 0; eşik altı → çıkış ≠ 0; aynı coverage genel %50 eşikle geçer ama hesap-motoru dosyasına %90 eşik konunca kırılır. Böylece "eşik altında build kırılır" iddiası konfigürasyon okunarak değil, davranışla sınanır.
 
 ## Yeni birim test yazmak
 

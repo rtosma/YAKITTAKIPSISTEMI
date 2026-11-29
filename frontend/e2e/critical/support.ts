@@ -6,7 +6,7 @@ import { expect, type Page } from '@playwright/test';
  * TEST-1004 — 3 panelin kritik akış testleri için ortak destek.
  *
  * İLKELER (ticket "Teknik Notlar"):
- *  - SEÇİCİ = yalnızca `data-testid` (metin/rol-adı/CSS seçici YOK; scripts/test-test1004.mjs bunu her CI koşusunda denetler).
+ *  - SEÇİCİ = yalnızca `data-testid` (metin/rol-adı/CSS seçici YOK; scripts/tests/test-test1004.mjs bunu her CI koşusunda denetler).
  *  - DETERMİNİSTİK: sabit süreli uyku YOK. Her bekleme bir KOŞULA bağlı (yanıt, öznitelik, poll). Mutasyonlar
  *    `Promise.all([waitForResponse, click])` ile beklenir. Canlı olaylar RASTGELE zamanlanmaz: sentetik olay ENJEKSİYONU
  *    (cihaz olarak HMAC imzalı ikmal döngüsü + MQTT presence) yapılır ve tarayıcının WebSocket'i bağlanana dek beklenir (`html[data-socket=connected]`).
