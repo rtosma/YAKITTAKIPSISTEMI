@@ -2255,8 +2255,8 @@ CREATE POLICY device_health_scores_tenant_isolation_policy ON device_health_scor
 -- Firmware artefaktları TENANT'A ÖZEL DEĞİL — platform genelinde tek bir
 -- katalog (getAllHardwareDevices/getModuleCatalog ile AYNI gerekçe: donanım
 -- envanteri SUPER_ADMIN'in yönettiği bir kaynak) — bu yüzden RLS YOK, ham
--- `pool` ile adminDb.ts'te yazılır (schema.sql'in kendisi bunu KISITLAMAZ,
--- ama tenant_id kolonu OLMADIĞI için check-rls-coverage.mjs'in "tenant
+-- `pool` ile adminDb.ts'te yazılır (app_user yalnızca okur, bkz. dosya sonundaki
+-- YETKİLER; tenant_id kolonu OLMADIĞI için check-rls-coverage.mjs'in "tenant
 -- tablosu" taramasına hiç girmez). Rollout'lar İSE bir tenant'ın KENDİ
 -- cihazlarını hedeflediği için tenant-scoped (RLS var).
 CREATE TABLE IF NOT EXISTS firmware_artifacts (
@@ -2960,6 +2960,11 @@ REVOKE UPDATE, DELETE, TRUNCATE ON platform_audit_log FROM app_user;
 -- gerekli, REFERENCES ise diğer tabloların companies(id)'ye verdiği
 -- foreign key'ler için şart.
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON companies FROM app_user;
+
+-- IOT-306 — `firmware_artifacts` de RLS'siz, TÜM kiracıların ortak firmware kaydı: buraya
+-- yazabilen, başka firmaların cihazlarına gidecek artifact_url/sha256'yı değiştirebilir.
+-- Yazım yalnızca yönetim bağlantısından (db/admin/firmwareArtifacts.ts); kiracı bağlantısı okur.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON firmware_artifacts FROM app_user;
 
 -- FUEL-404.1 AC: "Kalibrasyon geçmişi silinemez olmalıdır." audit_logs'tan
 -- FARKLI OLARAK burada UPDATE geri alınMIYOR — bir komutun status'u
