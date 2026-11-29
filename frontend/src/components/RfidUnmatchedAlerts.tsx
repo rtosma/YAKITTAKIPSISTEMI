@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { formatTime } from '../utils/format';
+import { inputClass } from './ui/form';
 
 /**
  * FLEET-1402 AC: "Eşleşmemiş kart okutulduğunda uyarı ve hızlı tanımlama
@@ -105,7 +106,7 @@ export const RfidUnmatchedAlerts: React.FC = () => {
             <select
               value={selectedId}
               onChange={(e) => setSelectedId(e.target.value)}
-              className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+              className={inputClass}
             >
               <option value="">Seçiniz...</option>
               {assignTarget === 'vehicle'

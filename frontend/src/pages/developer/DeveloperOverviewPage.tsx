@@ -13,8 +13,7 @@ export const DeveloperOverviewPage: React.FC = () => {
     addHardwareLog, 
     clearHardwareLogs,
     toggleCompanyModule,
-    setSelectedTenantForDetail,
-    selectedTenantForDetail
+    setSelectedTenantForDetail
   } = useApp();
 
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>(companies[0]?.id || 'comp-camsa');

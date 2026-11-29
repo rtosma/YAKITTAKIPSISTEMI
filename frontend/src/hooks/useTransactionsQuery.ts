@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { toTransaction } from '../context/apiMappers';
 import { apiFetch } from '../utils/api';
 import { FuelTransaction } from '../types';
-import { formatDateTime } from '../utils/format';
 
 /**
  * FE-802 — GET /transactions sunucu taraflı sayfalama + filtreleme yapıyor
@@ -40,22 +40,6 @@ export interface PaginatedTransactionsResult {
   totalLiters: number;
 }
 
-function mapTransaction(t: any): FuelTransaction {
-  return {
-    id: t.id,
-    timestamp: formatDateTime(t.created_at, { seconds: true }),
-    siteName: t.site_name,
-    vehiclePlate: t.vehicle_plate,
-    driverName: t.driver_name || '',
-    tankName: t.tank_name || '',
-    amountLiters: Number(t.amount_liters),
-    flowRateLpm: t.flow_rate_lpm != null ? Number(t.flow_rate_lpm) : 0,
-    pumpStatus: t.pump_status,
-    type: t.type,
-    rfidAuth: t.rfid_auth
-  };
-}
-
 function buildQueryString(filters: TransactionQueryFilters | Omit<TransactionQueryFilters, 'page' | 'pageSize'> & { page: number; pageSize: number }): string {
   const params = new URLSearchParams();
   params.set('page', String(filters.page));
@@ -77,7 +61,7 @@ function buildQueryString(filters: TransactionQueryFilters | Omit<TransactionQue
 async function fetchTransactionsPage(filters: TransactionQueryFilters): Promise<PaginatedTransactionsResult> {
   const qs = buildQueryString(filters);
   const response = await apiFetch(`/transactions?${qs}`);
-  const rows: FuelTransaction[] = (response.data || []).map(mapTransaction);
+  const rows: FuelTransaction[] = (response.data || []).map(toTransaction);
   return {
     transactions: rows,
     page: response.pagination?.page ?? filters.page,

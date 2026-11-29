@@ -87,11 +87,6 @@ export async function recordTestIntake(deviceId: string, input: RecordTestIntake
   return { intake: mapTestIntake(response.data), recommendedKFactor: Number(response.recommendedKFactor), basedOnSingleMeasurement: response.basedOnSingleMeasurement };
 }
 
-export async function fetchTestIntakes(deviceId: string): Promise<CalibrationTestIntake[]> {
-  const response = await apiFetch(`/devices/${deviceId}/test-intakes`);
-  return (response.data || []).map(mapTestIntake);
-}
-
 export const CALIBRATION_STATUS_LABELS: Record<string, string> = {
   IKINCI_ONAY_BEKLIYOR: 'İkinci Onay Bekliyor',
   BEKLIYOR: 'Gönderildi, Onay Bekliyor',

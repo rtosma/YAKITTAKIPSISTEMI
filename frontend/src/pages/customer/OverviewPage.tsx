@@ -14,7 +14,6 @@ export const OverviewPage: React.FC = () => {
     transactions, 
     vehicles, 
     addFuelTransaction,
-    showToast,
     isManagerMode,
     currentUser
   } = useApp();
@@ -25,7 +24,7 @@ export const OverviewPage: React.FC = () => {
   const [refuelPlate, setRefuelPlate] = useState(vehicles[0]?.plate || '34 CTP 82');
   const [refuelDriver, setRefuelDriver] = useState('Ahmet Yılmaz');
   const [refuelSite, setRefuelSite] = useState(currentCompany.sites[0]?.name || 'Gebze Ana Şantiye');
-  const [refuelTank, setRefuelTank] = useState(tanks[0]?.name || 'Gebze Ana Tank (T-1)');
+  const [refuelTank] = useState(tanks[0]?.name || 'Gebze Ana Tank (T-1)');
   const [refuelLiters, setRefuelLiters] = useState<number>(250);
   // TEST_PLAN §2.2 — POST /dispense'in sunucuda doğal bir tekrar anahtarı yok
   // (aynı araca art arda iki meşru ikmal olabilir); bu yüzden çift tıklama

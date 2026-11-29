@@ -27,7 +27,6 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
   onDelete,
   onUploadStrapping
 }) => {
-  const [animationFinished, setAnimationFinished] = useState(false);
   const [displayLiters, setDisplayLiters] = useState(0);
   const [displayPct, setDisplayPct] = useState(0);
 
@@ -37,7 +36,6 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
 
   // Re-trigger animation when tank levels, refreshKey, or siteFilter change
   useEffect(() => {
-    setAnimationFinished(false);
     setDisplayLiters(0);
     setDisplayPct(0);
 
@@ -67,8 +65,6 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
 
         if (progress < 1) {
           animationFrameId = requestAnimationFrame(step);
-        } else {
-          setAnimationFinished(true);
         }
       };
 

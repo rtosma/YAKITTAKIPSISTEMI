@@ -3,6 +3,9 @@ import { useApp } from '../../context/AppContext';
 import { Driver } from '../../types';
 import { RfidCardStatusModal } from '../../components/RfidCardStatusModal';
 import { EmptyState } from '../../components/EmptyState';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
+import { Modal } from '../../components/ui/Modal';
 
 export const DriversPage: React.FC = () => {
   const { drivers, selectedSiteFilter, addDriver, updateDriver, deleteDriver, currentCompany, vehicles, isManagerMode, currentUser, sites, rfidDenylist } = useApp();
@@ -239,106 +242,131 @@ export const DriversPage: React.FC = () => {
 
       {/* MODAL 1: ADD DRIVER */}
       {isAddOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-md w-full space-y-6">
-            <div className="flex items-center justify-between border-b border-[#514532]/20 pb-4">
-              <h3 className="text-base font-bold text-[#e5e2e1] uppercase flex items-center space-x-2">
-                <span className="material-symbols-outlined text-[#ffdca1]">badge</span>
-                <span>Yeni Şoför Tanımla</span>
-              </h3>
-              <button onClick={() => setIsAddOpen(false)} className="text-[#d5c4ab] hover:text-[#e5e2e1]">
-                <span className="material-symbols-outlined text-lg">close</span>
-              </button>
-            </div>
+        <Modal icon="badge" title="Yeni Şoför Tanımla" onClose={() => setIsAddOpen(false)}>
+          <form onSubmit={handleSaveAdd} className="space-y-4">
+            <Field label="Ad Soyad">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                data-testid="driver-name-input"
+                placeholder="örn. Mustafa Demir"
+                className={inputClass}
+                required
+              />
+            </Field>
 
-            <form onSubmit={handleSaveAdd} className="space-y-4">
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Ad Soyad</label>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Telefon No">
                 <input
                   type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  data-testid="driver-name-input"
-                  placeholder="örn. Mustafa Demir"
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  data-testid="driver-phone-input"
+                  placeholder="0532 000 00 00"
+                  className={monoInputClass}
                 />
-              </div>
+              </Field>
+              <Field label="TC Kimlik No">
+                <input
+                  type="text"
+                  value={tcNo}
+                  onChange={(e) => setTcNo(e.target.value)}
+                  data-testid="driver-tc-input"
+                  placeholder="11 haneli TC"
+                  className={monoInputClass}
+                />
+              </Field>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Telefon No</label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    data-testid="driver-phone-input"
-                    placeholder="0532 000 00 00"
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">TC Kimlik No</label>
-                  <input
-                    type="text"
-                    value={tcNo}
-                    onChange={(e) => setTcNo(e.target.value)}
-                    data-testid="driver-tc-input"
-                    placeholder="11 haneli TC"
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Ehliyet Sınıfı</label>
-                  <select
-                    value={licenseType}
-                    onChange={(e) => setLicenseType(e.target.value)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  >
-                    <option value="CE Sınıfı Ağır Vasıta">CE Sınıfı Ağır Vasıta</option>
-                    <option value="C Sınıfı Kamyon">C Sınıfı Kamyon</option>
-                    <option value="G Sınıfı İş Makinesi (Ekskavatör)">G Sınıfı (Ekskavatör)</option>
-                    <option value="G Sınıfı İş Makinesi (Dozer)">G Sınıfı (Dozer)</option>
-                    <option value="B Sınıfı Binek">B Sınıfı Binek</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Bağlı Şantiye</label>
-                  {isManagerMode ? (
-                    <select
-                      data-testid="driver-site-select"
-                      value={siteName}
-                      onChange={(e) => setSiteName(e.target.value)}
-                      className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                    >
-                      {availableSites.map(sName => (
-                        <option key={sName} value={sName} className="bg-[#1c1b1b]">
-                          {sName}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="w-full bg-[#0e0e0e] border border-[#a1e8a2]/30 text-[#a1e8a2] text-xs rounded-md p-3 font-bold flex items-center space-x-1.5 select-none">
-                      <span className="material-symbols-outlined text-sm">lock</span>
-                      <span>{currentUser?.siteName || selectedSiteFilter}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Atanmış Araç Plakası</label>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Ehliyet Sınıfı">
                 <select
-                  data-testid="driver-vehicle-select"
+                  value={licenseType}
+                  onChange={(e) => setLicenseType(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="CE Sınıfı Ağır Vasıta">CE Sınıfı Ağır Vasıta</option>
+                  <option value="C Sınıfı Kamyon">C Sınıfı Kamyon</option>
+                  <option value="G Sınıfı İş Makinesi (Ekskavatör)">G Sınıfı (Ekskavatör)</option>
+                  <option value="G Sınıfı İş Makinesi (Dozer)">G Sınıfı (Dozer)</option>
+                  <option value="B Sınıfı Binek">B Sınıfı Binek</option>
+                </select>
+              </Field>
+
+              <Field label="Bağlı Şantiye">
+                <SiteSelect testId="driver-site-select" value={siteName} onChange={setSiteName} sites={availableSites} />
+              </Field>
+            </div>
+
+            <Field label="Atanmış Araç Plakası">
+              <select
+                data-testid="driver-vehicle-select"
+                value={assignedVehiclePlate}
+                onChange={(e) => setAssignedVehiclePlate(e.target.value)}
+                className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs font-mono rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+              >
+                <option value="Yok">Yok / Atanmadı</option>
+                {vehicles
+                  .filter(v => isManagerMode || v.siteName === (currentUser?.siteName || siteName))
+                  .map(v => (
+                    <option key={v.id} value={v.plate} className="bg-[#1c1b1b]">
+                      {v.plate} ({v.brandModel})
+                    </option>
+                  ))}
+              </select>
+            </Field>
+
+            <FormActions testId="driver-save" onCancel={() => setIsAddOpen(false)} submitLabel="Şoförü Kaydet" />
+          </form>
+        </Modal>
+      )}
+
+      {/* MODAL 2: EDIT DRIVER */}
+      {editingDriver && (
+        <Modal icon="edit" title="Şoför Bilgilerini Düzenle" onClose={() => setEditingDriver(null)}>
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <Field label="Ad Soyad">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={inputClass}
+                required
+              />
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Telefon">
+                <input
+                  type="text"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className={monoInputClass}
+                />
+              </Field>
+              <Field label="Ehliyet Sınıfı">
+                <input
+                  type="text"
+                  value={licenseType}
+                  onChange={(e) => setLicenseType(e.target.value)}
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Bağlı Şantiye">
+                <SiteSelect value={siteName} onChange={setSiteName} sites={availableSites} />
+              </Field>
+
+              <Field label="Atanmış Araç">
+                <select
                   value={assignedVehiclePlate}
                   onChange={(e) => setAssignedVehiclePlate(e.target.value)}
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs font-mono rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+                  className={monoInputClass}
                 >
-                  <option value="Yok">Yok / Atanmadı</option>
+                  <option value="Yok">Yok</option>
                   {vehicles
                     .filter(v => isManagerMode || v.siteName === (currentUser?.siteName || siteName))
                     .map(v => (
@@ -347,173 +375,27 @@ export const DriversPage: React.FC = () => {
                       </option>
                     ))}
                 </select>
-              </div>
-
-              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setIsAddOpen(false)}
-                  className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  data-testid="driver-save"
-                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
-                >
-                  Şoförü Kaydet
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: EDIT DRIVER */}
-      {editingDriver && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-md w-full space-y-6">
-            <div className="flex items-center justify-between border-b border-[#514532]/20 pb-4">
-              <h3 className="text-base font-bold text-[#e5e2e1] uppercase flex items-center space-x-2">
-                <span className="material-symbols-outlined text-[#ffdca1]">edit</span>
-                <span>Şoför Bilgilerini Düzenle</span>
-              </h3>
-              <button onClick={() => setEditingDriver(null)} className="text-[#d5c4ab] hover:text-[#e5e2e1]">
-                <span className="material-symbols-outlined text-lg">close</span>
-              </button>
+              </Field>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="space-y-4">
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Ad Soyad</label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Telefon</label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Ehliyet Sınıfı</label>
-                  <input
-                    type="text"
-                    value={licenseType}
-                    onChange={(e) => setLicenseType(e.target.value)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Bağlı Şantiye</label>
-                  {isManagerMode ? (
-                    <select
-                      value={siteName}
-                      onChange={(e) => setSiteName(e.target.value)}
-                      className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                    >
-                      {availableSites.map(sName => (
-                        <option key={sName} value={sName} className="bg-[#1c1b1b]">
-                          {sName}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="w-full bg-[#0e0e0e] border border-[#a1e8a2]/30 text-[#a1e8a2] text-xs rounded-md p-3 font-bold flex items-center space-x-1.5 select-none">
-                      <span className="material-symbols-outlined text-sm">lock</span>
-                      <span>{currentUser?.siteName || selectedSiteFilter}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Atanmış Araç</label>
-                  <select
-                    value={assignedVehiclePlate}
-                    onChange={(e) => setAssignedVehiclePlate(e.target.value)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  >
-                    <option value="Yok">Yok</option>
-                    {vehicles
-                      .filter(v => isManagerMode || v.siteName === (currentUser?.siteName || siteName))
-                      .map(v => (
-                        <option key={v.id} value={v.plate} className="bg-[#1c1b1b]">
-                          {v.plate} ({v.brandModel})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setEditingDriver(null)}
-                  className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
-                >
-                  Güncelle
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <FormActions onCancel={() => setEditingDriver(null)} submitLabel="Güncelle" />
+          </form>
+        </Modal>
       )}
 
       {/* MODAL 3: DELETE CONFIRMATION */}
       {deletingDriver && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-sm w-full space-y-4 text-center">
-            <div className="w-12 h-12 bg-[#93000a]/20 border border-[#93000a] text-[#ffb4ab] rounded-full flex items-center justify-center mx-auto">
-              <span className="material-symbols-outlined text-2xl">warning</span>
-            </div>
-
-            <h3 className="text-base font-bold text-[#e5e2e1]">Şoför Silinsin mi?</h3>
-            <p className="text-xs text-[#d5c4ab]">
-              <span className="font-bold text-[#e5e2e1]">{deletingDriver.name}</span> kaydı silinecektir.
-            </p>
-
-            {deletingDriver.assignedVehiclePlate !== 'Yok' && (
-              <div className="p-2.5 bg-[#514532]/20 border border-[#ffdca1]/30 rounded text-[11px] text-[#ffdca1] text-left">
-                ⚠️ Uyarı: Bu şoför <span className="font-bold">{deletingDriver.assignedVehiclePlate}</span> plakalı araca tanımlıdır. Silindikten sonra araç şoförsüz kalacaktır.
-              </div>
-            )}
-
-            <div className="pt-4 flex items-center justify-center space-x-3">
-              <button
-                onClick={() => setDeletingDriver(null)}
-                className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold"
-              >
-                İptal
-              </button>
-              <button
-                onClick={handleConfirmDelete}
-                className="px-5 py-2 bg-[#93000a] hover:bg-[#b5000d] text-[#ffdad6] rounded-md text-xs font-black"
-              >
-                Sil ve Kaldır
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Şoför Silinsin mi?"
+          confirmLabel="Sil ve Kaldır"
+          onCancel={() => setDeletingDriver(null)}
+          onConfirm={handleConfirmDelete}
+          warning={deletingDriver.assignedVehiclePlate !== 'Yok' && (
+            <>⚠️ Uyarı: Bu şoför <span className="font-bold">{deletingDriver.assignedVehiclePlate}</span> plakalı araca tanımlıdır. Silindikten sonra araç şoförsüz kalacaktır.</>
+          )}
+        >
+          <span className="font-bold text-[#e5e2e1]">{deletingDriver.name}</span> kaydı silinecektir.
+        </ConfirmDialog>
       )}
 
       {rfidCardDriver && (

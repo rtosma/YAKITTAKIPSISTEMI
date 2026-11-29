@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { FuelQuota } from '../../types';
 import { ModuleDisabledNotice } from '../../components/ModuleDisabledNotice';
 import { formatNumber, formatLiters, formatCurrency } from '../../utils/format';
+import { Field } from '../../components/ui/form';
 
 const PERIOD_LABELS: Record<FuelQuota['periodType'], string> = {
   DAILY: 'Günlük',
@@ -317,8 +318,7 @@ export const CrossSitePage: React.FC = () => {
             </div>
 
             <form onSubmit={handleCreateQuota} className="space-y-4">
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Kapsam</label>
+              <Field label="Kapsam">
                 <div className="flex space-x-2">
                   {([['VEHICLE', 'Araç'], ['SITE', 'Şantiye'], ['ALL', 'Tüm Filo']] as const).map(([val, label]) => (
                     <button
@@ -334,11 +334,10 @@ export const CrossSitePage: React.FC = () => {
                     </button>
                   ))}
                 </div>
-              </div>
+              </Field>
 
               {quotaScope === 'VEHICLE' && (
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Araç Plakası</label>
+                <Field label="Araç Plakası">
                   <select
                     data-testid="quota-vehicle-select"
                     value={quotaVehiclePlate}
@@ -349,12 +348,11 @@ export const CrossSitePage: React.FC = () => {
                       <option key={v.id} value={v.plate}>{v.plate} ({v.siteName})</option>
                     ))}
                   </select>
-                </div>
+                </Field>
               )}
 
               {quotaScope === 'SITE' && (
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Şantiye</label>
+                <Field label="Şantiye">
                   <select
                     data-testid="quota-site-select"
                     value={quotaSiteName}
@@ -365,12 +363,11 @@ export const CrossSitePage: React.FC = () => {
                       <option key={s.id} value={s.name}>{s.name}</option>
                     ))}
                   </select>
-                </div>
+                </Field>
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Dönem</label>
+                <Field label="Dönem">
                   <select
                     data-testid="quota-period-select"
                     value={quotaPeriodType}
@@ -381,9 +378,8 @@ export const CrossSitePage: React.FC = () => {
                       <option key={val} value={val}>{label}</option>
                     ))}
                   </select>
-                </div>
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Devir Politikası</label>
+                </Field>
+                <Field label="Devir Politikası">
                   <select
                     data-testid="quota-carryover-select"
                     value={quotaCarryoverPolicy}
@@ -394,11 +390,10 @@ export const CrossSitePage: React.FC = () => {
                       <option key={val} value={val}>{label}</option>
                     ))}
                   </select>
-                </div>
+                </Field>
               </div>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Limit (Litre)</label>
+              <Field label="Limit (Litre)">
                 <input
                   type="number"
                   data-testid="quota-limit-input"
@@ -409,10 +404,9 @@ export const CrossSitePage: React.FC = () => {
                   className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
                   required
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Geçerlilik Sonu (opsiyonel)</label>
+              <Field label="Geçerlilik Sonu (opsiyonel)">
                 <input
                   type="date"
                   data-testid="quota-valid-until-input"
@@ -420,7 +414,7 @@ export const CrossSitePage: React.FC = () => {
                   onChange={(e) => setQuotaValidUntil(e.target.value)}
                   className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
                 />
-              </div>
+              </Field>
 
               <div className="pt-4 border-t border-[#353535] flex items-center justify-end space-x-3">
                 <button
@@ -459,8 +453,7 @@ export const CrossSitePage: React.FC = () => {
             </div>
 
             <form onSubmit={handleCreatePermission} className="space-y-4">
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Araç Plakası</label>
+              <Field label="Araç Plakası">
                 <select
                   data-testid="crosssite-plate-select"
                   value={selectedPlate}
@@ -471,10 +464,9 @@ export const CrossSitePage: React.FC = () => {
                     <option key={v.id} value={v.plate}>{v.plate} ({v.siteName})</option>
                   ))}
                 </select>
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">İkmal Yapacağı Şantiye</label>
+              <Field label="İkmal Yapacağı Şantiye">
                 <select
                   data-testid="crosssite-target-select"
                   value={targetSite}
@@ -485,10 +477,9 @@ export const CrossSitePage: React.FC = () => {
                     <option key={s.id} value={s.name}>{s.name}</option>
                   ))}
                 </select>
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">İzin Verilen Miktar (Litre)</label>
+              <Field label="İzin Verilen Miktar (Litre)">
                 <input
                   type="number"
                   data-testid="crosssite-liters-input"
@@ -499,7 +490,7 @@ export const CrossSitePage: React.FC = () => {
                   className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
                   required
                 />
-              </div>
+              </Field>
 
               <div className="pt-4 border-t border-[#353535] flex items-center justify-end space-x-3">
                 <button

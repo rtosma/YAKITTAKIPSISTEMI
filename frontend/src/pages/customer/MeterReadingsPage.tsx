@@ -14,6 +14,7 @@ import {
   BulkMeterReadingItem
 } from '../../hooks/useMeterReadings';
 import { formatNumber, formatDateTime } from '../../utils/format';
+import { monoInputClass } from '../../components/ui/form';
 
 const REASON_LABELS: Record<string, string> = {
   BACKWARD: 'Geri giden değer',
@@ -45,7 +46,6 @@ export const MeterReadingsPage: React.FC = () => {
   const [overrideReasonInput, setOverrideReasonInput] = useState('');
 
   const [missing, setMissing] = useState<MissingMeterReadings | null>(null);
-  const [isLoadingMissing, setIsLoadingMissing] = useState(false);
 
   const [historyVehicle, setHistoryVehicle] = useState<Vehicle | null>(null);
   useEscapeToClose(() => setHistoryVehicle(null), !!historyVehicle);
@@ -73,13 +73,10 @@ export const MeterReadingsPage: React.FC = () => {
   const missingPlates = useMemo(() => new Set((missing?.bySite || []).flatMap(s => s.plates)), [missing]);
 
   const loadMissing = async (period: string) => {
-    setIsLoadingMissing(true);
     try {
       setMissing(await fetchMissingMeterReadings(period));
     } catch (err: any) {
       showToast(`Eksik girişler getirilirken hata: ${err.message}`, 'error');
-    } finally {
-      setIsLoadingMissing(false);
     }
   };
 
@@ -494,7 +491,7 @@ export const MeterReadingsPage: React.FC = () => {
               onChange={(e) => { setBulkPasteText(e.target.value); setBulkResults(null); }}
               placeholder={'34 ABC 123\t45000\n34 DEF 456\t12800'}
               rows={8}
-              className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+              className={monoInputClass}
             />
 
             {bulkPreview.length > 0 && !bulkResults && (

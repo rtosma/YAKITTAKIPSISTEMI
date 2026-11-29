@@ -4,6 +4,7 @@ import { exportToExcelWithTotals } from '../../utils/excelExporter';
 import { Vehicle, Driver } from '../../types';
 import { isValidPlate } from '../../utils/validation';
 import { formatLiters } from '../../utils/format';
+import { Field } from '../../components/ui/form';
 
 export const VehiclesDriversPage: React.FC = () => {
   const { vehicles, drivers, selectedSiteFilter, addVehicle, addDriver } = useApp();
@@ -318,8 +319,7 @@ export const VehiclesDriversPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleCreateVehicle} className="space-y-4">
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Araç Plakası</label>
+              <Field label="Araç Plakası">
                 <input
                   type="text"
                   value={newPlate}
@@ -337,10 +337,9 @@ export const VehiclesDriversPage: React.FC = () => {
                     <span>{plateError}</span>
                   </p>
                 )}
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Marka & Model</label>
+              <Field label="Marka & Model">
                 <input
                   type="text"
                   value={newBrand}
@@ -348,10 +347,9 @@ export const VehiclesDriversPage: React.FC = () => {
                   placeholder="örn. Mercedes Actros 1848"
                   className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Araç Tipi</label>
+              <Field label="Araç Tipi">
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value as any)}
@@ -364,10 +362,9 @@ export const VehiclesDriversPage: React.FC = () => {
                   <option value="Beton Mikseri">Beton Mikseri</option>
                   <option value="Binek Hizmet">Binek Hizmet</option>
                 </select>
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Sorumlu Şoför</label>
+              <Field label="Sorumlu Şoför">
                 <input
                   type="text"
                   value={newDriver}
@@ -375,7 +372,7 @@ export const VehiclesDriversPage: React.FC = () => {
                   placeholder="Şoför adı veya Atanmadı"
                   className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
                 />
-              </div>
+              </Field>
 
               <div className="pt-4 border-t border-[#353535] flex items-center justify-end space-x-3">
                 <button
@@ -419,8 +416,7 @@ export const VehiclesDriversPage: React.FC = () => {
             )}
 
             <form onSubmit={handleCreateDriver} className="space-y-4">
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Ad Soyad</label>
+              <Field label="Ad Soyad">
                 <input
                   type="text"
                   value={newDriverName}
@@ -429,10 +425,9 @@ export const VehiclesDriversPage: React.FC = () => {
                   className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
                   required
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">TC Kimlik No</label>
+              <Field label="TC Kimlik No">
                 <input
                   type="text"
                   value={newDriverTc}
@@ -442,10 +437,9 @@ export const VehiclesDriversPage: React.FC = () => {
                   className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
                   required
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Telefon Numarası</label>
+              <Field label="Telefon Numarası">
                 <input
                   type="text"
                   value={newDriverPhone}
@@ -453,10 +447,9 @@ export const VehiclesDriversPage: React.FC = () => {
                   placeholder="örn. 555-123-4567"
                   className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Ehliyet Sınıfı</label>
+              <Field label="Ehliyet Sınıfı">
                 <select
                   value={newDriverLicense}
                   onChange={(e) => setNewDriverLicense(e.target.value)}
@@ -468,7 +461,7 @@ export const VehiclesDriversPage: React.FC = () => {
                   <option value="E Sınıfı">E Sınıfı (Ağır Vasıta / Tır)</option>
                   <option value="G Sınıfı">G Sınıfı (İş Makinesi)</option>
                 </select>
-              </div>
+              </Field>
 
               <div className="pt-4 border-t border-[#353535] flex items-center justify-end space-x-3">
                 <button

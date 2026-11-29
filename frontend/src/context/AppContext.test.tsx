@@ -7,8 +7,8 @@ import { UNAUTHORIZED_EVENT } from '../utils/api';
 /**
  * TEST_PLAN.md §3.2 — AppContext oturum yaşam döngüsü.
  *
- * Kapsam BİLİNÇLİ olarak dar tutuldu: AppContext ~1200 satır ve pek çok
- * alan (tank/araç listeleri, toast, EEPROM ayarları) barındırıyor. Burada
+ * Kapsam BİLİNÇLİ olarak dar tutuldu: AppContext pek çok alanı (tank/araç
+ * listeleri, toast, EEPROM ayarları — bkz. slices/) bir araya getiriyor. Burada
  * test edilen tek şey GÜVENLİK açısından kritik olan oturum zinciri:
  *   giriş → token saklama → 401 olayı → otomatik çıkış → token temizliği
  * Geri kalan alanların testi, o alanlara dokunulduğunda yazılmalı; şimdi

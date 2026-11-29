@@ -4,6 +4,8 @@ import { useApp } from '../../context/AppContext';
 import { TenantHardwareDevice } from '../../types';
 import { DeviceCalibrationModal } from '../../components/DeviceCalibrationModal';
 import { formatNumber, formatDateTime, formatRelative } from '../../utils/format';
+import { Field, inputClass } from '../../components/ui/form';
+import { Modal } from '../../components/ui/Modal';
 
 // FE-809 Kapsam: "Cihaz eşleştirme (provisioning) akışı ve QR/claim kodu
 // gösterimi" + AC: "Cihaz eşleştirme QR ile tamamlanabilmelidir." IOT-304
@@ -212,77 +214,63 @@ export const DeviceManagementPage: React.FC = () => {
 
       {/* MODAL: Device Claim / Provisioning */}
       {isClaimOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-md w-full space-y-5">
-            <div className="flex items-center justify-between border-b border-[#514532]/20 pb-4">
-              <h3 className="text-base font-bold text-[#e5e2e1] uppercase flex items-center space-x-2">
-                <span className="material-symbols-outlined text-[#ffdca1]">qr_code_2</span>
-                <span>Yeni Cihaz Eşleştir</span>
-              </h3>
-              <button onClick={() => setIsClaimOpen(false)} className="text-[#d5c4ab] hover:text-[#e5e2e1]">
-                <span className="material-symbols-outlined text-lg">close</span>
-              </button>
-            </div>
-
-            {!generatedCode ? (
-              <form onSubmit={handleGenerate} className="space-y-4">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Şantiye</label>
-                  <select
-                    data-testid="device-claim-site-select"
-                    value={claimSiteName}
-                    onChange={(e) => setClaimSiteName(e.target.value)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  >
-                    {availableSites.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Cihaz Adı</label>
-                  <input
-                    type="text"
-                    data-testid="device-claim-name-input"
-                    placeholder="örn. Gebze Tank-1 Debimetresi"
-                    value={claimDeviceName}
-                    onChange={(e) => setClaimDeviceName(e.target.value)}
-                    autoFocus
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  />
-                </div>
-                <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
-                  Kod 15 dakika geçerlidir ve tek kullanımlıktır. Sahadaki teknisyen bu kodu cihaza (veya eşleştirme uygulamasına) girer.
-                </p>
-                <div className="pt-2 flex items-center justify-end">
-                  <button
-                    type="submit"
-                    data-testid="device-claim-generate"
-                    disabled={isGenerating || !claimDeviceName.trim()}
-                    className="px-5 py-2.5 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black cursor-pointer disabled:opacity-40"
-                  >
-                    {isGenerating ? 'Üretiliyor...' : 'Kod Üret'}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="space-y-4 flex flex-col items-center" data-testid="device-claim-result">
-                <ClaimQrCode code={generatedCode.code} />
-                <div className="text-center">
-                  <p className="text-[10px] text-[#d5c4ab] font-mono">Kod</p>
-                  <p data-testid="device-claim-code-text" className="text-lg font-black text-[#ffb77f] font-mono select-all">{generatedCode.code}</p>
-                  <p className="text-[10px] text-[#d5c4ab] font-mono mt-1">
-                    Son kullanma: {formatDateTime(generatedCode.expiresAt)}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setIsClaimOpen(false)}
-                  className="w-full py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer"
+        <Modal icon="qr_code_2" title="Yeni Cihaz Eşleştir" onClose={() => setIsClaimOpen(false)} sizeClass="max-w-md w-full space-y-5">
+          {!generatedCode ? (
+            <form onSubmit={handleGenerate} className="space-y-4">
+              <Field label="Şantiye">
+                <select
+                  data-testid="device-claim-site-select"
+                  value={claimSiteName}
+                  onChange={(e) => setClaimSiteName(e.target.value)}
+                  className={inputClass}
                 >
-                  Kapat
+                  {availableSites.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </Field>
+              <Field label="Cihaz Adı">
+                <input
+                  type="text"
+                  data-testid="device-claim-name-input"
+                  placeholder="örn. Gebze Tank-1 Debimetresi"
+                  value={claimDeviceName}
+                  onChange={(e) => setClaimDeviceName(e.target.value)}
+                  autoFocus
+                  className={inputClass}
+                />
+              </Field>
+              <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
+                Kod 15 dakika geçerlidir ve tek kullanımlıktır. Sahadaki teknisyen bu kodu cihaza (veya eşleştirme uygulamasına) girer.
+              </p>
+              <div className="pt-2 flex items-center justify-end">
+                <button
+                  type="submit"
+                  data-testid="device-claim-generate"
+                  disabled={isGenerating || !claimDeviceName.trim()}
+                  className="px-5 py-2.5 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black cursor-pointer disabled:opacity-40"
+                >
+                  {isGenerating ? 'Üretiliyor...' : 'Kod Üret'}
                 </button>
               </div>
-            )}
-          </div>
-        </div>
+            </form>
+          ) : (
+            <div className="space-y-4 flex flex-col items-center" data-testid="device-claim-result">
+              <ClaimQrCode code={generatedCode.code} />
+              <div className="text-center">
+                <p className="text-[10px] text-[#d5c4ab] font-mono">Kod</p>
+                <p data-testid="device-claim-code-text" className="text-lg font-black text-[#ffb77f] font-mono select-all">{generatedCode.code}</p>
+                <p className="text-[10px] text-[#d5c4ab] font-mono mt-1">
+                  Son kullanma: {formatDateTime(generatedCode.expiresAt)}
+                </p>
+              </div>
+              <button
+                onClick={() => setIsClaimOpen(false)}
+                className="w-full py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer"
+              >
+                Kapat
+              </button>
+            </div>
+          )}
+        </Modal>
       )}
 
       {calibratingDevice && (
