@@ -4,12 +4,13 @@ import { Client } from 'pg';
  * TEST_PLAN.md §4 — RLS'siz tabloların veritabanı seviyesindeki korumaları.
  *
  * NEDEN BU TEST VAR:
- *   Şemadaki 48 tablonun 46'sı RLS ile korunuyor ve bu, check-rls-coverage.mjs
+ *   Tenant tablolarının hepsi RLS ile korunuyor ve bu, check-rls-coverage.mjs
  *   ile mekanik olarak garanti altında. Geriye RLS'i BİLİNÇLİ olarak olmayan
- *   2 tablo kalıyor:
+ *   3 tablo kalıyor:
  *     - companies           (platform seviyesi: tüm firmaların listesi)
  *     - platform_audit_log  (tenant dondurma/kalıcı silme kayıtları)
- *   Bu ikisinde RLS olmadığı için tek savunma app_user'ın YETKİLERİ. Yetkiler
+ *     - firmware_artifacts  (tüm kiracıların ortak firmware kayıtları)
+ *   Bunlarda RLS olmadığı için tek savunma app_user'ın YETKİLERİ. Yetkiler
  *   sessizce geniş bırakılırsa, withTenant() içinde çalışan HERHANGİ bir
  *   sorgu (bugün yazılmış ya da yarın eklenecek) bu tabloları değiştirebilir —
  *   ve RLS devrede olmadığı için hiçbir şey onu durdurmaz.
@@ -165,6 +166,44 @@ async function run() {
     'platform_audit_log yetki listesi: UPDATE/DELETE/TRUNCATE YOK (append-only)',
     forbiddenOnAudit.length === 0,
     `yetkiler=[${auditGrants.join(', ')}]${forbiddenOnAudit.length ? ` — fazlalık: ${forbiddenOnAudit.join(',')}` : ''}`
+  );
+
+  // ── 4) firmware_artifacts: tüm kiracıların ortak kaydı — okunur, yazılmaz ──
+  const readArtifacts = await runAsAppUser('SELECT id FROM firmware_artifacts LIMIT 1');
+  check('firmware_artifacts: app_user OKUYABİLİR', !readArtifacts.rejected, readArtifacts.error ?? 'okuma serbest');
+
+  const artifactWrites: Array<[string, string]> = [
+    ['EKLEYEMEZ', "INSERT INTO firmware_artifacts (id) VALUES ('sahte')"],
+    ['DEĞİŞTİREMEZ (başka firmanın cihazına giden URL/sha256)', "UPDATE firmware_artifacts SET artifact_url = 'https://saldirgan'"],
+    ['SİLEMEZ', 'DELETE FROM firmware_artifacts'],
+    ['TRUNCATE edemez', 'TRUNCATE firmware_artifacts CASCADE']
+  ];
+  for (const [label, sql] of artifactWrites) {
+    const r = await runAsAppUser(sql);
+    check(
+      `firmware_artifacts: app_user ${label}`,
+      r.rejected && /permission denied/.test(r.error ?? ''),
+      r.rejected ? `reddedildi: ${r.error?.split('\n')[0]}` : '⚠️ YAZMA BAŞARILI OLDU!'
+    );
+  }
+
+  // ── 5) RLS'siz YENİ bir tablo sessizce yazılabilir olmasın ─────────────
+  const c = pg();
+  await c.connect();
+  const open = await c.query(
+    `SELECT c.relname || ':' || p AS priv
+       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace,
+            unnest(ARRAY['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) p
+      WHERE n.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity
+        AND has_table_privilege('app_user', c.oid, p)
+      ORDER BY 1`
+  );
+  await c.end();
+  const writable = open.rows.map((r) => r.priv);
+  check(
+    "RLS'siz tablolarda app_user'ın tek yazma yetkisi platform_audit_log'a EKLEME",
+    JSON.stringify(writable) === JSON.stringify(['platform_audit_log:INSERT']),
+    `yazılabilir=[${writable.join(', ')}]`
   );
 
   console.log('===========================================================');
