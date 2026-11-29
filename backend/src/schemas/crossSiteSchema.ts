@@ -16,5 +16,3 @@ export const createCrossSitePermissionSchema = z.object({
 export const updateCrossSitePermissionStatusSchema = z.object({
   status: z.enum(['AKTİF', 'SÜRESİ_DOLDU', 'KULLANILDI'])
 });
-
-export type CreateCrossSitePermissionDTO = z.infer<typeof createCrossSitePermissionSchema>;

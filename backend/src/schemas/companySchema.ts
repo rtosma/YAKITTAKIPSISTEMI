@@ -32,6 +32,3 @@ export const updateCompanySchema = z.object({
 export const moduleAddonSchema = z.object({
   moduleName: z.enum(['aiAnomaly', 'eInvoice', 'smartWarehouse', 'maintenanceTrack', 'driverScore', 'crossSiteAuth'])
 });
-
-export type CreateCompanyDTO = z.infer<typeof createCompanySchema>;
-export type UpdateCompanyDTO = z.infer<typeof updateCompanySchema>;

@@ -19,22 +19,18 @@ export const createManualDispenseSchema = z.object({
   reason: z.string().min(5, 'reason en az 5 karakter olmalıdır.').max(2000),
   documentUrl: z.string().url('documentUrl geçerli bir URL olmalıdır.').max(512).optional()
 });
-export type CreateManualDispenseDTO = z.infer<typeof createManualDispenseSchema>;
 
 export const rejectManualDispenseSchema = z.object({
   reason: z.string().min(5, 'reason en az 5 karakter olmalıdır.').max(1000)
 });
-export type RejectManualDispenseDTO = z.infer<typeof rejectManualDispenseSchema>;
 
 export const listManualDispenseQuerySchema = z.object({
   status: z.enum(['ONAY_BEKLIYOR', 'ONAYLANDI', 'REDDEDİLDİ', 'İPTAL']).optional(),
   siteName: z.string().min(1).max(128).optional()
 });
-export type ListManualDispenseQueryDTO = z.infer<typeof listManualDispenseQuerySchema>;
 
 export const manualDispenseRatioQuerySchema = z.object({
   siteName: z.string().min(1).max(128).optional(),
   days: z.coerce.number().int().positive().max(365).default(30),
   thresholdPct: z.coerce.number().positive().max(100).default(10)
 });
-export type ManualDispenseRatioQueryDTO = z.infer<typeof manualDispenseRatioQuerySchema>;

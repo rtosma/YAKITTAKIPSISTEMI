@@ -9,8 +9,6 @@ import { getEInvoiceObligation } from '../../../services/taxpayerRegistryService
 // COMP-605: MÜKELLEF (VKN/TCKN) DOĞRULAMA + ALICI BİLGİSİ KONTROLÜ
 // ============================================================================
 
-const RECIPIENT_REQUIRED_FIELDS = ['title', 'address', 'tax_office'] as const;
-
 export interface RecipientTaxpayerRecord {
   id: string;
   tenant_id: string;

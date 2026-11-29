@@ -30,5 +30,3 @@ export const totpVerifySchema = z
 export const totpDisableSchema = z.object({
   code: sixDigit
 });
-
-export type TotpVerifyDTO = z.infer<typeof totpVerifySchema>;

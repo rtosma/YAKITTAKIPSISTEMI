@@ -30,6 +30,25 @@ import { REQUIRED_2FA_ROLES } from '../shared/accessRules';
 
 const router = Router();
 
+/** `users` satırından access token yükü (login ve refresh aynı alanları taşır). */
+function jwtPayloadFor(user: {
+  id: string;
+  tenant_id: string;
+  username: string;
+  role: string;
+  site_name: string | null;
+  must_change_password: boolean | null;
+}): JwtUserPayload {
+  return {
+    userId: user.id,
+    tenantId: user.tenant_id,
+    username: user.username,
+    role: user.role as UserRole,
+    siteName: user.site_name || undefined,
+    mustChangePassword: user.must_change_password === true
+  };
+}
+
 /** AUTH-209: checkLockout/recordFailedLogin'in 3 çağrı noktasında da aynı 423 yanıtı üretmesi için. */
 function respondAccountLocked(res: Response, remainingSeconds: number | undefined): void {
   res.status(423).json({
@@ -131,14 +150,7 @@ router.post(
         });
       }
 
-      const payload: JwtUserPayload = {
-        userId: dbUser.id,
-        tenantId: dbUser.tenant_id,
-        username: dbUser.username,
-        role: dbUser.role as UserRole,
-        siteName: dbUser.site_name || undefined,
-        mustChangePassword: dbUser.must_change_password === true
-      };
+      const payload = jwtPayloadFor(dbUser);
 
       // AUTH-207: parola doğru — ama 2FA gerekiyorsa TAM token DEĞİL, yalnızca
       // 5 dk ömürlü bir "kısmi" token dönülür. requires2fa: kullanıcının 2FA'sı
@@ -234,18 +246,11 @@ router.post('/auth/refresh', refreshRateLimiter, async (req: Request, res: Respo
         if (!t?.enabled) return null;
       }
 
-      const payload: JwtUserPayload = {
-        userId: dbUser.id,
-        tenantId: dbUser.tenant_id,
-        username: dbUser.username,
-        role: dbUser.role as UserRole,
-        siteName: dbUser.site_name || undefined,
-        // AUTH-204: yeniden okunuyor (eski token'daki değere güvenilmiyor) —
-        // parola değiştirildikten sonra rotasyonla basılan yeni token'ın
-        // hâlâ eski mustChangePassword:true taşımaması için.
-        mustChangePassword: dbUser.must_change_password === true
-      };
-      return payload;
+      // AUTH-204: mustChangePassword dahil tüm alanlar DB'den yeniden okunur
+      // (eski token'daki değere güvenilmez) — parola değiştirildikten sonra
+      // rotasyonla basılan yeni token'ın hâlâ eski mustChangePassword:true
+      // taşımaması için.
+      return jwtPayloadFor(dbUser);
     }, { userAgent: req.headers['user-agent'] ?? null, ipAddress: req.ip ?? null });
 
     res.json({

@@ -8,4 +8,3 @@ import { z } from 'zod';
 export const tenantLifecycleReasonSchema = z.object({
   reason: z.string().trim().min(5, 'reason en az 5 karakter olmalıdır.').max(1000)
 });
-export type TenantLifecycleReasonDTO = z.infer<typeof tenantLifecycleReasonSchema>;

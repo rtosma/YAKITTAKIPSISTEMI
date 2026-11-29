@@ -14,11 +14,9 @@ export const createQuotaSchema = z.object({
   validFrom: isoDateString('validFrom YYYY-AA-GG olmalıdır.').optional(),
   validUntil: isoDateString('validUntil YYYY-AA-GG olmalıdır.').optional()
 });
-export type CreateQuotaDTO = z.infer<typeof createQuotaSchema>;
 
 export const updateQuotaSchema = z.object({
   limitLiters: z.coerce.number().positive().max(10_000_000).optional(),
   carryoverPolicy: z.enum(['NONE', 'FULL', 'CAPPED']).optional(),
   status: z.enum(['AKTİF', 'PASİF']).optional()
 }).refine((v) => Object.keys(v).length > 0, { message: 'Güncellenecek en az bir alan verilmelidir.' });
-export type UpdateQuotaDTO = z.infer<typeof updateQuotaSchema>;

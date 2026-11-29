@@ -70,6 +70,3 @@ export const createVehicleSchema = z.object({
 });
 
 export const updateVehicleSchema = createVehicleSchema.partial();
-
-export type CreateVehicleDTO = z.infer<typeof createVehicleSchema>;
-export type UpdateVehicleDTO = z.infer<typeof updateVehicleSchema>;

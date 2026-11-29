@@ -25,7 +25,6 @@ export const anomalyAnalysisResultSchema = z.object({
   anomalies: z.array(anomalyItemSchema)
 });
 
-export type AnomalyItem = z.infer<typeof anomalyItemSchema>;
 export type AnomalyAnalysisResult = z.infer<typeof anomalyAnalysisResultSchema>;
 
 /**
@@ -36,5 +35,3 @@ export const generateAnomalyReportSchema = z.object({
   periodDays: z.coerce.number({ message: 'periodDays geçerli bir sayı olmalıdır.' })
     .int().positive().max(90, 'periodDays en fazla 90 olabilir.').default(7)
 });
-
-export type GenerateAnomalyReportDTO = z.infer<typeof generateAnomalyReportSchema>;

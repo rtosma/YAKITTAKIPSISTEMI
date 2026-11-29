@@ -1,5 +1,5 @@
 import { Router, Response, NextFunction } from 'express';
-import { createTransaction, getTenantTanks, getTenantTransactionsPaginated } from '../../db/tenantDb';
+import { createTransaction, getTenantTanks, getTenantTransactionsPaginated, TransactionFilters } from '../../db/tenantDb';
 import { recordDispenseCompleted } from '../../observability/metrics';
 import { streamTransactionsToExcel } from '../../services/transactionExportService';
 import { validateRequest } from '../../middleware/validateMiddleware';
@@ -119,21 +119,7 @@ router.get(
   authenticateJWT,
   validateRequest({ query: transactionQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const q = req.query as unknown as {
-      page: number;
-      pageSize: number;
-      startDate?: string;
-      endDate?: string;
-      siteName?: string;
-      vehiclePlate?: string;
-      driverName?: string;
-      tankName?: string;
-      pumpStatus?: string;
-      type?: string;
-      search?: string;
-      sortBy?: string;
-      sortDir?: 'asc' | 'desc';
-    };
+    const q = req.query as unknown as TransactionFilters & { page: number; pageSize: number };
 
     const result = await getTenantTransactionsPaginated(q, siteScopeFor(req.user!));
 
@@ -202,17 +188,7 @@ router.get(
   validateRequest({ query: transactionExportQuerySchema }),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const q = req.query as unknown as {
-        startDate?: string;
-        endDate?: string;
-        siteName?: string;
-        vehiclePlate?: string;
-        driverName?: string;
-        tankName?: string;
-        pumpStatus?: string;
-        type?: string;
-        search?: string;
-      };
+      const q = req.query as unknown as TransactionFilters;
 
       await streamTransactionsToExcel(res, q, siteScopeFor(req.user!));
     } catch (error: any) {

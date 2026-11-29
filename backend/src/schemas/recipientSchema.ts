@@ -8,7 +8,6 @@ import { z } from 'zod';
 export const validateTaxIdSchema = z.object({
   taxId: z.string().min(10, 'VKN 10, TCKN 11 haneli olmalıdır.').max(20)
 });
-export type ValidateTaxIdDTO = z.infer<typeof validateTaxIdSchema>;
 
 export const createRecipientSchema = z.object({
   taxId: z.string().min(10).max(20),
@@ -17,4 +16,3 @@ export const createRecipientSchema = z.object({
   taxOffice: z.string().min(1).max(160).optional(),
   status: z.enum(['AKTİF', 'PASİF']).optional()
 });
-export type CreateRecipientDTO = z.infer<typeof createRecipientSchema>;

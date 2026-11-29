@@ -4,6 +4,7 @@ import { hashPassword } from '../../../utils/password';
 import { generateReadableUsername, generateTempPassword } from '../../../utils/tempCredentials';
 import { writeAuditLog } from '../../../utils/auditLog';
 import { withTenant } from '../../withTenant';
+import { findAvailableUsername } from '../../uniqueUsername';
 
 export interface SiteRecord {
   id: string;
@@ -91,18 +92,7 @@ export async function createSiteWithManager(siteName: string, location: string =
       [siteId, tenantId, siteName, location]
     );
 
-    // `users.username` tüm tenant'lar genelinde UNIQUE — çakışırsa artan
-    // sayısal sonek eklenir (bkz. adminDb.ts'teki createCompanyWithOwner'da
-    // kurulan aynı desen).
-    const usernameBase = generateReadableUsername(siteName);
-    let username = usernameBase;
-    let suffix = 1;
-    // eslint-disable-next-line no-constant-condition
-    while (true) {
-      const existing = await client.query('SELECT 1 FROM users WHERE username = $1', [username]);
-      if (existing.rows.length === 0) break;
-      username = `${usernameBase}${suffix++}`;
-    }
+    const username = await findAvailableUsername(client, generateReadableUsername(siteName));
 
     const temporaryPassword = generateTempPassword();
     const passwordHash = await hashPassword(temporaryPassword);

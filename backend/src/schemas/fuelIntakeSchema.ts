@@ -55,12 +55,9 @@ export const createFuelIntakeSchema = z
     path: ['waybillId']
   });
 
-export type CreateFuelIntakeDTO = z.infer<typeof createFuelIntakeSchema>;
-
 export const listFuelIntakeQuerySchema = z.object({
   tankId: z.string().min(1).max(64).optional(),
   status: z.enum(['KAYITLI', 'EKSİK_TESLİMAT_UYARISI']).optional(),
   from: isoDateString('from YYYY-AA-GG olmalıdır.').optional(),
   to: isoDateString('to YYYY-AA-GG olmalıdır.').optional()
 });
-export type ListFuelIntakeQueryDTO = z.infer<typeof listFuelIntakeQuerySchema>;

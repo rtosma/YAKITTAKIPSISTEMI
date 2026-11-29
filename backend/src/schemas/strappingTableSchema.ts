@@ -102,8 +102,6 @@ export const setStrappingTableSchema = z
     { message: 'csvContent, points veya cylinderConfig alanlarından TAM OLARAK biri verilmelidir.' }
   );
 
-export type SetStrappingTableDTO = z.infer<typeof setStrappingTableSchema>;
-
 /**
  * GET /tanks/:name/volume sorgu parametreleri. `levelMm` zorunlu; `tempC`
  * opsiyonel (yoksa 15°C düzeltmesi yapılmaz, "uncorrected" işaretlenir).
@@ -113,8 +111,6 @@ export const tankVolumeQuerySchema = z.object({
   tempC: z.coerce.number().optional(),
   density15: z.coerce.number().positive().optional()
 });
-
-export type TankVolumeQueryDTO = z.infer<typeof tankVolumeQuerySchema>;
 
 /**
  * Nokta dizisinin monotonluk / bütünlük denetimi (AC: "monoton olmayan /

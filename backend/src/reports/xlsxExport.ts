@@ -13,7 +13,7 @@ import { streamReportExport, ReportQueryParams } from './reportEngine';
  * değilse metin kalır. Sayı hücresinin değeri CSV'deki metinle aynı sayıdır (1234.50 → 1234.5).
  *
  * BELLEK: `stream.xlsx.WorkbookWriter` satırları yazıldıkça response'a akıtır (REP-701 ile aynı gerekçe); tüm sonuç kümesi
- * bellekte tutulmaz. Buffer üreticisi (`buildReportXlsxBuffer`) e-posta eki/test içindir ve sonucu biriktirir.
+ * bellekte tutulmaz.
  */
 const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
 const MAX_HEADER_WIDTH = 40;
@@ -46,13 +46,4 @@ export async function streamReportToXlsx(res: Response, def: ReportDefinition, q
   }, viewer);
   sheet.commit();
   await wb.commit();
-}
-
-export async function buildReportXlsxBuffer(def: ReportDefinition, query: ReportQueryParams, siteScope: string | undefined, viewer?: ReportViewer): Promise<Buffer> {
-  const wb = new ExcelJS.Workbook();
-  const sheet = addSheet(wb, def);
-  await streamReportExport(def, query, siteScope, (rows) => {
-    for (const row of rows) sheet.addRow(def.columns.map((_c, i) => xlsxCellValue(def, i, row)));
-  }, viewer);
-  return Buffer.from(await wb.xlsx.writeBuffer());
 }

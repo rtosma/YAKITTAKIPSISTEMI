@@ -26,8 +26,6 @@ export const dispenseRequestSchema = z.object({
   rfidAuth: z.boolean().optional()
 });
 
-export type DispenseRequestDTO = z.infer<typeof dispenseRequestSchema>;
-
 /**
  * FE-802 — GET /transactions artık tüm geçmişi (eskiden sabit LIMIT 200)
  * tek seferde döndürmek yerine sunucu taraflı sayfalama + filtreleme
@@ -61,8 +59,6 @@ export const transactionQuerySchema = z.object({
   sortDir: z.enum(['asc', 'desc']).optional()
 });
 
-export type TransactionQueryDTO = z.infer<typeof transactionQuerySchema>;
-
 /**
  * REP-701 — GET /transactions/export. Aynı filtre alanları (tarih aralığı,
  * şantiye, araç, sürücü, tank, durum, tip, arama) geçerli; page/pageSize'ın
@@ -74,8 +70,6 @@ export type TransactionQueryDTO = z.infer<typeof transactionQuerySchema>;
  * tercihidir.
  */
 export const transactionExportQuerySchema = transactionQuerySchema.omit({ page: true, pageSize: true, sortBy: true, sortDir: true });
-
-export type TransactionExportQueryDTO = z.infer<typeof transactionExportQuerySchema>;
 
 /**
  * IOT-303.1 — POST /telemetry/sync-batch. Cihaz bağlantısı kesikken
@@ -103,5 +97,3 @@ export const syncBatchSchema = z.object({
   // isteğinin bellek/işleme süresini sınırlamak için.
   records: z.array(syncBatchRecordSchema).min(1, 'En az bir kayıt gönderilmelidir.').max(5000, 'Tek istekte en fazla 5000 kayıt gönderilebilir.')
 });
-
-export type SyncBatchDTO = z.infer<typeof syncBatchSchema>;

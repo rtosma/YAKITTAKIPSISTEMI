@@ -17,7 +17,6 @@ export const recordMeterReadingSchema = z.object({
   overrideReason: z.string().min(3).max(1000).optional(),
   correctsReadingId: z.string().min(1).max(64).optional()
 });
-export type RecordMeterReadingDTO = z.infer<typeof recordMeterReadingSchema>;
 
 export const bulkMeterReadingSchema = z.object({
   items: z.array(z.object({
@@ -30,16 +29,13 @@ export const bulkMeterReadingSchema = z.object({
     overrideReason: z.string().min(3).max(1000).optional()
   })).min(1, 'En az bir kayıt gerekli.').max(50, 'Tek işlemde en fazla 50 araç.')
 });
-export type BulkMeterReadingDTO = z.infer<typeof bulkMeterReadingSchema>;
 
 export const missingMeterQuerySchema = z.object({
   periodLabel: z.string().regex(/^(\d{4}-\d{2}|AD_HOC)$/, 'periodLabel YYYY-AA veya AD_HOC olmalıdır.'),
   meterType: meterTypeEnum.optional()
 });
-export type MissingMeterQueryDTO = z.infer<typeof missingMeterQuerySchema>;
 
 export const remindMeterSchema = z.object({
   periodLabel: z.string().regex(/^(\d{4}-\d{2}|AD_HOC)$/),
   meterType: meterTypeEnum.optional()
 });
-export type RemindMeterDTO = z.infer<typeof remindMeterSchema>;

@@ -6,6 +6,7 @@ import { ConflictError } from '../../utils/errors';
 import { generateTempPassword } from '../../utils/tempCredentials';
 import { PACKAGE_MODULE_DEFAULTS, isPackageTier } from './packages';
 import type { PackageTier } from './packages';
+import { findAvailableUsername } from '../uniqueUsername';
 
 /**
  * SUPER_ADMIN'e özel, tek bir tenant'a kısıtlı OLMAYAN sorgular. Diğer
@@ -175,15 +176,7 @@ export async function createCompanyWithOwner(
       [siteId, companyId, siteName, city]
     );
 
-    const usernameBase = slugifyCompanyName(data.name);
-    let username = usernameBase;
-    let suffix = 1;
-    // eslint-disable-next-line no-constant-condition
-    while (true) {
-      const existing = await client.query('SELECT 1 FROM users WHERE username = $1', [username]);
-      if (existing.rows.length === 0) break;
-      username = `${usernameBase}${suffix++}`;
-    }
+    const username = await findAvailableUsername(client, slugifyCompanyName(data.name));
 
     const temporaryPassword = generateTempPassword();
     const passwordHash = await hashPassword(temporaryPassword);

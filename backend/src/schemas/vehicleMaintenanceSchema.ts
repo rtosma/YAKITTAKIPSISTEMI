@@ -15,9 +15,7 @@ export const createVehicleMaintenanceRecordSchema = z.object({
   nextDueDate: isoDateString('nextDueDate YYYY-AA-GG olmalıdır.').optional(),
   nextDueMeterValue: z.coerce.number().positive().optional()
 });
-export type CreateVehicleMaintenanceRecordDTO = z.infer<typeof createVehicleMaintenanceRecordSchema>;
 
 export const totalCostOfOwnershipQuerySchema = z.object({
   sinceDate: isoDateString('sinceDate YYYY-AA-GG olmalıdır.').optional()
 });
-export type TotalCostOfOwnershipQueryDTO = z.infer<typeof totalCostOfOwnershipQuerySchema>;

@@ -12,7 +12,6 @@ export const createInventoryItemSchema = z.object({
   criticalStockLevel: z.coerce.number({ message: 'criticalStockLevel zorunludur.' }).nonnegative(),
   initialStock: z.coerce.number().nonnegative().optional()
 });
-export type CreateInventoryItemDTO = z.infer<typeof createInventoryItemSchema>;
 
 export const recordInventoryMovementSchema = z.object({
   movementType: z.enum(['GİRİŞ', 'ÇIKIŞ'], { message: "movementType 'GİRİŞ' veya 'ÇIKIŞ' olmalıdır." }),
@@ -21,10 +20,8 @@ export const recordInventoryMovementSchema = z.object({
   relatedMaintenanceRecordId: z.string().trim().max(64).optional(),
   note: z.string().trim().max(1000).optional()
 });
-export type RecordInventoryMovementDTO = z.infer<typeof recordInventoryMovementSchema>;
 
 export const recordInventoryCountSchema = z.object({
   countedQuantity: z.coerce.number({ message: 'countedQuantity zorunludur.' }).nonnegative(),
   note: z.string().trim().max(1000).optional()
 });
-export type RecordInventoryCountDTO = z.infer<typeof recordInventoryCountSchema>;

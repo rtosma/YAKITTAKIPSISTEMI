@@ -37,7 +37,7 @@ export interface RfidBlacklistRecord {
 /**
  * Bir kartı kara listeye alır (LOST/BLOCKED) — (tenant, card_uid) için tek
  * satır (ON CONFLICT ile durum/gerekçe güncellenir). Redis SET invalide
- * edilir → sonraki isCardDenied çağrısı DB'den yeniden kurar (AC 1: online
+ * edilir → sonraki cardDeniedWithClient çağrısı DB'den yeniden kurar (AC 1: online
  * cihazlarda 10 sn içinde ret — cache anında geçersiz kılınır).
  */
 export async function blockRfidCard(
@@ -150,15 +150,9 @@ export async function getRfidDenylist(): Promise<RfidBlacklistRecord[]> {
  * AUTH-210 AC: "Denylist WHITELIST'TEN ÖNCE değerlendirilir." Cache-aside:
  * Redis SET'te SISMEMBER (O(1)); miss'te DB'den kurulur. LOST/BLOCKED ve
  * REPLACED kartların hepsi reddedilir (değiştirilmiş kart artık geçersiz).
- */
-export async function isCardDenied(cardUid: string): Promise<boolean> {
-  return withTenant(async (client, tenantId) => cardDeniedWithClient(client, tenantId, cardUid));
-}
-
-/**
- * isCardDenied'in çekirdeği — authorizeDispenseRequest zaten açık bir
- * withTenant client'ına sahip olduğundan onu doğrudan çağırır (iç içe
- * withTenant / ikinci bir bağlantı açmamak için).
+ *
+ * authorizeDispenseRequest zaten açık bir withTenant client'ına sahip olduğundan
+ * client dışarıdan verilir (iç içe withTenant / ikinci bir bağlantı açılmaz).
  */
 export async function cardDeniedWithClient(
   client: import('pg').PoolClient,

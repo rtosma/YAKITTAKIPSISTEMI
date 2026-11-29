@@ -74,6 +74,3 @@ export const updateTankSchema = z.object({
     path: ['deadVolumeLiters']
   }
 );
-
-export type CreateTankDTO = z.infer<typeof createTankSchema>;
-export type UpdateTankDTO = z.infer<typeof updateTankSchema>;

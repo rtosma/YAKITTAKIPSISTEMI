@@ -19,5 +19,3 @@ export const uploadVehicleDocumentSchema = z.object({
   fileContentBase64: z.string({ message: 'fileContentBase64 zorunludur.' }).min(1),
   expiryDate: isoDateString('expiryDate YYYY-MM-DD biçiminde olmalıdır.').optional()
 });
-
-export type UploadVehicleDocumentDTO = z.infer<typeof uploadVehicleDocumentSchema>;

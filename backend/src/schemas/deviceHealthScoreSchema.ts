@@ -15,21 +15,17 @@ export const computeDeviceHealthScoresSchema = z.object({
   minSamples: z.coerce.number().int().min(1).max(1000).default(1),
   deviceId: z.string().min(1).max(64).optional()
 });
-export type ComputeDeviceHealthScoresDTO = z.infer<typeof computeDeviceHealthScoresSchema>;
 
 export const listDeviceHealthScoresQuerySchema = z.object({
   siteName: z.string().min(1).max(128).optional(),
   minScore: z.coerce.number().int().min(0).max(100).optional(),
   maxScore: z.coerce.number().int().min(0).max(100).optional()
 });
-export type ListDeviceHealthScoresQueryDTO = z.infer<typeof listDeviceHealthScoresQuerySchema>;
 
 export const deviceHealthScoreHistoryQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(30)
 });
-export type DeviceHealthScoreHistoryQueryDTO = z.infer<typeof deviceHealthScoreHistoryQuerySchema>;
 
 export const deviceOnlineSlaQuerySchema = z.object({
   months: z.coerce.number().int().min(1).max(12).default(1)
 });
-export type DeviceOnlineSlaQueryDTO = z.infer<typeof deviceOnlineSlaQuerySchema>;

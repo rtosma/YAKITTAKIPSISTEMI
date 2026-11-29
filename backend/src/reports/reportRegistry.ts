@@ -26,8 +26,3 @@ export function listReportsForRole(role: UserRole): Array<Pick<ReportDefinition,
     .filter((def) => def.allowedRoles.includes(role))
     .map((def) => ({ id: def.id, title: def.title, description: def.description, filters: def.filters, columns: def.columns }));
 }
-
-/** Testler için: registry'yi sıfırlar (yalnızca test dosyalarında kullanılmalı). */
-export function __resetRegistryForTests(): void {
-  registry.clear();
-}

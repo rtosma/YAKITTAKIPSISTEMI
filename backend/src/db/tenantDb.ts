@@ -105,7 +105,6 @@ export {
   unblockRfidCard,
   replaceRfidCard,
   getRfidDenylist,
-  isCardDenied,
   cardDeniedWithClient,
   getRfidDenylistForDevice,
   getRfidWhitelistForDevice,
@@ -231,7 +230,6 @@ export type { FuelIntakeRecord, FuelIntakeResult } from './tenant/fuel/fuelIntak
 export { setHardwareDeviceTank, getFuelStockSummary } from './tenant/fuel/fuelStock';
 export type { FuelStockByType } from './tenant/fuel/fuelStock';
 export {
-  MANUAL_RATIO_DEFAULT_THRESHOLD_PCT,
   createManualDispenseRequest,
   getManualDispenseRequests,
   getManualDispenseRequest,

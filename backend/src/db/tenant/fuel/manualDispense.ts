@@ -13,8 +13,6 @@ const MANUAL_BACKDATE_MAX_DAYS = 7;
 // İkinci onayda üretilen transactions kaydının tipi — raporlar bunu ayrı
 // gösterir (type LIKE 'Manuel (Çift Onaylı)%').
 const MANUAL_DISPENSE_TX_TYPE = 'Manuel (Çift Onaylı)';
-// Şantiye başına manuel ikmal oranı bu eşiği (%) aşarsa uyarı üretilir.
-export const MANUAL_RATIO_DEFAULT_THRESHOLD_PCT = 10;
 
 export interface ManualDispenseRequestRecord {
   id: string;

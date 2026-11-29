@@ -13,11 +13,9 @@ export const setVehicleFuelLimitSchema = z.object({
   enforcement: z.enum(['REJECT', 'WARN']).default('REJECT'),
   status: z.enum(['AKTİF', 'PASİF']).optional()
 });
-export type SetVehicleFuelLimitDTO = z.infer<typeof setVehicleFuelLimitSchema>;
 
 export const temporaryFuelLimitIncreaseSchema = z.object({
   additionalLiters: z.coerce.number({ message: 'additionalLiters zorunludur.' }).positive().max(1_000_000),
   untilDate: isoDateString('untilDate YYYY-AA-GG olmalıdır.'),
   reason: z.string().min(5, 'reason en az 5 karakter olmalıdır.').max(1000)
 });
-export type TemporaryFuelLimitIncreaseDTO = z.infer<typeof temporaryFuelLimitIncreaseSchema>;

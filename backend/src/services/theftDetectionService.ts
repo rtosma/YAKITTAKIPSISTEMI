@@ -3,6 +3,7 @@ import { logger } from '../utils/logger';
 import { ioTEventBus } from '../iot/mqttClient';
 import { broadcastToTenant } from '../socket/socketServer';
 import { isModuleEnabledForTenantCached } from '../db/adminDb';
+import { firstFiniteNumber, TelemetryEvent } from '../iot/telemetryEvent';
 
 /**
  * AI-501 — Pompa Debisi vs. Tank Ultrasonik Düşüş Korelasyonu (Hırsızlık Motoru)
@@ -57,15 +58,6 @@ const ALERT_BUFFER_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export type TheftAlertType = 'STATIC_THEFT_DETECTED' | 'METER_CALIBRATION_TAMPER';
 
-interface TelemetryEvent {
-  tenantId: string;
-  siteId: string;
-  deviceType: string;
-  deviceId: string;
-  data: Record<string, unknown>;
-  timestamp: string;
-}
-
 interface TimedSample {
   ts: number;
   value: number;
@@ -82,16 +74,6 @@ function cooldownKey(tenantId: string, siteId: string, type: TheftAlertType): st
 }
 function alertBufferKey(tenantId: string): string {
   return `theft:alerts:${tenantId}`;
-}
-
-/** İlk tanımlı, sonlu sayıyı döndürür (telemetri alan adı sürümden sürüme değişebilir). */
-function firstFiniteNumber(source: Record<string, unknown>, keys: string[]): number | null {
-  for (const key of keys) {
-    const raw = source[key];
-    const n = typeof raw === 'string' ? Number(raw) : (raw as number);
-    if (typeof n === 'number' && Number.isFinite(n)) return n;
-  }
-  return null;
 }
 
 /** ZSET'e "ts|value" üyesi ekler, pencerenin 2 katından eskiyi budar, TTL tazeler. */

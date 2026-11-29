@@ -37,10 +37,6 @@ const DECODER_REGISTRY: Record<string, SensorDecoder> = {
   'ACME-ULTRASONIC-LE': (input, meta) => decodeLoRaWANPayload(input, meta, { byteOrder: 'LE' })
 };
 
-export function isKnownDecoderModel(model: string | null | undefined): boolean {
-  return !!model && Object.prototype.hasOwnProperty.call(DECODER_REGISTRY, model.trim().toUpperCase());
-}
-
 /**
  * Bir model kimliğine karşılık gelen çözücüyü döndürür. Model verilmemişse
  * ya da tanınmıyorsa GENERIC-TANK-V1'e düşer (sessizce — bilinmeyen bir
@@ -54,8 +50,4 @@ export function resolveDecoder(model?: string | null): { resolvedModel: string; 
     return { resolvedModel: key, decode: DECODER_REGISTRY[key] };
   }
   return { resolvedModel: DEFAULT_DECODER_MODEL, decode: DECODER_REGISTRY[DEFAULT_DECODER_MODEL] };
-}
-
-export function listDecoderModels(): string[] {
-  return Object.keys(DECODER_REGISTRY);
 }

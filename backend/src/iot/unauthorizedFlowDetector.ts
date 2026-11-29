@@ -5,6 +5,7 @@ import { runWithTenant } from '../context/tenantContext';
 import { raiseAlarmForCurrentTenant } from '../db/tenantDb';
 import { broadcastToTenant } from '../socket/socketServer';
 import { sendCommandWithAck } from './commandQueueService';
+import { firstFiniteNumber, TelemetryEvent } from './telemetryEvent';
 
 /**
  * FUEL-406 — Kartsız/Yetkisiz Akış Alarmı ve Acil Kesme (#98)
@@ -34,15 +35,6 @@ const FORCE_CUTOFF_MAX_ATTEMPTS = 3;
 
 const ACTIVE_STATES = new Set(['AUTHORIZED', 'PUMPING']);
 
-interface TelemetryEvent {
-  tenantId: string;
-  siteId: string;
-  deviceType: string;
-  deviceId: string;
-  data: Record<string, unknown>;
-  timestamp: string;
-}
-
 interface StoredDispenseSession {
   state?: string;
   [key: string]: unknown;
@@ -54,16 +46,6 @@ function sessionKey(deviceId: string): string {
 
 function cooldownKey(deviceId: string): string {
   return `unauthorized-flow:cooldown:${deviceId}`;
-}
-
-/** İlk tanımlı, sonlu sayıyı döndürür (telemetri alan adı sürümden sürüme değişebilir). */
-function firstFiniteNumber(source: Record<string, unknown>, keys: string[]): number | null {
-  for (const key of keys) {
-    const raw = source[key];
-    const n = typeof raw === 'string' ? Number(raw) : (raw as number);
-    if (typeof n === 'number' && Number.isFinite(n)) return n;
-  }
-  return null;
 }
 
 /** dispenseSessionService.ts'in yazdığı oturumu salt okunur okur — import etmeden. */

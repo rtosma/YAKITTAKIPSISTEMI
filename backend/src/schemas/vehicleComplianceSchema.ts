@@ -13,7 +13,6 @@ export const addVehicleComplianceDeadlineSchema = z.object({
   referenceNo: z.string().trim().max(64).optional(),
   note: z.string().trim().max(1000).optional()
 });
-export type AddVehicleComplianceDeadlineDTO = z.infer<typeof addVehicleComplianceDeadlineSchema>;
 
 /**
  * FLEET-1408 — lastik kaydı. `expectedLifespanKm` AC'nin "KM bazlı ömür"
@@ -29,10 +28,8 @@ export const registerVehicleTireSchema = z.object({
   expectedLifespanKm: z.coerce.number({ message: 'expectedLifespanKm zorunludur.' }).positive(),
   treadDepthMm: z.coerce.number({ message: 'treadDepthMm zorunludur.' }).positive().max(20)
 });
-export type RegisterVehicleTireDTO = z.infer<typeof registerVehicleTireSchema>;
 
 export const recordTireTreadDepthSchema = z.object({
   treadDepthMm: z.coerce.number({ message: 'treadDepthMm zorunludur.' }).nonnegative().max(20),
   measuredAt: isoDateString('measuredAt YYYY-AA-GG olmalıdır.')
 });
-export type RecordTireTreadDepthDTO = z.infer<typeof recordTireTreadDepthSchema>;
