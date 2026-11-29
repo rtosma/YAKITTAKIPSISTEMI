@@ -886,6 +886,8 @@ jobs:
           sleep 2
           (cd backend && MQTT_URL=mqtt://localhost:1883 nohup npx tsx src/bootstrap.ts > /tmp/backend-ci.log 2>&1 &)
           for _ in $(seq 1 30); do curl -sf http://localhost:5000/api/v1/health > /dev/null && break; sleep 1; done
+          # Sağlık ucu MQTT bağlantısından ÖNCE yanıt verebilir (görüldü: 7 ms) — satır belirene kadar bekle.
+          for _ in $(seq 1 30); do grep -q "Broker bağlantısı başarılı" /tmp/backend-ci.log && break; sleep 1; done
           grep -q "Broker bağlantısı başarılı" /tmp/backend-ci.log || { echo "backend MQTT'ye bağlanmadı"; tail -50 /tmp/backend-ci.log; exit 1; }
 
           mkdir -p /tmp/fw-e2e
