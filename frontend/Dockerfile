@@ -36,7 +36,7 @@ RUN --mount=type=secret,id=sentry_auth_token,required=false \
 # ==============================================================================
 # Stage 2: Production — Serve static files with Nginx
 # ==============================================================================
-FROM nginx:1.27-alpine AS runner
+FROM nginx:1.30-alpine AS runner
 
 # Baz imajın paketleri yayımlandığı günkü hâliyle kalıyordu: Trivy bu imajda
 # düzeltmesi YAYIMLANMIŞ 36 HIGH/CRITICAL buldu (OpenSSL CVE-2026-31789
