@@ -13,7 +13,7 @@
 // istisnalarda serbesttir:
 //   - db/withTenant.ts   : sarmalayıcının kendisi (pool.connect kullanır, ama
 //                          burada yine de allowlist'te tutuyoruz)
-//   - db/adminDb.ts       : SUPER_ADMIN'e özel, kasıtlı çapraz-tenant sorgular
+//   - db/admin/           : SUPER_ADMIN'e özel, kasıtlı çapraz-tenant sorgular
 //                          (uçlarda authorizeRoles('SUPER_ADMIN') ile kilitli)
 //   - services/readinessService.ts : RES-906 readiness — `SELECT 1` bir sağlık
 //                          kontrolüdür (tenant verisi değil, tenant context'i
@@ -34,9 +34,11 @@ import path from 'node:path';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = path.join(__dirname, '..', 'backend', 'src');
 
+// Her dosyası bilinçli olarak RLS'siz (SUPER_ADMIN / tenant bağlamı öncesi) çalışan dizinler.
+const ALLOWED_DIRS = [path.join(SRC_ROOT, 'db', 'admin') + path.sep];
+
 const ALLOWLIST = new Set([
   path.join(SRC_ROOT, 'db', 'withTenant.ts'),
-  path.join(SRC_ROOT, 'db', 'adminDb.ts'),
   path.join(SRC_ROOT, 'routes', 'auth', 'authRoutes.ts'),
   path.join(SRC_ROOT, 'routes', 'auth', 'twoFactorRoutes.ts'),
   path.join(SRC_ROOT, 'routes', 'auth', 'sessionRoutes.ts'),
@@ -62,7 +64,7 @@ function walk(dir, out = []) {
 
 const violations = [];
 for (const file of walk(SRC_ROOT)) {
-  if (ALLOWLIST.has(file)) continue;
+  if (ALLOWLIST.has(file) || ALLOWED_DIRS.some((d) => file.startsWith(d))) continue;
   const content = readFileSync(file, 'utf-8');
   const lines = content.split('\n');
   lines.forEach((line, idx) => {

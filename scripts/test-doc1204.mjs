@@ -84,7 +84,7 @@ const facts = [
 check('Sayısal iddialar kodla/belgeyle AYNI: heartbeat 15 sn, 72 sa/216 ikmal, sapma %1, ikinci onay eşiği, 10 dk/5 L alarmı, RPO 15 dk/RTO 4 sa, bilgi talebi 30 gün, kurulum ≈ 1 iş günü', facts.every(([, ok]) => ok), `tutmayan=[${facts.filter(([, ok]) => !ok).map(([n]) => n)}]`);
 
 // ── Fiyat / paket kodla aynı ─────────────────────────────────────────────────
-const admin = read('backend/src/db/adminDb.ts');
+const admin = read('backend/src/db/admin/packages.ts');
 const modNames = [...new Set([...admin.matchAll(/^\s{2}(aiAnomaly|eInvoice|smartWarehouse|maintenanceTrack|driverScore|crossSiteAuth): (?:true|false|\{)/gm)].map((m) => m[1]))];
 const priceOf = (n) => Number(new RegExp(`${n}: \\{ label: '[^']+', monthlyPriceTRY: (\\d+)`).exec(admin)?.[1]);
 const tierOf = (tier) => { const blk = new RegExp(`${tier}: \\{([^}]*)\\}`).exec(admin)?.[1] ?? ''; return Object.fromEntries([...blk.matchAll(/(\w+): (true|false)/g)].map((m) => [m[1], m[2] === 'true'])); };
@@ -97,7 +97,7 @@ for (const r of priceRows) {
   if (Number(r[2].replace('.', '')) !== priceOf(mod)) priceBad.push(`fiyat:${mod} ${r[2]}≠${priceOf(mod)}`);
   ['Temel', 'Profesyonel', 'Kurumsal'].forEach((t, i) => { if ((r[3 + i] === '✔') !== !!tiers[t][mod]) priceBad.push(`paket:${mod}/${t}`); });
 }
-check(`Fiyat tablosu koddaki değerlerle AYNI: ${priceRows.length}/${modNames.length} modülün aylık liste fiyatı ve hangi pakette dahil olduğu (adminDb.ts); ana paket bedeli için rakam UYDURULMAZ ("teklifle belirlenir")`, priceRows.length === modNames.length && modNames.length === 6 && priceBad.length === 0 && /teklifle belirlenir/.test(md) && /ana bedeli/.test(md), `sapma=[${priceBad}]`);
+check(`Fiyat tablosu koddaki değerlerle AYNI: ${priceRows.length}/${modNames.length} modülün aylık liste fiyatı ve hangi pakette dahil olduğu (db/admin/packages.ts); ana paket bedeli için rakam UYDURULMAZ ("teklifle belirlenir")`, priceRows.length === modNames.length && modNames.length === 6 && priceBad.length === 0 && /teklifle belirlenir/.test(md) && /ana bedeli/.test(md), `sapma=[${priceBad}]`);
 
 // ── Menü adları / demo ─────────────────────────────────────────────────────────
 const layout = read('frontend/src/layouts/CustomerLayout.tsx');
