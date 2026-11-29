@@ -18,6 +18,7 @@
 
 #include <stdbool.h>
 
+#include "driver/i2c_master.h"
 #include "esp_err.h"
 #include "yt_rfid.h"
 
@@ -28,7 +29,8 @@ extern "C" {
 /** Okuyucu görevinden çağrılır — kısa tutulmalı (kuyruğa koy). */
 typedef void (*yt_reader_cb)(yt_rfid_event_t ev, const char *uid_hex);
 
-esp_err_t yt_reader_start(int sda_gpio, int scl_gpio, yt_reader_cb cb);
+/** bus: ekranla paylaşılan I2C hattı (main kurar). */
+esp_err_t yt_reader_start(i2c_master_bus_handle_t bus, yt_reader_cb cb);
 
 /** Okuyucu şu an yanıt veriyor mu. */
 bool yt_reader_ok(void);

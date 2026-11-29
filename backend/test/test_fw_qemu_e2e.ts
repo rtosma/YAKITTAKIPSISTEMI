@@ -63,7 +63,7 @@ class Device {
         const line = buf.slice(0, i).replace(ANSI, '').replace(/\r$/, '');
         buf = buf.slice(i + 1);
         this.lines.push(line);
-        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
+        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
     this.proc.stdout.on('data', onData);
@@ -103,6 +103,11 @@ class Device {
       await new Promise((r) => setTimeout(r, 100));
     }
     throw new Error(`${timeoutMs / 1000} sn içinde gelmedi: ${re}`);
+  }
+
+  /** Operatör ekranında bu mesaj gösterildi mi (FW-1316; "ekran: KİMLİK: satır | satır …"). */
+  async screen(re: RegExp): Promise<string | null> {
+    return this.seen(new RegExp(`ekran: ${re.source}`), 5000).then((m) => m.input ?? '', () => null);
   }
 
   send(line: string): void {
@@ -202,6 +207,15 @@ async function run() {
       rowsA.length === 1 && Number(rowsA[0].amount_liters) === 30 && rowsA[0].verification_status === 'DOĞRULANDI',
       JSON.stringify(rowsA));
 
+    const shown = [
+      await dev.screen(/KART_OKUNDU: Kart okundu \|/),
+      await dev.screen(/YETKI_VERILDI: Yetki verildi \| 34 CTP 82 \| En çok \d+ L \| Pompayı açın/),
+      await dev.screen(/AKIS: İkmal sürüyor \| /),
+      await dev.screen(/TAMAMLANDI: İkmal bitti \| 30\.0 L \| İyi çalışmalar/)
+    ];
+    check('A5: FW-1316 — ekran akışı: kart okundu → plaka ve sınır → akış → bitti (30.0 L)', shown.every(Boolean),
+      shown.map((l) => l?.replace(/^.*ekran: /, '') ?? 'YOK').join(' → '));
+
     // === B) İkmal ortasında güç kesintisi ===
     await dev.waitFor(/yeni karta hazır/, 10000); // sonuç ekranı (3 sn) bitti
     dev.send(`kart ${CARD}`);
@@ -272,6 +286,16 @@ async function run() {
     dev.send(`kart ${LOST_CARD}`);
     const lost = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
     check('E5: Kayıp kart çevrimdışıyken de reddedildi (kara liste)', lost[1] === 'RFID_CARD_BLOCKED', `sebep=${lost[1]}`);
+
+    const offShown = [
+      await dev.screen(/OFFLINE: ÇEVRİMDIŞI MOD \| Sınırlı yetki \| Limit: 200 L/),
+      await dev.screen(/CONNECTION_LOST: Bağlantı koptu \| Kayıt cihazda \| saklanıyor/),
+      await dev.screen(/OFFLINE_DAILY_LIMIT: Çevrimdışı mod: \| günlük limit \| doldu/),
+      await dev.screen(/OFFLINE_CARD_UNKNOWN: Çevrimdışı: kart \| önbellekte yok/),
+      await dev.screen(/RFID_CARD_BLOCKED: Kart bloke \|/)
+    ];
+    check('E5b: FW-1316 — çevrimdışı yetki ve ret sebepleri ekranda (limit, saklanan kayıt, günlük sınır, kart yok, bloke)',
+      offShown.every(Boolean), offShown.map((l) => l?.replace(/^.*ekran: /, '') ?? 'YOK').join(' → '));
 
     // Ağ hâlâ yokken güç kesilir: kayıt yalnızca sunucu onayından sonra silinir.
     await dev.powerCut();
@@ -418,6 +442,8 @@ async function mqttScenarios(dev: Device, db: Client, check: Check, keys: string
     }
     check('D5: MQTT FORCE_CUTOFF röleyi kesti ve IOT-305 ack\'i yayınlandı',
       end[1] === 'FORCE_CUTOFF' && ack?.status === 'ACK', `sebep=${end[1]}, litre=${end[2]}, ack=${JSON.stringify(ack)}`);
+    const cutShown = await dev.screen(/REMOTE_CUTOFF: Pompa uzaktan \| durduruldu/);
+    check('D5b: FW-1316 — ekranda "Pompa uzaktan durduruldu"', !!cutShown, cutShown?.replace(/^.*ekran: /, '') ?? 'YOK');
     const saved = await dev.waitFor(/ikmal kaydedildi: oturum (\S+), ([\d.]+) L, (\S+)/, 30000);
     check('D6: Kesilen ikmal akan litreyle kaydedildi',
       Math.abs(Number(saved[2]) - Number(end[2])) < 0.01, `kesilen=${end[2]} L, kaydedilen=${saved[2]} L, ${saved[3]}`);

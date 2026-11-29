@@ -520,7 +520,8 @@ GET /telemetry/rfid-denylist
 - Denylist **whitelist'ten önce** uygulanır: kaybolan kart, cihaz çevrimdışıyken de çalışmaz.
 - Çevrimdışı ikmaller `sync-batch` ile `type = 'Çevrimdışı Senkron'` ve
   `verification_status = DOĞRULAMA_BEKLIYOR` olarak kaydedilir. Raporlarda ayrı görünür
-  ve operatör onayına düşer.
+  ve operatör onayına düşer. Ayrı bir `offline_authorized` alanı **yoktur**: `sync-batch`
+  yalnızca çevrimdışı yetkilendirilmiş ikmal taşır, işaret `type` alanıdır.
 
 Uygulama kuralları (cihaz tarafında):
 - `failClose = true` → sunucu yokken **hiç ikmal yok**.

@@ -34,6 +34,14 @@ endif()
 
 set(CORE ${CMAKE_CURRENT_SOURCE_DIR}/../../components/yt_core)
 
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(YT_MSG_JSON ${CMAKE_CURRENT_SOURCE_DIR}/../../../docs/operator/device-messages.json)
+set(YT_MSG_OUT ${CMAKE_CURRENT_BINARY_DIR}/yt_messages)
+add_custom_command(
+  OUTPUT ${YT_MSG_OUT}/yt_messages_ids.h ${YT_MSG_OUT}/yt_messages_data.inc
+  COMMAND ${Python3_EXECUTABLE} ${CORE}/gen_messages.py ${YT_MSG_JSON} ${YT_MSG_OUT}
+  DEPENDS ${YT_MSG_JSON} ${CORE}/gen_messages.py VERBATIM)
+
 add_executable(yt_core_tests
   test_main.c
   test_hmac.c
@@ -45,6 +53,7 @@ add_executable(yt_core_tests
   test_cmd.c
   test_rfid.c
   test_queue.c
+  test_ui.c
   ${CORE}/yt_hmac.c
   ${CORE}/yt_flow.c
   ${CORE}/yt_session.c
@@ -56,10 +65,21 @@ add_executable(yt_core_tests
   ${CORE}/yt_rfid.c
   ${CORE}/yt_queue.c
   ${CORE}/yt_lists.c
+  ${CORE}/yt_fb.c
+  ${CORE}/yt_font8x16.c
+  ${CORE}/yt_ui.c
+  ${YT_MSG_OUT}/yt_messages_ids.h
 )
-target_include_directories(yt_core_tests PRIVATE ${CORE}/include)
+target_include_directories(yt_core_tests PRIVATE ${CORE}/include ${YT_MSG_OUT})
 target_compile_options(yt_core_tests PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)
 target_link_libraries(yt_core_tests PRIVATE ${YT_MBEDCRYPTO} ${YT_CJSON} m)
 
 enable_testing()
 add_test(NAME yt_core_tests COMMAND yt_core_tests)
+
+# Ekran önizlemesi (FW-1316 saha görüntü kontrolü)
+add_executable(yt_ui_preview ui_preview.c ${CORE}/yt_fb.c ${CORE}/yt_font8x16.c ${CORE}/yt_ui.c ${CORE}/yt_session.c
+  ${YT_MSG_OUT}/yt_messages_ids.h)
+target_include_directories(yt_ui_preview PRIVATE ${CORE}/include ${YT_MSG_OUT})
+target_link_libraries(yt_ui_preview PRIVATE m)
+add_dependencies(yt_ui_preview yt_core_tests)

@@ -26,3 +26,4 @@ void test_queue(void);
 void test_sync(void);
 void test_lists(void);
 void test_list_api(void);
+void test_ui(void);

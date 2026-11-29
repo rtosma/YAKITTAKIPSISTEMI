@@ -9,7 +9,8 @@
   "placeholders": {
     "plaka": "34 ABC 1234",
     "litre": "9999.9",
-    "debi": "99.9"
+    "debi": "99.9",
+    "kod": "ABCDEFGHIJK"
   },
   "screens": [
     "BEKLEME",
@@ -572,7 +573,11 @@
       "screen": "CEVRIMDISI",
       "source": {
         "type": "device",
-        "code": "OFFLINE_CARD_UNKNOWN"
+        "code": "OFFLINE_CARD_UNKNOWN",
+        "codes": [
+          "OFFLINE_CARD_UNKNOWN",
+          "NOT_WHITELISTED"
+        ]
       },
       "lines": [
         "Çevrimdışı: kart",
@@ -649,7 +654,12 @@
       "screen": "HATA",
       "source": {
         "type": "device",
-        "code": "DEVICE_FAULT"
+        "code": "DEVICE_FAULT",
+        "codes": [
+          "DEVICE_FAULT",
+          "OFFLINE_QUEUE_UNAVAILABLE",
+          "NAME_TOO_LONG"
+        ]
       },
       "lines": [
         "Cihaz arızası",
@@ -685,7 +695,8 @@
         "type": "backend",
         "code": "CLOCK_DRIFT",
         "codes": [
-          "CLOCK_DRIFT"
+          "CLOCK_DRIFT",
+          "CLOCK_UNTRUSTED"
         ]
       },
       "lines": [
@@ -720,6 +731,141 @@
       "buzzer": "UYARI",
       "meaning": "Cihaz ile sunucu arasındaki güvenlik doğrulaması başarısız oldu.",
       "action": "Kartı bir kez daha okutun. Tekrarlarsa teknik servise haber verin."
+    },
+    {
+      "id": "OFFLINE_DAILY_LIMIT",
+      "screen": "CEVRIMDISI",
+      "source": {
+        "type": "device",
+        "code": "DAILY_LIMIT",
+        "codes": [
+          "DAILY_LIMIT"
+        ]
+      },
+      "lines": [
+        "Çevrimdışı mod:",
+        "günlük limit",
+        "doldu",
+        "Şefe bildirin"
+      ],
+      "buzzer": "RET",
+      "meaning": "İnternet yokken bu araca bugün izin verilen alım sayısı doldu.",
+      "action": "Bugün çevrimdışı alım yapılamaz. Şefe bildirin; internet gelince normal limitler geçerlidir."
+    },
+    {
+      "id": "OFFLINE_LIST_STALE",
+      "screen": "CEVRIMDISI",
+      "source": {
+        "type": "device",
+        "code": "WHITELIST_STALE",
+        "codes": [
+          "WHITELIST_STALE",
+          "NO_OFFLINE_LIST",
+          "OFFLINE_LIST_READ_ERROR"
+        ]
+      },
+      "lines": [
+        "Yetki listesi",
+        "eski",
+        "İnternet gelince",
+        "tekrar deneyin"
+      ],
+      "buzzer": "RET",
+      "meaning": "Cihaz uzun süredir internete bağlanamadı; elindeki yetki listesi geçerli değil.",
+      "action": "Şefe bildirin. İnternet geri gelip liste yenilenene kadar çevrimdışı ikmal yapılamaz."
+    },
+    {
+      "id": "OFFLINE_CLOSED",
+      "screen": "CEVRIMDISI",
+      "source": {
+        "type": "device",
+        "code": "OFFLINE_DISABLED",
+        "codes": [
+          "OFFLINE_DISABLED",
+          "FAIL_CLOSE",
+          "NO_POLICY"
+        ]
+      },
+      "lines": [
+        "İnternet yok",
+        "Çevrimdışı ikmal",
+        "kapalı",
+        "Şefe bildirin"
+      ],
+      "buzzer": "RET",
+      "meaning": "Firma bu şantiyede internetsiz ikmale izin vermiyor.",
+      "action": "Şefe bildirin. İnternet gelince kartı tekrar okutun."
+    },
+    {
+      "id": "QUEUE_ALMOST_FULL",
+      "screen": "CEVRIMDISI",
+      "source": {
+        "type": "device",
+        "code": "QUEUE_ALMOST_FULL"
+      },
+      "lines": [
+        "Kayıt hafızası",
+        "dolmak üzere",
+        "İnternet gerekli"
+      ],
+      "buzzer": "UYARI",
+      "meaning": "Cihazda gönderilmemiş ikmal kayıtları %90 doldu.",
+      "action": "Şefe bildirin: internet bağlantısı bir an önce sağlanmalı. Dolarsa yeni çevrimdışı ikmal yapılamaz."
+    },
+    {
+      "id": "QUEUE_FULL",
+      "screen": "CEVRIMDISI",
+      "source": {
+        "type": "device",
+        "code": "OFFLINE_QUEUE_FULL",
+        "codes": [
+          "OFFLINE_QUEUE_FULL"
+        ]
+      },
+      "lines": [
+        "Kayıt hafızası",
+        "dolu",
+        "İkmal kapalı",
+        "Şefe bildirin"
+      ],
+      "buzzer": "RET",
+      "meaning": "Gönderilmemiş kayıtlar için yer kalmadı. Eski kayıtlar silinmez, yeni çevrimdışı ikmal alınmaz.",
+      "action": "Şefe ve teknik servise haber verin; internet bağlantısı sağlanmalı."
+    },
+    {
+      "id": "REMOTE_CUTOFF",
+      "screen": "HATA",
+      "source": {
+        "type": "device",
+        "code": "FORCE_CUTOFF",
+        "codes": [
+          "FORCE_CUTOFF"
+        ]
+      },
+      "lines": [
+        "Pompa uzaktan",
+        "durduruldu",
+        "Şefe bildirin"
+      ],
+      "buzzer": "UYARI",
+      "meaning": "Yetkili biri ikmali panelden durdurdu.",
+      "action": "Tabancayı yerine koyun ve şefe sorun."
+    },
+    {
+      "id": "DENIED_OTHER",
+      "screen": "HATA",
+      "source": {
+        "type": "device",
+        "code": "DENIED_OTHER"
+      },
+      "lines": [
+        "Yetki verilmedi",
+        "Şefe bildirin",
+        "Kod: {kod}"
+      ],
+      "buzzer": "RET",
+      "meaning": "Sunucu ikmale izin vermedi; sebebi ekrandaki koddur.",
+      "action": "Kodu not edip şefe bildirin."
     }
   ]
 }
