@@ -9,8 +9,9 @@
 
 /* Tek istek, tek tampon: denetim döngüsü isteği yazıp kuyruğa koyar, görev yanıtı yazıp
  * "bitti" kuyruğuna koyar. Kuyruklar sıralamayı (bellek görünürlüğünü) garanti eder. */
-static char s_path[48];
-static char s_body[YT_API_BODY_MAX];
+static char s_path[128];
+static char s_body[YT_SYNC_BODY_MAX];
+static bool s_get;
 static yt_http_resp_t s_resp;
 static QueueHandle_t s_req_q;
 static QueueHandle_t s_done_q;
@@ -21,7 +22,7 @@ static void link_task(void *arg)
     link_kind_t kind;
     for (;;) {
         if (xQueueReceive(s_req_q, &kind, portMAX_DELAY) != pdTRUE) continue;
-        yt_http_signed(s_path, s_body, &s_resp);
+        yt_http_signed(s_path, s_get ? NULL : s_body, &s_resp);
         xQueueSend(s_done_q, &kind, portMAX_DELAY);
     }
 }
@@ -42,8 +43,9 @@ bool app_link_busy(void)
 bool app_link_submit(link_kind_t kind, const char *path, const char *body)
 {
     if (s_busy || !s_req_q) return false;
-    strlcpy(s_path, path, sizeof s_path);
-    strlcpy(s_body, body ? body : "", sizeof s_body);
+    if (strlcpy(s_path, path, sizeof s_path) >= sizeof s_path) return false;
+    s_get = body == NULL;
+    if (!s_get && strlcpy(s_body, body, sizeof s_body) >= sizeof s_body) return false;
     s_busy = true;
     xQueueSend(s_req_q, &kind, 0);
     return true;

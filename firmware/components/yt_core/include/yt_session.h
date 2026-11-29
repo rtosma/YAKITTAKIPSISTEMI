@@ -68,6 +68,7 @@ typedef struct {
     double start_totalizer;           /* oturum başındaki kümülatif litre */
     yt_end_reason_t end_reason;
     bool cutoff_latched;              /* bir kez kesildi mi — tekrar açılamaz */
+    bool offline;                     /* FW-1310: sunucusuz, fail-open politikasıyla yetkilendirildi */
     int64_t state_since_ms;
     int64_t last_heartbeat_ms;
     int64_t last_ack_ms;              /* sunucudan son başarılı yanıt (yetki veya heartbeat) */
@@ -86,6 +87,13 @@ bool yt_session_on_card(yt_session_t *s, const char *card_id, int64_t now_ms);
 bool yt_session_on_auth_granted(yt_session_t *s, const char *session_id, double max_allowed_liters,
                                 double totalizer_now, const char *device_id, int64_t now_ms);
 bool yt_session_on_auth_denied(yt_session_t *s, const char *error_code, int64_t now_ms);
+/**
+ * FW-1310: sunucuya ulaşılamadı, fail-open politikası ve yerel whitelist izin verdi.
+ * local_id yerel oturum kimliğidir (sunucuda karşılığı yok). Heartbeat gönderilmez, 15 sn
+ * bağlantı kuralı uygulanmaz; bitince kayıt çevrimdışı kuyruğa yazılır (sync-batch).
+ */
+bool yt_session_on_offline_authorized(yt_session_t *s, const char *local_id, double max_allowed_liters,
+                                      double totalizer_now, int64_t now_ms);
 /** Heartbeat yanıtı. force_cutoff: yanıt "FORCE_CUTOFF" komutu taşıyorsa. */
 bool yt_session_on_heartbeat_ack(yt_session_t *s, bool force_cutoff, int64_t now_ms);
 /** MQTT command/v1/{deviceId} FORCE_CUTOFF. session_id NULL/boşsa aktif oturuma uygulanır. */

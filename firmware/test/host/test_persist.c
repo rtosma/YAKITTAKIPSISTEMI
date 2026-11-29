@@ -117,7 +117,7 @@ void test_persist(void)
     CHECK(!yt_marker_decode(NULL, n, &d));
     /* Farklı sürüm (CRC doğru olsa bile) okunmaz. */
     memcpy(bad, buf, n);
-    bad[4] = 2;
+    bad[4] = 9;   /* bilinmeyen (gelecek) sürüm */
     uint32_t crc = yt_crc32(bad, n - 4);
     for (int i = 0; i < 4; i++) bad[n - 4 + i] = (uint8_t)(crc >> (8 * i));
     CHECK(!yt_marker_decode(bad, n, &d));
@@ -162,6 +162,44 @@ void test_persist(void)
     /* Tamamlanınca kayıt silinmeli. */
     CHECK(yt_session_on_finalize_ok(&r, 51000));
     CHECK(yt_marker_phase_for(&r) == YT_MARKER_NONE);
+
+    /* --- v1 kaydı (önceki firmware'in yazdığı, bayt bayt) hâlâ okunur --- */
+    static const char v1hex[] = "5954534d010100000000000000c292400864736573732d76310f70756d702d373a64736573732d763186f20bca";
+    uint8_t v1[sizeof v1hex / 2];
+    for (size_t i = 0; i < sizeof v1; i++) sscanf(v1hex + 2 * i, "%2hhx", &v1[i]);
+    CHECK(yt_marker_decode(v1, sizeof v1, &d));
+    CHECK(d.phase == YT_MARKER_ACTIVE && !d.offline && d.card_id[0] == '\0');
+    CHECK_STR(d.session_id, "dsess-v1");
+    CHECK_NEAR(d.start_totalizer, 1200.5, 0);
+
+    /* --- çevrimdışı oturum (FW-1310) --- */
+    yt_session_t o;
+    yt_session_init(&o);
+    CHECK(yt_session_on_card(&o, "04A1B2C3D4E5F6", 0));
+    CHECK(yt_session_on_offline_authorized(&o, "off-17", 400.0, 2000.0, 100));
+    CHECK(o.offline && o.state == YT_S_AUTHORIZED && yt_session_relay_allowed(&o));
+    CHECK(!yt_session_heartbeat_due(&o, 100));                   /* sunucu yok: heartbeat yok */
+    yt_session_tick(&o, 0.0, false, 100 + YT_LINK_LOST_CUTOFF_MS + 1000);
+    CHECK(o.state == YT_S_AUTHORIZED);                            /* 15 sn bağlantı kuralı yok */
+    yt_session_tick(&o, 0.5, true, 20000);
+    CHECK(o.state == YT_S_PUMPING);                               /* akış başlayınca */
+    yt_session_tick(&o, 400.0, true, 30000);
+    CHECK(o.state == YT_S_FINALIZING && o.end_reason == YT_END_LIMIT_REACHED);   /* politika sınırı */
+    /* Kayıt v2: çevrimdışı bayrağı ve kart taşınır; kurtarmada geri gelir. */
+    yt_marker_from_session(&o, &m);
+    CHECK(m.offline);
+    CHECK_STR(m.card_id, "04A1B2C3D4E5F6");
+    n = yt_marker_encode(&m, buf, sizeof buf);
+    CHECK(n > 0 && yt_marker_decode(buf, n, &d) && d.offline);
+    CHECK(yt_marker_restore(&d, &r, 0));
+    CHECK(r.offline && r.state == YT_S_FINALIZING);
+    CHECK_STR(r.card_id, "04A1B2C3D4E5F6");
+    /* Geçersiz çevrimdışı yetki (limit yok / kimlik yok) reddedilir. */
+    yt_session_init(&o);
+    yt_session_on_card(&o, "X", 0);
+    CHECK(!yt_session_on_offline_authorized(&o, "off-1", 0.0, 0, 0));
+    CHECK(!yt_session_on_offline_authorized(&o, "", 100.0, 0, 0));
+    CHECK(!yt_session_relay_allowed(&o));
 
     /* Geçersiz kayıttan kurtarma yapılmaz. */
     memset(&m, 0, sizeof m);

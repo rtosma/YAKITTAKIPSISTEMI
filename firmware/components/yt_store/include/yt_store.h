@@ -21,7 +21,9 @@
 
 #include "esp_err.h"
 #include "nvs.h" /* ESP_ERR_NVS_* dönüş kodları */
+#include "yt_failopen.h"
 #include "yt_persist.h"
+#include "yt_queue.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -58,6 +60,19 @@ esp_err_t yt_store_get_secret(const char *key, char *buf, size_t cap);
 /** Claim (IOT-304) sonrası cihaz kimliği ve HMAC secret'ı. */
 esp_err_t yt_store_load_credentials(char *device_id, size_t id_cap, char *secret, size_t secret_cap);
 esp_err_t yt_store_save_credentials(const char *device_id, const char *secret);
+
+/* ---------- FW-1309 / FW-1310 ---------- */
+
+/** Ham veri bölümü için flash erişimi (yt_queue / yt_lists). Bulunamazsa NULL. */
+const yt_flash_t *yt_store_partition_flash(const char *label);
+
+/** Kuyruğun son kullanılan local_sequence_id'si (açılışta taban; geri gitmez). */
+uint32_t yt_store_load_queue_seq(void);
+esp_err_t yt_store_save_queue_seq(uint32_t seq);
+
+/** Son alınan fail-open politikası (ESP_ERR_NVS_NOT_FOUND: hiç alınmadı). */
+esp_err_t yt_store_load_policy(yt_failopen_policy_t *p);
+esp_err_t yt_store_save_policy(const yt_failopen_policy_t *p);
 
 #ifdef __cplusplus
 }

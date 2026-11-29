@@ -14,6 +14,10 @@ int main(void)
         { "api (FW-1307 / FUEL-401)", test_api },
         { "cmd (FW-1307 / FUEL-404.1)", test_cmd },
         { "rfid (FW-1302)", test_rfid },
+        { "queue (FW-1309)", test_queue },
+        { "sync-batch (FW-1309)", test_sync },
+        { "lists (FW-1310)", test_lists },
+        { "list api (FW-1310)", test_list_api },
     };
     for (size_t i = 0; i < sizeof suites / sizeof suites[0]; i++) {
         int before = yt_test_failures;

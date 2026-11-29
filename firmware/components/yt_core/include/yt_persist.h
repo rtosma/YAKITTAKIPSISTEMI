@@ -74,11 +74,14 @@ typedef struct {
     double start_totalizer;
     char session_id[YT_SESSION_ID_MAX];
     char idempotency_key[YT_IDEMPOTENCY_MAX];
+    bool offline;                               /* v2: çevrimdışı oturum (kurtarmada kuyruğa yazılır) */
+    char card_id[YT_CARD_ID_MAX];               /* v2: kart (çevrimdışı kaydı yeniden kurmak için) */
 } yt_session_marker_t;
 
-/* sihirli sayı(4) + sürüm(1) + aşama(1) + sebep(1) + ayrılmış(1) + başlangıç(8)
- * + 1+63 oturum + 1+127 anahtar + crc32(4) */
-#define YT_MARKER_ENCODED_MAX (4 + 4 + 8 + 1 + (YT_SESSION_ID_MAX - 1) + 1 + (YT_IDEMPOTENCY_MAX - 1) + 4)
+/* sihirli sayı(4) + sürüm(1) + aşama(1) + sebep(1) + bayrak(1) + başlangıç(8)
+ * + 1+63 oturum + 1+127 anahtar + [v2] 1+39 kart + crc32(4). v1 kayıtları da okunur. */
+#define YT_MARKER_ENCODED_MAX \
+    (4 + 4 + 8 + 1 + (YT_SESSION_ID_MAX - 1) + 1 + (YT_IDEMPOTENCY_MAX - 1) + 1 + (YT_CARD_ID_MAX - 1) + 4)
 
 /** Oturumun bu durumunda NVS'te hangi kayıt durmalı. */
 yt_marker_phase_t yt_marker_phase_for(const yt_session_t *s);
@@ -100,6 +103,9 @@ bool yt_marker_restore(const yt_session_marker_t *m, yt_session_t *s, int64_t no
 
 /** CRC-32 (IEEE 802.3, yansıtılmış 0xEDB88320) — kayıt bütünlüğü için. */
 uint32_t yt_crc32(const uint8_t *data, size_t len);
+
+/** Parça parça CRC-32: c = 0xFFFFFFFF ile başla, her parçada güncelle, sonunda ~c. */
+uint32_t yt_crc32_update(uint32_t c, const uint8_t *data, size_t len);
 
 #ifdef __cplusplus
 }

@@ -43,7 +43,7 @@ const resolves = (p) => {
 };
 function c_test_dir(p) { if (!p.includes('*')) return false; const dir = path.join(ROOT, 'backend/test'); const re = new RegExp(`^${p.replace(/\./g, '\\.').replace(/\*/g, '.*')}$`); return readdirSync(dir).some((f) => re.test(f)); }
 const brokenPaths = pathCells.filter((p) => !resolves(p) && !/^(hardware\/|docs\/operator\/device-messages\.json)/.test(p));
-check(`Modül haritasındaki ${pathCells.length} dosya/dizin/test yolu gerçekten var (eski/yanlış yol yok; FW grubu için "depoda yok" açıkça yazılı)`, pathCells.length >= 30 && brokenPaths.length === 0 && /\*\*bu depoda yok\*\*/.test(mapSection), `bulunamayan=[${brokenPaths}]`);
+check(`Modül haritasındaki ${pathCells.length} dosya/dizin/test yolu gerçekten var (eski/yanlış yol yok; FW grubu firmware/ dizinini gösterir, bayat "depoda yok" iddiası yok)`, pathCells.length >= 30 && brokenPaths.length === 0 && /\*\*FW\*\*[^\n]*`firmware\/`/.test(mapSection) && !/depoda yok/.test(guide), `bulunamayan=[${brokenPaths}]`);
 
 // ── Diyagramlar ───────────────────────────────────────────────────────────────
 const blocks = [...guide.matchAll(/```mermaid\n([\s\S]*?)```/g)].map((m) => m[1]);

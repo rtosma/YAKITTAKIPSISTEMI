@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "esp_log.h"
+#include "esp_partition.h"
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "yt_flow.h"
@@ -140,4 +141,78 @@ esp_err_t yt_store_save_credentials(const char *device_id, const char *secret)
     esp_err_t err = nvs_set_str(s_sec, "dev_id", device_id);
     if (err == ESP_OK) err = nvs_set_str(s_sec, "secret", secret);
     return commit(s_sec, err);
+}
+
+/* ---------- ham bölümler ---------- */
+
+#define MAX_PARTS 2
+static struct {
+    const esp_partition_t *part;
+    yt_flash_t fl;
+} s_parts[MAX_PARTS];
+
+static int part_read(void *ctx, size_t off, void *buf, size_t len)
+{
+    return esp_partition_read((const esp_partition_t *)ctx, off, buf, len) == ESP_OK ? 0 : -1;
+}
+
+static int part_write(void *ctx, size_t off, const void *buf, size_t len)
+{
+    return esp_partition_write((const esp_partition_t *)ctx, off, buf, len) == ESP_OK ? 0 : -1;
+}
+
+static int part_erase(void *ctx, size_t sector)
+{
+    const esp_partition_t *p = ctx;
+    return esp_partition_erase_range(p, sector * p->erase_size, p->erase_size) == ESP_OK ? 0 : -1;
+}
+
+const yt_flash_t *yt_store_partition_flash(const char *label)
+{
+    for (int i = 0; i < MAX_PARTS; i++) {
+        if (s_parts[i].part && strcmp(s_parts[i].part->label, label) == 0) return &s_parts[i].fl;
+    }
+    const esp_partition_t *p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, label);
+    if (!p) {
+        ESP_LOGE(TAG, "'%s' bölümü yok (partitions.csv)", label);
+        return NULL;
+    }
+    for (int i = 0; i < MAX_PARTS; i++) {
+        if (!s_parts[i].part) {
+            s_parts[i].part = p;
+            s_parts[i].fl = (yt_flash_t){ (void *)p, p->erase_size, p->size / p->erase_size, part_read, part_write,
+                                          part_erase };
+            return &s_parts[i].fl;
+        }
+    }
+    return NULL;
+}
+
+uint32_t yt_store_load_queue_seq(void)
+{
+    uint32_t v = 0;
+    if (s_ready) nvs_get_u32(s_main, "q_seq", &v);
+    return v;
+}
+
+esp_err_t yt_store_save_queue_seq(uint32_t seq)
+{
+    if (!s_ready) return ESP_ERR_INVALID_STATE;
+    return commit(s_main, nvs_set_u32(s_main, "q_seq", seq));
+}
+
+esp_err_t yt_store_load_policy(yt_failopen_policy_t *p)
+{
+    if (!s_ready) return ESP_ERR_INVALID_STATE;
+    size_t len = sizeof *p;
+    esp_err_t err = nvs_get_blob(s_main, "fo_policy", p, &len);
+    if (err == ESP_OK && len != sizeof *p) err = ESP_ERR_INVALID_SIZE; /* farklı sürümün biçimi: yok say */
+    if (err != ESP_OK) memset(p, 0, sizeof *p);
+    return err;
+}
+
+esp_err_t yt_store_save_policy(const yt_failopen_policy_t *p)
+{
+    if (!s_ready) return ESP_ERR_INVALID_STATE;
+    return commit(s_main, nvs_set_blob(s_main, "fo_policy", p, sizeof *p));
 }

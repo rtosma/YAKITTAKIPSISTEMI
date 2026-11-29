@@ -9,4 +9,7 @@ phy_init,   data, phy,      0x11000,  0x1000
 nvs_keys,   data, nvs_keys, 0x12000,  0x1000
 ota_0,      app,  ota_0,    0x20000,  0x1C0000
 ota_1,      app,  ota_1,    0x1E0000, 0x1C0000
-storage,    data, spiffs,   0x3A0000, 0x60000
+# FW-1309: çevrimdışı ikmal kuyruğu (ham, log yapılı; 256 B kayıt → 1024 kayıt)
+yt_queue,   data, 0x40,     0x3A0000, 0x40000
+# FW-1310: çevrimdışı yetki listeleri, iki yuva (A/B) × 64 KB
+yt_lists,   data, 0x41,     0x3E0000, 0x20000

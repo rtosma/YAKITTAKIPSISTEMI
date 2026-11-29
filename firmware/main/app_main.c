@@ -15,6 +15,7 @@
 
 #include "app_console.h"
 #include "app_link.h"
+#include "app_offline.h"
 #include "driver/gpio.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
@@ -470,6 +471,7 @@ static void link_init(void)
         return;
     }
     ESP_LOGI(TAG, "Cihaz %s, tank \"%s\", sunucu %s", s_net.device_id, s_tank, s_net.base_url);
+    app_offline_init(s_tank);
     if (yt_net_start(&s_net) != ESP_OK) {
         ESP_LOGE(TAG, "Ağ başlatılamadı — ikmal kapalı");
         return;
@@ -477,6 +479,41 @@ static void link_init(void)
     app_link_start();
     s_link_ok = true;
     mqtt_init();
+}
+
+/* FW-1310: sunucuya ulaşılamıyor — fail-open politikası ve yerel listelerle karar. */
+static void try_offline(int64_t t)
+{
+    if (s_session.state != YT_S_REQUESTING) return;
+    app_offline_auth_t a = app_offline_authorize(s_session.card_id);
+    if (!a.allowed) {
+        ESP_LOGW(TAG, "çevrimdışı yetki reddedildi: %s", a.reason);
+        yt_session_on_auth_denied(&s_session, a.reason, t);
+        return;
+    }
+    char local_id[24];
+    snprintf(local_id, sizeof local_id, "off-%lld", (long long)t);
+    yt_flow_session_begin(&s_flow);
+    if (yt_session_on_offline_authorized(&s_session, local_id, a.max_liters, yt_flow_totalizer_liters(&s_flow), t)) {
+        ESP_LOGW(TAG, "ÇEVRİMDIŞI yetki: %s / %s, en fazla %.0f L (sunucuya sonra bildirilecek)", a.plate, a.driver,
+                 a.max_liters);
+    } else {
+        yt_flow_session_end(&s_flow);
+    }
+}
+
+/* Çevrimdışı oturum bitti: kayıt kuyruğa (ağdan bağımsız). Saat güvenilmezse ya da kuyruk
+ * yazılamazsa oturum FINALIZING'de kalır (NVS kaydı korur), 5 sn'de bir yeniden denenir. */
+static void drive_offline_session(int64_t t)
+{
+    static int64_t next_try;
+    if (s_session.state != YT_S_FINALIZING || !s_session.offline) return;
+    if (t - s_session.state_since_ms < FINALIZE_SETTLE_MS || t < next_try) return;
+    if (app_offline_record(&s_session, yt_flow_totalizer_liters(&s_flow), yt_session_recovered_after_restart(&s_session))) {
+        yt_session_on_finalize_ok(&s_session, t);
+    } else {
+        next_try = t + 5000;
+    }
 }
 
 static void on_auth(const yt_http_resp_t *r, int64_t t)
@@ -498,11 +535,14 @@ static void on_auth(const yt_http_resp_t *r, int64_t t)
         yt_session_on_auth_denied(&s_session, a.code, t);
         break;
     default:
-        if (++s_attempts >= AUTH_MAX_ATTEMPTS) {
-            ESP_LOGW(TAG, "sunucuya ulaşılamadı (%s) — kart reddedildi", a.code);
-            yt_session_on_auth_denied(&s_session, "SERVER_UNREACHABLE", t);
+        /* Saat/nonce reddi: saat Date başlığından düzeltildi, aynı isteği yeniden dene. Ağ
+         * hatası, 5xx, 429: sunucuya ulaşılamıyor — sürücüyü bekletmeden çevrimdışı karar. */
+        if ((strcmp(a.code, "REPLAY_ATTACK_DETECTED") == 0 || strcmp(a.code, "NONCE_REUSED") == 0) &&
+            ++s_attempts < AUTH_MAX_ATTEMPTS) {
+            s_next_try_ms = t + 200;
         } else {
-            s_next_try_ms = t + 1000;
+            ESP_LOGW(TAG, "sunucuya ulaşılamadı (%s) — çevrimdışı karar", a.code);
+            try_offline(t);
         }
         break;
     }
@@ -573,6 +613,7 @@ static void submit_session_request(int64_t t)
         }
         break;
     case YT_S_FINALIZING:
+        if (s_session.offline) break; /* sunucuda oturumu yok: kuyruğa yazılır (drive_offline_session) */
         if (t - s_session.state_since_ms >= FINALIZE_SETTLE_MS &&
             yt_api_body_finalize(body, sizeof body, &s_session, yt_flow_totalizer_liters(&s_flow))) {
             app_link_submit(LINK_FINALIZE, "/dispense/finalize", body);
@@ -594,6 +635,7 @@ static void drive_link(int64_t t)
         else if (done == LINK_HEARTBEAT) on_heartbeat(resp, t);
         else if (done == LINK_FINALIZE && s_session.state == YT_S_FINALIZING) on_finalize(resp, t);
         else if (done == LINK_CALIBRATION && s_cal.pending) on_calibration_ack(resp, t);
+        else if (done >= LINK_SYNC) app_offline_on_response(done, resp, t);
         app_link_release();
     }
     if (app_link_busy()) return;
@@ -603,13 +645,17 @@ static void drive_link(int64_t t)
         calibration_revert("5 dk içinde ulaştırılamadı");
     }
 
-    if (!yt_net_is_up()) {
+    static bool was_up;
+    bool up = yt_net_is_up();
+    if (up && !was_up) app_offline_on_network_up(t);
+    was_up = up;
+    if (!up) {
         /* Çevrimdışı beklenen bir durum: istek denenmez (deneme hakkı ve geri çekilme harcanmaz).
          * Bekleyen finalize ağ gelince gider; heartbeat'siz 15 sn'de oturum kendisi keser.
-         * Yeni kart şimdilik reddedilir — sınırlı çevrimdışı ikmal FW-1310 ile gelecek. */
+         * Yeni kart: politika ve yerel listelerle sınırlı çevrimdışı ikmal (FW-1310). */
         if (s_session.state == YT_S_REQUESTING) {
-            ESP_LOGW(TAG, "çevrimdışı — kart reddedildi");
-            yt_session_on_auth_denied(&s_session, "OFFLINE", t);
+            ESP_LOGW(TAG, "ağ yok — çevrimdışı karar");
+            try_offline(t);
         }
         return;
     }
@@ -622,6 +668,9 @@ static void drive_link(int64_t t)
         yt_cmd_calibration_ack_body(body, sizeof body, s_cal.command_id, s_cal.ack, s_cal.applied_k, s_cal.reason)) {
         app_link_submit(LINK_CALIBRATION, "/telemetry/calibration-ack", body);
     }
+
+    /* Sırada oturum/kalibrasyon isteği yoksa arka plan: kuyruk senkronu, liste yenileme. */
+    if (!app_link_busy() && s_session.state != YT_S_REQUESTING) app_offline_next_request(t);
 }
 
 /* Oturum durum geçişlerinde bir kez yapılacaklar. */
@@ -741,6 +790,7 @@ void app_main(void)
         }
 
         drive_link(t);
+        drive_offline_session(t);
         yt_session_tick(&s_session, yt_flow_session_liters(&s_flow), pulses > 0, t);
         if ((s_session.state == YT_S_COMPLETED || s_session.state == YT_S_ABORTED) &&
             t - s_session.state_since_ms >= RESULT_SHOW_MS) {
@@ -766,10 +816,11 @@ void app_main(void)
 
 #if CONFIG_YT_DEV_CONSOLE
         if (app_console_status_requested()) {
-            ESP_LOGI(TAG, "durum: %s, totalizatör %.3f L, ikmal %.3f L, debi %.1f L/dk, röle %s, ağ %s, saat %s",
+            ESP_LOGI(TAG, "durum: %s, totalizatör %.3f L, ikmal %.3f L, debi %.1f L/dk, röle %s, ağ %s, saat %s, kuyruk %u",
                      yt_session_state_name(s_session.state), yt_flow_totalizer_liters(&s_flow),
                      yt_flow_session_liters(&s_flow), yt_flow_rate_lpm(&s_flow, t), yt_relay_is_on() ? "AÇIK" : "KAPALI",
-                     yt_net_is_up() ? "var" : "yok", yt_time_trusted() ? "eşit" : "eşit değil");
+                     yt_net_is_up() ? "var" : "yok", yt_time_trusted() ? "eşit" : "eşit değil",
+                     (unsigned)app_offline_pending());
         }
 #endif
 

@@ -16,7 +16,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "yt_failopen.h"
 #include "yt_hmac.h"
+#include "yt_queue.h"
 #include "yt_session.h"
 
 #ifdef __cplusplus
@@ -100,6 +102,57 @@ int64_t yt_api_parse_http_date(const char *s);
 
 /** ISO-8601 UTC "2026-11-26T13:10:36.123Z" → epoch ms. Geçersizse -1. */
 int64_t yt_api_parse_iso8601(const char *s);
+
+/** epoch ms → "2026-11-26T13:10:36.123Z". Dönüş: uzunluk (0 = sığmadı / geçersiz). */
+size_t yt_api_format_iso8601(int64_t ms, char *out, size_t cap);
+
+/* ---------- çevrimdışı toplu senkron (rehber §7, FW-1309) ---------- */
+
+#define YT_SYNC_BATCH_MAX 8          /* tek istekte kayıt (RAM: gövde ≈ 3 KB) */
+#define YT_SYNC_BODY_MAX 4096
+
+/** POST /telemetry/sync-batch gövdesi. Dönüş: uzunluk, 0 = sığmadı. */
+size_t yt_api_body_sync_batch(char *buf, size_t cap, const yt_qrec_t *recs, size_t n);
+
+typedef struct {
+    uint32_t seq;
+    yt_qstate_t state;                      /* SYNCED (ACCEPTED/DUPLICATE_SKIPPED) | PARKED (ERROR) */
+    char error[YT_API_CODE_MAX];
+} yt_sync_result_t;
+
+/**
+ * Kayıt bazlı yanıt. OK: results[0..*n) doldurulur. REJECTED: istek bütünüyle reddedildi (400 —
+ * gövde/şema hatası; yeniden göndermek aynı sonucu verir). RETRY: ağ / 5xx / 429 / saat / imza.
+ */
+yt_api_outcome_t yt_api_parse_sync_batch(int http_status, const char *json, yt_sync_result_t *results, size_t cap,
+                                         size_t *n);
+
+/* ---------- çevrimdışı yetki listeleri (rehber §8, FW-1310) ---------- */
+
+#define YT_WL_PAGE_LIMIT 25          /* sayfa ≈ 2,5 KB JSON (yanıt tamponu 4 KB) */
+
+/** GET /telemetry/fail-open-policy. Başarıda p->received = true. */
+yt_api_outcome_t yt_api_parse_failopen_policy(int http_status, const char *json, yt_failopen_policy_t *p);
+
+typedef void (*yt_api_wl_cb)(void *ctx, const char *uid, const char *plate, const char *driver);
+
+typedef struct {
+    char version[17];
+    char site[57];
+    char next_cursor[21];      /* "" = son sayfa */
+    int total;
+    int count;                 /* bu sayfadaki geçerli kayıt */
+} yt_api_wl_page_t;
+
+/** GET /telemetry/rfid-whitelist?limit&after — her kayıt için cb. */
+yt_api_outcome_t yt_api_parse_whitelist_page(int http_status, const char *json, yt_api_wl_page_t *page,
+                                             yt_api_wl_cb cb, void *ctx);
+
+typedef void (*yt_api_uid_cb)(void *ctx, const char *uid);
+
+/** GET /telemetry/rfid-denylist — her uid için cb. */
+yt_api_outcome_t yt_api_parse_denylist(int http_status, const char *json, char *version, size_t vcap,
+                                       yt_api_uid_cb cb, void *ctx, int *count);
 
 #ifdef __cplusplus
 }
