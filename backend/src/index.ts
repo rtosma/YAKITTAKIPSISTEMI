@@ -182,8 +182,8 @@ const swaggerOptions = {
   // __dirname bilerek kullanılmıyor: tsx altında gerçek ES modülü olarak
   // çalışır ve __dirname yoktur (yalnızca esbuild'in CJS paketinde var).
   apis: [
-    path.join(process.cwd(), 'src/routes/*.ts'),
-    path.join(process.cwd(), 'backend/src/routes/*.ts'),
+    path.join(process.cwd(), 'src/routes/**/*.ts'),
+    path.join(process.cwd(), 'backend/src/routes/**/*.ts'),
   ],
 };
 

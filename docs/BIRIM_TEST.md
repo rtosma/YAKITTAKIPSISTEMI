@@ -19,7 +19,7 @@ npm run test:unit:typecheck   # backend/unit + test-support tip denetimi
 
 ## Coverage eşiği — neden farklı farklı?
 
-Tüm koda aynı eşik anlamsızdır: DB'ye bağlı `tenantDb.ts`/`routes.ts` entegrasyon testleriyle kapsanır; sayfa/bileşenler Playwright ile. Bu yüzden:
+Tüm koda aynı eşik anlamsızdır: DB'ye bağlı `tenantDb.ts`/`routes/` entegrasyon testleriyle kapsanır; sayfa/bileşenler Playwright ile. Bu yüzden:
 
 | Kapsam | Eşik | Nerede |
 |---|---|---|

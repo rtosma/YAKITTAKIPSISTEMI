@@ -12,6 +12,7 @@ import { readFileSync, existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readRoutes } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIVE = process.argv.includes('--live');
@@ -62,7 +63,7 @@ check('Readiness: yeni replika hazır olmazsa VEYA /health sürümü beklenenle 
   '');
 check('Sürüm kaydı: APP_VERSION imaja gömülür (Dockerfile ARG/ENV, compose build.args), /health `version` döner, env şemasında güvenli karakter kümesiyle doğrulanır; release log + imaj etiketi + son N sürüm tutulur',
   /ARG APP_VERSION/.test(read('backend/Dockerfile')) && /ENV APP_VERSION=\$\{APP_VERSION\}/.test(read('backend/Dockerfile')) && /APP_VERSION: \$\{APP_VERSION:-dev\}/.test(compose) &&
-    /version: config\.APP_VERSION/.test(read('backend/src/routes/routes.ts')) && /APP_VERSION: z\.string\(\)\.regex/.test(read('backend/src/config/env.ts')) &&
+    /version: config\.APP_VERSION/.test(readRoutes()) && /APP_VERSION: z\.string\(\)\.regex/.test(read('backend/src/config/env.ts')) &&
     /docker tag "\$NEW_IMAGE_ID"/.test(deploy) && /RELEASE_KEEP/.test(deploy) && /docker rmi/.test(deploy),
   '');
 

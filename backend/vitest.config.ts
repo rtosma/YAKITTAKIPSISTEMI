@@ -9,7 +9,7 @@ import { defineConfig } from 'vitest/config';
  *   backend/test/**  → ENTEGRASYON testleri (tsx betikleri): gerçek Postgres/Redis/HTTP ister, ayrı CI işlerinde koşar; vitest DEĞİL.
  *
  * COVERAGE EŞİĞİ — "tüm koda aynı eşik anlamsızdır" (ticket notu): coverage yalnızca BİRİM-TEST KAPSAMINDAKİ modülleri ölçer
- * (`coverage.include`); DB'ye bağlı tenantDb.ts/routes.ts gibi dosyalar entegrasyon testleriyle kapsanır ve buraya KATILMAZ (katılsalar
+ * (`coverage.include`); DB'ye bağlı tenantDb.ts / routes/ gibi dosyalar entegrasyon testleriyle kapsanır ve buraya KATILMAZ (katılsalar
  * %70 eşiği ya hiç tutmaz ya da anlamsız düşük tutulurdu). Eşikler iki katmanlı:
  *   - HESAP MOTORLARI (hacim/strapping, kota dönemi, sayaç doğrulama, yakıt tipi, maliyet, vergi no): satır/fonksiyon/dal/ifade %90.
  *   - KAPSAMDAKİ TÜM DOSYALAR: %70 (yardımcılar, KVKK maskeleme, hata sınıfları …).

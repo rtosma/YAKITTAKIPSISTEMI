@@ -14,12 +14,15 @@
 //   - db/withTenant.ts   : sarmalayıcının kendisi (pool.connect kullanır, ama
 //                          burada yine de allowlist'te tutuyoruz)
 //   - db/adminDb.ts       : SUPER_ADMIN'e özel, kasıtlı çapraz-tenant sorgular
-//                          (routes.ts'te authorizeRoles('SUPER_ADMIN') ile kilitli)
+//                          (uçlarda authorizeRoles('SUPER_ADMIN') ile kilitli)
 //   - services/readinessService.ts : RES-906 readiness — `SELECT 1` bir sağlık
 //                          kontrolüdür (tenant verisi değil, tenant context'i
 //                          de yok); withTenant üzerinden geçemez.
-//   - routes/routes.ts    : yalnızca pre-auth login/refresh — henüz bir tenant
-//                          context'i yokken kullanıcıyı bulmak için
+//   - routes/auth/{auth,twoFactor,session}Routes.ts : oturum öncesi/oturum
+//                          doğrulama sorguları — henüz tenant context'i yok
+//   - routes/{platform/archive,fleet/vehicleDocument,reports/reportSchedule}Routes.ts :
+//                          imzalı indirme bağlantısı — kaydın tenant'ını bulan
+//                          TEK sorgu; asıl veri yine runWithTenant içinde okunur
 //
 // Kullanım: node scripts/check-no-raw-pool-query.mjs
 // ==============================================================================
@@ -34,7 +37,12 @@ const SRC_ROOT = path.join(__dirname, '..', 'backend', 'src');
 const ALLOWLIST = new Set([
   path.join(SRC_ROOT, 'db', 'withTenant.ts'),
   path.join(SRC_ROOT, 'db', 'adminDb.ts'),
-  path.join(SRC_ROOT, 'routes', 'routes.ts'),
+  path.join(SRC_ROOT, 'routes', 'auth', 'authRoutes.ts'),
+  path.join(SRC_ROOT, 'routes', 'auth', 'twoFactorRoutes.ts'),
+  path.join(SRC_ROOT, 'routes', 'auth', 'sessionRoutes.ts'),
+  path.join(SRC_ROOT, 'routes', 'platform', 'archiveRoutes.ts'),
+  path.join(SRC_ROOT, 'routes', 'fleet', 'vehicleDocumentRoutes.ts'),
+  path.join(SRC_ROOT, 'routes', 'reports', 'reportScheduleRoutes.ts'),
   path.join(SRC_ROOT, 'services', 'readinessService.ts'),
   // ARCH-107: tüm tenant'lara bakan retention turu; audit_logs DELETE'i yalnızca yönetim bağlantısıyla mümkün (AUTH-203).
   path.join(SRC_ROOT, 'services', 'retentionService.ts'),

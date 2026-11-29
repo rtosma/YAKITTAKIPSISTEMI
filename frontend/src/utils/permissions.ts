@@ -4,7 +4,7 @@ import type { UserRole } from '../context/AppContext';
  * FE-803 — Rol Bazlı Yetki Matrisi (TEK doğruluk kaynağı).
  *
  * Buradaki listeler backend'in `authorizeRoles(...)` çağrılarının birebir
- * FE karşılığıdır (bkz. backend/src/routes/routes.ts). Bir rota veya buton
+ * FE karşılığıdır (bkz. backend/src/routes/). Bir rota veya buton
  * gösterilmeden ÖNCE bu matrise bakılır:
  *  - Yetkisiz butonlar DOM'a hiç basılmaz (disabled edilmez — tamamen kaldırılır).
  *  - Yetkisiz rotaya doğrudan URL ile gidilirse /403'e yönlenir (RoleRoute).

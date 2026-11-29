@@ -7,6 +7,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readRoutes } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -45,11 +46,11 @@ check('Eşikler belge ve formda AYNI: test alımı ≤ %0,5 · saat ±30 sn · W
   thresholds.every(([t]) => doc.includes(t) && (t === '3/3' || t === '%0,5' || t === '±30' || t === '10 dk' || t === '86400' || t === '0 pals' ? form.includes(t.replace('%0,5', '0,5')) : true)) && /offlineSeconds = <strong>0<\/strong>/.test(form) && /≥ 3 ikmal/.test(form), '');
 
 // ── Kod ile tutarlılık (drift) ────────────────────────────────────────────────
-const routes = read('backend/src/routes/routes.ts');
+const routes = readRoutes();
 const registered = new Set([...routes.matchAll(/router\.(get|post|put|patch|delete)\(\s*'([^']+)'/g)].map((m) => `${m[1].toUpperCase()} ${m[2].replace(/:[A-Za-z]+/g, ':p')}`));
 const cited = [...new Set([...doc.matchAll(/`?\b(GET|POST|PATCH|PUT|DELETE) (\/[A-Za-z0-9\-_/{}:]+)/g)].map((m) => `${m[1]} ${m[2].replace(/\{[A-Za-z]+\}/g, ':p')}`))];
 const unknownRoutes = cited.filter((c) => !registered.has(c));
-check(`Uç drift'i: belgede atıf yapılan ${cited.length} API ucunun HEPSİ routes.ts'te kayıtlı (yanlış/eski yol yok)`, cited.length >= 20 && unknownRoutes.length === 0, `kayıtsız=[${unknownRoutes}]`);
+check(`Uç drift'i: belgede atıf yapılan ${cited.length} API ucunun HEPSİ routes/ altında kayıtlı (yanlış/eski yol yok)`, cited.length >= 20 && unknownRoutes.length === 0, `kayıtsız=[${unknownRoutes}]`);
 const auth = read('backend/src/middleware/hardwareAuthMiddleware.ts');
 const rl = read('backend/src/middleware/rateLimitMiddleware.ts');
 const redis = read('backend/src/db/redisPool.ts');

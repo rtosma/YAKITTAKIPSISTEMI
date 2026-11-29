@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { parseSchema, parseRoutes, ROLES } from './generate-project-guide.mjs';
+import { readRoutes } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -18,7 +19,7 @@ let passed = 0; let total = 0;
 const check = (name, ok, detail = '') => { total++; if (ok) passed++; console.log(`${ok ? '✅ [PASS]' : '❌ [FAIL]'} ${name}${detail ? `\n   ${detail}` : ''}`); };
 
 const guide = read('docs/PROJE-REHBERI.md');
-const routes = read('backend/src/routes/routes.ts');
+const routes = readRoutes();
 const schema = parseSchema(read('backend/src/db/schema.sql'));
 
 // ── Üretilen bölümler güncel ───────────────────────────────────────────────────

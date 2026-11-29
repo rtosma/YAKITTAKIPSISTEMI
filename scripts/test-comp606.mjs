@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { findViolations, extractLoggerCalls } from './check-no-pii-logging.mjs';
+import { readRoutes } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -55,8 +56,8 @@ check('Doküman: maskeleme rol tablosu, log/dış servis minimizasyonu, saklama-
 check('Doküman: ARCH-107 belgesi soğuk arşivlerin artık süresiz tutulmadığını söyler ve KVKK belgesine bağlanır', /süresiz tutulmaz/.test(read('docs/DATA_RETENTION.md')) && read('docs/DATA_RETENTION.md').includes('KVKK_ENVANTER.md'), '');
 
 // ── 3. Kod bağlantıları ───────────────────────────────────────────────────────
-const routes = read('backend/src/routes/routes.ts');
-check('Maskeleme tek noktada: routes.ts eski yerel maskTcNoForRole yerine piiPolicy kullanır (GET /drivers → maskDriverForRole, GET /personnel → maskPersonnelForRole)',
+const routes = readRoutes();
+check('Maskeleme tek noktada: uçlar eski yerel maskTcNoForRole yerine piiPolicy kullanır (GET /drivers → maskDriverForRole, GET /personnel → maskPersonnelForRole)',
   !/function maskTcNoForRole/.test(routes) && /maskDriverForRole\(d, req\.user!\.role\)/.test(routes) && (routes.match(/maskPersonnelForRole\(/g) ?? []).length >= 2, '');
 const logger = read('backend/src/utils/logger.ts');
 check('Log katmanı: logger.ts her çağrıyı scrubLogArgs ile temizler (hooks.logMethod); seçenekler testte aynen kurulabilir (buildLoggerOptions dışa açık)',
