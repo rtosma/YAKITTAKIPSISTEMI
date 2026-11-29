@@ -107,6 +107,7 @@ export interface AppContextType {
 
   // Latency & Terminal Stream
   simulatedLatencyMs: number;
+  setSimulatedLatencyMs: (ms: number) => void;
   isLogStreamActive: boolean;
   setIsLogStreamActive: (active: boolean) => void;
 

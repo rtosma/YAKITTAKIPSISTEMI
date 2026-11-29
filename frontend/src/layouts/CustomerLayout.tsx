@@ -23,14 +23,14 @@ export const CustomerLayout: React.FC = () => {
     retryInitialDataLoad
   } = useApp();
 
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
   if (currentUser?.mustChangePassword) {
     return <Navigate to="/parola-degistir" replace />;
   }
-
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const availableSites = React.useMemo(() => {
     return sites;

@@ -59,6 +59,7 @@ export function useHardwareLogs(showToast: ShowToast) {
     addHardwareLog,
     clearHardwareLogs,
     simulatedLatencyMs,
+    setSimulatedLatencyMs,
     isLogStreamActive,
     setIsLogStreamActive,
     isLogStreamActiveRef

@@ -8,6 +8,8 @@ export const DeveloperLayout: React.FC = () => {
   const location = useLocation();
   const { simulatedLatencyMs, setSimulatedLatencyMs, isLogStreamActive, setIsLogStreamActive, hardwareDevices, isAuthenticated, currentUser, logoutCompany } = useApp();
 
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
@@ -22,8 +24,6 @@ export const DeveloperLayout: React.FC = () => {
   if (!roleAllowed(currentUser?.role, ROLE_GROUPS.ADMIN)) {
     return <Navigate to="/403" replace />;
   }
-
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems = [
     { label: 'Sistem Genel Bakış', path: '/admin', icon: 'dashboard' },

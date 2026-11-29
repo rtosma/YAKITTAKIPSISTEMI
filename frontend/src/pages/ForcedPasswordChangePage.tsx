@@ -18,6 +18,13 @@ export const ForcedPasswordChangePage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, currentUser, completePasswordChange, logoutCompany } = useApp();
 
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
@@ -25,13 +32,6 @@ export const ForcedPasswordChangePage: React.FC = () => {
     // Parola zaten değiştirilmiş (örn. geri tuşu) — panele geri gönder.
     return <Navigate to={currentUser.role === 'SITE_MANAGER' ? '/santiye-panel' : currentUser.role === 'SUPER_ADMIN' ? '/admin' : '/panel'} replace />;
   }
-
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPasswords, setShowPasswords] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
