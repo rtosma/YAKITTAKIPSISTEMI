@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { openAesGcm, sealAesGcm } from '../../src/utils/aesGcm';
 
-const KEY = '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
+// Sabit deneme anahtarı (00 11 22 … ff, iki kez) — gerçek bir sır değil; kayıtlı eski şifreli metin bununla üretildi.
+const KEY = Buffer.from(Array.from({ length: 32 }, (_, i) => (i % 16) * 0x11)).toString('hex');
 const OTHER_KEY = 'ff'.repeat(32);
 
 describe('aesGcm', () => {
