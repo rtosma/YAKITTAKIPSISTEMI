@@ -1612,83 +1612,6 @@ CREATE TABLE IF NOT EXISTS tenant_archives (
 CREATE INDEX IF NOT EXISTS idx_tenant_archives_tenant_created ON tenant_archives(tenant_id, created_at DESC);
 ALTER TABLE tenant_archives ENABLE ROW LEVEL SECURITY;
 
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO app_user;
-GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO app_user;
-
--- AUTH-203 AC: "audit_logs üzerinde UPDATE/DELETE veritabanı düzeyinde
--- reddedilmelidir." Yukarıdaki GRANT ALL bunu da kapsadığı için burada,
--- SONRASINDA açıkça geri alınıyor — app_user yalnızca INSERT + SELECT
--- yapabilir, tablo gerçekten append-only olur (uygulama kodundaki bir hata
--- ya da ele geçirilmiş bir bağlantı bile kaydı değiştiremez/silemez).
--- TRUNCATE de dahil: DELETE'in tek tek satır silmesinden farklı bir
--- komuttur ama sonucu aynıdır (tüm denetim izinin yok olması), o yüzden o
--- da geri alınıyor.
-REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM app_user;
-
--- TEST_PLAN.md §4 — platform_audit_log, audit_logs ile AYNI korumayı hak
--- ediyordu ama gözden kaçmıştı (ARCH-108'de eklenirken REVOKE yazılmamış).
--- Burası tenant DONDURMA/KALICI SİLME gibi geri alınamaz platform
--- kararlarının tek kalıcı kaydı — yani audit_logs'tan bile DAHA kritik.
--- RLS'i YOK (tenant'a ait değil, platform seviyesi bir tablo), dolayısıyla
--- tek savunması bu yetki kısıtlamasıydı; o da eksikti: app_user tabloyu
--- UPDATE/DELETE/TRUNCATE edebiliyordu. Kod tabanında tabloya YALNIZCA
--- adminDb.ts INSERT yapıyor (o da superuser bağlantısıyla), yani bu geri
--- alma hiçbir mevcut akışı etkilemiyor.
-REVOKE UPDATE, DELETE, TRUNCATE ON platform_audit_log FROM app_user;
-
--- TEST_PLAN.md §4 — `companies` de RLS'siz (platform seviyesi tablo) ve
--- app_user'ın üzerinde INSERT/UPDATE/DELETE/TRUNCATE yetkisi vardı; oysa
--- app_user bu tabloya HİÇ YAZMIYOR — tenantDb.ts yalnızca 3 yerde ve daima
--- `WHERE id = $1` ile OKUYOR (lisans/modül/firma bilgisi). Firma oluşturma,
--- güncelleme ve silme tamamen adminDb.ts'ten (SUPER_ADMIN + superuser
--- bağlantısı) yapılıyor. SELECT ve REFERENCES bırakılıyor: okuma gerçekten
--- gerekli, REFERENCES ise diğer tabloların companies(id)'ye verdiği
--- foreign key'ler için şart.
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON companies FROM app_user;
-
--- FUEL-404.1 AC: "Kalibrasyon geçmişi silinemez olmalıdır." audit_logs'tan
--- FARKLI OLARAK burada UPDATE geri alınMIYOR — bir komutun status'u
--- (BEKLIYOR→ONAYLANDI/REDDEDILDI/ZAMAN_ASIMI) MEŞRU bir yaşam döngüsü
--- geçişidir (bkz. tenantDb.ts recordCalibrationAck/Nack). Yasaklanan yalnızca
--- bir satırın YOK EDİLMESİ — bir kaydı SİLMEK ile onun status'unu ack ile
--- GÜNCELLEMEK arasındaki fark, tam olarak "geçmiş asla kaybolmaz" ile
--- "durum meşru şekilde ilerler" arasındaki farktır.
-REVOKE DELETE, TRUNCATE ON calibration_commands FROM app_user;
-
--- COMP-601.1 AC: "Belge numaralandırması boşluksuz sıralı olmalıdır (denetim
--- gereği)". Verilen bir e-İrsaliye belge numarası/ETTN asla değiştirilemez,
--- silinemez — audit_logs ile AYNI append-only kilidi (INSERT + SELECT).
--- despatch_advice_counters ise UPDATE gerektirir (sayaç artışı) — o yüzden
--- yalnızca DELETE/TRUNCATE geri alınıyor.
-REVOKE UPDATE, DELETE, TRUNCATE ON despatch_advice_documents FROM app_user;
-REVOKE DELETE, TRUNCATE ON despatch_advice_counters FROM app_user;
--- FUEL-403.1: cetvel versiyonlu/append-only (audit_logs deseni).
-REVOKE UPDATE, DELETE, TRUNCATE ON tank_strapping_tables FROM app_user;
--- FUEL-402.1: settlement geçmişi değiştirilemez/silinemez.
-REVOKE UPDATE, DELETE, TRUNCATE ON fuel_quota_history FROM app_user;
--- FUEL-408: dolum irsaliyeleri append-only (mali/stok kaydı, sonradan değişmez).
-REVOKE UPDATE, DELETE, TRUNCATE ON fuel_intake_receipts FROM app_user;
--- FLEET-1404 / RES-903: sayaç okumaları append-only; düzeltme = yeni satır.
-REVOKE UPDATE, DELETE, TRUNCATE ON vehicle_meter_readings FROM app_user;
--- FUEL-409: mutabakat sonucu bir düzeltme kaydıdır — sonradan değiştirilemez.
-REVOKE UPDATE, DELETE, TRUNCATE ON stock_reconciliations FROM app_user;
--- FLEET-1407: bakım kaydı bir denetim/garanti kaydıdır — sonradan değiştirilemez.
-REVOKE UPDATE, DELETE, TRUNCATE ON vehicle_maintenance_records FROM app_user;
--- FLEET-1408: yasal teslim tarihi geçmişi de aynı gerekçeyle append-only.
--- vehicle_tires KASITLI OLARAK bu listede DEĞİL — mutable (diş derinliği/durum).
-REVOKE UPDATE, DELETE, TRUNCATE ON vehicle_compliance_deadlines FROM app_user;
--- FLEET-1409: geçmiş belgeler denetim için saklanır, üzerine yazılmaz —
--- bir belge türü yenilenince YENİ satır eklenir.
-REVOKE UPDATE, DELETE, TRUNCATE ON vehicle_documents FROM app_user;
--- INV-1506: stok hareket geçmişi de aynı gerekçeyle append-only.
--- inventory_items KASITLI OLARAK bu listede DEĞİL — mutable (current_stock).
-REVOKE UPDATE, DELETE, TRUNCATE ON inventory_movements FROM app_user;
--- INV-1507: test sonucu bir denetim kanıtıdır — sonradan değiştirilemez.
--- lab_samples KASITLI OLARAK bu listede DEĞİL — mutable (status geçişi).
-REVOKE UPDATE, DELETE, TRUNCATE ON lab_test_results FROM app_user;
--- BILL-1704: bir faturalama döneminin ölçümü bir kez hesaplanıp kilitlenir.
-REVOKE UPDATE, DELETE, TRUNCATE ON usage_metering_records FROM app_user;
-
 -- Force RLS even for table owners
 ALTER TABLE vehicles FORCE ROW LEVEL SECURITY;
 ALTER TABLE tanks FORCE ROW LEVEL SECURITY;
@@ -2770,7 +2693,6 @@ CREATE POLICY cross_site_denials_tenant_isolation_policy ON cross_site_denials
     FOR ALL
     USING (tenant_id = current_setting('app.current_tenant_id', true))
     WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
-REVOKE UPDATE, DELETE, TRUNCATE ON cross_site_denials FROM app_user;
 
 -- REP-719 (#176): şantiye bazlı aylık yakıt BÜTÇESİ (TL). Kod tabanında hiçbir
 -- bütçe kavramı yoktu (yalnız litre bazlı kota/limit — FUEL-402/FLEET-1406).
@@ -2816,7 +2738,6 @@ CREATE POLICY tenant_retention_settings_tenant_isolation_policy ON tenant_retent
     FOR ALL
     USING (tenant_id = current_setting('app.current_tenant_id', true))
     WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
-REVOKE ALL ON tenant_retention_settings FROM app_user;
 
 -- ARCH-107 AC: "Purge işlemi öncesi arşiv üretimi zorunlu olmalıdır." Silinecek satırlar (gzip NDJSON, AES-256-GCM
 -- ile — TENANT_EXPORT_ENCRYPTION_KEY, ARCH-108 deseni) buraya YAZILIR ve silme AYNI transaction'da yapılır:
@@ -2844,7 +2765,6 @@ CREATE POLICY retention_archives_tenant_isolation_policy ON retention_archives
     FOR ALL
     USING (tenant_id = current_setting('app.current_tenant_id', true))
     WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
-REVOKE ALL ON retention_archives FROM app_user;
 
 -- COMP-606 (#132): kişisel veri saklama süresi sayacı + anonimleştirme işareti. `deactivated_at` — kaydın "aktif olmayan"
 -- duruma GEÇTİĞİ an (sürücü: AKTİF/SAHADA/İZİNLİ dışı; personel: PASİF); tetikleyici HER yazıcıda (API, SQL, içe aktarma)
@@ -2913,7 +2833,6 @@ CREATE POLICY data_subject_requests_tenant_isolation_policy ON data_subject_requ
     FOR ALL
     USING (tenant_id = current_setting('app.current_tenant_id', true))
     WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
-REVOKE ALL ON data_subject_requests FROM app_user;
 
 -- INV-1502 (#152): tedarikçi kartı — unvan, VKN, iletişim, sözleşme bilgileri.
 -- VKN'nin GİB algoritmasıyla (checksum) doğrulanması servis katmanında yapılır
@@ -3000,3 +2919,94 @@ ALTER TABLE despatch_advice_transmissions ADD COLUMN IF NOT EXISTS gib_status_ch
 -- VKN'siz (gerçek olmayan) firmalar birbirini engellemez, yalnızca GERÇEK
 -- bir VKN çakışması reddedilir.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_companies_tax_number ON companies(tax_number) WHERE tax_number <> '0000000000';
+
+-- ============================================================================
+-- YETKİLER — dosyanın SONUNDA kalmalı.
+-- "ON ALL TABLES" yalnızca o an VAR OLAN tabloları kapsar: GRANT'ten sonra yaratılan
+-- tabloya app_user erişemez (tek uygulamalı sıfır kurulumda 18 tabloda böyleydi; ikinci
+-- uygulama gizliyordu). Yeni CREATE TABLE'ları bu bölümün ÜSTÜNE, kısıtlamaları
+-- (REVOKE) GRANT'in ALTINA ekleyin — sıra CI'da denetlenir (check-rls-coverage).
+-- ============================================================================
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO app_user;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO app_user;
+
+-- AUTH-203 AC: "audit_logs üzerinde UPDATE/DELETE veritabanı düzeyinde
+-- reddedilmelidir." Yukarıdaki GRANT ALL bunu da kapsadığı için burada,
+-- SONRASINDA açıkça geri alınıyor — app_user yalnızca INSERT + SELECT
+-- yapabilir, tablo gerçekten append-only olur (uygulama kodundaki bir hata
+-- ya da ele geçirilmiş bir bağlantı bile kaydı değiştiremez/silemez).
+-- TRUNCATE de dahil: DELETE'in tek tek satır silmesinden farklı bir
+-- komuttur ama sonucu aynıdır (tüm denetim izinin yok olması), o yüzden o
+-- da geri alınıyor.
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM app_user;
+
+-- TEST_PLAN.md §4 — platform_audit_log, audit_logs ile AYNI korumayı hak
+-- ediyordu ama gözden kaçmıştı (ARCH-108'de eklenirken REVOKE yazılmamış).
+-- Burası tenant DONDURMA/KALICI SİLME gibi geri alınamaz platform
+-- kararlarının tek kalıcı kaydı — yani audit_logs'tan bile DAHA kritik.
+-- RLS'i YOK (tenant'a ait değil, platform seviyesi bir tablo), dolayısıyla
+-- tek savunması bu yetki kısıtlamasıydı; o da eksikti: app_user tabloyu
+-- UPDATE/DELETE/TRUNCATE edebiliyordu. Kod tabanında tabloya YALNIZCA
+-- adminDb.ts INSERT yapıyor (o da superuser bağlantısıyla), yani bu geri
+-- alma hiçbir mevcut akışı etkilemiyor.
+REVOKE UPDATE, DELETE, TRUNCATE ON platform_audit_log FROM app_user;
+
+-- TEST_PLAN.md §4 — `companies` de RLS'siz (platform seviyesi tablo) ve
+-- app_user'ın üzerinde INSERT/UPDATE/DELETE/TRUNCATE yetkisi vardı; oysa
+-- app_user bu tabloya HİÇ YAZMIYOR — tenantDb.ts yalnızca 3 yerde ve daima
+-- `WHERE id = $1` ile OKUYOR (lisans/modül/firma bilgisi). Firma oluşturma,
+-- güncelleme ve silme tamamen adminDb.ts'ten (SUPER_ADMIN + superuser
+-- bağlantısı) yapılıyor. SELECT ve REFERENCES bırakılıyor: okuma gerçekten
+-- gerekli, REFERENCES ise diğer tabloların companies(id)'ye verdiği
+-- foreign key'ler için şart.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON companies FROM app_user;
+
+-- FUEL-404.1 AC: "Kalibrasyon geçmişi silinemez olmalıdır." audit_logs'tan
+-- FARKLI OLARAK burada UPDATE geri alınMIYOR — bir komutun status'u
+-- (BEKLIYOR→ONAYLANDI/REDDEDILDI/ZAMAN_ASIMI) MEŞRU bir yaşam döngüsü
+-- geçişidir (bkz. tenantDb.ts recordCalibrationAck/Nack). Yasaklanan yalnızca
+-- bir satırın YOK EDİLMESİ — bir kaydı SİLMEK ile onun status'unu ack ile
+-- GÜNCELLEMEK arasındaki fark, tam olarak "geçmiş asla kaybolmaz" ile
+-- "durum meşru şekilde ilerler" arasındaki farktır.
+REVOKE DELETE, TRUNCATE ON calibration_commands FROM app_user;
+
+-- COMP-601.1 AC: "Belge numaralandırması boşluksuz sıralı olmalıdır (denetim
+-- gereği)". Verilen bir e-İrsaliye belge numarası/ETTN asla değiştirilemez,
+-- silinemez — audit_logs ile AYNI append-only kilidi (INSERT + SELECT).
+-- despatch_advice_counters ise UPDATE gerektirir (sayaç artışı) — o yüzden
+-- yalnızca DELETE/TRUNCATE geri alınıyor.
+REVOKE UPDATE, DELETE, TRUNCATE ON despatch_advice_documents FROM app_user;
+REVOKE DELETE, TRUNCATE ON despatch_advice_counters FROM app_user;
+-- FUEL-403.1: cetvel versiyonlu/append-only (audit_logs deseni).
+REVOKE UPDATE, DELETE, TRUNCATE ON tank_strapping_tables FROM app_user;
+-- FUEL-402.1: settlement geçmişi değiştirilemez/silinemez.
+REVOKE UPDATE, DELETE, TRUNCATE ON fuel_quota_history FROM app_user;
+-- FUEL-408: dolum irsaliyeleri append-only (mali/stok kaydı, sonradan değişmez).
+REVOKE UPDATE, DELETE, TRUNCATE ON fuel_intake_receipts FROM app_user;
+-- FLEET-1404 / RES-903: sayaç okumaları append-only; düzeltme = yeni satır.
+REVOKE UPDATE, DELETE, TRUNCATE ON vehicle_meter_readings FROM app_user;
+-- FUEL-409: mutabakat sonucu bir düzeltme kaydıdır — sonradan değiştirilemez.
+REVOKE UPDATE, DELETE, TRUNCATE ON stock_reconciliations FROM app_user;
+-- FLEET-1407: bakım kaydı bir denetim/garanti kaydıdır — sonradan değiştirilemez.
+REVOKE UPDATE, DELETE, TRUNCATE ON vehicle_maintenance_records FROM app_user;
+-- FLEET-1408: yasal teslim tarihi geçmişi de aynı gerekçeyle append-only.
+-- vehicle_tires KASITLI OLARAK bu listede DEĞİL — mutable (diş derinliği/durum).
+REVOKE UPDATE, DELETE, TRUNCATE ON vehicle_compliance_deadlines FROM app_user;
+-- FLEET-1409: geçmiş belgeler denetim için saklanır, üzerine yazılmaz —
+-- bir belge türü yenilenince YENİ satır eklenir.
+REVOKE UPDATE, DELETE, TRUNCATE ON vehicle_documents FROM app_user;
+-- INV-1506: stok hareket geçmişi de aynı gerekçeyle append-only.
+-- inventory_items KASITLI OLARAK bu listede DEĞİL — mutable (current_stock).
+REVOKE UPDATE, DELETE, TRUNCATE ON inventory_movements FROM app_user;
+-- INV-1507: test sonucu bir denetim kanıtıdır — sonradan değiştirilemez.
+-- lab_samples KASITLI OLARAK bu listede DEĞİL — mutable (status geçişi).
+REVOKE UPDATE, DELETE, TRUNCATE ON lab_test_results FROM app_user;
+-- BILL-1704: bir faturalama döneminin ölçümü bir kez hesaplanıp kilitlenir.
+REVOKE UPDATE, DELETE, TRUNCATE ON usage_metering_records FROM app_user;
+-- REP-715: çapraz şantiye ret kayıtları append-only.
+REVOKE UPDATE, DELETE, TRUNCATE ON cross_site_denials FROM app_user;
+
+-- ARCH-107 / COMP-606: yalnızca yönetim bağlantısı (retentionService, KVKK talepleri) erişir.
+REVOKE ALL ON tenant_retention_settings FROM app_user;
+REVOKE ALL ON retention_archives FROM app_user;
+REVOKE ALL ON data_subject_requests FROM app_user;
