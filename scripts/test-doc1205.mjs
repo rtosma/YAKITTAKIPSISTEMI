@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { GLOSSARY_LINKS, isLinkedAtFirstOccurrence } from './lib/glossaryLinks.mjs';
 import { parseSchema } from './generate-project-guide.mjs';
+import { readTenantDb } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -60,7 +61,7 @@ for (const t of terms) {
 check(`AC 2 (projede nerede): ${terms.length} terimin HEPSİNDE en az bir gerçek dosya/dizin yolu var ve anılan ${terms.reduce((n, t) => n + [...t.usage.matchAll(/`([^`]+)`/g)].filter((m) => isPath(m[1])).length, 0)} yolun HEPSİ depoda mevcut; \`schema.sql (…)\` ile anılan tablolar/sütunlar gerçek`, noPath.length === 0 && brokenPaths.length === 0 && badTables.length === 0, `yolsuz=[${noPath}] kırık=[${brokenPaths}] olmayan tablo=[${badTables}]`);
 
 // ── Sayısal iddialar kodla aynı ────────────────────────────────────────────────
-const tdb = read('backend/src/db/tenantDb.ts');
+const tdb = readTenantDb();
 const auth = read('backend/src/middleware/hardwareAuthMiddleware.ts');
 const sess = read('backend/src/services/dispenseSessionService.ts');
 const claims = [

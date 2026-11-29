@@ -7,7 +7,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { readRoutes } from './lib/backend-sources.mjs';
+import { readRoutes, readTenantDb } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -54,7 +54,7 @@ check(`Uç drift'i: belgede atıf yapılan ${cited.length} API ucunun HEPSİ rou
 const auth = read('backend/src/middleware/hardwareAuthMiddleware.ts');
 const rl = read('backend/src/middleware/rateLimitMiddleware.ts');
 const redis = read('backend/src/db/redisPool.ts');
-const tdb = read('backend/src/db/tenantDb.ts');
+const tdb = readTenantDb();
 const hg = read('docs/HARDWARE_INTEGRATION_GUIDE.md');
 const claimDefault = /CLAIM_CODE_TTL_MINUTES_DEFAULT = 15;/.exec(tdb);
 check('Sabit drift\'i: belgedeki eşikler kodla aynı — HMAC zaman penceresi ±30 sn (MAX_ALLOWED_TIME_WINDOW_MS), ikinci onay %20 (CALIBRATION_SECOND_APPROVAL_THRESHOLD_RATIO), presence TTL 10 sn, cihaz limiti 300/dk, claim kodu varsayılan 15 dk (HARDWARE_INTEGRATION_GUIDE ile tutarlı)',

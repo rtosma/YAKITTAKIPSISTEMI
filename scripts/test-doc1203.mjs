@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { parseSchema, parseRoutes, ROLES } from './generate-project-guide.mjs';
-import { readRoutes } from './lib/backend-sources.mjs';
+import { readRoutes, readTenantDb } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -30,7 +30,7 @@ check('Drift (AC 3): rehberin üretilen bölümleri (veritabanı şeması, rol m
 const GROUPS = ['ARCH', 'AUTH', 'IOT', 'FUEL', 'FLEET', 'INV', 'AI', 'COMP', 'REP', 'NOTIF', 'BILL', 'HR', 'FE', 'FW', 'RES', 'TEST', 'OPS', 'DOC'];
 const mapSection = guide.slice(guide.indexOf('## 2. Modül haritası'), guide.indexOf('## 3. Diyagramlar'));
 const missingGroups = GROUPS.filter((g) => !new RegExp(`\\| \\*\\*${g}\\*\\* `).test(mapSection));
-const codeGroups = new Set([...(read('backend/src/db/tenantDb.ts') + routes).matchAll(/\b(ARCH|AUTH|IOT|FUEL|FLEET|INV|AI|COMP|REP|NOTIF|BILL|HR|FE|RES|OPS)-\d{3}/g)].map((m) => m[1]));
+const codeGroups = new Set([...(readTenantDb() + routes).matchAll(/\b(ARCH|AUTH|IOT|FUEL|FLEET|INV|AI|COMP|REP|NOTIF|BILL|HR|FE|RES|OPS)-\d{3}/g)].map((m) => m[1]));
 check(`Modül haritası (AC 2): 18 grubun HEPSİ (ne yapar, bağlı olduğu, kodda yeri, belge/test) tabloda; kodda gerçekten kullanılan grup kodları haritada eksiksiz (${codeGroups.size} grup kodda)`, GROUPS.length === 18 && missingGroups.length === 0 && [...codeGroups].every((g) => GROUPS.includes(g)), `eksik=[${missingGroups}]`);
 const pathCells = [...mapSection.matchAll(/`([A-Za-z0-9_./*-]+\.(?:ts|tsx|mjs|md|yml|json)|[a-z]+\/[A-Za-z0-9_./*-]*\/)`/g)].map((m) => m[1]);
 const resolves = (p) => {

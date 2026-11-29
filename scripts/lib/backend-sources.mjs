@@ -16,3 +16,8 @@ function tsFiles(dir) {
 export function readRoutes() {
   return tsFiles(path.join(SRC, 'routes')).map((f) => readFileSync(f, 'utf8')).join('\n');
 }
+
+/** Tenant veri erişimi (db/tenant/**), birleşik metin. */
+export function readTenantDb() {
+  return tsFiles(path.join(SRC, 'db', 'tenant')).map((f) => readFileSync(f, 'utf8')).join('\n');
+}

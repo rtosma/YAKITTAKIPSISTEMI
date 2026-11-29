@@ -8,6 +8,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readTenantDb } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -64,7 +65,7 @@ check('Kazanımlar ölçülebilir ve dürüst: her kazanımın "nasıl ölçül�
 const disp = read('backend/src/services/dispenseSessionService.ts');
 const hbSec = Number(/HEARTBEAT_TIMEOUT_MS = (\d+)_?(\d+)/.exec(disp)?.slice(1).join('')) / 1000;
 const chaos = read('docs/CHAOS_TESTING.md');
-const tdb = read('backend/src/db/tenantDb.ts');
+const tdb = readTenantDb();
 const theft = read('backend/src/services/theftDetectionService.ts');
 const backup = read('docs/BACKUP_RESTORE.md');
 const saha = read('docs/SAHA_KURULUM.md');

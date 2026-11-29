@@ -8,6 +8,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readTenantDb } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -37,7 +38,7 @@ check('FW-1316 kapsamı: ekran düzeni durumları (bekleme, kart okundu, yetki b
     !cat.messages.some((m) => /^hata!?$/i.test(m.lines[0].trim())) && cat.messages.find((m) => m.id === 'AKIS').lines.join('|').includes('{litre}') && cat.messages.find((m) => m.id === 'AKIS').lines.join('|').includes('{debi}') && ['KABUL', 'RET', 'UYARI', 'HATA'].every((b) => b in cat.buzzer), '');
 
 // ── AC 1: her hata kodu ─────────────────────────────────────────────────────
-const tdb = read('backend/src/db/tenantDb.ts');
+const tdb = readTenantDb();
 const start = tdb.indexOf('export async function authorizeDispenseRequest');
 const body = tdb.slice(start, tdb.indexOf('\nexport ', start + 40));
 const authCodes = [...new Set([...body.matchAll(/error: '([A-Z_]{4,})'/g)].map((m) => m[1]))];
