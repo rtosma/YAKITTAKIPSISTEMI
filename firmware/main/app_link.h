@@ -15,11 +15,15 @@ typedef enum {
     LINK_HEARTBEAT,
     LINK_FINALIZE,
     LINK_CALIBRATION,   /* POST /telemetry/calibration-ack (FUEL-404.1) */
+    LINK_SYNC,          /* POST /telemetry/sync-batch (FW-1309) */
+    LINK_POLICY,        /* GET /telemetry/fail-open-policy (FW-1310) */
+    LINK_DENYLIST,      /* GET /telemetry/rfid-denylist */
+    LINK_WHITELIST,     /* GET /telemetry/rfid-whitelist?limit&after */
 } link_kind_t;
 
 void app_link_start(void);
 
-/** İstek bırak (meşgulken false). path ve body kopyalanır. */
+/** İstek bırak (meşgulken false). path ve body kopyalanır; body NULL → GET. */
 bool app_link_submit(link_kind_t kind, const char *path, const char *body);
 
 /** Biten istek var mı. Varsa sonuç app_link_release()'e kadar geçerli. */

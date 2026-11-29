@@ -115,17 +115,22 @@ static size_t slot_off(const yt_queue_t *q, size_t slot)
 static slot_kind_t read_slot(const yt_queue_t *q, size_t slot, yt_qrec_t *r, yt_qstate_t *st)
 {
     uint8_t buf[YT_QUEUE_RECORD_SIZE];
-    if (q->flash->read(q->flash->ctx, slot_off(q, slot), buf, sizeof buf) != 0) return SLOT_IOERR;
+    /* Önce yalnızca baş (8 bayt): yazma baştan başladığı için silinmiş baş = boş yuva. Boş
+     * kuyrukta açılış taraması böylece sektör başına tek küçük okumaya iner. */
+    if (q->flash->read(q->flash->ctx, slot_off(q, slot), buf, 8) != 0) return SLOT_IOERR;
     bool empty = true;
-    for (size_t i = 0; i < sizeof buf; i++) {
-        if (buf[i] != 0xFF) {
-            empty = false;
-            break;
-        }
-    }
+    for (size_t i = 0; i < 8; i++) empty &= buf[i] == 0xFF;
     if (empty) return SLOT_EMPTY;
+    if (q->flash->read(q->flash->ctx, slot_off(q, slot) + 8, buf + 8, sizeof buf - 8) != 0) return SLOT_IOERR;
     return yt_qrec_decode(buf, r, st) ? SLOT_VALID : SLOT_TORN;
 }
+
+/* Yuvalar silinmiş bir sektöre sırayla yazılır: sektördeki ilk boş yuvadan sonrası da boştur. */
+#define FOR_EACH_USED_SLOT(q, s, kind, r, st)                                                  \
+    for (size_t sec_ = 0; sec_ < (q)->flash->sector_count; sec_++)                             \
+        for (size_t i_ = 0, s = sec_ * (q)->slots_per_sector;                                  \
+             i_ < (q)->slots_per_sector && ((kind) = read_slot((q), s, &(r), &(st))) != SLOT_EMPTY; \
+             i_++, s++)
 
 int yt_queue_init(yt_queue_t *q, const yt_flash_t *flash, uint32_t seq_floor)
 {
@@ -137,10 +142,11 @@ int yt_queue_init(yt_queue_t *q, const yt_flash_t *flash, uint32_t seq_floor)
 
     uint32_t max_seq = 0;
     size_t max_slot = 0;
-    for (size_t s = 0; s < q->slot_count; s++) {
-        yt_qrec_t r;
-        yt_qstate_t st;
-        switch (read_slot(q, s, &r, &st)) {
+    yt_qrec_t r;
+    yt_qstate_t st;
+    slot_kind_t kind;
+    FOR_EACH_USED_SLOT(q, s, kind, r, st) {
+        switch (kind) {
         case SLOT_VALID:
             if (st == YT_QSTATE_PENDING) q->pending++;
             else if (st == YT_QSTATE_PARKED) q->parked++;
@@ -219,10 +225,12 @@ int yt_queue_push(yt_queue_t *q, yt_qrec_t *r)
 size_t yt_queue_peek(const yt_queue_t *q, yt_qrec_t *out, size_t max)
 {
     size_t n = 0;
-    for (size_t s = 0; s < q->slot_count && max > 0; s++) {
-        yt_qrec_t r;
-        yt_qstate_t st;
-        if (read_slot(q, s, &r, &st) != SLOT_VALID || st != YT_QSTATE_PENDING) continue;
+    yt_qrec_t r;
+    yt_qstate_t st;
+    slot_kind_t kind;
+    if (max == 0) return 0;
+    FOR_EACH_USED_SLOT(q, s, kind, r, st) {
+        if (kind != SLOT_VALID || st != YT_QSTATE_PENDING) continue;
         /* En küçük sıralı max kaydı tut (ekleme sıralaması; max küçük). */
         if (n < max) {
             out[n++] = r;
@@ -242,10 +250,11 @@ size_t yt_queue_peek(const yt_queue_t *q, yt_qrec_t *out, size_t max)
 
 int yt_queue_mark(yt_queue_t *q, uint32_t seq, yt_qstate_t state)
 {
-    for (size_t s = 0; s < q->slot_count; s++) {
-        yt_qrec_t r;
-        yt_qstate_t st;
-        if (read_slot(q, s, &r, &st) != SLOT_VALID || r.seq != seq) continue;
+    yt_qrec_t r;
+    yt_qstate_t st;
+    slot_kind_t kind;
+    FOR_EACH_USED_SLOT(q, s, kind, r, st) {
+        if (kind != SLOT_VALID || r.seq != seq) continue;
         if (st == state) return 0;
         uint8_t b = (uint8_t)state;
         if (q->flash->write(q->flash->ctx, slot_off(q, s) + OFF_STATE, &b, 1) != 0) return -2;
@@ -281,10 +290,11 @@ int yt_queue_count_today(const yt_queue_t *q, const char *plate, int64_t now_ms)
     if (!plate || !plate[0] || now_ms <= 0) return 0;
     int64_t today = istanbul_day(now_ms);
     int n = 0;
-    for (size_t s = 0; s < q->slot_count; s++) {
-        yt_qrec_t r;
-        yt_qstate_t st;
-        if (read_slot(q, s, &r, &st) != SLOT_VALID) continue;
+    yt_qrec_t r;
+    yt_qstate_t st;
+    slot_kind_t kind;
+    FOR_EACH_USED_SLOT(q, s, kind, r, st) {
+        if (kind != SLOT_VALID) continue;
         if ((r.flags & YT_QREC_OFFLINE_AUTHORIZED) && strcmp(r.plate, plate) == 0 &&
             istanbul_day(r.device_ts_ms) == today) {
             n++;

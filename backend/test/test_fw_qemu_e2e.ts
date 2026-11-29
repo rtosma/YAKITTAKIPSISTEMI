@@ -17,6 +17,9 @@ import { Client } from 'pg';
  *   A) Normal ikmal: kart → yetki → 30 L akış → akış durur → finalize → DOĞRULANDI
  *   B) İkmal ortasında güç kesintisi (QEMU anında kapatılır) → yeniden açılış → yarım oturum
  *      NVS'ten kurtarılır → finalize recoveredAfterRestart → DOĞRULAMA_BEKLIYOR; kayıp ≤ 5 L
+ *   E) Çevrimdışı ikmal (FW-1309/1310): ağ kesilir (QEMU set_link) → whitelist'teki karta
+ *      fail-open politikasıyla yetki → kayıt kuyruğa → aynı araca günlük sınır, bilinmeyen
+ *      karta ret → ağ gelir → sync-batch → DB'de "Çevrimdışı Senkron", DOĞRULAMA_BEKLIYOR
  *   D) MQTT (FW_E2E_MQTT_URL verilmişse; backend aynı broker'a bağlı olmalı):
  *      presence ONLINE; portaldan kalibrasyon → cihaz uygular → HTTP ACK → sunucuda ONAYLANDI ve
  *      yeniden açılışta K korunur; ikmal sürerken kalibrasyon → NACK (DISPENSE_IN_PROGRESS);
@@ -46,7 +49,7 @@ class Device {
   private exited = false;
 
   constructor(label: string) {
-    const args = `-nographic -machine esp32 -m 4M -drive file=${FLASH},if=mtd,format=raw -nic user,model=open_eth`;
+    const args = `-nographic -machine esp32 -m 4M -drive file=${FLASH},if=mtd,format=raw -nic user,model=open_eth,id=n0`;
     this.proc = spawn('bash', ['-c', `${QEMU_CMD} ${args}`], { stdio: ['pipe', 'pipe', 'pipe'] });
     // Çok baytlı UTF-8 karakterler (ğ, ş, ı…) parçalar arasında bölünebilir: akış çözücü şart.
     const decoder = new StringDecoder('utf8');
@@ -58,7 +61,7 @@ class Device {
         const line = buf.slice(0, i).replace(ANSI, '').replace(/\r$/, '');
         buf = buf.slice(i + 1);
         this.lines.push(line);
-        if (/yakittakip|yt_net|yt_http|konsol|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
+        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
     this.proc.stdout.on('data', onData);
@@ -102,6 +105,13 @@ class Device {
 
   send(line: string): void {
     this.proc.stdin.write(`${line}\n`);
+  }
+
+  /** Ağ kablosu çekildi / takıldı: QEMU monitöründen (Ctrl-A c) set_link. Sunucu ayakta kalır. */
+  setLink(up: boolean): void {
+    this.proc.stdin.write(`\x01c`);
+    this.proc.stdin.write(`set_link n0 ${up ? 'on' : 'off'}\n`);
+    this.proc.stdin.write(`\x01c`);
   }
 
   /** Güç kesintisi: QEMU'yu anında kapat (Ctrl-A x). Flash'a yazılmış olan kalır. */
@@ -151,6 +161,7 @@ async function run() {
   const levelBefore = Number(tankBefore.rows[0].current_level_liters);
   const keys: string[] = [];
   const calibrationIds: string[] = [];
+  const offlineSeqs: number[] = [];
   let dev: Device | null = null;
   await db.query('UPDATE hardware_devices SET k_factor = 450 WHERE device_id = $1', [DEVICE_ID]);
 
@@ -228,9 +239,48 @@ async function run() {
     check('C1: Finalize sonrası oturum kaydı silindi — yeni açılış boşta (IDLE)', idle[1] === 'IDLE', `durum=${idle[1]}`);
 
     if (MQTT_URL) dev = await mqttScenarios(dev, db, check, keys, calibrationIds);
+
+    // === E) Çevrimdışı ikmal ===
+    // Liste açılışta (çevrimiçiyken) sunucudan çekilir; kart 881201 → 34 CTP 82 (veh-1 atandı).
+    await dev.seen(/çevrimdışı listeler (güncellendi|doğrulandı \(değişmedi\)): (\d+) kart/, 60000);
+    await dev.waitFor(/yeni karta hazır|ağ hazır, IP/, 20000).catch(() => undefined);
+    dev.setLink(false);
+    dev.send(`kart ${CARD}`);
+    const off = await dev.waitFor(/ÇEVRİMDIŞI yetki: (.+?) \/ .*en fazla (\d+) L/, 40000);
+    check('E1: Ağ yokken whitelist\'teki karta fail-open politikasıyla çevrimdışı yetki verildi',
+      off[1] === '34 CTP 82' && Number(off[2]) === 200, `plaka=${off[1]}, sınır=${off[2]} L`);
+    dev.send('akis 20 120');
+    const q = await dev.waitFor(/çevrimdışı ikmal kuyruğa yazıldı: sıra (\d+), (.+?), ([\d.]+) L/, 60000);
+    const seq = Number(q[1]);
+    check('E2: Çevrimdışı ikmal bitince kayıt kuyruğa yazıldı (20 L)', Number(q[3]) === 20 && q[2] === '34 CTP 82',
+      `sıra=${q[1]}, plaka=${q[2]}, litre=${q[3]}`);
+    await dev.waitFor(/yeni karta hazır/, 10000);
+    dev.send(`kart ${CARD}`);
+    const daily = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
+    check('E3: Aynı araca aynı gün ikinci çevrimdışı alım reddedildi (günde 1)', daily[1] === 'DAILY_LIMIT', `sebep=${daily[1]}`);
+    await dev.waitFor(/yeni karta hazır/, 10000);
+    dev.send('kart DEADBEEF');
+    const unknown = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
+    check('E4: Listede olmayan kart çevrimdışıyken reddedildi', unknown[1] === 'NOT_WHITELISTED', `sebep=${unknown[1]}`);
+
+    dev.setLink(true);
+    const synced = await dev.waitFor(/senkron: (\d+) kayıt sunucuya ulaştı, (\d+) park, (\d+) bekliyor/, 180000);
+    check('E5: Ağ gelince kuyruk sync-batch ile gönderildi, kuyruk boşaldı', Number(synced[1]) >= 1 && synced[3] === '0',
+      `ulaşan=${synced[1]}, park=${synced[2]}, bekleyen=${synced[3]}`);
+    const tx = await db.query(
+      `SELECT amount_liters, type, verification_status, vehicle_plate FROM transactions WHERE device_id = $1 AND local_sequence_id = $2`,
+      [DEVICE_ID, seq]);
+    offlineSeqs.push(seq);
+    check('E6: Veritabanında TEK kayıt: Çevrimdışı Senkron, DOĞRULAMA_BEKLIYOR, 20 L, doğru plaka',
+      tx.rows.length === 1 && Number(tx.rows[0].amount_liters) === 20 && tx.rows[0].type === 'Çevrimdışı Senkron' &&
+        tx.rows[0].verification_status === 'DOĞRULAMA_BEKLIYOR' && tx.rows[0].vehicle_plate === '34 CTP 82',
+      JSON.stringify(tx.rows));
   } finally {
     if (dev) await dev.powerCut();
     if (keys.length) await db.query('DELETE FROM transactions WHERE idempotency_key = ANY($1)', [keys]);
+    if (offlineSeqs.length) {
+      await db.query('DELETE FROM transactions WHERE device_id = $1 AND local_sequence_id = ANY($2)', [DEVICE_ID, offlineSeqs]);
+    }
     await db.query(`UPDATE tanks SET current_level_liters = $1, status = 'GÜVENLİ' WHERE id = 'tank-gebze-1'`, [levelBefore]);
     await db.query(`UPDATE vehicles SET assigned_driver_name = NULL WHERE id = 'veh-1'`);
     if (calibrationIds.length) {
