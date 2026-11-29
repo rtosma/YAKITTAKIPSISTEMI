@@ -1,7 +1,8 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import { setVehicleFuelLimit, getVehicleFuelLimitBalance, approveTemporaryFuelLimitIncrease } from '../../db/tenantDb';
 import { setVehicleFuelLimitSchema, temporaryFuelLimitIncreaseSchema } from '../../schemas/vehicleFuelLimitSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -36,28 +37,20 @@ router.put(
   authenticateJWT,
   authorizeRoles(...VEHICLE_LIMIT_MANAGER_ROLES),
   validateRequest({ body: setVehicleFuelLimitSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const limit = await setVehicleFuelLimit(req.params.id, req.body, req.user!.userId);
-      res.json({ success: true, data: limit });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const limit = await setVehicleFuelLimit(req.params.id, req.body, req.user!.userId);
+    res.json({ success: true, data: limit });
+  })
 );
 
 router.get(
   '/vehicles/:id/fuel-limit',
   authenticateJWT,
   authorizeRoles(...VEHICLE_LIMIT_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getVehicleFuelLimitBalance(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getVehicleFuelLimitBalance(req.params.id) });
+  })
 );
 
 /**
@@ -77,14 +70,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...VEHICLE_LIMIT_APPROVER_ROLES),
   validateRequest({ body: temporaryFuelLimitIncreaseSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const limit = await approveTemporaryFuelLimitIncrease(req.params.id, req.body, req.user!.userId);
-      res.json({ success: true, data: limit });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const limit = await approveTemporaryFuelLimitIncrease(req.params.id, req.body, req.user!.userId);
+    res.json({ success: true, data: limit });
+  })
 );
 
 export default router;

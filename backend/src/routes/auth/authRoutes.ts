@@ -16,6 +16,7 @@ import {
   rotateRefreshToken,
   revokeRefreshToken
 } from '../../services/tokenService';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import {
   loginRateLimiter,
@@ -297,26 +298,22 @@ router.post(
   passwordResetPerHourLimiter,
   passwordResetPerMinuteLimiter,
   validateRequest({ body: forgotPasswordSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const { username } = req.body as { username: string };
-      const resetToken = await requestPasswordReset(username);
+  asyncHandler(async (req: Request, res: Response) => {
+    const { username } = req.body as { username: string };
+    const resetToken = await requestPasswordReset(username);
 
-      const body: Record<string, unknown> = {
-        success: true,
-        message: 'Eğer bu kullanıcı adı sistemde kayıtlıysa, şifre sıfırlama talimatları ilgili kanaldan iletilmiştir.'
-      };
-      // #159 (bildirim kanalı) tamamlanana kadar üretim-DIŞI ortamlarda
-      // token'ı doğrudan döndür ki akış uçtan uca kullanılabilir/test
-      // edilebilir olsun. Üretimde ASLA sızmaz.
-      if (!config.isProduction && resetToken) {
-        body.devResetToken = resetToken;
-      }
-      res.json(body);
-    } catch (error: any) {
-      next(error);
+    const body: Record<string, unknown> = {
+      success: true,
+      message: 'Eğer bu kullanıcı adı sistemde kayıtlıysa, şifre sıfırlama talimatları ilgili kanaldan iletilmiştir.'
+    };
+    // #159 (bildirim kanalı) tamamlanana kadar üretim-DIŞI ortamlarda
+    // token'ı doğrudan döndür ki akış uçtan uca kullanılabilir/test
+    // edilebilir olsun. Üretimde ASLA sızmaz.
+    if (!config.isProduction && resetToken) {
+      body.devResetToken = resetToken;
     }
-  }
+    res.json(body);
+  })
 );
 
 /**
@@ -342,39 +339,31 @@ router.post(
   '/auth/reset-password',
   passwordResetSubmitLimiter,
   validateRequest({ body: resetPasswordSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const { token, newPassword } = req.body as { token: string; newPassword: string };
-      await finalizePasswordReset(token, newPassword);
-      res.json({
-        success: true,
-        message: 'Şifreniz başarıyla güncellendi. Lütfen yeni şifrenizle giriş yapın.'
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: Request, res: Response) => {
+    const { token, newPassword } = req.body as { token: string; newPassword: string };
+    await finalizePasswordReset(token, newPassword);
+    res.json({
+      success: true,
+      message: 'Şifreniz başarıyla güncellendi. Lütfen yeni şifrenizle giriş yapın.'
+    });
+  })
 );
 
 /**
  * POST /api/v1/auth/logout
  * Revokes current refresh token
  */
-router.post('/auth/logout', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { refreshToken } = req.body;
-    if (refreshToken) {
-      await revokeRefreshToken(refreshToken);
-    }
-
-    res.json({
-      success: true,
-      message: 'Oturum kapatıldı ve yenileme tokenı iptal edildi.'
-    });
-  } catch (error: any) {
-    next(error);
+router.post('/auth/logout', asyncHandler(async (req: Request, res: Response) => {
+  const { refreshToken } = req.body;
+  if (refreshToken) {
+    await revokeRefreshToken(refreshToken);
   }
-});
+
+  res.json({
+    success: true,
+    message: 'Oturum kapatıldı ve yenileme tokenı iptal edildi.'
+  });
+}));
 
 /**
  * GET /api/v1/auth/me
@@ -400,33 +389,29 @@ router.post(
   '/auth/change-password',
   authenticateJWT,
   validateRequest({ body: changePasswordSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const { currentPassword, newPassword } = req.body;
-      await changeOwnPassword(req.user!.userId, currentPassword, newPassword);
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { currentPassword, newPassword } = req.body;
+    await changeOwnPassword(req.user!.userId, currentPassword, newPassword);
 
-      const payload: JwtUserPayload = { ...req.user!, mustChangePassword: false };
-      // AUTH-208: parola değişimi sonrası taze token çifti — yeni bir oturum
-      // ailesi başlatır (eski refresh token ayrıca rotasyon görmediği için).
-      const changeSession = await generateRefreshToken(payload.userId, payload.tenantId, {
-        userAgent: req.headers['user-agent'] ?? null,
-        ipAddress: req.ip ?? null
-      });
-      const refreshToken = changeSession.token;
-      const accessToken = generateAccessToken({ ...payload, sid: changeSession.sessionId });
+    const payload: JwtUserPayload = { ...req.user!, mustChangePassword: false };
+    // AUTH-208: parola değişimi sonrası taze token çifti — yeni bir oturum
+    // ailesi başlatır (eski refresh token ayrıca rotasyon görmediği için).
+    const changeSession = await generateRefreshToken(payload.userId, payload.tenantId, {
+      userAgent: req.headers['user-agent'] ?? null,
+      ipAddress: req.ip ?? null
+    });
+    const refreshToken = changeSession.token;
+    const accessToken = generateAccessToken({ ...payload, sid: changeSession.sessionId });
 
-      res.json({
-        success: true,
-        message: 'Parolanız başarıyla güncellendi.',
-        accessToken,
-        refreshToken,
-        tokenType: 'Bearer',
-        expiresInSeconds: 900
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+    res.json({
+      success: true,
+      message: 'Parolanız başarıyla güncellendi.',
+      accessToken,
+      refreshToken,
+      tokenType: 'Bearer',
+      expiresInSeconds: 900
+    });
+  })
 );
 
 export default router;

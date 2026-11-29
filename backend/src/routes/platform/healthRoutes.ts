@@ -1,8 +1,9 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response } from 'express';
 import { getTenantStore } from '../../context/tenantContext';
 import { checkReadiness } from '../../services/readinessService';
 import { isServerShuttingDown } from '../../utils/shutdown';
 import { config } from '../../config/env';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -62,19 +63,15 @@ router.get('/health/live', (_req: Request, res: Response) => {
  *       503:
  *         description: Hazır değil (bağımlılık erişilemez ya da kapanıyor).
  */
-router.get('/health/ready', async (_req: Request, res: Response, next: NextFunction) => {
-  try {
-    res.set('Cache-Control', 'no-store');
-    if (isServerShuttingDown()) {
-      res.status(503).json({ ready: false, reason: 'SHUTTING_DOWN', checkedAt: new Date().toISOString() });
-      return;
-    }
-    const result = await checkReadiness();
-    res.status(result.ready ? 200 : 503).json(result);
-  } catch (error: any) {
-    next(error);
+router.get('/health/ready', asyncHandler(async (_req: Request, res: Response) => {
+  res.set('Cache-Control', 'no-store');
+  if (isServerShuttingDown()) {
+    res.status(503).json({ ready: false, reason: 'SHUTTING_DOWN', checkedAt: new Date().toISOString() });
+    return;
   }
-});
+  const result = await checkReadiness();
+  res.status(result.ready ? 200 : 503).json(result);
+}));
 
 /**
  * GET /api/v1/tenant-info

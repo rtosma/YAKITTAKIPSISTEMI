@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   generateMonthlyReportBodySchema,
   GenerateMonthlyReportDTO,
@@ -16,6 +16,7 @@ import {
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { ForbiddenError, NotFoundError } from '../../utils/errors';
 import { JwtUserPayload } from '../../services/tokenService';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -53,13 +54,9 @@ router.get(
   '/management-reports',
   authenticateJWT,
   authorizeRoles(...MANAGEMENT_REPORT_GENERATE_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await listMonthlyReportRecords() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await listMonthlyReportRecords() });
+  })
 );
 
 router.post(
@@ -67,21 +64,17 @@ router.post(
   authenticateJWT,
   authorizeRoles(...MANAGEMENT_REPORT_GENERATE_ROLES),
   validateRequest({ body: generateMonthlyReportBodySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const { month, regenerate, sendEmail } = req.body as GenerateMonthlyReportDTO;
-      const target = month ?? previousMonthOf(new Date());
-      const { record, created } = await generateMonthlyManagementReport(target, { generatedBy: req.user!.userId, regenerate });
-      const delivery = sendEmail ? await deliverMonthlyManagementReport(target) : null;
-      res.status(created ? 201 : 200).json({
-        success: true,
-        data: { id: record.id, month: record.period_month, created, aiStatus: record.ai_status, rejectedStatements: record.ai_rejected.length, emailStatus: record.email_status },
-        delivery
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { month, regenerate, sendEmail } = req.body as GenerateMonthlyReportDTO;
+    const target = month ?? previousMonthOf(new Date());
+    const { record, created } = await generateMonthlyManagementReport(target, { generatedBy: req.user!.userId, regenerate });
+    const delivery = sendEmail ? await deliverMonthlyManagementReport(target) : null;
+    res.status(created ? 201 : 200).json({
+      success: true,
+      data: { id: record.id, month: record.period_month, created, aiStatus: record.ai_status, rejectedStatements: record.ai_rejected.length, emailStatus: record.email_status },
+      delivery
+    });
+  })
 );
 
 /**
@@ -106,21 +99,17 @@ router.get(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ params: monthParamsSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const scope = managementReportScopeFor(req.user!);
-      const record = await getMonthlyReportRecord(req.params.month);
-      if (!record) throw new NotFoundError('Bu ay için yönetim raporu henüz üretilmedi.', { error: 'REPORT_NOT_GENERATED', month: req.params.month });
-      const measured = scope === undefined ? record.facts : await compileMonthlyFacts(req.params.month, scope);
-      const aiCommentary = scope === undefined
-        ? { status: record.ai_status, origin: 'MODEL', narrative: record.ai_narrative, rejectedCount: record.ai_rejected.length, modelName: record.model_name }
-        : { status: 'SITE_SCOPE_RESTRICTED', origin: 'MODEL', narrative: null, rejectedCount: 0, modelName: null };
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: { month: record.period_month, measured: { origin: 'MEASURED', ...measured }, aiCommentary, emailStatus: scope === undefined ? record.email_status : undefined } });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const scope = managementReportScopeFor(req.user!);
+    const record = await getMonthlyReportRecord(req.params.month);
+    if (!record) throw new NotFoundError('Bu ay için yönetim raporu henüz üretilmedi.', { error: 'REPORT_NOT_GENERATED', month: req.params.month });
+    const measured = scope === undefined ? record.facts : await compileMonthlyFacts(req.params.month, scope);
+    const aiCommentary = scope === undefined
+      ? { status: record.ai_status, origin: 'MODEL', narrative: record.ai_narrative, rejectedCount: record.ai_rejected.length, modelName: record.model_name }
+      : { status: 'SITE_SCOPE_RESTRICTED', origin: 'MODEL', narrative: null, rejectedCount: 0, modelName: null };
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: { month: record.period_month, measured: { origin: 'MEASURED', ...measured }, aiCommentary, emailStatus: scope === undefined ? record.email_status : undefined } });
+  })
 );
 
 /**
@@ -137,16 +126,12 @@ router.get(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ params: monthParamsSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const pdf = await buildMonthlyReportPdfForViewer(req.params.month, managementReportScopeFor(req.user!));
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="yonetim-raporu-${req.params.month}.pdf"`);
-      res.send(pdf);
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const pdf = await buildMonthlyReportPdfForViewer(req.params.month, managementReportScopeFor(req.user!));
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="yonetim-raporu-${req.params.month}.pdf"`);
+    res.send(pdf);
+  })
 );
 
 export default router;

@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   addVehicleComplianceDeadline,
   getVehicleComplianceDeadlines,
@@ -16,6 +16,7 @@ import {
   recordTireTreadDepthSchema
 } from '../../schemas/vehicleComplianceSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -41,41 +42,29 @@ router.post(
   authenticateJWT,
   authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
   validateRequest({ body: addVehicleComplianceDeadlineSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const record = await addVehicleComplianceDeadline(req.params.id, req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: record });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const record = await addVehicleComplianceDeadline(req.params.id, req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: record });
+  })
 );
 
 router.get(
   '/vehicles/:id/compliance-deadlines',
   authenticateJWT,
   authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getVehicleComplianceDeadlines(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getVehicleComplianceDeadlines(req.params.id) });
+  })
 );
 
 router.get(
   '/vehicles/:id/compliance-deadlines/current',
   authenticateJWT,
   authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getCurrentVehicleComplianceDeadlines(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getCurrentVehicleComplianceDeadlines(req.params.id) });
+  })
 );
 
 /**
@@ -99,27 +88,19 @@ router.post(
   authenticateJWT,
   authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
   validateRequest({ body: registerVehicleTireSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const tire = await registerVehicleTire(req.params.id, req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: tire });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const tire = await registerVehicleTire(req.params.id, req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: tire });
+  })
 );
 
 router.get(
   '/vehicles/:id/tires',
   authenticateJWT,
   authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getVehicleTires(req.params.id, req.query.includeReplaced === 'true') });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getVehicleTires(req.params.id, req.query.includeReplaced === 'true') });
+  })
 );
 
 /**
@@ -136,28 +117,20 @@ router.patch(
   authenticateJWT,
   authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
   validateRequest({ body: recordTireTreadDepthSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const tire = await recordTireTreadDepth(req.params.id, req.body.treadDepthMm, req.body.measuredAt);
-      res.json({ success: true, data: tire });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const tire = await recordTireTreadDepth(req.params.id, req.body.treadDepthMm, req.body.measuredAt);
+    res.json({ success: true, data: tire });
+  })
 );
 
 router.get(
   '/tires/:id/status',
   authenticateJWT,
   authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getVehicleTireStatus(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getVehicleTireStatus(req.params.id) });
+  })
 );
 
 /**
@@ -179,27 +152,19 @@ router.get(
   '/fleet/compliance/dashboard',
   authenticateJWT,
   authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getFleetComplianceDashboard() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getFleetComplianceDashboard() });
+  })
 );
 
 router.post(
   '/fleet/compliance/scan',
   authenticateJWT,
   authorizeRoles(...COMPLIANCE_SCAN_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await runFleetComplianceSweepForCurrentTenant() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await runFleetComplianceSweepForCurrentTenant() });
+  })
 );
 
 export default router;

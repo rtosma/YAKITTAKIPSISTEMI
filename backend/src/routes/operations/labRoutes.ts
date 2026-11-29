@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   createLabSample,
   getLabSamples,
@@ -10,6 +10,7 @@ import {
 } from '../../db/tenantDb';
 import { createLabSampleSchema, cancelLabSampleSchema, recordLabTestResultSchema } from '../../schemas/labSampleSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
 
@@ -36,41 +37,29 @@ router.post(
   authenticateJWT,
   authorizeRoles(...LAB_MANAGER_ROLES),
   validateRequest({ body: createLabSampleSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const sample = await createLabSample(req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: sample });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const sample = await createLabSample(req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: sample });
+  })
 );
 
 router.get(
   '/lab-samples',
   authenticateJWT,
   authorizeRoles(...LAB_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const status = typeof req.query.status === 'string' ? req.query.status : undefined;
-      res.json({ success: true, data: await getLabSamples({ siteRestriction: siteScopeFor(req.user!), status }) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined;
+    res.json({ success: true, data: await getLabSamples({ siteRestriction: siteScopeFor(req.user!), status }) });
+  })
 );
 
 router.get(
   '/lab-samples/:id',
   authenticateJWT,
   authorizeRoles(...LAB_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getLabSample(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getLabSample(req.params.id) });
+  })
 );
 
 /**
@@ -87,13 +76,9 @@ router.post(
   authenticateJWT,
   authorizeRoles(...LAB_MANAGER_ROLES),
   validateRequest({ body: cancelLabSampleSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await cancelLabSample(req.params.id, req.body.reason, req.user!.userId) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await cancelLabSample(req.params.id, req.body.reason, req.user!.userId) });
+  })
 );
 
 /**
@@ -116,27 +101,19 @@ router.post(
   authenticateJWT,
   authorizeRoles(...LAB_MANAGER_ROLES),
   validateRequest({ body: recordLabTestResultSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await recordLabTestResult(req.params.id, req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await recordLabTestResult(req.params.id, req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: result });
+  })
 );
 
 router.get(
   '/lab-samples/:id/results',
   authenticateJWT,
   authorizeRoles(...LAB_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getLabTestResults(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getLabTestResults(req.params.id) });
+  })
 );
 
 /**
@@ -151,14 +128,10 @@ router.get(
   '/lab/nonconforming-results',
   authenticateJWT,
   authorizeRoles(...LAB_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getNonConformingLabResults(siteScopeFor(req.user!)) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getNonConformingLabResults(siteScopeFor(req.user!)) });
+  })
 );
 
 export default router;

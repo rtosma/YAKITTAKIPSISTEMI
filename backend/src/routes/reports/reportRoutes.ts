@@ -16,6 +16,7 @@ import {
 import { reportIdParamsSchema, reportRunQuerySchema, reportExportQuerySchema } from '../../schemas/reportSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError, ForbiddenError } from '../../utils/errors';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
 
@@ -79,32 +80,28 @@ router.get(
   '/reports/:reportId',
   authenticateJWT,
   validateRequest({ params: reportIdParamsSchema, query: reportRunQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const def = getReportDefinition(req.params.reportId);
-      if (!def) throw new NotFoundError('Rapor bulunamadı.', { error: 'REPORT_NOT_FOUND' });
-      if (!def.allowedRoles.includes(req.user!.role)) {
-        throw new ForbiddenError('Bu raporu görüntüleme yetkiniz yok.', { error: 'REPORT_FORBIDDEN' });
-      }
-
-      const viewer = { role: req.user!.role };
-      // REP-722: erişimin kendisi hassas raporlarda görüntüleme de audit'lenir (veri çıkmadan önce).
-      if (def.auditAccess) {
-        assertPiiFilterAccess(def, req.query as ReportQueryParams, viewer);
-        await auditReportExport(def, viewer, 'view', req.query as ReportQueryParams);
-      }
-      const result = await runReport(def, req.query as ReportQueryParams, siteScopeFor(req.user!), viewer);
-      res.json({
-        success: true,
-        data: result.data,
-        pagination: { page: result.page, pageSize: result.pageSize, totalCount: result.totalCount, totalPages: result.totalPages },
-        aggregates: result.aggregates,
-        sort: result.sort
-      });
-    } catch (error: any) {
-      next(error);
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const def = getReportDefinition(req.params.reportId);
+    if (!def) throw new NotFoundError('Rapor bulunamadı.', { error: 'REPORT_NOT_FOUND' });
+    if (!def.allowedRoles.includes(req.user!.role)) {
+      throw new ForbiddenError('Bu raporu görüntüleme yetkiniz yok.', { error: 'REPORT_FORBIDDEN' });
     }
-  }
+
+    const viewer = { role: req.user!.role };
+    // REP-722: erişimin kendisi hassas raporlarda görüntüleme de audit'lenir (veri çıkmadan önce).
+    if (def.auditAccess) {
+      assertPiiFilterAccess(def, req.query as ReportQueryParams, viewer);
+      await auditReportExport(def, viewer, 'view', req.query as ReportQueryParams);
+    }
+    const result = await runReport(def, req.query as ReportQueryParams, siteScopeFor(req.user!), viewer);
+    res.json({
+      success: true,
+      data: result.data,
+      pagination: { page: result.page, pageSize: result.pageSize, totalCount: result.totalCount, totalPages: result.totalPages },
+      aggregates: result.aggregates,
+      sort: result.sort
+    });
+  })
 );
 
 /**
@@ -198,15 +195,11 @@ router.get(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ query: executiveDashboardQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const { days } = req.query as unknown as { days: number };
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getExecutiveDashboard(siteScopeFor(req.user!), { role: req.user!.role }, days) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { days } = req.query as unknown as { days: number };
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getExecutiveDashboard(siteScopeFor(req.user!), { role: req.user!.role }, days) });
+  })
 );
 
 export default router;

@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   getConsumptionAnomalyReports,
   getSiteWorkingHours,
@@ -17,6 +17,7 @@ import {
   reviewAnomalyFlagSchema
 } from '../../schemas/anomalyFlagSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 import { logger } from '../../utils/logger';
@@ -49,17 +50,13 @@ router.post(
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
   validateRequest({ body: generateAnomalyReportSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      // ARCH-106: aiAnomaly kapalıysa authenticateJWT'deki modül kapısı bu uca
-      // gelmeden 403 MODULE_DISABLED döner (bkz. modules/moduleGate.ts).
-      const { periodDays } = req.body as { periodDays: number };
-      const report = await generateAndStoreAnomalyReport(periodDays, req.user!.userId);
-      res.json({ success: true, data: report });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    // ARCH-106: aiAnomaly kapalıysa authenticateJWT'deki modül kapısı bu uca
+    // gelmeden 403 MODULE_DISABLED döner (bkz. modules/moduleGate.ts).
+    const { periodDays } = req.body as { periodDays: number };
+    const report = await generateAndStoreAnomalyReport(periodDays, req.user!.userId);
+    res.json({ success: true, data: report });
+  })
 );
 
 /**
@@ -77,14 +74,10 @@ router.get(
   '/ai/consumption-anomaly-reports',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const reports = await getConsumptionAnomalyReports();
-      res.json({ success: true, totalCount: reports.length, data: reports });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const reports = await getConsumptionAnomalyReports();
+    res.json({ success: true, totalCount: reports.length, data: reports });
+  })
 );
 const ANOMALY_SCAN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
@@ -108,13 +101,9 @@ router.get(
   '/sites/:siteName/working-hours',
   authenticateJWT,
   authorizeRoles(...ANOMALY_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getSiteWorkingHours(decodeURIComponent(req.params.siteName)) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getSiteWorkingHours(decodeURIComponent(req.params.siteName)) });
+  })
 );
 
 router.put(
@@ -122,14 +111,10 @@ router.put(
   authenticateJWT,
   authorizeRoles(...ANOMALY_MANAGER_ROLES),
   validateRequest({ body: setWorkingHoursSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const rec = await setSiteWorkingHours(decodeURIComponent(req.params.siteName), req.body, req.user!.userId);
-      res.json({ success: true, data: rec });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const rec = await setSiteWorkingHours(decodeURIComponent(req.params.siteName), req.body, req.user!.userId);
+    res.json({ success: true, data: rec });
+  })
 );
 
 /**
@@ -150,22 +135,18 @@ router.post(
   authenticateJWT,
   authorizeRoles(...ANOMALY_SCAN_ROLES),
   validateRequest({ body: scanAnomalySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await runAnomalyDetectionForCurrentTenant({ sinceHours: req.body.sinceHours });
-      const tenantId = req.user?.tenantId;
-      if (tenantId && result.newFlags.MESAI_DISI + result.newFlags.KISA_ARALIK_MUKERRER > 0) {
-        try {
-          broadcastToTenant(tenantId, 'anomaly:flagged', { source: 'manual-scan', ...result });
-        } catch (broadcastErr) {
-          logger.warn({ err: broadcastErr }, '[AI-504] anomaly:flagged yayını başarısız.');
-        }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await runAnomalyDetectionForCurrentTenant({ sinceHours: req.body.sinceHours });
+    const tenantId = req.user?.tenantId;
+    if (tenantId && result.newFlags.MESAI_DISI + result.newFlags.KISA_ARALIK_MUKERRER > 0) {
+      try {
+        broadcastToTenant(tenantId, 'anomaly:flagged', { source: 'manual-scan', ...result });
+      } catch (broadcastErr) {
+        logger.warn({ err: broadcastErr }, '[AI-504] anomaly:flagged yayını başarısız.');
       }
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
     }
-  }
+    res.json({ success: true, data: result });
+  })
 );
 
 /**
@@ -182,28 +163,20 @@ router.get(
   authenticateJWT,
   authorizeRoles(...ANOMALY_MANAGER_ROLES),
   validateRequest({ query: listAnomalyFlagQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { type?: string; status?: string; siteName?: string; from?: string; to?: string };
-      const flags = await getAnomalyFlags(q);
-      res.json({ success: true, totalCount: flags.length, data: flags });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { type?: string; status?: string; siteName?: string; from?: string; to?: string };
+    const flags = await getAnomalyFlags(q);
+    res.json({ success: true, totalCount: flags.length, data: flags });
+  })
 );
 
 router.get(
   '/anomaly-flags/:id',
   authenticateJWT,
   authorizeRoles(...ANOMALY_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getAnomalyFlag(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getAnomalyFlag(req.params.id) });
+  })
 );
 
 router.patch(
@@ -211,14 +184,10 @@ router.patch(
   authenticateJWT,
   authorizeRoles(...ANOMALY_MANAGER_ROLES),
   validateRequest({ body: reviewAnomalyFlagSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const rec = await reviewAnomalyFlag(req.params.id, req.user!.userId, req.body);
-      res.json({ success: true, data: rec });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const rec = await reviewAnomalyFlag(req.params.id, req.user!.userId, req.body);
+    res.json({ success: true, data: rec });
+  })
 );
 
 export default router;

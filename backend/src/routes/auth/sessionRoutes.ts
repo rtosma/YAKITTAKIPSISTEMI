@@ -1,8 +1,9 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import { auditSessionRevocation } from '../../db/tenantDb';
 import { ForbiddenError, NotFoundError, BadRequestError } from '../../utils/errors';
 import { pool } from '../../db/postgresPool';
 import { listUserSessions, revokeOtherSessions, revokeSession } from '../../services/tokenService';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { AuthenticatedRequest, authenticateJWT } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -41,17 +42,13 @@ async function resolveSessionTargetUserId(req: AuthenticatedRequest): Promise<st
  *     security:
  *       - bearerAuth: []
  */
-router.get('/auth/sessions', authenticateJWT, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const targetUserId = await resolveSessionTargetUserId(req);
-    const isSelf = targetUserId === req.user!.userId;
-    const sessions = await listUserSessions(targetUserId, isSelf ? req.user!.sid : undefined);
-    res.set('Cache-Control', 'no-store');
-    res.json({ success: true, totalCount: sessions.length, data: sessions });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/auth/sessions', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const targetUserId = await resolveSessionTargetUserId(req);
+  const isSelf = targetUserId === req.user!.userId;
+  const sessions = await listUserSessions(targetUserId, isSelf ? req.user!.sid : undefined);
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, totalCount: sessions.length, data: sessions });
+}));
 
 /**
  * @swagger
@@ -62,18 +59,14 @@ router.get('/auth/sessions', authenticateJWT, async (req: AuthenticatedRequest, 
  *     security:
  *       - bearerAuth: []
  */
-router.post('/auth/sessions/logout-others', authenticateJWT, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    if (!req.user!.sid) {
-      throw new BadRequestError('Bu access token bir oturum kimliği (sid) taşımıyor — lütfen yeniden giriş yapın.', { error: 'NO_SESSION_CONTEXT' });
-    }
-    const closed = await revokeOtherSessions(req.user!.userId, req.user!.sid);
-    await auditSessionRevocation(req.user!.userId, { scope: 'OTHERS', keptSessionId: req.user!.sid, closedCount: closed, by: req.user!.userId });
-    res.json({ success: true, message: `${closed} oturum kapatıldı.`, data: { closedCount: closed } });
-  } catch (error: any) {
-    next(error);
+router.post('/auth/sessions/logout-others', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  if (!req.user!.sid) {
+    throw new BadRequestError('Bu access token bir oturum kimliği (sid) taşımıyor — lütfen yeniden giriş yapın.', { error: 'NO_SESSION_CONTEXT' });
   }
-});
+  const closed = await revokeOtherSessions(req.user!.userId, req.user!.sid);
+  await auditSessionRevocation(req.user!.userId, { scope: 'OTHERS', keptSessionId: req.user!.sid, closedCount: closed, by: req.user!.userId });
+  res.json({ success: true, message: `${closed} oturum kapatıldı.`, data: { closedCount: closed } });
+}));
 
 /**
  * @swagger
@@ -87,24 +80,20 @@ router.post('/auth/sessions/logout-others', authenticateJWT, async (req: Authent
  *     security:
  *       - bearerAuth: []
  */
-router.delete('/auth/sessions/:sessionId', authenticateJWT, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const targetUserId = await resolveSessionTargetUserId(req);
-    const count = await revokeSession(targetUserId, req.params.sessionId);
-    if (count === 0) {
-      throw new NotFoundError('Böyle bir aktif oturum bulunamadı.', { error: 'SESSION_NOT_FOUND' });
-    }
-    await auditSessionRevocation(targetUserId, {
-      scope: 'SINGLE',
-      sessionId: req.params.sessionId,
-      revokedTokenCount: count,
-      by: req.user!.userId,
-      self: targetUserId === req.user!.userId
-    });
-    res.json({ success: true, message: 'Oturum kapatıldı.', data: { sessionId: req.params.sessionId, revokedTokenCount: count } });
-  } catch (error: any) {
-    next(error);
+router.delete('/auth/sessions/:sessionId', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const targetUserId = await resolveSessionTargetUserId(req);
+  const count = await revokeSession(targetUserId, req.params.sessionId);
+  if (count === 0) {
+    throw new NotFoundError('Böyle bir aktif oturum bulunamadı.', { error: 'SESSION_NOT_FOUND' });
   }
-});
+  await auditSessionRevocation(targetUserId, {
+    scope: 'SINGLE',
+    sessionId: req.params.sessionId,
+    revokedTokenCount: count,
+    by: req.user!.userId,
+    self: targetUserId === req.user!.userId
+  });
+  res.json({ success: true, message: 'Oturum kapatıldı.', data: { sessionId: req.params.sessionId, revokedTokenCount: count } });
+}));
 
 export default router;

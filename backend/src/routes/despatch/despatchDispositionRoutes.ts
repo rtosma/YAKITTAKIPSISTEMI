@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   getDespatchAdviceStatus,
   rejectDespatchAdvice,
@@ -7,6 +7,7 @@ import {
 } from '../../db/tenantDb';
 import { rejectDespatchAdviceSchema, cancelDespatchAdviceSchema } from '../../schemas/despatchAdviceDispositionSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { DESPATCH_TRANSMISSION_VIEW_ROLES, siteScopeFor } from '../shared/accessRules';
 
@@ -31,14 +32,10 @@ router.get(
   '/transactions/:id/e-irsaliye/status',
   authenticateJWT,
   authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getDespatchAdviceStatus(req.params.id, siteScopeFor(req.user!)) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getDespatchAdviceStatus(req.params.id, siteScopeFor(req.user!)) });
+  })
 );
 
 /**
@@ -58,13 +55,9 @@ router.post(
   authenticateJWT,
   authorizeRoles(...DESPATCH_DISPOSITION_ROLES),
   validateRequest({ body: rejectDespatchAdviceSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await rejectDespatchAdvice(req.params.id, req.body.reason, siteScopeFor(req.user!)) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await rejectDespatchAdvice(req.params.id, req.body.reason, siteScopeFor(req.user!)) });
+  })
 );
 
 /**
@@ -85,13 +78,9 @@ router.post(
   authenticateJWT,
   authorizeRoles(...DESPATCH_CANCEL_ROLES),
   validateRequest({ body: cancelDespatchAdviceSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await cancelDespatchAdvice(req.params.id, req.body.reason, siteScopeFor(req.user!)) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await cancelDespatchAdvice(req.params.id, req.body.reason, siteScopeFor(req.user!)) });
+  })
 );
 
 /**
@@ -111,13 +100,9 @@ router.post(
   '/transactions/:id/e-irsaliye/resubmit',
   authenticateJWT,
   authorizeRoles(...DESPATCH_DISPOSITION_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await resubmitDespatchAdvice(req.params.id, siteScopeFor(req.user!)) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await resubmitDespatchAdvice(req.params.id, siteScopeFor(req.user!)) });
+  })
 );
 
 export default router;

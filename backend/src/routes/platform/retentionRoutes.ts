@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   getRetentionPolicies,
   setRetentionDays,
@@ -11,6 +11,7 @@ import {
   retentionRunSchema
 } from '../../schemas/retentionSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -46,50 +47,34 @@ const router = Router();
  *     security:
  *       - bearerAuth: []
  */
-router.get('/retention/policies', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await getRetentionPolicies(req.user!.tenantId) });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/retention/policies', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await getRetentionPolicies(req.user!.tenantId) });
+}));
 
 router.patch(
   '/retention/policies/:dataClass',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
   validateRequest({ params: retentionClassParamsSchema, body: retentionPolicyUpdateSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const updated = await setRetentionDays(req.user!.tenantId, String(req.params.dataClass), req.body.retentionDays, req.user!.userId);
-      res.json({ success: true, data: updated });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const updated = await setRetentionDays(req.user!.tenantId, String(req.params.dataClass), req.body.retentionDays, req.user!.userId);
+    res.json({ success: true, data: updated });
+  })
 );
 
-router.get('/retention/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await listRetentionArchives(req.user!.tenantId) });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/retention/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await listRetentionArchives(req.user!.tenantId) });
+}));
 
 router.post(
   '/admin/retention/run',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN'),
   validateRequest({ body: retentionRunSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await runRetentionPurge({ dryRun: req.body.dryRun ?? false, tenantId: req.body.tenantId, batchSize: req.body.batchSize });
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await runRetentionPurge({ dryRun: req.body.dryRun ?? false, tenantId: req.body.tenantId, batchSize: req.body.batchSize });
+    res.json({ success: true, data: result });
+  })
 );
 
 export default router;

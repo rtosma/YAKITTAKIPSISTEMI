@@ -1,10 +1,11 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import { getFuelStockSummary } from '../../db/tenantDb';
 import { fuelStockSummaryQuerySchema } from '../../schemas/fuelTypeSchema';
 import { getFuelCostSettings, updateFuelCostMethod } from '../../db/adminDb';
 import { fuelCostSettingsSchema } from '../../schemas/fuelCostSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError } from '../../utils/errors';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -23,14 +24,10 @@ router.get(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ query: fuelStockSummaryQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { days: number };
-      res.json({ success: true, data: await getFuelStockSummary(q.days) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { days: number };
+    res.json({ success: true, data: await getFuelStockSummary(q.days) });
+  })
 );
 
 /**
@@ -49,29 +46,21 @@ router.get(
  *     security:
  *       - bearerAuth: []
  */
-router.get('/companies/me/fuel-cost-settings', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const settings = await getFuelCostSettings(req.user!.tenantId);
-    if (!settings) throw new NotFoundError('Firma bulunamadı.');
-    res.json({ success: true, data: settings });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/companies/me/fuel-cost-settings', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const settings = await getFuelCostSettings(req.user!.tenantId);
+  if (!settings) throw new NotFoundError('Firma bulunamadı.');
+  res.json({ success: true, data: settings });
+}));
 
 router.patch(
   '/companies/me/fuel-cost-settings',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
   validateRequest({ body: fuelCostSettingsSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const updated = await updateFuelCostMethod(req.user!.tenantId, req.body.method, req.user!.userId);
-      res.json({ success: true, data: updated });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const updated = await updateFuelCostMethod(req.user!.tenantId, req.body.method, req.user!.userId);
+    res.json({ success: true, data: updated });
+  })
 );
 
 export default router;

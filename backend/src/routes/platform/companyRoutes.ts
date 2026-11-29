@@ -16,6 +16,7 @@ import { getUsageMeteringHistory, computeUsageMeteringForCurrentTenant } from '.
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createCompanySchema, updateCompanySchema, moduleAddonSchema } from '../../schemas/companySchema';
 import { NotFoundError, BadRequestError } from '../../utils/errors';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -65,15 +66,11 @@ router.get('/companies/me', authenticateJWT, async (req: AuthenticatedRequest, r
  *     security:
  *       - bearerAuth: []
  */
-router.get('/usage-metering', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const limit = req.query.limit ? Number(req.query.limit) : 24;
-    const history = await getUsageMeteringHistory(limit);
-    res.json({ success: true, data: history });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/usage-metering', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const limit = req.query.limit ? Number(req.query.limit) : 24;
+  const history = await getUsageMeteringHistory(limit);
+  res.json({ success: true, data: history });
+}));
 
 /**
  * @swagger
@@ -89,17 +86,13 @@ router.get('/usage-metering', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'CO
  *     security:
  *       - bearerAuth: []
  */
-router.post('/usage-metering/compute-now', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const periodLabel = typeof req.body?.periodLabel === 'string'
-      ? req.body.periodLabel
-      : new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
-    const record = await computeUsageMeteringForCurrentTenant(periodLabel);
-    res.json({ success: true, data: record });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.post('/usage-metering/compute-now', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const periodLabel = typeof req.body?.periodLabel === 'string'
+    ? req.body.periodLabel
+    : new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+  const record = await computeUsageMeteringForCurrentTenant(periodLabel);
+  res.json({ success: true, data: record });
+}));
 
 /**
  * @swagger
@@ -116,14 +109,10 @@ router.post('/usage-metering/compute-now', authenticateJWT, authorizeRoles('SUPE
  *       200:
  *         description: Firma listesi başarıyla getirildi.
  */
-router.get('/companies', authenticateJWT, authorizeRoles('SUPER_ADMIN'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const companies = await getAllCompanies();
-    res.json({ success: true, totalCount: companies.length, data: companies });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/companies', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const companies = await getAllCompanies();
+  res.json({ success: true, totalCount: companies.length, data: companies });
+}));
 
 /**
  * @swagger
@@ -142,14 +131,10 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN'),
   validateRequest({ body: createCompanySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const newCompany = await createCompanyWithOwner(req.body, req.user!.userId);
-      res.json({ success: true, message: 'Firma başarıyla oluşturuldu.', data: newCompany });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const newCompany = await createCompanyWithOwner(req.body, req.user!.userId);
+    res.json({ success: true, message: 'Firma başarıyla oluşturuldu.', data: newCompany });
+  })
 );
 
 /**
@@ -175,14 +160,10 @@ router.patch(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN'),
   validateRequest({ body: updateCompanySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const updated = await updateCompanyAdmin(req.params.id, req.body, req.user!.userId);
-      res.json({ success: true, message: 'Firma güncellendi.', data: updated });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const updated = await updateCompanyAdmin(req.params.id, req.body, req.user!.userId);
+    res.json({ success: true, message: 'Firma güncellendi.', data: updated });
+  })
 );
 
 /**
@@ -214,14 +195,10 @@ router.get('/admin/module-catalog', authenticateJWT, authorizeRoles('SUPER_ADMIN
   res.json({ success: true, data: getModuleCatalog() });
 });
 
-router.get('/companies/:id/module-addons', authenticateJWT, authorizeRoles('SUPER_ADMIN'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const addons = await getCompanyModuleAddons(req.params.id);
-    res.json({ success: true, data: addons });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/companies/:id/module-addons', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const addons = await getCompanyModuleAddons(req.params.id);
+  res.json({ success: true, data: addons });
+}));
 
 /**
  * @swagger
@@ -239,15 +216,11 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN'),
   validateRequest({ body: moduleAddonSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      await addCompanyModuleAddon(req.params.id, req.body.moduleName, req.user!.userId);
-      const addons = await getCompanyModuleAddons(req.params.id);
-      res.json({ success: true, message: 'Ek modül eklendi.', data: addons });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    await addCompanyModuleAddon(req.params.id, req.body.moduleName, req.user!.userId);
+    const addons = await getCompanyModuleAddons(req.params.id);
+    res.json({ success: true, message: 'Ek modül eklendi.', data: addons });
+  })
 );
 
 /**
@@ -262,15 +235,11 @@ router.post(
  *     security:
  *       - bearerAuth: []
  */
-router.delete('/companies/:id/module-addons/:moduleName', authenticateJWT, authorizeRoles('SUPER_ADMIN'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    await removeCompanyModuleAddon(req.params.id, req.params.moduleName, req.user!.userId);
-    const addons = await getCompanyModuleAddons(req.params.id);
-    res.json({ success: true, message: 'Ek modül kaldırıldı.', data: addons });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.delete('/companies/:id/module-addons/:moduleName', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  await removeCompanyModuleAddon(req.params.id, req.params.moduleName, req.user!.userId);
+  const addons = await getCompanyModuleAddons(req.params.id);
+  res.json({ success: true, message: 'Ek modül kaldırıldı.', data: addons });
+}));
 
 /**
  * @swagger
@@ -295,21 +264,17 @@ router.delete('/companies/:id/module-addons/:moduleName', authenticateJWT, autho
  *     security:
  *       - bearerAuth: []
  */
-router.post('/admin/package-defaults/:package/reapply', authenticateJWT, authorizeRoles('SUPER_ADMIN'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const packageTier = req.params.package;
-    if (!(PACKAGE_TIERS as string[]).includes(packageTier)) {
-      throw new BadRequestError(`Geçersiz paket: ${packageTier}. Geçerli değerler: ${PACKAGE_TIERS.join(', ')}`);
-    }
-    const results = await reapplyPackageDefaults(packageTier as (typeof PACKAGE_TIERS)[number], req.user!.userId);
-    res.json({
-      success: true,
-      data: { packageTier, companiesChecked: results.length, companiesChanged: results.filter((r) => r.changed).length, results }
-    });
-  } catch (error: any) {
-    next(error);
+router.post('/admin/package-defaults/:package/reapply', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const packageTier = req.params.package;
+  if (!(PACKAGE_TIERS as string[]).includes(packageTier)) {
+    throw new BadRequestError(`Geçersiz paket: ${packageTier}. Geçerli değerler: ${PACKAGE_TIERS.join(', ')}`);
   }
-});
+  const results = await reapplyPackageDefaults(packageTier as (typeof PACKAGE_TIERS)[number], req.user!.userId);
+  res.json({
+    success: true,
+    data: { packageTier, companiesChecked: results.length, companiesChanged: results.filter((r) => r.changed).length, results }
+  });
+}));
 
 /**
  * @swagger
@@ -325,13 +290,9 @@ router.post('/admin/package-defaults/:package/reapply', authenticateJWT, authori
  *     security:
  *       - bearerAuth: []
  */
-router.post('/admin/license-expiry-sweep', authenticateJWT, authorizeRoles('SUPER_ADMIN'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const result = await runLicenseExpiryWarningSweep();
-    res.json({ success: true, data: result });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.post('/admin/license-expiry-sweep', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const result = await runLicenseExpiryWarningSweep();
+  res.json({ success: true, data: result });
+}));
 
 export default router;

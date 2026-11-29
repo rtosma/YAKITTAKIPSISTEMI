@@ -1,8 +1,9 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import { getTenantDrivers, createDriver, updateDriver, deleteDriver } from '../../db/tenantDb';
 import { maskDriverForRole } from '../../privacy/piiPolicy';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createDriverSchema, updateDriverSchema } from '../../schemas/driverSchema';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
 
@@ -23,21 +24,17 @@ const router = Router();
  *       200:
  *         description: Şoför listesi başarıyla getirildi.
  */
-router.get('/drivers', authenticateJWT, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const drivers = await getTenantDrivers(siteScopeFor(req.user!));
-    const maskedDrivers = drivers.map((d) => maskDriverForRole(d, req.user!.role));
+router.get('/drivers', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const drivers = await getTenantDrivers(siteScopeFor(req.user!));
+  const maskedDrivers = drivers.map((d) => maskDriverForRole(d, req.user!.role));
 
-    res.json({
-      success: true,
-      tenantId: req.user?.tenantId,
-      totalCount: drivers.length,
-      data: maskedDrivers
-    });
-  } catch (error: any) {
-    next(error);
-  }
-});
+  res.json({
+    success: true,
+    tenantId: req.user?.tenantId,
+    totalCount: drivers.length,
+    data: maskedDrivers
+  });
+}));
 
 /**
  * @swagger
@@ -56,31 +53,27 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ body: createDriverSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const { name, tcNo, phone, licenseType, rfidCardId, siteName, status, assignedVehiclePlate } = req.body;
-      const driverData = {
-        name,
-        tc_no: tcNo,
-        phone,
-        license_type: licenseType,
-        rfid_card_id: rfidCardId,
-        site_name: siteName || 'Gebze Ana Şantiye',
-        status: status || 'AKTİF',
-        assigned_vehicle_plate: assignedVehiclePlate
-      };
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { name, tcNo, phone, licenseType, rfidCardId, siteName, status, assignedVehiclePlate } = req.body;
+    const driverData = {
+      name,
+      tc_no: tcNo,
+      phone,
+      license_type: licenseType,
+      rfid_card_id: rfidCardId,
+      site_name: siteName || 'Gebze Ana Şantiye',
+      status: status || 'AKTİF',
+      assigned_vehicle_plate: assignedVehiclePlate
+    };
 
-      const newDriver = await createDriver(driverData);
+    const newDriver = await createDriver(driverData);
 
-      res.json({
-        success: true,
-        message: 'Şoför başarıyla kaydedildi.',
-        data: newDriver
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+    res.json({
+      success: true,
+      message: 'Şoför başarıyla kaydedildi.',
+      data: newDriver
+    });
+  })
 );
 
 /**
@@ -106,32 +99,28 @@ router.put(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ body: updateDriverSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const id = req.params.id;
-      const { name, tcNo, phone, licenseType, rfidCardId, siteName, status, assignedVehiclePlate } = req.body;
-      const updateData = {
-        ...(name && { name }),
-        ...(tcNo && { tc_no: tcNo }),
-        ...(phone && { phone }),
-        ...(licenseType && { license_type: licenseType }),
-        ...(rfidCardId && { rfid_card_id: rfidCardId }),
-        ...(siteName && { site_name: siteName }),
-        ...(status && { status }),
-        ...(assignedVehiclePlate !== undefined && { assigned_vehicle_plate: assignedVehiclePlate })
-      };
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = req.params.id;
+    const { name, tcNo, phone, licenseType, rfidCardId, siteName, status, assignedVehiclePlate } = req.body;
+    const updateData = {
+      ...(name && { name }),
+      ...(tcNo && { tc_no: tcNo }),
+      ...(phone && { phone }),
+      ...(licenseType && { license_type: licenseType }),
+      ...(rfidCardId && { rfid_card_id: rfidCardId }),
+      ...(siteName && { site_name: siteName }),
+      ...(status && { status }),
+      ...(assignedVehiclePlate !== undefined && { assigned_vehicle_plate: assignedVehiclePlate })
+    };
 
-      const updatedDriver = await updateDriver(id, updateData);
+    const updatedDriver = await updateDriver(id, updateData);
 
-      res.json({
-        success: true,
-        message: 'Şoför başarıyla güncellendi.',
-        data: updatedDriver
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+    res.json({
+      success: true,
+      message: 'Şoför başarıyla güncellendi.',
+      data: updatedDriver
+    });
+  })
 );
 
 /**
@@ -156,17 +145,13 @@ router.delete(
   '/drivers/:id',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      await deleteDriver(req.params.id);
-      res.json({
-        success: true,
-        message: 'Şoför kaydı başarıyla silindi.'
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    await deleteDriver(req.params.id);
+    res.json({
+      success: true,
+      message: 'Şoför kaydı başarıyla silindi.'
+    });
+  })
 );
 
 export default router;

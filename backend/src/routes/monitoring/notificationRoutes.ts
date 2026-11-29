@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   getSmsMonthlyUsageForCurrentTenant,
   upsertTenantNotificationChannels,
@@ -17,6 +17,7 @@ import {
   createUserNotificationMuteSchema
 } from '../../schemas/notificationSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -37,15 +38,11 @@ router.get(
   '/notifications',
   authenticateJWT,
   validateRequest({ query: listNotificationQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { unreadOnly?: boolean };
-      const rows = await getNotifications({ userId: req.user!.userId, unreadOnly: q.unreadOnly });
-      res.json({ success: true, totalCount: rows.length, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { unreadOnly?: boolean };
+    const rows = await getNotifications({ userId: req.user!.userId, unreadOnly: q.unreadOnly });
+    res.json({ success: true, totalCount: rows.length, data: rows });
+  })
 );
 
 /**
@@ -59,14 +56,10 @@ router.get(
 router.post(
   '/notifications/:id/read',
   authenticateJWT,
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const record = await markNotificationRead(req.params.id);
-      res.json({ success: true, data: record });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const record = await markNotificationRead(req.params.id);
+    res.json({ success: true, data: record });
+  })
 );
 
 /**
@@ -81,13 +74,9 @@ router.get(
   '/notifications/sms-usage',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getSmsMonthlyUsageForCurrentTenant() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getSmsMonthlyUsageForCurrentTenant() });
+  })
 );
 
 const NOTIFICATION_CHANNEL_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
@@ -114,44 +103,36 @@ router.put(
   authenticateJWT,
   authorizeRoles(...NOTIFICATION_CHANNEL_ADMIN_ROLES),
   validateRequest({ body: updateNotificationChannelsSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const record = await upsertTenantNotificationChannels(req.body);
-      res.json({
-        success: true,
-        data: {
-          telegramConfigured: !!record.telegram_bot_token_encrypted,
-          webhookConfigured: !!record.webhook_url,
-          webhookDisabled: record.webhook_disabled_at !== null,
-          webhookConsecutiveFailures: record.webhook_consecutive_failures
-        }
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const record = await upsertTenantNotificationChannels(req.body);
+    res.json({
+      success: true,
+      data: {
+        telegramConfigured: !!record.telegram_bot_token_encrypted,
+        webhookConfigured: !!record.webhook_url,
+        webhookDisabled: record.webhook_disabled_at !== null,
+        webhookConsecutiveFailures: record.webhook_consecutive_failures
+      }
+    });
+  })
 );
 
 router.get(
   '/notifications/channels',
   authenticateJWT,
   authorizeRoles(...NOTIFICATION_CHANNEL_ADMIN_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const record = await getTenantNotificationChannels();
-      res.json({
-        success: true,
-        data: {
-          telegramConfigured: !!record?.telegram_bot_token_encrypted,
-          webhookConfigured: !!record?.webhook_url,
-          webhookDisabled: record?.webhook_disabled_at !== null && record?.webhook_disabled_at !== undefined,
-          webhookConsecutiveFailures: record?.webhook_consecutive_failures ?? 0
-        }
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    const record = await getTenantNotificationChannels();
+    res.json({
+      success: true,
+      data: {
+        telegramConfigured: !!record?.telegram_bot_token_encrypted,
+        webhookConfigured: !!record?.webhook_url,
+        webhookDisabled: record?.webhook_disabled_at !== null && record?.webhook_disabled_at !== undefined,
+        webhookConsecutiveFailures: record?.webhook_consecutive_failures ?? 0
+      }
+    });
+  })
 );
 
 /**
@@ -168,14 +149,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...NOTIFICATION_CHANNEL_ADMIN_ROLES),
   validateRequest({ body: sendTestNotificationSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await sendTestNotification(req.user!.tenantId, req.body.channel, req.body.userId);
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await sendTestNotification(req.user!.tenantId, req.body.channel, req.body.userId);
+    res.json({ success: true, data: result });
+  })
 );
 
 // ── NOTIF-1605: kullanıcı bazlı abonelik ve sessize alma ───────────────
@@ -200,28 +177,20 @@ router.post(
 router.get(
   '/notifications/preferences',
   authenticateJWT,
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const rows = await getUserNotificationPreferencesForCurrentUser(req.user!.userId);
-      res.json({ success: true, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const rows = await getUserNotificationPreferencesForCurrentUser(req.user!.userId);
+    res.json({ success: true, data: rows });
+  })
 );
 
 router.put(
   '/notifications/preferences',
   authenticateJWT,
   validateRequest({ body: setUserNotificationPreferenceSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const record = await setUserNotificationPreference(req.user!.userId, req.body.eventType, req.body.channel, req.body.enabled);
-      res.json({ success: true, data: record });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const record = await setUserNotificationPreference(req.user!.userId, req.body.eventType, req.body.channel, req.body.enabled);
+    res.json({ success: true, data: record });
+  })
 );
 
 /**
@@ -245,27 +214,19 @@ router.post(
   '/notifications/mute',
   authenticateJWT,
   validateRequest({ body: createUserNotificationMuteSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const record = await createUserNotificationMute(req.user!.userId, req.body.eventType ?? null, req.body.durationMinutes);
-      res.json({ success: true, data: record });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const record = await createUserNotificationMute(req.user!.userId, req.body.eventType ?? null, req.body.durationMinutes);
+    res.json({ success: true, data: record });
+  })
 );
 
 router.get(
   '/notifications/mute',
   authenticateJWT,
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const rows = await getActiveUserNotificationMutes(req.user!.userId);
-      res.json({ success: true, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const rows = await getActiveUserNotificationMutes(req.user!.userId);
+    res.json({ success: true, data: rows });
+  })
 );
 
 export default router;

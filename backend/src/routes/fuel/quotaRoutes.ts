@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   createFuelQuota,
   getFuelQuotas,
@@ -10,6 +10,7 @@ import {
 } from '../../db/tenantDb';
 import { createQuotaSchema, updateQuotaSchema } from '../../schemas/quotaSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -39,33 +40,21 @@ router.post(
   authenticateJWT,
   authorizeRoles(...QUOTA_MANAGER_ROLES),
   validateRequest({ body: createQuotaSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const b = req.body as any;
-      const q = await createFuelQuota(b, req.user!.userId);
-      res.status(201).json({ success: true, data: q });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const b = req.body as any;
+    const q = await createFuelQuota(b, req.user!.userId);
+    res.status(201).json({ success: true, data: q });
+  })
 );
 
-router.get('/quotas', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const quotas = await getFuelQuotas();
-    res.json({ success: true, totalCount: quotas.length, data: quotas });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/quotas', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const quotas = await getFuelQuotas();
+  res.json({ success: true, totalCount: quotas.length, data: quotas });
+}));
 
-router.get('/quotas/:id', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await getFuelQuota(req.params.id) });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/quotas/:id', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await getFuelQuota(req.params.id) });
+}));
 
 /**
  * @swagger
@@ -79,37 +68,25 @@ router.get('/quotas/:id', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES
  *     security:
  *       - bearerAuth: []
  */
-router.get('/quotas/:id/balance', authenticateJWT, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.set('Cache-Control', 'no-store');
-    res.json({ success: true, data: await getQuotaBalance(req.params.id) });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/quotas/:id/balance', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: await getQuotaBalance(req.params.id) });
+}));
 
-router.get('/quotas/:id/history', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const history = await getQuotaHistory(req.params.id);
-    res.json({ success: true, totalCount: history.length, data: history });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/quotas/:id/history', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const history = await getQuotaHistory(req.params.id);
+  res.json({ success: true, totalCount: history.length, data: history });
+}));
 
 router.patch(
   '/quotas/:id',
   authenticateJWT,
   authorizeRoles(...QUOTA_MANAGER_ROLES),
   validateRequest({ body: updateQuotaSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = await updateFuelQuota(req.params.id, req.body, req.user!.userId);
-      res.json({ success: true, data: q });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = await updateFuelQuota(req.params.id, req.body, req.user!.userId);
+    res.json({ success: true, data: q });
+  })
 );
 
 /**
@@ -126,13 +103,9 @@ router.patch(
  *     security:
  *       - bearerAuth: []
  */
-router.post('/quotas/reset-due', authenticateJWT, authorizeRoles('SUPER_ADMIN'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const result = await resetDueQuotasForCurrentTenant();
-    res.json({ success: true, data: result });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.post('/quotas/reset-due', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const result = await resetDueQuotasForCurrentTenant();
+  res.json({ success: true, data: result });
+}));
 
 export default router;

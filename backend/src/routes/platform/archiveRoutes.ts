@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction, Request } from 'express';
+import { Router, Response, Request } from 'express';
 import { runWithTenant } from '../../context/tenantContext';
 import { getArchiveSettings, updateArchiveSettings } from '../../db/adminDb';
 import {
@@ -10,6 +10,7 @@ import { archiveSettingsSchema, createArchiveSchema, archiveDownloadParamsSchema
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError } from '../../utils/errors';
 import { pool } from '../../db/postgresPool';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -31,29 +32,21 @@ const router = Router();
  *     security:
  *       - bearerAuth: []
  */
-router.get('/companies/me/archive-settings', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const settings = await getArchiveSettings(req.user!.tenantId);
-    if (!settings) throw new NotFoundError('Firma bulunamadı.');
-    res.json({ success: true, data: settings });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/companies/me/archive-settings', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const settings = await getArchiveSettings(req.user!.tenantId);
+  if (!settings) throw new NotFoundError('Firma bulunamadı.');
+  res.json({ success: true, data: settings });
+}));
 
 router.patch(
   '/companies/me/archive-settings',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
   validateRequest({ body: archiveSettingsSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const updated = await updateArchiveSettings(req.user!.tenantId, req.body.periodDays, req.user!.userId);
-      res.json({ success: true, data: updated });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const updated = await updateArchiveSettings(req.user!.tenantId, req.body.periodDays, req.user!.userId);
+    res.json({ success: true, data: updated });
+  })
 );
 
 /**
@@ -78,32 +71,24 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
   validateRequest({ body: createArchiveSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await generateArchiveForTenant(req.user!.tenantId, req.body.periodDays, req.user!.userId, 'MANUEL');
-      res.status(201).json({
-        success: true,
-        message: 'Arşiv üretildi. Parolayı şimdi kaydedin — bir daha gösterilmeyecektir.',
-        data: {
-          archiveId: result.archiveId,
-          password: result.password,
-          downloadUrl: `/api/v1/archives/${result.archiveId}/download/${result.token}`,
-          expiresAt: result.expiresAt
-        }
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await generateArchiveForTenant(req.user!.tenantId, req.body.periodDays, req.user!.userId, 'MANUEL');
+    res.status(201).json({
+      success: true,
+      message: 'Arşiv üretildi. Parolayı şimdi kaydedin — bir daha gösterilmeyecektir.',
+      data: {
+        archiveId: result.archiveId,
+        password: result.password,
+        downloadUrl: `/api/v1/archives/${result.archiveId}/download/${result.token}`,
+        expiresAt: result.expiresAt
+      }
+    });
+  })
 );
 
-router.get('/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await listTenantArchives() });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await listTenantArchives() });
+}));
 
 /**
  * @swagger
@@ -123,23 +108,19 @@ router.get('/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_
 router.get(
   '/archives/:archiveId/download/:token',
   validateRequest({ params: archiveDownloadParamsSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const lookup = await pool.query('SELECT tenant_id FROM tenant_archives WHERE id = $1', [req.params.archiveId]);
-      if (lookup.rows.length === 0) {
-        throw new NotFoundError('Geçersiz veya süresi dolmuş indirme bağlantısı.');
-      }
-      const tenantId = lookup.rows[0].tenant_id;
-
-      const payload = await runWithTenant({ tenantId }, () => verifyAndConsumeArchiveDownload(req.params.archiveId, tenantId, req.params.token));
-
-      res.setHeader('Content-Type', 'application/zip');
-      res.setHeader('Content-Disposition', `attachment; filename="${payload.fileName}"`);
-      res.send(payload.fileData);
-    } catch (error: any) {
-      next(error);
+  asyncHandler(async (req: Request, res: Response) => {
+    const lookup = await pool.query('SELECT tenant_id FROM tenant_archives WHERE id = $1', [req.params.archiveId]);
+    if (lookup.rows.length === 0) {
+      throw new NotFoundError('Geçersiz veya süresi dolmuş indirme bağlantısı.');
     }
-  }
+    const tenantId = lookup.rows[0].tenant_id;
+
+    const payload = await runWithTenant({ tenantId }, () => verifyAndConsumeArchiveDownload(req.params.archiveId, tenantId, req.params.token));
+
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${payload.fileName}"`);
+    res.send(payload.fileData);
+  })
 );
 
 export default router;

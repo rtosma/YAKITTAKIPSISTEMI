@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   recordMeterReading,
   getVehicleMeterReadings,
@@ -13,6 +13,7 @@ import {
   remindMeterSchema
 } from '../../schemas/meterReadingSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 
@@ -43,28 +44,20 @@ router.post(
   authenticateJWT,
   authorizeRoles(...METER_MANAGER_ROLES),
   validateRequest({ body: recordMeterReadingSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await recordMeterReading(req.params.id, req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await recordMeterReading(req.params.id, req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: result });
+  })
 );
 
 router.get(
   '/vehicles/:id/meter-readings',
   authenticateJWT,
   authorizeRoles(...METER_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const readings = await getVehicleMeterReadings(req.params.id);
-      res.json({ success: true, totalCount: readings.length, data: readings });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const readings = await getVehicleMeterReadings(req.params.id);
+    res.json({ success: true, totalCount: readings.length, data: readings });
+  })
 );
 
 /**
@@ -81,14 +74,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...METER_MANAGER_ROLES),
   validateRequest({ body: bulkMeterReadingSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await recordMeterReadingsBulk(req.body.items, req.user!.userId);
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await recordMeterReadingsBulk(req.body.items, req.user!.userId);
+    res.json({ success: true, data: result });
+  })
 );
 
 /**
@@ -105,14 +94,10 @@ router.get(
   authenticateJWT,
   authorizeRoles(...METER_MANAGER_ROLES),
   validateRequest({ query: missingMeterQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { periodLabel: string; meterType?: 'KM' | 'MOTOR_SAAT' };
-      res.json({ success: true, data: await getMissingMeterReadings(q.periodLabel, q.meterType) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { periodLabel: string; meterType?: 'KM' | 'MOTOR_SAAT' };
+    res.json({ success: true, data: await getMissingMeterReadings(q.periodLabel, q.meterType) });
+  })
 );
 
 /**
@@ -129,22 +114,18 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
   validateRequest({ body: remindMeterSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await remindMissingMeterReadings(req.body.periodLabel, req.body.meterType, req.user!.userId);
-      const tenantId = req.user?.tenantId;
-      if (tenantId) {
-        try {
-          for (const s of result.bySite) {
-            broadcastToTenant(tenantId, 'meter-reading:reminder', { periodLabel: result.periodLabel, siteName: s.siteName, missingCount: s.missingCount });
-          }
-        } catch { /* */ }
-      }
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await remindMissingMeterReadings(req.body.periodLabel, req.body.meterType, req.user!.userId);
+    const tenantId = req.user?.tenantId;
+    if (tenantId) {
+      try {
+        for (const s of result.bySite) {
+          broadcastToTenant(tenantId, 'meter-reading:reminder', { periodLabel: result.periodLabel, siteName: s.siteName, missingCount: s.missingCount });
+        }
+      } catch { /* */ }
     }
-  }
+    res.json({ success: true, data: result });
+  })
 );
 
 export default router;

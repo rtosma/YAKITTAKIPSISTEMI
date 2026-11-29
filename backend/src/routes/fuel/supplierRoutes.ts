@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   createSupplier,
   getSuppliers,
@@ -14,6 +14,7 @@ import {
   createFuelPurchaseWaybillSchema
 } from '../../schemas/supplierSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { INTAKE_ROLES } from '../shared/accessRules';
 
@@ -39,28 +40,20 @@ router.post(
   authenticateJWT,
   authorizeRoles(...INTAKE_ROLES),
   validateRequest({ body: createSupplierSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const supplier = await createSupplier(req.body, req.user!.userId);
-      res.status(201).json({ success: true, message: 'Tedarikçi kaydedildi.', data: supplier });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const supplier = await createSupplier(req.body, req.user!.userId);
+    res.status(201).json({ success: true, message: 'Tedarikçi kaydedildi.', data: supplier });
+  })
 );
 
 router.get(
   '/suppliers',
   authenticateJWT,
   authorizeRoles(...INTAKE_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const suppliers = await getSuppliers();
-      res.json({ success: true, totalCount: suppliers.length, data: suppliers });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    const suppliers = await getSuppliers();
+    res.json({ success: true, totalCount: suppliers.length, data: suppliers });
+  })
 );
 
 /**
@@ -79,13 +72,9 @@ router.get(
   '/suppliers/:id',
   authenticateJWT,
   authorizeRoles(...INTAKE_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getSupplier(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getSupplier(req.params.id) });
+  })
 );
 
 router.put(
@@ -93,14 +82,10 @@ router.put(
   authenticateJWT,
   authorizeRoles(...INTAKE_ROLES),
   validateRequest({ body: updateSupplierSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const supplier = await updateSupplier(req.params.id, req.body);
-      res.json({ success: true, message: 'Tedarikçi güncellendi.', data: supplier });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const supplier = await updateSupplier(req.params.id, req.body);
+    res.json({ success: true, message: 'Tedarikçi güncellendi.', data: supplier });
+  })
 );
 
 /**
@@ -116,13 +101,9 @@ router.get(
   '/suppliers/:id/purchase-history',
   authenticateJWT,
   authorizeRoles(...INTAKE_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getSupplierPurchaseHistory(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getSupplierPurchaseHistory(req.params.id) });
+  })
 );
 
 /**
@@ -143,14 +124,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...INTAKE_ROLES),
   validateRequest({ body: createFuelPurchaseWaybillSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const waybill = await createFuelPurchaseWaybill(req.body, req.user!.userId);
-      res.status(201).json({ success: true, message: 'İrsaliye kaydedildi.', data: waybill });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const waybill = await createFuelPurchaseWaybill(req.body, req.user!.userId);
+    res.status(201).json({ success: true, message: 'İrsaliye kaydedildi.', data: waybill });
+  })
 );
 
 /**
@@ -166,13 +143,9 @@ router.get(
   '/fuel-waybills/:id',
   authenticateJWT,
   authorizeRoles(...INTAKE_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getFuelPurchaseWaybill(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getFuelPurchaseWaybill(req.params.id) });
+  })
 );
 
 export default router;

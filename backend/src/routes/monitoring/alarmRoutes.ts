@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   getAlarms,
   getFalsePositiveFeedback,
@@ -10,6 +10,7 @@ import {
 import { listAlarmQuerySchema, updateAlarmSchema, snoozeAlarmSchema } from '../../schemas/alarmSchema';
 import { notifyAlarmEscalationRecipients } from '../../services/notificationService';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 import { ALARM_MANAGER_ROLES } from '../shared/accessRules';
@@ -33,14 +34,10 @@ router.get(
   authenticateJWT,
   authorizeRoles(...ALARM_MANAGER_ROLES),
   validateRequest({ query: listAlarmQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const alarms = await getAlarms(req.query as any);
-      res.json({ success: true, totalCount: alarms.length, data: alarms });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const alarms = await getAlarms(req.query as any);
+    res.json({ success: true, totalCount: alarms.length, data: alarms });
+  })
 );
 
 /**
@@ -56,26 +53,18 @@ router.get(
   '/alarms/false-positive-feedback',
   authenticateJWT,
   authorizeRoles(...ALARM_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getFalsePositiveFeedback() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getFalsePositiveFeedback() });
+  })
 );
 
 router.get(
   '/alarms/:id',
   authenticateJWT,
   authorizeRoles(...ALARM_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getAlarm(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getAlarm(req.params.id) });
+  })
 );
 
 /**
@@ -94,18 +83,14 @@ router.patch(
   authenticateJWT,
   authorizeRoles(...ALARM_MANAGER_ROLES),
   validateRequest({ body: updateAlarmSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const alarm = await updateAlarm(req.params.id, req.user!.userId, req.body);
-      const tenantId = req.user?.tenantId;
-      if (tenantId) {
-        try { broadcastToTenant(tenantId, 'alarm:updated', { id: alarm.id, status: alarm.status, assigneeId: alarm.assignee_id }); } catch { /* */ }
-      }
-      res.json({ success: true, data: alarm });
-    } catch (error: any) {
-      next(error);
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const alarm = await updateAlarm(req.params.id, req.user!.userId, req.body);
+    const tenantId = req.user?.tenantId;
+    if (tenantId) {
+      try { broadcastToTenant(tenantId, 'alarm:updated', { id: alarm.id, status: alarm.status, assigneeId: alarm.assignee_id }); } catch { /* */ }
     }
-  }
+    res.json({ success: true, data: alarm });
+  })
 );
 
 /**
@@ -122,14 +107,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...ALARM_MANAGER_ROLES),
   validateRequest({ body: snoozeAlarmSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const alarm = await snoozeAlarm(req.params.id, req.user!.userId, req.body.minutes);
-      res.json({ success: true, data: alarm });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const alarm = await snoozeAlarm(req.params.id, req.user!.userId, req.body.minutes);
+    res.json({ success: true, data: alarm });
+  })
 );
 
 /**
@@ -147,23 +128,19 @@ router.post(
   '/alarms/run-escalation',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN'),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const escalated = await runAlarmEscalationForCurrentTenant();
-      const tenantId = req.user?.tenantId;
-      if (tenantId && escalated.length > 0) {
-        await notifyAlarmEscalationRecipients(tenantId, escalated);
-        try {
-          for (const a of escalated) {
-            broadcastToTenant(tenantId, 'alarm:escalated', { id: a.id, title: a.title, escalationLevel: a.escalation_level, siteName: a.site_name, notifyRole: a.notify_role, chainExhausted: a.chain_exhausted });
-          }
-        } catch { /* */ }
-      }
-      res.json({ success: true, data: { escalatedCount: escalated.length, escalated } });
-    } catch (error: any) {
-      next(error);
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const escalated = await runAlarmEscalationForCurrentTenant();
+    const tenantId = req.user?.tenantId;
+    if (tenantId && escalated.length > 0) {
+      await notifyAlarmEscalationRecipients(tenantId, escalated);
+      try {
+        for (const a of escalated) {
+          broadcastToTenant(tenantId, 'alarm:escalated', { id: a.id, title: a.title, escalationLevel: a.escalation_level, siteName: a.site_name, notifyRole: a.notify_role, chainExhausted: a.chain_exhausted });
+        }
+      } catch { /* */ }
     }
-  }
+    res.json({ success: true, data: { escalatedCount: escalated.length, escalated } });
+  })
 );
 
 export default router;

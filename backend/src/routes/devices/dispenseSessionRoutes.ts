@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response } from 'express';
 import { runWithTenant } from '../../context/tenantContext';
 import {
   authorizeDispenseRequest,
@@ -7,6 +7,7 @@ import {
   getTenantTanks
 } from '../../db/tenantDb';
 import { recordDispenseCompleted } from '../../observability/metrics';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import {
   dispenseRequestAuthSchema,
@@ -62,40 +63,36 @@ router.post(
   hardwareRateLimiter,
   hardwareAuthMiddleware,
   validateRequest({ body: dispenseRequestAuthSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
+  asyncHandler(async (req: Request, res: Response) => {
     const hw = (req as any).authenticatedHardware as { deviceId: string; siteName: string; tenantId: string };
-    try {
-      // FUEL-402.2: oturum (=kota rezervasyonu) artık authorizeDispenseRequest'in
-      // İÇİNDE, çapraz şantiye durumunda kota kilidi TUTULURKEN oluşturuluyor
-      // — burada AYRICA dispenseSessionService.createSession() çağırmak, bakiye
-      // kontrolüyle rezervasyon arasında (kilit dışında) bir boşluk açardı.
-      const auth = await runWithTenant({ tenantId: hw.tenantId }, () =>
-        authorizeDispenseRequest({
-          rfidCardId: req.body.rfidCardId,
-          tankName: req.body.tankName,
-          deviceSiteName: hw.siteName,
-          deviceId: hw.deviceId
-        })
-      );
-      const session = auth.session;
+    // FUEL-402.2: oturum (=kota rezervasyonu) artık authorizeDispenseRequest'in
+    // İÇİNDE, çapraz şantiye durumunda kota kilidi TUTULURKEN oluşturuluyor
+    // — burada AYRICA dispenseSessionService.createSession() çağırmak, bakiye
+    // kontrolüyle rezervasyon arasında (kilit dışında) bir boşluk açardı.
+    const auth = await runWithTenant({ tenantId: hw.tenantId }, () =>
+      authorizeDispenseRequest({
+        rfidCardId: req.body.rfidCardId,
+        tankName: req.body.tankName,
+        deviceSiteName: hw.siteName,
+        deviceId: hw.deviceId
+      })
+    );
+    const session = auth.session;
 
-      broadcastToTenant(hw.tenantId, 'dispense:session', session);
+    broadcastToTenant(hw.tenantId, 'dispense:session', session);
 
-      res.json({
-        success: true,
-        message: 'İkmal oturumu yetkilendirildi.',
-        data: {
-          sessionId: session.sessionId,
-          state: session.state,
-          vehiclePlate: session.vehiclePlate,
-          driverName: session.driverName,
-          maxAllowedLiters: session.maxAllowedLiters
-        }
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+    res.json({
+      success: true,
+      message: 'İkmal oturumu yetkilendirildi.',
+      data: {
+        sessionId: session.sessionId,
+        state: session.state,
+        vehiclePlate: session.vehiclePlate,
+        driverName: session.driverName,
+        maxAllowedLiters: session.maxAllowedLiters
+      }
+    });
+  })
 );
 
 /**
@@ -118,36 +115,32 @@ router.post(
   hardwareRateLimiter,
   hardwareAuthMiddleware,
   validateRequest({ body: dispenseHeartbeatSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
+  asyncHandler(async (req: Request, res: Response) => {
     const hw = (req as any).authenticatedHardware as { deviceId: string; tenantId: string };
-    try {
-      const session = await dispenseSessionService.recordHeartbeat(
-        hw.deviceId, req.body.sessionId, req.body.totalizerLiters, req.body.flowRateLpm
-      );
+    const session = await dispenseSessionService.recordHeartbeat(
+      hw.deviceId, req.body.sessionId, req.body.totalizerLiters, req.body.flowRateLpm
+    );
 
-      // IOT-307 AC: "Sunucu zamanının HER heartbeat yanıtında cihaza bildirilmesi" —
-      // heartbeat en yüksek frekanslı (aktif pompalarken ~5sn) uç olduğundan, cihazın
-      // kendi saatini pasif biçimde (ek bir komut beklemeden) sürekli karşılaştırıp
-      // düzeltebileceği en ucuz kanal budur. Sapma eşiği aşılırsa AYRICA (MQTT
-      // command/v1/{deviceId} üzerinden) aktif bir TIME_SYNC komutu da üretilir —
-      // bkz. hardwareAuthMiddleware.ts handleAcceptedClockDrift().
-      const serverTime = new Date().toISOString();
+    // IOT-307 AC: "Sunucu zamanının HER heartbeat yanıtında cihaza bildirilmesi" —
+    // heartbeat en yüksek frekanslı (aktif pompalarken ~5sn) uç olduğundan, cihazın
+    // kendi saatini pasif biçimde (ek bir komut beklemeden) sürekli karşılaştırıp
+    // düzeltebileceği en ucuz kanal budur. Sapma eşiği aşılırsa AYRICA (MQTT
+    // command/v1/{deviceId} üzerinden) aktif bir TIME_SYNC komutu da üretilir —
+    // bkz. hardwareAuthMiddleware.ts handleAcceptedClockDrift().
+    const serverTime = new Date().toISOString();
 
-      const limitCheck = await dispenseSessionService.checkLimits(session);
-      if (limitCheck.exceeded) {
-        await dispenseSessionService.forceAbort(hw.deviceId, 'TIMED_OUT');
-        mqttService.publishCommand(hw.deviceId, 'FORCE_CUTOFF', { reason: limitCheck.reason, sessionId: session.sessionId });
-        broadcastToTenant(hw.tenantId, 'dispense:session', { ...session, state: 'TIMED_OUT' });
-        res.json({ success: true, command: 'FORCE_CUTOFF', reason: limitCheck.reason, serverTime });
-        return;
-      }
-
-      broadcastToTenant(hw.tenantId, 'dispense:session', session);
-      res.json({ success: true, command: 'CONTINUE', state: session.state, serverTime });
-    } catch (error: any) {
-      next(error);
+    const limitCheck = await dispenseSessionService.checkLimits(session);
+    if (limitCheck.exceeded) {
+      await dispenseSessionService.forceAbort(hw.deviceId, 'TIMED_OUT');
+      mqttService.publishCommand(hw.deviceId, 'FORCE_CUTOFF', { reason: limitCheck.reason, sessionId: session.sessionId });
+      broadcastToTenant(hw.tenantId, 'dispense:session', { ...session, state: 'TIMED_OUT' });
+      res.json({ success: true, command: 'FORCE_CUTOFF', reason: limitCheck.reason, serverTime });
+      return;
     }
-  }
+
+    broadcastToTenant(hw.tenantId, 'dispense:session', session);
+    res.json({ success: true, command: 'CONTINUE', state: session.state, serverTime });
+  })
 );
 
 /**
@@ -174,72 +167,68 @@ router.post(
   hardwareRateLimiter,
   hardwareAuthMiddleware,
   validateRequest({ body: dispenseFinalizeSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
+  asyncHandler(async (req: Request, res: Response) => {
     const hw = (req as any).authenticatedHardware as { deviceId: string; tenantId: string; timestampMs: number };
-    try {
-      // Oturum state machine'ine dokunmadan ÖNCE idempotency kontrolü —
-      // aksi halde bu isteğin ÖNCEKİ bir denemesi zaten başarıyla
-      // tamamlanmışsa (oturum artık COMPLETED, cihaz yalnızca yanıtı
-      // alamadığı için tekrar gönderiyor) beginFinalize COMPLETED→FINALIZING
-      // geçişini reddedip idempotent yanıt yerine 409 dönerdi (bkz.
-      // test_fuel401_dispense_session.ts Test 10).
-      const alreadyFinalized = await runWithTenant({ tenantId: hw.tenantId }, () =>
-        findTransactionByIdempotencyKey(req.body.idempotencyKey)
-      );
-      if (alreadyFinalized) {
-        res.json({
-          success: true,
-          message: 'Bu idempotencyKey için ikmal kaydı zaten mevcuttu, tekrar oluşturulmadı.',
-          data: { ...alreadyFinalized, alreadyExisted: true }
-        });
-        return;
-      }
-
-      const { session, wasTimedOut } = await dispenseSessionService.beginFinalize(hw.deviceId, req.body.sessionId);
-
-      const transaction = await runWithTenant({ tenantId: hw.tenantId }, () =>
-        finalizeDispenseSession({
-          siteName: session.siteName,
-          vehiclePlate: session.vehiclePlate,
-          driverName: session.driverName,
-          tankName: session.tankName,
-          startTotalizerLiters: session.startTotalizerLiters ?? 0,
-          endTotalizerLiters: req.body.endTotalizerLiters,
-          reportedLiters: req.body.reportedLiters,
-          flowRateLpm: session.currentFlowRateLpm,
-          idempotencyKey: req.body.idempotencyKey,
-          // TIMED_OUT kurtarması veya cihazın yeniden başlatma sonrası kurtardığı
-          // yarım ikmal (FW-1314) → operatör onayı.
-          forceManualVerification: wasTimedOut || req.body.recoveredAfterRestart === true,
-          // IOT-307: finalize isteğinin HMAC X-Timestamp'i — cihazın "bu ikmal ne zaman
-          // bitti" dediği an; server_received_at (DB DEFAULT) ayrıca sunucunun kaydı
-          // GERÇEKTEN yazdığı anı tutar.
-          deviceReportedAtMs: hw.timestampMs
-        })
-      );
-
-      await dispenseSessionService.completeSession(hw.deviceId, req.body.sessionId);
-
-      recordDispenseCompleted('device'); // OPS-1107
-
-      try {
-        const freshTanks = await runWithTenant({ tenantId: hw.tenantId }, () => getTenantTanks());
-        broadcastToTenant(hw.tenantId, 'dispense:completed', { transaction, tanks: freshTanks });
-      } catch (broadcastErr) {
-        logger.warn({ err: broadcastErr }, '⚠️ [Socket.io] dispense:completed yayını başarısız oldu (FUEL-401).');
-      }
-
+    // Oturum state machine'ine dokunmadan ÖNCE idempotency kontrolü —
+    // aksi halde bu isteğin ÖNCEKİ bir denemesi zaten başarıyla
+    // tamamlanmışsa (oturum artık COMPLETED, cihaz yalnızca yanıtı
+    // alamadığı için tekrar gönderiyor) beginFinalize COMPLETED→FINALIZING
+    // geçişini reddedip idempotent yanıt yerine 409 dönerdi (bkz.
+    // test_fuel401_dispense_session.ts Test 10).
+    const alreadyFinalized = await runWithTenant({ tenantId: hw.tenantId }, () =>
+      findTransactionByIdempotencyKey(req.body.idempotencyKey)
+    );
+    if (alreadyFinalized) {
       res.json({
         success: true,
-        message: transaction.alreadyExisted
-          ? 'Bu idempotencyKey için ikmal kaydı zaten mevcuttu, tekrar oluşturulmadı.'
-          : 'İkmal oturumu sonlandırıldı ve kayda geçirildi.',
-        data: transaction
+        message: 'Bu idempotencyKey için ikmal kaydı zaten mevcuttu, tekrar oluşturulmadı.',
+        data: { ...alreadyFinalized, alreadyExisted: true }
       });
-    } catch (error: any) {
-      next(error);
+      return;
     }
-  }
+
+    const { session, wasTimedOut } = await dispenseSessionService.beginFinalize(hw.deviceId, req.body.sessionId);
+
+    const transaction = await runWithTenant({ tenantId: hw.tenantId }, () =>
+      finalizeDispenseSession({
+        siteName: session.siteName,
+        vehiclePlate: session.vehiclePlate,
+        driverName: session.driverName,
+        tankName: session.tankName,
+        startTotalizerLiters: session.startTotalizerLiters ?? 0,
+        endTotalizerLiters: req.body.endTotalizerLiters,
+        reportedLiters: req.body.reportedLiters,
+        flowRateLpm: session.currentFlowRateLpm,
+        idempotencyKey: req.body.idempotencyKey,
+        // TIMED_OUT kurtarması veya cihazın yeniden başlatma sonrası kurtardığı
+        // yarım ikmal (FW-1314) → operatör onayı.
+        forceManualVerification: wasTimedOut || req.body.recoveredAfterRestart === true,
+        // IOT-307: finalize isteğinin HMAC X-Timestamp'i — cihazın "bu ikmal ne zaman
+        // bitti" dediği an; server_received_at (DB DEFAULT) ayrıca sunucunun kaydı
+        // GERÇEKTEN yazdığı anı tutar.
+        deviceReportedAtMs: hw.timestampMs
+      })
+    );
+
+    await dispenseSessionService.completeSession(hw.deviceId, req.body.sessionId);
+
+    recordDispenseCompleted('device'); // OPS-1107
+
+    try {
+      const freshTanks = await runWithTenant({ tenantId: hw.tenantId }, () => getTenantTanks());
+      broadcastToTenant(hw.tenantId, 'dispense:completed', { transaction, tanks: freshTanks });
+    } catch (broadcastErr) {
+      logger.warn({ err: broadcastErr }, '⚠️ [Socket.io] dispense:completed yayını başarısız oldu (FUEL-401).');
+    }
+
+    res.json({
+      success: true,
+      message: transaction.alreadyExisted
+        ? 'Bu idempotencyKey için ikmal kaydı zaten mevcuttu, tekrar oluşturulmadı.'
+        : 'İkmal oturumu sonlandırıldı ve kayda geçirildi.',
+      data: transaction
+    });
+  })
 );
 
 export default router;

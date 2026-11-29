@@ -1,7 +1,8 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response } from 'express';
 import { runWithTenant } from '../../context/tenantContext';
 import { syncOfflineDispenseBatch, getTenantTanks } from '../../db/tenantDb';
 import { recordDispenseCompleted } from '../../observability/metrics';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { syncBatchSchema } from '../../schemas/transactionSchema';
 import { hardwareAuthMiddleware } from '../../middleware/hardwareAuthMiddleware';
@@ -64,15 +65,11 @@ router.post(
   lorawanWebhookRateLimiter,
   lorawanWebhookAuth,
   validateRequest({ body: lorawanUplinkSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const result = await ingestLoRaWANUplink(req.body);
-      // 202: alındı ve işlendi/izole edildi. accepted alanı sonucu taşır.
-      res.status(202).json({ success: true, ...result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await ingestLoRaWANUplink(req.body);
+    // 202: alındı ve işlendi/izole edildi. accepted alanı sonucu taşır.
+    res.status(202).json({ success: true, ...result });
+  })
 );
 
 /**
@@ -98,46 +95,42 @@ router.post(
   hardwareRateLimiter,
   hardwareAuthMiddleware,
   validateRequest({ body: syncBatchSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
+  asyncHandler(async (req: Request, res: Response) => {
     const hw = (req as any).authenticatedHardware as { deviceId: string; tenantId: string };
+    const results = await runWithTenant({ tenantId: hw.tenantId }, () =>
+      syncOfflineDispenseBatch(hw.deviceId, req.body.records)
+    );
+
+    const summary = {
+      totalReceived: results.length,
+      accepted: results.filter((r) => r.status === 'ACCEPTED').length,
+      duplicateSkipped: results.filter((r) => r.status === 'DUPLICATE_SKIPPED').length,
+      failed: results.filter((r) => r.status === 'ERROR').length
+    };
+
+    recordDispenseCompleted('offline_sync', summary.accepted); // OPS-1107
+
     try {
-      const results = await runWithTenant({ tenantId: hw.tenantId }, () =>
-        syncOfflineDispenseBatch(hw.deviceId, req.body.records)
-      );
-
-      const summary = {
-        totalReceived: results.length,
-        accepted: results.filter((r) => r.status === 'ACCEPTED').length,
-        duplicateSkipped: results.filter((r) => r.status === 'DUPLICATE_SKIPPED').length,
-        failed: results.filter((r) => r.status === 'ERROR').length
-      };
-
-      recordDispenseCompleted('offline_sync', summary.accepted); // OPS-1107
-
-      try {
-        const freshTanks = await runWithTenant({ tenantId: hw.tenantId }, () => getTenantTanks());
-        broadcastToTenant(hw.tenantId, 'dispense:completed', { batchSummary: summary, tanks: freshTanks });
-      } catch (broadcastErr) {
-        logger.warn({ err: broadcastErr }, '⚠️ [Socket.io] sync-batch sonrası dispense:completed yayını başarısız oldu.');
-      }
-
-      // IOT-303.2 AC: "Negatif stok... mutabakat uyarısı üretilmesi." Veri
-      // katmanı (tenantDb.ts) zaten reddedip audit_logs'a kalıcı bir alarm
-      // yazdı — burada ayrıca canlı panele (varsa) anlık bir uyarı düşer.
-      const negativeStockAlarms = results.filter((r) => r.status === 'ERROR' && r.error === 'NEGATIVE_STOCK_DETECTED');
-      if (negativeStockAlarms.length > 0) {
-        broadcastToTenant(hw.tenantId, 'tank:negative-stock-alarm', {
-          deviceId: hw.deviceId,
-          count: negativeStockAlarms.length,
-          localSequenceIds: negativeStockAlarms.map((r) => r.localSequenceId)
-        });
-      }
-
-      res.json({ success: true, message: 'Batch işlendi.', summary, results });
-    } catch (error: any) {
-      next(error);
+      const freshTanks = await runWithTenant({ tenantId: hw.tenantId }, () => getTenantTanks());
+      broadcastToTenant(hw.tenantId, 'dispense:completed', { batchSummary: summary, tanks: freshTanks });
+    } catch (broadcastErr) {
+      logger.warn({ err: broadcastErr }, '⚠️ [Socket.io] sync-batch sonrası dispense:completed yayını başarısız oldu.');
     }
-  }
+
+    // IOT-303.2 AC: "Negatif stok... mutabakat uyarısı üretilmesi." Veri
+    // katmanı (tenantDb.ts) zaten reddedip audit_logs'a kalıcı bir alarm
+    // yazdı — burada ayrıca canlı panele (varsa) anlık bir uyarı düşer.
+    const negativeStockAlarms = results.filter((r) => r.status === 'ERROR' && r.error === 'NEGATIVE_STOCK_DETECTED');
+    if (negativeStockAlarms.length > 0) {
+      broadcastToTenant(hw.tenantId, 'tank:negative-stock-alarm', {
+        deviceId: hw.deviceId,
+        count: negativeStockAlarms.length,
+        localSequenceIds: negativeStockAlarms.map((r) => r.localSequenceId)
+      });
+    }
+
+    res.json({ success: true, message: 'Batch işlendi.', summary, results });
+  })
 );
 
 export default router;

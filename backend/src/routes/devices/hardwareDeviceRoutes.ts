@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   getTenantHardwareDevices,
   createHardwareDevice,
@@ -13,6 +13,7 @@ import { getAllHardwareDevices, isPackageLimitReached } from '../../db/adminDb';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createHardwareDeviceSchema, relocateHardwareDeviceSchema } from '../../schemas/hardwareDeviceSchema';
 import { ConflictError } from '../../utils/errors';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { redisPool } from '../../db/redisPool';
 import { HARDWARE_DEVICE_MANAGER_ROLES } from '../shared/accessRules';
@@ -35,31 +36,27 @@ const router = Router();
  *       200:
  *         description: Cihaz listesi başarıyla getirildi.
  */
-router.get('/devices', authenticateJWT, authorizeRoles('SUPER_ADMIN'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const registeredDevices = await getAllHardwareDevices();
-    const devices = await Promise.all(
-      registeredDevices.map(async (d) => {
-        const status = await redisPool.getDeviceState(d.device_id);
-        return {
-          deviceCode: d.device_id,
-          name: d.name,
-          siteName: d.site_name,
-          tenantId: d.tenant_id,
-          registrationStatus: d.status,
-          status,
-          lastHeartbeatAt: d.last_heartbeat_at ? new Date(d.last_heartbeat_at).toISOString() : null,
-          healthScore: d.health_score,
-          firmwareVersion: d.firmware_version,
-          signalRssi: d.last_reported_rssi
-        };
-      })
-    );
-    res.json({ success: true, totalCount: devices.length, data: devices });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/devices', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const registeredDevices = await getAllHardwareDevices();
+  const devices = await Promise.all(
+    registeredDevices.map(async (d) => {
+      const status = await redisPool.getDeviceState(d.device_id);
+      return {
+        deviceCode: d.device_id,
+        name: d.name,
+        siteName: d.site_name,
+        tenantId: d.tenant_id,
+        registrationStatus: d.status,
+        status,
+        lastHeartbeatAt: d.last_heartbeat_at ? new Date(d.last_heartbeat_at).toISOString() : null,
+        healthScore: d.health_score,
+        firmwareVersion: d.firmware_version,
+        signalRssi: d.last_reported_rssi
+      };
+    })
+  );
+  res.json({ success: true, totalCount: devices.length, data: devices });
+}));
 
 /**
  * @swagger
@@ -73,14 +70,10 @@ router.get('/devices', authenticateJWT, authorizeRoles('SUPER_ADMIN'), async (re
  *       200:
  *         description: Cihaz listesi başarıyla getirildi.
  */
-router.get('/hardware-devices', authenticateJWT, authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const devices = await getTenantHardwareDevices();
-    res.json({ success: true, totalCount: devices.length, data: devices });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/hardware-devices', authenticateJWT, authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const devices = await getTenantHardwareDevices();
+  res.json({ success: true, totalCount: devices.length, data: devices });
+}));
 
 /**
  * @swagger
@@ -102,26 +95,22 @@ router.post(
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
   validateRequest({ body: createHardwareDeviceSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      // BILL-1702 AC: "limit aşımında yeni kayıt engelleme."
-      const deviceLimit = await isPackageLimitReached(req.user!.tenantId, 'devices');
-      if (deviceLimit.reached) {
-        throw new ConflictError(
-          `Paket limitine ulaşıldı: cihaz sayısı (${deviceLimit.current}/${deviceLimit.limit}). Devam etmek için paketinizi yükseltin.`
-        );
-      }
-
-      const { device, secret } = await createHardwareDevice(req.body);
-      res.json({
-        success: true,
-        message: 'Cihaz kaydedildi. Secret yalnızca bu yanıtta gösterilecek, tekrar alınamaz.',
-        data: { ...device, secret }
-      });
-    } catch (error: any) {
-      next(error);
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    // BILL-1702 AC: "limit aşımında yeni kayıt engelleme."
+    const deviceLimit = await isPackageLimitReached(req.user!.tenantId, 'devices');
+    if (deviceLimit.reached) {
+      throw new ConflictError(
+        `Paket limitine ulaşıldı: cihaz sayısı (${deviceLimit.current}/${deviceLimit.limit}). Devam etmek için paketinizi yükseltin.`
+      );
     }
-  }
+
+    const { device, secret } = await createHardwareDevice(req.body);
+    res.json({
+      success: true,
+      message: 'Cihaz kaydedildi. Secret yalnızca bu yanıtta gösterilecek, tekrar alınamaz.',
+      data: { ...device, secret }
+    });
+  })
 );
 
 /**
@@ -148,18 +137,14 @@ router.post(
   '/hardware-devices/:deviceId/rotate-secret',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const { device, secret } = await rotateHardwareDeviceSecret(req.params.deviceId);
-      res.json({
-        success: true,
-        message: 'Secret rotasyonu tamamlandı. Yeni secret yalnızca bu yanıtta gösterilecek.',
-        data: { ...device, secret }
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { device, secret } = await rotateHardwareDeviceSecret(req.params.deviceId);
+    res.json({
+      success: true,
+      message: 'Secret rotasyonu tamamlandı. Yeni secret yalnızca bu yanıtta gösterilecek.',
+      data: { ...device, secret }
+    });
+  })
 );
 
 /**
@@ -183,28 +168,20 @@ router.post(
   '/hardware-devices/:deviceId/block',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const device = await blockHardwareDevice(req.params.deviceId);
-      res.json({ success: true, message: 'Cihaz bloke edildi.', data: device });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const device = await blockHardwareDevice(req.params.deviceId);
+    res.json({ success: true, message: 'Cihaz bloke edildi.', data: device });
+  })
 );
 
 router.post(
   '/hardware-devices/:deviceId/unblock',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const device = await unblockHardwareDevice(req.params.deviceId);
-      res.json({ success: true, message: 'Cihazın bloku kaldırıldı.', data: device });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const device = await unblockHardwareDevice(req.params.deviceId);
+    res.json({ success: true, message: 'Cihazın bloku kaldırıldı.', data: device });
+  })
 );
 
 /**
@@ -232,14 +209,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
   validateRequest({ body: relocateHardwareDeviceSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const device = await relocateHardwareDevice(req.params.deviceId, req.body.siteName);
-      res.json({ success: true, message: 'Cihaz nakledildi.', data: device });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const device = await relocateHardwareDevice(req.params.deviceId, req.body.siteName);
+    res.json({ success: true, message: 'Cihaz nakledildi.', data: device });
+  })
 );
 
 /**
@@ -259,14 +232,10 @@ router.patch(
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
   validateRequest({ body: setDeviceTankSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await setHardwareDeviceTank(req.params.deviceId, req.body.tankName ?? null);
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await setHardwareDeviceTank(req.params.deviceId, req.body.tankName ?? null);
+    res.json({ success: true, data: result });
+  })
 );
 
 export default router;

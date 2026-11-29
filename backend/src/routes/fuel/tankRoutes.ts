@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   getTenantTanks,
   createTank,
@@ -15,6 +15,7 @@ import {
 import { setStrappingTableSchema, parseStrappingCsv, tankVolumeQuerySchema } from '../../schemas/strappingTableSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createTankSchema, updateTankSchema } from '../../schemas/tankSchema';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
 
@@ -32,20 +33,16 @@ const router = Router();
  *       200:
  *         description: Tank listesi başarıyla getirildi.
  */
-router.get('/tanks', authenticateJWT, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const tanks = await getTenantTanks(siteScopeFor(req.user!));
+router.get('/tanks', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const tanks = await getTenantTanks(siteScopeFor(req.user!));
 
-    res.json({
-      success: true,
-      tenantId: req.user?.tenantId,
-      totalCount: tanks.length,
-      data: tanks
-    });
-  } catch (error: any) {
-    next(error);
-  }
-});
+  res.json({
+    success: true,
+    tenantId: req.user?.tenantId,
+    totalCount: tanks.length,
+    data: tanks
+  });
+}));
 
 /**
  * @swagger
@@ -64,33 +61,29 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ body: createTankSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const { name, capacityLiters, currentLevelLiters, fuelType, siteName, status, deadVolumeLiters, sensorDevEui, sensorMountHeightMm, operationalStatus } = req.body;
-      const tankData = {
-        name,
-        capacity_liters: capacityLiters,
-        current_level_liters: currentLevelLiters,
-        fuel_type: fuelType || 'Motorin',
-        site_name: siteName || 'Gebze Ana Şantiye',
-        status: status || 'GÜVENLİ',
-        dead_volume_liters: deadVolumeLiters,
-        sensor_dev_eui: sensorDevEui,
-        sensor_mount_height_mm: sensorMountHeightMm,
-        operational_status: operationalStatus
-      };
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { name, capacityLiters, currentLevelLiters, fuelType, siteName, status, deadVolumeLiters, sensorDevEui, sensorMountHeightMm, operationalStatus } = req.body;
+    const tankData = {
+      name,
+      capacity_liters: capacityLiters,
+      current_level_liters: currentLevelLiters,
+      fuel_type: fuelType || 'Motorin',
+      site_name: siteName || 'Gebze Ana Şantiye',
+      status: status || 'GÜVENLİ',
+      dead_volume_liters: deadVolumeLiters,
+      sensor_dev_eui: sensorDevEui,
+      sensor_mount_height_mm: sensorMountHeightMm,
+      operational_status: operationalStatus
+    };
 
-      const newTank = await createTank(tankData);
+    const newTank = await createTank(tankData);
 
-      res.json({
-        success: true,
-        message: 'Tank başarıyla kaydedildi.',
-        data: newTank
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+    res.json({
+      success: true,
+      message: 'Tank başarıyla kaydedildi.',
+      data: newTank
+    });
+  })
 );
 
 /**
@@ -116,41 +109,37 @@ router.put(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ body: updateTankSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const id = req.params.id;
-      const {
-        name, capacityLiters, currentLevelLiters, fuelType, siteName, status, lowStockThresholdLiters, reorderLeadDays,
-        deadVolumeLiters, sensorDevEui, sensorMountHeightMm, operationalStatus
-      } = req.body;
-      const updateData = {
-        ...(name && { name }),
-        ...(capacityLiters !== undefined && { capacity_liters: capacityLiters }),
-        ...(currentLevelLiters !== undefined && { current_level_liters: currentLevelLiters }),
-        ...(fuelType && { fuel_type: fuelType }),
-        ...(siteName && { site_name: siteName }),
-        ...(status && { status }),
-        ...(lowStockThresholdLiters !== undefined && { low_stock_threshold_liters: lowStockThresholdLiters }),
-        ...(reorderLeadDays !== undefined && { reorder_lead_days: reorderLeadDays }),
-        ...(deadVolumeLiters !== undefined && { dead_volume_liters: deadVolumeLiters }),
-        // sensorDevEui: null GÖNDERİLİRSE eşleştirme KALDIRILIR (sensör söküldü/değiştirildi) —
-        // bu yüzden `!== undefined` (falsy ama anlamlı bir null'ı da geçirir), `sensorDevEui &&` DEĞİL.
-        ...(sensorDevEui !== undefined && { sensor_dev_eui: sensorDevEui }),
-        ...(sensorMountHeightMm !== undefined && { sensor_mount_height_mm: sensorMountHeightMm }),
-        ...(operationalStatus && { operational_status: operationalStatus })
-      };
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const id = req.params.id;
+    const {
+      name, capacityLiters, currentLevelLiters, fuelType, siteName, status, lowStockThresholdLiters, reorderLeadDays,
+      deadVolumeLiters, sensorDevEui, sensorMountHeightMm, operationalStatus
+    } = req.body;
+    const updateData = {
+      ...(name && { name }),
+      ...(capacityLiters !== undefined && { capacity_liters: capacityLiters }),
+      ...(currentLevelLiters !== undefined && { current_level_liters: currentLevelLiters }),
+      ...(fuelType && { fuel_type: fuelType }),
+      ...(siteName && { site_name: siteName }),
+      ...(status && { status }),
+      ...(lowStockThresholdLiters !== undefined && { low_stock_threshold_liters: lowStockThresholdLiters }),
+      ...(reorderLeadDays !== undefined && { reorder_lead_days: reorderLeadDays }),
+      ...(deadVolumeLiters !== undefined && { dead_volume_liters: deadVolumeLiters }),
+      // sensorDevEui: null GÖNDERİLİRSE eşleştirme KALDIRILIR (sensör söküldü/değiştirildi) —
+      // bu yüzden `!== undefined` (falsy ama anlamlı bir null'ı da geçirir), `sensorDevEui &&` DEĞİL.
+      ...(sensorDevEui !== undefined && { sensor_dev_eui: sensorDevEui }),
+      ...(sensorMountHeightMm !== undefined && { sensor_mount_height_mm: sensorMountHeightMm }),
+      ...(operationalStatus && { operational_status: operationalStatus })
+    };
 
-      const updatedTank = await updateTank(id, updateData);
+    const updatedTank = await updateTank(id, updateData);
 
-      res.json({
-        success: true,
-        message: 'Tank başarıyla güncellendi.',
-        data: updatedTank
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+    res.json({
+      success: true,
+      message: 'Tank başarıyla güncellendi.',
+      data: updatedTank
+    });
+  })
 );
 
 /**
@@ -175,17 +164,13 @@ router.delete(
   '/tanks/:id',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      await deleteTank(req.params.id);
-      res.json({
-        success: true,
-        message: 'Tank kaydı başarıyla silindi.'
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    await deleteTank(req.params.id);
+    res.json({
+      success: true,
+      message: 'Tank kaydı başarıyla silindi.'
+    });
+  })
 );
 
 /**
@@ -210,27 +195,19 @@ router.get(
   '/tanks/stock-forecast',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getTankStockForecasts() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getTankStockForecasts() });
+  })
 );
 
 router.post(
   '/tanks/stock-forecast-scan',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await runTankStockAlertSweepForCurrentTenant() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await runTankStockAlertSweepForCurrentTenant() });
+  })
 );
 
 /**
@@ -256,55 +233,47 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ body: setStrappingTableSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const tankName = await getTankNameById(req.params.id);
-      const b = req.body as { csvContent?: string; points?: any[]; cylinderConfig?: any; notes?: string };
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const tankName = await getTankNameById(req.params.id);
+    const b = req.body as { csvContent?: string; points?: any[]; cylinderConfig?: any; notes?: string };
 
-      let points = b.points as { levelMm: number; volumeLiters: number }[] | undefined;
-      if (b.csvContent) {
-        const parsed = parseStrappingCsv(b.csvContent);
-        if (parsed.errors.length > 0) {
-          // setTankStrappingTable'ın monotonluk hatasıyla AYNI şekil: details.rows
-          res.status(400).json({
-            success: false,
-            error: 'STRAPPING_CSV_INVALID',
-            message: 'CSV cetveli ayrıştırılamadı — satır bazlı hatalar var.',
-            details: { rows: parsed.errors }
-          });
-          return;
-        }
-        points = parsed.points;
+    let points = b.points as { levelMm: number; volumeLiters: number }[] | undefined;
+    if (b.csvContent) {
+      const parsed = parseStrappingCsv(b.csvContent);
+      if (parsed.errors.length > 0) {
+        // setTankStrappingTable'ın monotonluk hatasıyla AYNI şekil: details.rows
+        res.status(400).json({
+          success: false,
+          error: 'STRAPPING_CSV_INVALID',
+          message: 'CSV cetveli ayrıştırılamadı — satır bazlı hatalar var.',
+          details: { rows: parsed.errors }
+        });
+        return;
       }
-
-      const result = await setTankStrappingTable(
-        tankName,
-        { points, cylinderConfig: b.cylinderConfig, notes: b.notes },
-        req.user!.userId
-      );
-      res.status(201).json({ success: true, data: { tankName, ...result } });
-    } catch (error: any) {
-      next(error);
+      points = parsed.points;
     }
-  }
+
+    const result = await setTankStrappingTable(
+      tankName,
+      { points, cylinderConfig: b.cylinderConfig, notes: b.notes },
+      req.user!.userId
+    );
+    res.status(201).json({ success: true, data: { tankName, ...result } });
+  })
 );
 
 router.get(
   '/tanks/:id/strapping-table',
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const tankName = await getTankNameById(req.params.id);
-      const [effective, history] = await Promise.all([
-        getEffectiveTankVolumeModel(tankName),
-        getTankStrappingTableHistory(tankName)
-      ]);
-      res.json({ success: true, data: { tankName, effective, versionCount: history.length, history } });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const tankName = await getTankNameById(req.params.id);
+    const [effective, history] = await Promise.all([
+      getEffectiveTankVolumeModel(tankName),
+      getTankStrappingTableHistory(tankName)
+    ]);
+    res.json({ success: true, data: { tankName, effective, versionCount: history.length, history } });
+  })
 );
 
 /**
@@ -324,16 +293,12 @@ router.get(
   '/tanks/:id/volume',
   authenticateJWT,
   validateRequest({ query: tankVolumeQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const tankName = await getTankNameById(req.params.id);
-      const q = req.query as unknown as { levelMm: number; tempC?: number; density15?: number };
-      const result = await computeTankVolume(tankName, q.levelMm, q.tempC ?? null, q.density15);
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const tankName = await getTankNameById(req.params.id);
+    const q = req.query as unknown as { levelMm: number; tempC?: number; density15?: number };
+    const result = await computeTankVolume(tankName, q.levelMm, q.tempC ?? null, q.density15);
+    res.json({ success: true, data: result });
+  })
 );
 
 export default router;

@@ -8,6 +8,7 @@ import {
   transactionQuerySchema,
   transactionExportQuerySchema
 } from '../../schemas/transactionSchema';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 import { logger } from '../../utils/logger';
@@ -35,46 +36,42 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER', 'PUMP_OPERATOR'),
   validateRequest({ body: dispenseRequestSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const b = req.body;
-      const newTransaction = await createTransaction({
-        site_name: b.siteName,
-        vehicle_plate: b.vehiclePlate,
-        driver_name: b.driverName ?? null,
-        tank_name: b.tankName ?? null,
-        amount_liters: b.amountLiters,
-        flow_rate_lpm: b.flowRateLpm ?? null,
-        pump_status: b.pumpStatus || 'TAMAMLANTI',
-        type: b.type || 'Manuel',
-        rfid_auth: b.rfidAuth ?? true
-      });
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const b = req.body;
+    const newTransaction = await createTransaction({
+      site_name: b.siteName,
+      vehicle_plate: b.vehiclePlate,
+      driver_name: b.driverName ?? null,
+      tank_name: b.tankName ?? null,
+      amount_liters: b.amountLiters,
+      flow_rate_lpm: b.flowRateLpm ?? null,
+      pump_status: b.pumpStatus || 'TAMAMLANTI',
+      type: b.type || 'Manuel',
+      rfid_auth: b.rfidAuth ?? true
+    });
 
-      recordDispenseCompleted('api'); // OPS-1107
-      // FE-801: ikmal tamamlanır tamamlanmaz aynı kiracının diğer açık
-      // panellerine (örn. Tank Durumu ekranı, başka bir kullanıcının
-      // tarayıcısında) sayfa yenilenmeden anında yansısın diye canlı yayın.
-      const tenantId = req.user?.tenantId;
-      if (tenantId) {
-        try {
-          const freshTanks = await getTenantTanks();
-          broadcastToTenant(tenantId, 'dispense:completed', { transaction: newTransaction, tanks: freshTanks });
-        } catch (broadcastErr) {
-          // Canlı yayın başarısız olsa bile ikmal kaydı zaten kalıcıdır —
-          // bu bir best-effort bildirimdir, isteği başarısız kılmamalı.
-          logger.warn({ err: broadcastErr }, '⚠️ [Socket.io] dispense:completed yayını başarısız oldu.');
-        }
+    recordDispenseCompleted('api'); // OPS-1107
+    // FE-801: ikmal tamamlanır tamamlanmaz aynı kiracının diğer açık
+    // panellerine (örn. Tank Durumu ekranı, başka bir kullanıcının
+    // tarayıcısında) sayfa yenilenmeden anında yansısın diye canlı yayın.
+    const tenantId = req.user?.tenantId;
+    if (tenantId) {
+      try {
+        const freshTanks = await getTenantTanks();
+        broadcastToTenant(tenantId, 'dispense:completed', { transaction: newTransaction, tanks: freshTanks });
+      } catch (broadcastErr) {
+        // Canlı yayın başarısız olsa bile ikmal kaydı zaten kalıcıdır —
+        // bu bir best-effort bildirimdir, isteği başarısız kılmamalı.
+        logger.warn({ err: broadcastErr }, '⚠️ [Socket.io] dispense:completed yayını başarısız oldu.');
       }
-
-      res.json({
-        success: true,
-        message: 'İkmal başarıyla kaydedildi.',
-        data: newTransaction
-      });
-    } catch (error: any) {
-      next(error);
     }
-  }
+
+    res.json({
+      success: true,
+      message: 'İkmal başarıyla kaydedildi.',
+      data: newTransaction
+    });
+  })
 );
 
 /**
@@ -121,41 +118,37 @@ router.get(
   '/transactions',
   authenticateJWT,
   validateRequest({ query: transactionQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as {
-        page: number;
-        pageSize: number;
-        startDate?: string;
-        endDate?: string;
-        siteName?: string;
-        vehiclePlate?: string;
-        driverName?: string;
-        tankName?: string;
-        pumpStatus?: string;
-        type?: string;
-        search?: string;
-        sortBy?: string;
-        sortDir?: 'asc' | 'desc';
-      };
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as {
+      page: number;
+      pageSize: number;
+      startDate?: string;
+      endDate?: string;
+      siteName?: string;
+      vehiclePlate?: string;
+      driverName?: string;
+      tankName?: string;
+      pumpStatus?: string;
+      type?: string;
+      search?: string;
+      sortBy?: string;
+      sortDir?: 'asc' | 'desc';
+    };
 
-      const result = await getTenantTransactionsPaginated(q, siteScopeFor(req.user!));
+    const result = await getTenantTransactionsPaginated(q, siteScopeFor(req.user!));
 
-      res.json({
-        success: true,
-        data: result.data,
-        pagination: {
-          page: result.page,
-          pageSize: result.pageSize,
-          totalCount: result.totalCount,
-          totalPages: result.totalPages,
-          totalLiters: result.totalLiters
-        }
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+    res.json({
+      success: true,
+      data: result.data,
+      pagination: {
+        page: result.page,
+        pageSize: result.pageSize,
+        totalCount: result.totalCount,
+        totalPages: result.totalPages,
+        totalLiters: result.totalLiters
+      }
+    });
+  })
 );
 
 /**

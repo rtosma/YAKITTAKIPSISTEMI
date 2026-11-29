@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import { createFirmwareArtifact, getFirmwareArtifacts } from '../../db/adminDb';
 import {
   startFirmwareRollout,
@@ -14,6 +14,7 @@ import {
   reportRolloutRollbackSchema
 } from '../../schemas/firmwareRolloutSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -43,14 +44,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...FIRMWARE_ARTIFACT_MANAGER_ROLES),
   validateRequest({ body: createFirmwareArtifactSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const artifact = await createFirmwareArtifact(req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: artifact });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const artifact = await createFirmwareArtifact(req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: artifact });
+  })
 );
 
 router.get(
@@ -58,15 +55,11 @@ router.get(
   authenticateJWT,
   authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
   validateRequest({ query: listFirmwareArtifactQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { hardwareRevision?: string; channel?: string };
-      const rows = await getFirmwareArtifacts(q);
-      res.json({ success: true, totalCount: rows.length, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { hardwareRevision?: string; channel?: string };
+    const rows = await getFirmwareArtifacts(q);
+    res.json({ success: true, totalCount: rows.length, data: rows });
+  })
 );
 
 /**
@@ -92,14 +85,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
   validateRequest({ body: startFirmwareRolloutSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await startFirmwareRollout(req.body.firmwareArtifactId, req.body.siteName ?? null, req.user!.userId);
-      res.status(201).json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await startFirmwareRollout(req.body.firmwareArtifactId, req.body.siteName ?? null, req.user!.userId);
+    res.status(201).json({ success: true, data: result });
+  })
 );
 
 router.get(
@@ -107,28 +96,20 @@ router.get(
   authenticateJWT,
   authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
   validateRequest({ query: listFirmwareRolloutQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { status?: string };
-      const rows = await getFirmwareRollouts(q);
-      res.json({ success: true, totalCount: rows.length, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { status?: string };
+    const rows = await getFirmwareRollouts(q);
+    res.json({ success: true, totalCount: rows.length, data: rows });
+  })
 );
 
 router.get(
   '/firmware-rollouts/:id',
   authenticateJWT,
   authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getFirmwareRollout(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getFirmwareRollout(req.params.id) });
+  })
 );
 
 /**
@@ -148,14 +129,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
   validateRequest({ body: reportRolloutRollbackSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const record = await reportRolloutDeviceRollback(req.params.id, req.params.deviceId, req.body.reason);
-      res.json({ success: true, data: record });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const record = await reportRolloutDeviceRollback(req.params.id, req.params.deviceId, req.body.reason);
+    res.json({ success: true, data: record });
+  })
 );
 
 export default router;

@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction, Request } from 'express';
+import { Router, Response, Request } from 'express';
 import { runWithTenant } from '../../context/tenantContext';
 import {
   createReportSchedule,
@@ -18,6 +18,7 @@ import {
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError } from '../../utils/errors';
 import { pool } from '../../db/postgresPool';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
 
@@ -49,23 +50,15 @@ router.post(
   authenticateJWT,
   authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
   validateRequest({ body: createReportScheduleSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const schedule = await createReportSchedule(req.body, req.user!.userId, req.user!.role, siteScopeFor(req.user!));
-      res.status(201).json({ success: true, data: schedule });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const schedule = await createReportSchedule(req.body, req.user!.userId, req.user!.role, siteScopeFor(req.user!));
+    res.status(201).json({ success: true, data: schedule });
+  })
 );
 
-router.get('/report-schedules', authenticateJWT, authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES), async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await listReportSchedulesForCurrentTenant() });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/report-schedules', authenticateJWT, authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await listReportSchedulesForCurrentTenant() });
+}));
 
 /**
  * @swagger
@@ -88,13 +81,9 @@ router.get(
   authenticateJWT,
   authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
   validateRequest({ params: reportScheduleIdParamsSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getReportSchedule(req.params.scheduleId) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getReportSchedule(req.params.scheduleId) });
+  })
 );
 
 router.patch(
@@ -102,13 +91,9 @@ router.patch(
   authenticateJWT,
   authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
   validateRequest({ params: reportScheduleIdParamsSchema, body: updateReportScheduleSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await updateReportSchedule(req.params.scheduleId, req.body) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await updateReportSchedule(req.params.scheduleId, req.body) });
+  })
 );
 
 router.delete(
@@ -116,14 +101,10 @@ router.delete(
   authenticateJWT,
   authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
   validateRequest({ params: reportScheduleIdParamsSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      await deleteReportSchedule(req.params.scheduleId);
-      res.json({ success: true });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    await deleteReportSchedule(req.params.scheduleId);
+    res.json({ success: true });
+  })
 );
 
 /**
@@ -139,13 +120,9 @@ router.get(
   authenticateJWT,
   authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
   validateRequest({ params: reportScheduleIdParamsSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await listReportDeliveriesForSchedule(req.params.scheduleId) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await listReportDeliveriesForSchedule(req.params.scheduleId) });
+  })
 );
 
 /**
@@ -161,23 +138,19 @@ router.get(
 router.get(
   '/report-deliveries/:deliveryId/download/:token',
   validateRequest({ params: reportDeliveryDownloadParamsSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const lookup = await pool.query('SELECT tenant_id FROM report_deliveries WHERE id = $1', [req.params.deliveryId]);
-      if (lookup.rows.length === 0) {
-        throw new NotFoundError('Geçersiz veya süresi dolmuş indirme bağlantısı.');
-      }
-      const tenantId = lookup.rows[0].tenant_id;
-
-      const payload = await runWithTenant({ tenantId }, () => verifyAndConsumeReportDeliveryDownload(req.params.deliveryId, req.params.token));
-
-      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${payload.fileName}"`);
-      res.send(payload.fileData);
-    } catch (error: any) {
-      next(error);
+  asyncHandler(async (req: Request, res: Response) => {
+    const lookup = await pool.query('SELECT tenant_id FROM report_deliveries WHERE id = $1', [req.params.deliveryId]);
+    if (lookup.rows.length === 0) {
+      throw new NotFoundError('Geçersiz veya süresi dolmuş indirme bağlantısı.');
     }
-  }
+    const tenantId = lookup.rows[0].tenant_id;
+
+    const payload = await runWithTenant({ tenantId }, () => verifyAndConsumeReportDeliveryDownload(req.params.deliveryId, req.params.token));
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${payload.fileName}"`);
+    res.send(payload.fileData);
+  })
 );
 
 export default router;

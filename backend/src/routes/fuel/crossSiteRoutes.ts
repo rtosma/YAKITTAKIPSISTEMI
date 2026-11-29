@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   getTenantCrossSitePermissions,
   createCrossSitePermission,
@@ -6,6 +6,7 @@ import {
 } from '../../db/tenantDb';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createCrossSitePermissionSchema, updateCrossSitePermissionStatusSchema } from '../../schemas/crossSiteSchema';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -22,14 +23,10 @@ const router = Router();
  *       200:
  *         description: Yetki listesi başarıyla getirildi.
  */
-router.get('/cross-site-permissions', authenticateJWT, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const permissions = await getTenantCrossSitePermissions();
-    res.json({ success: true, totalCount: permissions.length, data: permissions });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/cross-site-permissions', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const permissions = await getTenantCrossSitePermissions();
+  res.json({ success: true, totalCount: permissions.length, data: permissions });
+}));
 
 /**
  * @swagger
@@ -51,22 +48,18 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ body: createCrossSitePermissionSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const b = req.body;
-      const newPermission = await createCrossSitePermission({
-        vehicle_plate: b.vehiclePlate,
-        driver_name: b.driverName ?? null,
-        home_site: b.homeSite,
-        target_site: b.targetSite,
-        allowed_liters: b.allowedLiters,
-        expiry_date: b.expiryDate
-      });
-      res.json({ success: true, message: 'Çapraz şantiye yetkisi oluşturuldu.', data: newPermission });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const b = req.body;
+    const newPermission = await createCrossSitePermission({
+      vehicle_plate: b.vehiclePlate,
+      driver_name: b.driverName ?? null,
+      home_site: b.homeSite,
+      target_site: b.targetSite,
+      allowed_liters: b.allowedLiters,
+      expiry_date: b.expiryDate
+    });
+    res.json({ success: true, message: 'Çapraz şantiye yetkisi oluşturuldu.', data: newPermission });
+  })
 );
 
 /**
@@ -91,14 +84,10 @@ router.patch(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
   validateRequest({ body: updateCrossSitePermissionStatusSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const updated = await updateCrossSitePermissionStatus(req.params.id, req.body.status);
-      res.json({ success: true, message: 'Yetki durumu güncellendi.', data: updated });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const updated = await updateCrossSitePermissionStatus(req.params.id, req.body.status);
+    res.json({ success: true, message: 'Yetki durumu güncellendi.', data: updated });
+  })
 );
 
 export default router;

@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   createVehicleMaintenanceRecord,
   getVehicleMaintenanceRecords,
@@ -13,6 +13,7 @@ import {
   totalCostOfOwnershipQuerySchema
 } from '../../schemas/vehicleMaintenanceSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { MAINTENANCE_MANAGER_ROLES } from '../shared/accessRules';
 
@@ -38,27 +39,19 @@ router.post(
   authenticateJWT,
   authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
   validateRequest({ body: createVehicleMaintenanceRecordSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const record = await createVehicleMaintenanceRecord(req.params.id, req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: record });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const record = await createVehicleMaintenanceRecord(req.params.id, req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: record });
+  })
 );
 
 router.get(
   '/vehicles/:id/maintenance-records',
   authenticateJWT,
   authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getVehicleMaintenanceRecords(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getVehicleMaintenanceRecords(req.params.id) });
+  })
 );
 
 /**
@@ -78,15 +71,11 @@ router.get(
   authenticateJWT,
   authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
   validateRequest({ query: totalCostOfOwnershipQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { sinceDate?: string };
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getVehicleTotalCostOfOwnership(req.params.id, q.sinceDate) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { sinceDate?: string };
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getVehicleTotalCostOfOwnership(req.params.id, q.sinceDate) });
+  })
 );
 
 /**
@@ -101,13 +90,9 @@ router.get(
   '/maintenance-records/:id',
   authenticateJWT,
   authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getVehicleMaintenanceRecord(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getVehicleMaintenanceRecord(req.params.id) });
+  })
 );
 
 /**
@@ -123,13 +108,9 @@ router.get(
   '/maintenance-records/:id/consumption-impact',
   authenticateJWT,
   authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getMaintenanceConsumptionImpact(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getMaintenanceConsumptionImpact(req.params.id) });
+  })
 );
 
 /**
@@ -150,27 +131,19 @@ router.get(
   '/fleet/maintenance/upcoming',
   authenticateJWT,
   authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getUpcomingMaintenanceReminders() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getUpcomingMaintenanceReminders() });
+  })
 );
 
 router.post(
   '/fleet/maintenance/reminder-scan',
   authenticateJWT,
   authorizeRoles(...MAINTENANCE_SCAN_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await runMaintenanceReminderSweepForCurrentTenant() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await runMaintenanceReminderSweepForCurrentTenant() });
+  })
 );
 
 export default router;

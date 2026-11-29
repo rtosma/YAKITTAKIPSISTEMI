@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   createInventoryItem,
   getInventoryItems,
@@ -15,6 +15,7 @@ import {
   recordInventoryCountSchema
 } from '../../schemas/inventorySchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
 
@@ -41,40 +42,28 @@ router.post(
   authenticateJWT,
   authorizeRoles(...INVENTORY_MANAGER_ROLES),
   validateRequest({ body: createInventoryItemSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const item = await createInventoryItem(req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: item });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const item = await createInventoryItem(req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: item });
+  })
 );
 
 router.get(
   '/inventory-items',
   authenticateJWT,
   authorizeRoles(...INVENTORY_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getInventoryItems(siteScopeFor(req.user!)) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getInventoryItems(siteScopeFor(req.user!)) });
+  })
 );
 
 router.get(
   '/inventory-items/:id',
   authenticateJWT,
   authorizeRoles(...INVENTORY_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getInventoryItem(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getInventoryItem(req.params.id) });
+  })
 );
 
 /**
@@ -97,27 +86,19 @@ router.post(
   authenticateJWT,
   authorizeRoles(...INVENTORY_MANAGER_ROLES),
   validateRequest({ body: recordInventoryMovementSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const movement = await recordInventoryMovement(req.params.id, req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: movement });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const movement = await recordInventoryMovement(req.params.id, req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: movement });
+  })
 );
 
 router.get(
   '/inventory-items/:id/movements',
   authenticateJWT,
   authorizeRoles(...INVENTORY_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getInventoryMovements(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getInventoryMovements(req.params.id) });
+  })
 );
 
 /**
@@ -134,14 +115,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...INVENTORY_MANAGER_ROLES),
   validateRequest({ body: recordInventoryCountSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const movement = await recordInventoryCount(req.params.id, req.body.countedQuantity, req.body.note, req.user!.userId);
-      res.status(201).json({ success: true, data: movement });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const movement = await recordInventoryCount(req.params.id, req.body.countedQuantity, req.body.note, req.user!.userId);
+    res.status(201).json({ success: true, data: movement });
+  })
 );
 
 /**
@@ -162,27 +139,19 @@ router.get(
   '/inventory/critical-stock',
   authenticateJWT,
   authorizeRoles(...INVENTORY_MANAGER_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getCriticalStockItems() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getCriticalStockItems() });
+  })
 );
 
 router.post(
   '/inventory/critical-stock-scan',
   authenticateJWT,
   authorizeRoles(...INVENTORY_SCAN_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await runInventoryCriticalStockSweepForCurrentTenant() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await runInventoryCriticalStockSweepForCurrentTenant() });
+  })
 );
 
 export default router;

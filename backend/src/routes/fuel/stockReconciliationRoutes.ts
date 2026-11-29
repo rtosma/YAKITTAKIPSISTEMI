@@ -1,7 +1,8 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import { computeStockReconciliation, getStockReconciliations, getStockReconciliation } from '../../db/tenantDb';
 import { createReconciliationSchema, listReconciliationQuerySchema } from '../../schemas/stockReconciliationSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 import { logger } from '../../utils/logger';
@@ -37,47 +38,39 @@ router.post(
   authenticateJWT,
   authorizeRoles(...RECONCILIATION_ROLES),
   validateRequest({ body: createReconciliationSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await computeStockReconciliation(req.params.id, req.body, req.user!.userId);
-      const tenantId = req.user?.tenantId;
-      if (tenantId && result.alarm) {
-        try {
-          const r = result.reconciliation;
-          broadcastToTenant(tenantId, 'stock:reconciliation-alert', {
-            tankId: r.tank_id,
-            tankName: r.tank_name,
-            siteName: r.site_name,
-            periodType: r.period_type,
-            closingBookLiters: Number(r.closing_book_liters),
-            physicalLiters: Number(r.physical_liters),
-            varianceLiters: Number(r.variance_liters),
-            variancePct: Number(r.variance_pct),
-            classification: r.classification
-          });
-        } catch (broadcastErr) {
-          logger.warn({ err: broadcastErr }, '[FUEL-409] stock:reconciliation-alert yayını başarısız (kayıt yine de oluşturuldu).');
-        }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await computeStockReconciliation(req.params.id, req.body, req.user!.userId);
+    const tenantId = req.user?.tenantId;
+    if (tenantId && result.alarm) {
+      try {
+        const r = result.reconciliation;
+        broadcastToTenant(tenantId, 'stock:reconciliation-alert', {
+          tankId: r.tank_id,
+          tankName: r.tank_name,
+          siteName: r.site_name,
+          periodType: r.period_type,
+          closingBookLiters: Number(r.closing_book_liters),
+          physicalLiters: Number(r.physical_liters),
+          varianceLiters: Number(r.variance_liters),
+          variancePct: Number(r.variance_pct),
+          classification: r.classification
+        });
+      } catch (broadcastErr) {
+        logger.warn({ err: broadcastErr }, '[FUEL-409] stock:reconciliation-alert yayını başarısız (kayıt yine de oluşturuldu).');
       }
-      res.status(201).json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
     }
-  }
+    res.status(201).json({ success: true, data: result });
+  })
 );
 
 router.get(
   '/tanks/:id/reconciliations',
   authenticateJWT,
   authorizeRoles(...RECONCILIATION_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const recs = await getStockReconciliations({ tankId: req.params.id });
-      res.json({ success: true, totalCount: recs.length, data: recs });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const recs = await getStockReconciliations({ tankId: req.params.id });
+    res.json({ success: true, totalCount: recs.length, data: recs });
+  })
 );
 
 /**
@@ -94,28 +87,20 @@ router.get(
   authenticateJWT,
   authorizeRoles(...RECONCILIATION_ROLES),
   validateRequest({ query: listReconciliationQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { tankId?: string; status?: string; from?: string; to?: string };
-      const recs = await getStockReconciliations(q);
-      res.json({ success: true, totalCount: recs.length, data: recs });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { tankId?: string; status?: string; from?: string; to?: string };
+    const recs = await getStockReconciliations(q);
+    res.json({ success: true, totalCount: recs.length, data: recs });
+  })
 );
 
 router.get(
   '/stock-reconciliations/:id',
   authenticateJWT,
   authorizeRoles(...RECONCILIATION_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await getStockReconciliation(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await getStockReconciliation(req.params.id) });
+  })
 );
 
 export default router;

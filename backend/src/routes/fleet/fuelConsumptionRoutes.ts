@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   getFleetConsumptionReport,
   getFleetConsumptionComparison,
@@ -16,6 +16,7 @@ import {
   consumptionAnomalyScanSchema
 } from '../../schemas/consumptionAnomalySchemaFleet';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 
@@ -42,14 +43,10 @@ router.get(
   authenticateJWT,
   authorizeRoles(...FLEET_CONSUMPTION_ROLES),
   validateRequest({ query: fleetConsumptionQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { periodLabel: string; vehicleId?: string };
-      res.json({ success: true, data: await getFleetConsumptionReport(q.periodLabel, q.vehicleId) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { periodLabel: string; vehicleId?: string };
+    res.json({ success: true, data: await getFleetConsumptionReport(q.periodLabel, q.vehicleId) });
+  })
 );
 
 /**
@@ -66,14 +63,10 @@ router.get(
   authenticateJWT,
   authorizeRoles(...FLEET_CONSUMPTION_ROLES),
   validateRequest({ query: fleetComparisonQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { periodLabel: string; groupBy: 'vehicle_type' | 'site_name' };
-      res.json({ success: true, data: await getFleetConsumptionComparison(q.periodLabel, q.groupBy) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { periodLabel: string; groupBy: 'vehicle_type' | 'site_name' };
+    res.json({ success: true, data: await getFleetConsumptionComparison(q.periodLabel, q.groupBy) });
+  })
 );
 
 /**
@@ -90,14 +83,10 @@ router.get(
   authenticateJWT,
   authorizeRoles(...FLEET_CONSUMPTION_ROLES),
   validateRequest({ query: fleetTrendQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { vehicleId: string; periods: number };
-      res.json({ success: true, data: await getFleetConsumptionTrend(q.vehicleId, q.periods) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { vehicleId: string; periods: number };
+    res.json({ success: true, data: await getFleetConsumptionTrend(q.vehicleId, q.periods) });
+  })
 );
 
 /**
@@ -119,14 +108,10 @@ router.get(
   authenticateJWT,
   authorizeRoles(...FLEET_CONSUMPTION_ROLES),
   validateRequest({ query: vehicleConsumptionAnomalyQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { vehicleId: string; periodLabel: string };
-      res.json({ success: true, data: await getVehicleConsumptionAnomaly(q.vehicleId, q.periodLabel) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { vehicleId: string; periodLabel: string };
+    res.json({ success: true, data: await getVehicleConsumptionAnomaly(q.vehicleId, q.periodLabel) });
+  })
 );
 
 /**
@@ -146,20 +131,16 @@ router.post(
   authenticateJWT,
   authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
   validateRequest({ body: consumptionAnomalyScanSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await scanConsumptionAnomalies(req.body.periodLabel);
-      const tenantId = req.user?.tenantId;
-      if (tenantId && result.anomalies > 0) {
-        try {
-          broadcastToTenant(tenantId, 'consumption-anomaly:scanned', { periodLabel: result.periodLabel, anomalies: result.anomalies });
-        } catch { /* */ }
-      }
-      res.json({ success: true, data: { periodLabel: result.periodLabel, scanned: result.scanned, anomalies: result.anomalies, insufficientData: result.insufficientData, results: result.results } });
-    } catch (error: any) {
-      next(error);
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await scanConsumptionAnomalies(req.body.periodLabel);
+    const tenantId = req.user?.tenantId;
+    if (tenantId && result.anomalies > 0) {
+      try {
+        broadcastToTenant(tenantId, 'consumption-anomaly:scanned', { periodLabel: result.periodLabel, anomalies: result.anomalies });
+      } catch { /* */ }
     }
-  }
+    res.json({ success: true, data: { periodLabel: result.periodLabel, scanned: result.scanned, anomalies: result.anomalies, insufficientData: result.insufficientData, results: result.results } });
+  })
 );
 
 export default router;

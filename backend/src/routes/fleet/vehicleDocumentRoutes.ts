@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction, Request } from 'express';
+import { Router, Response, Request } from 'express';
 import { runWithTenant } from '../../context/tenantContext';
 import {
   uploadVehicleDocument,
@@ -11,6 +11,7 @@ import { uploadVehicleDocumentSchema } from '../../schemas/vehicleDocumentSchema
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError } from '../../utils/errors';
 import { pool } from '../../db/postgresPool';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { MAINTENANCE_MANAGER_ROLES } from '../shared/accessRules';
 
@@ -41,23 +42,15 @@ router.post(
   authenticateJWT,
   authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
   validateRequest({ body: uploadVehicleDocumentSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const meta = await uploadVehicleDocument(req.params.id, req.body, req.user!.userId);
-      res.json({ success: true, message: 'Belge yüklendi.', data: meta });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const meta = await uploadVehicleDocument(req.params.id, req.body, req.user!.userId);
+    res.json({ success: true, message: 'Belge yüklendi.', data: meta });
+  })
 );
 
-router.get('/vehicles/:id/documents', authenticateJWT, authorizeRoles(...MAINTENANCE_MANAGER_ROLES), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await getVehicleDocuments(req.params.id) });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/vehicles/:id/documents', authenticateJWT, authorizeRoles(...MAINTENANCE_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await getVehicleDocuments(req.params.id) });
+}));
 
 /**
  * @swagger
@@ -71,16 +64,12 @@ router.get('/vehicles/:id/documents', authenticateJWT, authorizeRoles(...MAINTEN
  *     security:
  *       - bearerAuth: []
  */
-router.get('/vehicle-documents/:id/content', authenticateJWT, authorizeRoles(...MAINTENANCE_MANAGER_ROLES), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const doc = await getVehicleDocumentContent(req.params.id, req.user!.userId);
-    res.setHeader('Content-Type', doc.mimeType);
-    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(doc.fileName)}"`);
-    res.send(doc.fileContent);
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.get('/vehicle-documents/:id/content', authenticateJWT, authorizeRoles(...MAINTENANCE_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const doc = await getVehicleDocumentContent(req.params.id, req.user!.userId);
+  res.setHeader('Content-Type', doc.mimeType);
+  res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(doc.fileName)}"`);
+  res.send(doc.fileContent);
+}));
 
 /**
  * @swagger
@@ -99,17 +88,13 @@ router.post(
   '/vehicle-documents/:id/download-link',
   authenticateJWT,
   authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const link = await generateVehicleDocumentDownloadLink(req.params.id, req.user!.userId);
-      res.status(201).json({
-        success: true,
-        data: { downloadUrl: `/api/v1/vehicle-documents/${link.documentId}/download/${link.token}`, expiresAt: link.expiresAt }
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const link = await generateVehicleDocumentDownloadLink(req.params.id, req.user!.userId);
+    res.status(201).json({
+      success: true,
+      data: { downloadUrl: `/api/v1/vehicle-documents/${link.documentId}/download/${link.token}`, expiresAt: link.expiresAt }
+    });
+  })
 );
 
 /**
@@ -124,21 +109,17 @@ router.post(
  *       süre kontrol edilir, indirme audit'lenir.
  *     security: []
  */
-router.get('/vehicle-documents/:id/download/:token', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const lookup = await pool.query('SELECT tenant_id FROM vehicle_documents WHERE id = $1', [req.params.id]);
-    if (lookup.rows.length === 0) {
-      throw new NotFoundError('Geçersiz veya süresi dolmuş indirme bağlantısı.');
-    }
-    const tenantId = lookup.rows[0].tenant_id;
-
-    const doc = await runWithTenant({ tenantId }, () => verifyAndConsumeVehicleDocumentDownload(req.params.id, req.params.token));
-    res.setHeader('Content-Type', doc.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(doc.fileName)}"`);
-    res.send(doc.fileContent);
-  } catch (error: any) {
-    next(error);
+router.get('/vehicle-documents/:id/download/:token', asyncHandler(async (req: Request, res: Response) => {
+  const lookup = await pool.query('SELECT tenant_id FROM vehicle_documents WHERE id = $1', [req.params.id]);
+  if (lookup.rows.length === 0) {
+    throw new NotFoundError('Geçersiz veya süresi dolmuş indirme bağlantısı.');
   }
-});
+  const tenantId = lookup.rows[0].tenant_id;
+
+  const doc = await runWithTenant({ tenantId }, () => verifyAndConsumeVehicleDocumentDownload(req.params.id, req.params.token));
+  res.setHeader('Content-Type', doc.mimeType);
+  res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(doc.fileName)}"`);
+  res.send(doc.fileContent);
+}));
 
 export default router;

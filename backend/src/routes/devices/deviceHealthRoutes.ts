@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   computeDeviceHealthScores,
   getDeviceHealthScores,
@@ -13,6 +13,7 @@ import {
   deviceOnlineSlaQuerySchema
 } from '../../schemas/deviceHealthScoreSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -44,14 +45,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...DEVICE_HEALTH_COMPUTE_ROLES),
   validateRequest({ body: computeDeviceHealthScoresSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await computeDeviceHealthScores(req.body);
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await computeDeviceHealthScores(req.body);
+    res.json({ success: true, data: result });
+  })
 );
 
 /**
@@ -68,15 +65,11 @@ router.get(
   authenticateJWT,
   authorizeRoles(...DEVICE_HEALTH_MANAGER_ROLES),
   validateRequest({ query: listDeviceHealthScoresQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { siteName?: string; minScore?: number; maxScore?: number };
-      const rows = await getDeviceHealthScores(q);
-      res.json({ success: true, totalCount: rows.length, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { siteName?: string; minScore?: number; maxScore?: number };
+    const rows = await getDeviceHealthScores(q);
+    res.json({ success: true, totalCount: rows.length, data: rows });
+  })
 );
 
 /**
@@ -93,15 +86,11 @@ router.get(
   authenticateJWT,
   authorizeRoles(...DEVICE_HEALTH_MANAGER_ROLES),
   validateRequest({ query: deviceHealthScoreHistoryQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { limit: number };
-      const rows = await getDeviceHealthScoreHistory(req.params.deviceId, q.limit);
-      res.json({ success: true, totalCount: rows.length, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { limit: number };
+    const rows = await getDeviceHealthScoreHistory(req.params.deviceId, q.limit);
+    res.json({ success: true, totalCount: rows.length, data: rows });
+  })
 );
 
 /**
@@ -118,15 +107,11 @@ router.get(
   authenticateJWT,
   authorizeRoles(...DEVICE_HEALTH_MANAGER_ROLES),
   validateRequest({ query: deviceOnlineSlaQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { months: number };
-      const result = await getDeviceOnlineSla(req.params.deviceId, q.months);
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { months: number };
+    const result = await getDeviceOnlineSla(req.params.deviceId, q.months);
+    res.json({ success: true, data: result });
+  })
 );
 
 /**
@@ -145,14 +130,10 @@ router.get(
   '/hardware-devices/firmware-inventory',
   authenticateJWT,
   authorizeRoles(...DEVICE_HEALTH_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const rows = await getDeviceFirmwareInventory();
-      res.json({ success: true, totalCount: rows.length, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const rows = await getDeviceFirmwareInventory();
+    res.json({ success: true, totalCount: rows.length, data: rows });
+  })
 );
 
 export default router;

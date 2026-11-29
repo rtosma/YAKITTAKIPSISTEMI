@@ -1,8 +1,9 @@
-import { Router, Response, NextFunction, Request } from 'express';
+import { Router, Response, Request } from 'express';
 import { createDeviceClaimCode, getTenantClaimCodes } from '../../db/tenantDb';
 import { redeemDeviceClaimCode } from '../../db/adminDb';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createDeviceClaimCodeSchema, claimDeviceSchema } from '../../schemas/hardwareDeviceSchema';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
 import { HARDWARE_DEVICE_MANAGER_ROLES } from '../shared/accessRules';
@@ -46,28 +47,20 @@ router.post(
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
   validateRequest({ body: createDeviceClaimCodeSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const claim = await createDeviceClaimCode(req.body);
-      res.json({ success: true, message: 'Claim kodu oluşturuldu.', data: claim });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const claim = await createDeviceClaimCode(req.body);
+    res.json({ success: true, message: 'Claim kodu oluşturuldu.', data: claim });
+  })
 );
 
 router.get(
   '/devices/claim-codes',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const codes = await getTenantClaimCodes();
-      res.json({ success: true, totalCount: codes.length, data: codes });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const codes = await getTenantClaimCodes();
+    res.json({ success: true, totalCount: codes.length, data: codes });
+  })
 );
 
 /**
@@ -89,27 +82,23 @@ router.post(
   '/devices/claim',
   hardwareRateLimiter,
   validateRequest({ body: claimDeviceSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const { device, secret } = await redeemDeviceClaimCode(req.body);
-      res.json({
-        success: true,
-        message: 'Cihaz başarıyla eşleştirildi. Secret yalnızca bu yanıtta gösterilecek, tekrar alınamaz.',
-        data: {
-          deviceId: device.device_id,
-          name: device.name,
-          siteName: device.site_name,
-          serialNumber: device.serial_number,
-          macAddress: device.mac_address,
-          model: device.model,
-          hardwareRevision: device.hardware_revision,
-          secret
-        }
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: Request, res: Response) => {
+    const { device, secret } = await redeemDeviceClaimCode(req.body);
+    res.json({
+      success: true,
+      message: 'Cihaz başarıyla eşleştirildi. Secret yalnızca bu yanıtta gösterilecek, tekrar alınamaz.',
+      data: {
+        deviceId: device.device_id,
+        name: device.name,
+        siteName: device.site_name,
+        serialNumber: device.serial_number,
+        macAddress: device.mac_address,
+        model: device.model,
+        hardwareRevision: device.hardware_revision,
+        secret
+      }
+    });
+  })
 );
 
 export default router;

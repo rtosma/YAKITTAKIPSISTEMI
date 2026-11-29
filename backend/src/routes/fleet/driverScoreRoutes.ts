@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import { computeDriverBehaviorScores, getDriverBehaviorScores, getDriverBehaviorScoreHistory } from '../../db/tenantDb';
 import {
   computeDriverBehaviorScoresSchema,
@@ -6,6 +6,7 @@ import {
   driverBehaviorScoreHistoryQuerySchema
 } from '../../schemas/driverBehaviorScoreSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -32,14 +33,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...DRIVER_SCORE_COMPUTE_ROLES),
   validateRequest({ body: computeDriverBehaviorScoresSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await computeDriverBehaviorScores(req.body);
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await computeDriverBehaviorScores(req.body);
+    res.json({ success: true, data: result });
+  })
 );
 
 /**
@@ -58,15 +55,11 @@ router.get(
   authenticateJWT,
   authorizeRoles(...DRIVER_SCORE_MANAGER_ROLES),
   validateRequest({ query: listDriverBehaviorScoresQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { siteName?: string; minScore?: number; maxScore?: number };
-      const rows = await getDriverBehaviorScores(q);
-      res.json({ success: true, totalCount: rows.length, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { siteName?: string; minScore?: number; maxScore?: number };
+    const rows = await getDriverBehaviorScores(q);
+    res.json({ success: true, totalCount: rows.length, data: rows });
+  })
 );
 
 /**
@@ -83,15 +76,11 @@ router.get(
   authenticateJWT,
   authorizeRoles(...DRIVER_SCORE_MANAGER_ROLES),
   validateRequest({ query: driverBehaviorScoreHistoryQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { limit: number };
-      const rows = await getDriverBehaviorScoreHistory(req.params.driverName, q.limit);
-      res.json({ success: true, totalCount: rows.length, data: rows });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { limit: number };
+    const rows = await getDriverBehaviorScoreHistory(req.params.driverName, q.limit);
+    res.json({ success: true, totalCount: rows.length, data: rows });
+  })
 );
 
 export default router;

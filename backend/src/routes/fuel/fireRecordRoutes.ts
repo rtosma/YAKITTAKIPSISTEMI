@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   createFireRecord,
   getFireRecords,
@@ -14,6 +14,7 @@ import {
   rejectFireRecordSchema
 } from '../../schemas/fireRecordSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -44,14 +45,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...FIRE_RECORD_CREATE_ROLES),
   validateRequest({ body: createFireRecordSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const rec = await createFireRecord(req.body, req.user!.userId);
-      res.status(201).json({ success: true, data: rec });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const rec = await createFireRecord(req.body, req.user!.userId);
+    res.status(201).json({ success: true, data: rec });
+  })
 );
 
 router.get(
@@ -59,15 +56,11 @@ router.get(
   authenticateJWT,
   authorizeRoles(...FIRE_RECORD_APPROVER_ROLES),
   validateRequest({ query: listFireRecordQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { tankId?: string; status?: string; siteName?: string };
-      const recs = await getFireRecords(q);
-      res.json({ success: true, totalCount: recs.length, data: recs });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { tankId?: string; status?: string; siteName?: string };
+    const recs = await getFireRecords(q);
+    res.json({ success: true, totalCount: recs.length, data: recs });
+  })
 );
 
 /**
@@ -84,14 +77,10 @@ router.get(
   authenticateJWT,
   authorizeRoles(...FIRE_RECORD_APPROVER_ROLES),
   validateRequest({ query: fireRecordSiteComparisonQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { periodDays: number };
-      res.json({ success: true, data: await getFireRecordSiteComparison(q.periodDays) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { periodDays: number };
+    res.json({ success: true, data: await getFireRecordSiteComparison(q.periodDays) });
+  })
 );
 
 /**
@@ -113,14 +102,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...FIRE_RECORD_APPROVER_ROLES),
   validateRequest({ body: approveFireRecordSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await approveFireRecord(req.params.id, req.user!.userId, req.user!.role, req.body);
-      res.json({ success: true, data: result });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await approveFireRecord(req.params.id, req.user!.userId, req.user!.role, req.body);
+    res.json({ success: true, data: result });
+  })
 );
 
 router.post(
@@ -128,14 +113,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...FIRE_RECORD_APPROVER_ROLES),
   validateRequest({ body: rejectFireRecordSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const rec = await rejectFireRecord(req.params.id, req.user!.userId, req.body.reason);
-      res.json({ success: true, data: rec });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const rec = await rejectFireRecord(req.params.id, req.user!.userId, req.body.reason);
+    res.json({ success: true, data: rec });
+  })
 );
 
 export default router;

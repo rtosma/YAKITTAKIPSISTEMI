@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   enqueueDespatchAdviceTransmission,
   getDespatchAdviceTransmissions,
@@ -15,6 +15,7 @@ import {
   bulkResendDespatchAdviceTransmissionSchema
 } from '../../schemas/despatchAdviceTransmissionSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { DESPATCH_TRANSMISSION_VIEW_ROLES, siteScopeFor } from '../shared/accessRules';
 
@@ -45,14 +46,10 @@ router.post(
   authenticateJWT,
   authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
   validateRequest({ body: enqueueDespatchAdviceTransmissionSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const record = await enqueueDespatchAdviceTransmission(req.params.id, siteScopeFor(req.user!), req.body.recipientTaxId ?? null);
-      res.json({ success: true, data: record });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const record = await enqueueDespatchAdviceTransmission(req.params.id, siteScopeFor(req.user!), req.body.recipientTaxId ?? null);
+    res.json({ success: true, data: record });
+  })
 );
 
 /**
@@ -69,15 +66,11 @@ router.get(
   authenticateJWT,
   authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
   validateRequest({ query: despatchAdviceTransmissionListQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const q = req.query as unknown as { status?: string; transactionId?: string };
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getDespatchAdviceTransmissions(q) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { status?: string; transactionId?: string };
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getDespatchAdviceTransmissions(q) });
+  })
 );
 
 /**
@@ -96,28 +89,20 @@ router.get(
   '/despatch-advice-transmissions/circuit-status',
   authenticateJWT,
   authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getDespatchIntegratorCircuitStatus() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getDespatchIntegratorCircuitStatus() });
+  })
 );
 
 router.get(
   '/despatch-advice-transmissions/:id',
   authenticateJWT,
   authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.set('Cache-Control', 'no-store');
-      res.json({ success: true, data: await getDespatchAdviceTransmission(req.params.id) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await getDespatchAdviceTransmission(req.params.id) });
+  })
 );
 
 /**
@@ -136,13 +121,9 @@ router.post(
   '/despatch-advice-transmissions/sweep',
   authenticateJWT,
   authorizeRoles(...DESPATCH_TRANSMISSION_SWEEP_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await runDespatchAdviceTransmissionSweepForCurrentTenant() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await runDespatchAdviceTransmissionSweepForCurrentTenant() });
+  })
 );
 
 /**
@@ -160,13 +141,9 @@ router.post(
   '/despatch-advice-transmissions/status-poll',
   authenticateJWT,
   authorizeRoles(...DESPATCH_TRANSMISSION_SWEEP_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await runDespatchAdviceStatusPollForCurrentTenant() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await runDespatchAdviceStatusPollForCurrentTenant() });
+  })
 );
 
 /**
@@ -188,13 +165,9 @@ router.post(
   authenticateJWT,
   authorizeRoles(...DESPATCH_TRANSMISSION_SWEEP_ROLES),
   validateRequest({ body: bulkResendDespatchAdviceTransmissionSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await bulkResendFailedDespatchAdviceTransmissions(req.body.ids) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await bulkResendFailedDespatchAdviceTransmissions(req.body.ids) });
+  })
 );
 
 /**
@@ -212,13 +185,9 @@ router.post(
   '/despatch-advice-transmissions/stuck-scan',
   authenticateJWT,
   authorizeRoles(...DESPATCH_TRANSMISSION_SWEEP_ROLES),
-  async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await runDespatchAdviceStuckDetectionForCurrentTenant() });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await runDespatchAdviceStuckDetectionForCurrentTenant() });
+  })
 );
 
 export default router;

@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction, Request } from 'express';
+import { Router, Response, Request } from 'express';
 import { runWithTenant } from '../../context/tenantContext';
 import {
   setFailOpenPolicy,
@@ -10,6 +10,7 @@ import {
 } from '../../db/tenantDb';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { setFailOpenPolicySchema } from '../../schemas/failOpenPolicySchema';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { hardwareAuthMiddleware } from '../../middleware/hardwareAuthMiddleware';
 import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
@@ -31,64 +32,48 @@ router.post(
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
   validateRequest({ body: setFailOpenPolicySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const policy = await setFailOpenPolicy({
-        siteName: req.body.siteName,
-        offlineDispenseAllowed: req.body.offlineDispenseAllowed,
-        maxLitersPerVehicle: req.body.maxLitersPerVehicle,
-        maxDailyDispensesPerVehicle: req.body.maxDailyDispensesPerVehicle,
-        whitelistFreshnessHours: req.body.whitelistFreshnessHours,
-        failClose: req.body.failClose,
-        updatedByUserId: req.user!.userId
-      });
-      res.json({ success: true, message: 'Fail-open politikası kaydedildi.', data: policy });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const policy = await setFailOpenPolicy({
+      siteName: req.body.siteName,
+      offlineDispenseAllowed: req.body.offlineDispenseAllowed,
+      maxLitersPerVehicle: req.body.maxLitersPerVehicle,
+      maxDailyDispensesPerVehicle: req.body.maxDailyDispensesPerVehicle,
+      whitelistFreshnessHours: req.body.whitelistFreshnessHours,
+      failClose: req.body.failClose,
+      updatedByUserId: req.user!.userId
+    });
+    res.json({ success: true, message: 'Fail-open politikası kaydedildi.', data: policy });
+  })
 );
 
 router.get(
   '/policies/fail-open',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const policies = await getFailOpenPolicies();
-      res.json({ success: true, totalCount: policies.length, data: policies });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const policies = await getFailOpenPolicies();
+    res.json({ success: true, totalCount: policies.length, data: policies });
+  })
 );
 
 router.get(
   '/policies/fail-open/deployment-status',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const status = await getFailOpenPolicyDeploymentStatus();
-      res.json({ success: true, totalCount: status.length, data: status });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const status = await getFailOpenPolicyDeploymentStatus();
+    res.json({ success: true, totalCount: status.length, data: status });
+  })
 );
 
 router.get(
   '/policies/fail-open/offline-ratio-alerts',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const alerts = await getOfflineDispenseRatioAlerts();
-      res.json({ success: true, totalCount: alerts.length, data: alerts });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const alerts = await getOfflineDispenseRatioAlerts();
+    res.json({ success: true, totalCount: alerts.length, data: alerts });
+  })
 );
 
 /**
@@ -109,32 +94,28 @@ router.get(
   '/telemetry/fail-open-policy',
   hardwareRateLimiter,
   hardwareAuthMiddleware,
-  async (req: Request, res: Response, next: NextFunction) => {
+  asyncHandler(async (req: Request, res: Response) => {
     const hw = (req as any).authenticatedHardware as { deviceId: string; siteName: string; tenantId: string };
-    try {
-      const policy = await runWithTenant({ tenantId: hw.tenantId }, async () => {
-        const effective = await getEffectiveFailOpenPolicy(hw.siteName);
-        await recordFailOpenPolicyDelivery(hw.deviceId, effective.id);
-        return effective;
-      });
-      // Cihaz sözleşmesi (rehber §8) camelCase ve sayı; ham DB satırı (snake_case, NUMERIC → dize)
-      // gönderilseydi rehbere göre yazılmış firmware hiçbir alanı bulamaz, politikayı "yok"
-      // sayıp çevrimdışı ikmali sessizce kapatırdı.
-      res.json({
-        success: true,
-        data: {
-          id: policy.id,
-          offlineDispenseAllowed: policy.offline_dispense_allowed === true,
-          failClose: policy.fail_close === true,
-          maxLitersPerVehicle: Number(policy.max_liters_per_vehicle),
-          maxDailyDispensesPerVehicle: Number(policy.max_daily_dispenses_per_vehicle),
-          whitelistFreshnessHours: Number(policy.whitelist_freshness_hours)
-        }
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+    const policy = await runWithTenant({ tenantId: hw.tenantId }, async () => {
+      const effective = await getEffectiveFailOpenPolicy(hw.siteName);
+      await recordFailOpenPolicyDelivery(hw.deviceId, effective.id);
+      return effective;
+    });
+    // Cihaz sözleşmesi (rehber §8) camelCase ve sayı; ham DB satırı (snake_case, NUMERIC → dize)
+    // gönderilseydi rehbere göre yazılmış firmware hiçbir alanı bulamaz, politikayı "yok"
+    // sayıp çevrimdışı ikmali sessizce kapatırdı.
+    res.json({
+      success: true,
+      data: {
+        id: policy.id,
+        offlineDispenseAllowed: policy.offline_dispense_allowed === true,
+        failClose: policy.fail_close === true,
+        maxLitersPerVehicle: Number(policy.max_liters_per_vehicle),
+        maxDailyDispensesPerVehicle: Number(policy.max_daily_dispenses_per_vehicle),
+        whitelistFreshnessHours: Number(policy.whitelist_freshness_hours)
+      }
+    });
+  })
 );
 
 export default router;

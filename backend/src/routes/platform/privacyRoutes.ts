@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import {
   createDataSubjectRequest,
   listDataSubjectRequests,
@@ -15,6 +15,7 @@ import {
 } from '../../schemas/privacySchema';
 import { PII_INVENTORY } from '../../privacy/piiInventory';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -67,48 +68,24 @@ const DSR_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 router.get('/privacy/inventory', authenticateJWT, authorizeRoles(...DSR_ROLES), (_req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: PII_INVENTORY });
 });
-router.post('/privacy/requests', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ body: createDsrSchema }), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.status(201).json({ success: true, data: await createDataSubjectRequest(req.user!.tenantId, req.user!.userId, req.body) });
-  } catch (error: any) {
-    next(error);
-  }
-});
-router.get('/privacy/requests', authenticateJWT, authorizeRoles(...DSR_ROLES), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await listDataSubjectRequests(req.user!.tenantId) });
-  } catch (error: any) {
-    next(error);
-  }
-});
-router.post('/privacy/requests/:id/access-export', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema }), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.setHeader('Cache-Control', 'no-store');
-    res.json({ success: true, data: await fulfillAccessRequest(req.user!.tenantId, req.user!.userId, String(req.params.id)) });
-  } catch (error: any) {
-    next(error);
-  }
-});
-router.post('/privacy/requests/:id/erase', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema }), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await fulfillErasureRequest(req.user!.tenantId, req.user!.userId, String(req.params.id)) });
-  } catch (error: any) {
-    next(error);
-  }
-});
-router.post('/privacy/requests/:id/reject', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema, body: dsrRejectSchema }), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await rejectDataSubjectRequest(req.user!.tenantId, req.user!.userId, String(req.params.id), req.body.reason) });
-  } catch (error: any) {
-    next(error);
-  }
-});
-router.post('/admin/privacy/anonymize-expired', authenticateJWT, authorizeRoles('SUPER_ADMIN'), validateRequest({ body: anonymizeExpiredSchema }), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.json({ success: true, data: await anonymizeExpiredSubjects({ dryRun: req.body.dryRun ?? false, tenantId: req.body.tenantId }) });
-  } catch (error: any) {
-    next(error);
-  }
-});
+router.post('/privacy/requests', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ body: createDsrSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.status(201).json({ success: true, data: await createDataSubjectRequest(req.user!.tenantId, req.user!.userId, req.body) });
+}));
+router.get('/privacy/requests', authenticateJWT, authorizeRoles(...DSR_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await listDataSubjectRequests(req.user!.tenantId) });
+}));
+router.post('/privacy/requests/:id/access-export', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ success: true, data: await fulfillAccessRequest(req.user!.tenantId, req.user!.userId, String(req.params.id)) });
+}));
+router.post('/privacy/requests/:id/erase', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await fulfillErasureRequest(req.user!.tenantId, req.user!.userId, String(req.params.id)) });
+}));
+router.post('/privacy/requests/:id/reject', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema, body: dsrRejectSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await rejectDataSubjectRequest(req.user!.tenantId, req.user!.userId, String(req.params.id), req.body.reason) });
+}));
+router.post('/admin/privacy/anonymize-expired', authenticateJWT, authorizeRoles('SUPER_ADMIN'), validateRequest({ body: anonymizeExpiredSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  res.json({ success: true, data: await anonymizeExpiredSubjects({ dryRun: req.body.dryRun ?? false, tenantId: req.body.tenantId }) });
+}));
 
 export default router;

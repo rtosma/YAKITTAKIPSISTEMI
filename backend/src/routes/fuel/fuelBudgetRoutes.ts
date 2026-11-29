@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction } from 'express';
+import { Router, Response } from 'express';
 import { setFuelBudget, listFuelBudgets, deleteFuelBudget } from '../../services/fuelBudgetService';
 import {
   setFuelBudgetSchema,
@@ -6,6 +6,7 @@ import {
   fuelBudgetIdParamsSchema
 } from '../../schemas/fuelBudgetSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -31,13 +32,9 @@ router.put(
   authenticateJWT,
   authorizeRoles(...FUEL_BUDGET_ADMIN_ROLES),
   validateRequest({ body: setFuelBudgetSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await setFuelBudget(req.body, req.user!.userId) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await setFuelBudget(req.body, req.user!.userId) });
+  })
 );
 
 router.get(
@@ -45,13 +42,9 @@ router.get(
   authenticateJWT,
   authorizeRoles(...FUEL_BUDGET_ADMIN_ROLES),
   validateRequest({ query: listFuelBudgetsQuerySchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      res.json({ success: true, data: await listFuelBudgets(req.query as { month?: string; siteName?: string }) });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await listFuelBudgets(req.query as { month?: string; siteName?: string }) });
+  })
 );
 
 router.delete(
@@ -59,14 +52,10 @@ router.delete(
   authenticateJWT,
   authorizeRoles(...FUEL_BUDGET_ADMIN_ROLES),
   validateRequest({ params: fuelBudgetIdParamsSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      await deleteFuelBudget(req.params.budgetId, req.user!.userId);
-      res.json({ success: true });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    await deleteFuelBudget(req.params.budgetId, req.user!.userId);
+    res.json({ success: true });
+  })
 );
 
 export default router;

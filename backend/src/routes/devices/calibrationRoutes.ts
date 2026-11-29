@@ -1,4 +1,4 @@
-import { Router, Response, NextFunction, Request } from 'express';
+import { Router, Response, Request } from 'express';
 import { runWithTenant } from '../../context/tenantContext';
 import {
   requestKFactorCalibration,
@@ -13,6 +13,7 @@ import {
 } from '../../db/tenantDb';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { requestCalibrationSchema, testIntakeSchema, calibrationAckSchema } from '../../schemas/calibrationSchema';
+import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { hardwareAuthMiddleware } from '../../middleware/hardwareAuthMiddleware';
 import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
@@ -38,79 +39,63 @@ router.post(
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
   validateRequest({ body: requestCalibrationSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const command = await requestKFactorCalibration({
-        deviceId: req.params.deviceId,
-        newKFactor: req.body.newKFactor,
-        reason: req.body.reason,
-        referenceMeasurement: req.body.referenceMeasurement,
-        requestedByUserId: req.user!.userId
-      });
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const command = await requestKFactorCalibration({
+      deviceId: req.params.deviceId,
+      newKFactor: req.body.newKFactor,
+      reason: req.body.reason,
+      referenceMeasurement: req.body.referenceMeasurement,
+      requestedByUserId: req.user!.userId
+    });
 
-      if (command.status === 'BEKLIYOR') {
-        // new_k_factor NUMERIC → pg'den DİZE gelir ('459.0000'); cihaza sayı gönderilir (rehber §3.6).
-        mqttService.publishCommand(req.params.deviceId, 'SET_K_FACTOR', { commandId: command.id, newKFactor: Number(command.new_k_factor) });
-        await markCalibrationSent(command.id);
-      }
-
-      res.json({
-        success: true,
-        message: command.status === 'IKINCI_ONAY_BEKLIYOR'
-          ? 'Değişiklik %20 eşiğini aştığından ikinci onay bekleniyor — cihaza HENÜZ gönderilmedi.'
-          : 'Kalibrasyon komutu cihaza gönderildi, ack bekleniyor.',
-        data: command
-      });
-    } catch (error: any) {
-      next(error);
+    if (command.status === 'BEKLIYOR') {
+      // new_k_factor NUMERIC → pg'den DİZE gelir ('459.0000'); cihaza sayı gönderilir (rehber §3.6).
+      mqttService.publishCommand(req.params.deviceId, 'SET_K_FACTOR', { commandId: command.id, newKFactor: Number(command.new_k_factor) });
+      await markCalibrationSent(command.id);
     }
-  }
+
+    res.json({
+      success: true,
+      message: command.status === 'IKINCI_ONAY_BEKLIYOR'
+        ? 'Değişiklik %20 eşiğini aştığından ikinci onay bekleniyor — cihaza HENÜZ gönderilmedi.'
+        : 'Kalibrasyon komutu cihaza gönderildi, ack bekleniyor.',
+      data: command
+    });
+  })
 );
 
 router.post(
   '/devices/:deviceId/calibration/:commandId/approve',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const command = await approveKFactorCalibration(req.params.commandId, req.user!.userId);
-      mqttService.publishCommand(req.params.deviceId, 'SET_K_FACTOR', { commandId: command.id, newKFactor: Number(command.new_k_factor) });
-      await markCalibrationSent(command.id);
-      res.json({ success: true, message: 'İkinci onay verildi, kalibrasyon komutu cihaza gönderildi.', data: command });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const command = await approveKFactorCalibration(req.params.commandId, req.user!.userId);
+    mqttService.publishCommand(req.params.deviceId, 'SET_K_FACTOR', { commandId: command.id, newKFactor: Number(command.new_k_factor) });
+    await markCalibrationSent(command.id);
+    res.json({ success: true, message: 'İkinci onay verildi, kalibrasyon komutu cihaza gönderildi.', data: command });
+  })
 );
 
 router.post(
   '/devices/:deviceId/calibration/rollback',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const command = await rollbackKFactorCalibration(req.params.deviceId, req.user!.userId);
-      mqttService.publishCommand(req.params.deviceId, 'SET_K_FACTOR', { commandId: command.id, newKFactor: Number(command.new_k_factor) });
-      await markCalibrationSent(command.id);
-      res.json({ success: true, message: 'Bir önceki onaylı kalibrasyona geri alma komutu gönderildi.', data: command });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const command = await rollbackKFactorCalibration(req.params.deviceId, req.user!.userId);
+    mqttService.publishCommand(req.params.deviceId, 'SET_K_FACTOR', { commandId: command.id, newKFactor: Number(command.new_k_factor) });
+    await markCalibrationSent(command.id);
+    res.json({ success: true, message: 'Bir önceki onaylı kalibrasyona geri alma komutu gönderildi.', data: command });
+  })
 );
 
 router.get(
   '/devices/:deviceId/calibration-history',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const history = await getCalibrationHistory(req.params.deviceId);
-      res.json({ success: true, totalCount: history.length, data: history });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const history = await getCalibrationHistory(req.params.deviceId);
+    res.json({ success: true, totalCount: history.length, data: history });
+  })
 );
 
 /**
@@ -129,45 +114,37 @@ router.post(
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
   validateRequest({ body: testIntakeSchema }),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const result = await recordCalibrationTestIntake({
-        deviceId: req.params.deviceId,
-        tankName: req.body.tankName,
-        siteName: req.body.siteName,
-        referenceVolumeLiters: req.body.referenceVolumeLiters,
-        measuredLiters: req.body.measuredLiters,
-        ambientTemperatureCelsius: req.body.ambientTemperatureCelsius,
-        verifiesCalibrationCommandId: req.body.verifiesCalibrationCommandId,
-        requestedByUserId: req.user!.userId
-      });
-      res.json({
-        success: true,
-        message: result.basedOnSingleMeasurement
-          ? 'Test alımı kaydedildi. Yalnızca tek ölçüme dayanıyor — güvenilir bir öneri için en az bir test alımı daha yapılması önerilir.'
-          : 'Test alımı kaydedildi.',
-        data: result.intake,
-        recommendedKFactor: result.recommendedKFactor,
-        basedOnSingleMeasurement: result.basedOnSingleMeasurement
-      });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const result = await recordCalibrationTestIntake({
+      deviceId: req.params.deviceId,
+      tankName: req.body.tankName,
+      siteName: req.body.siteName,
+      referenceVolumeLiters: req.body.referenceVolumeLiters,
+      measuredLiters: req.body.measuredLiters,
+      ambientTemperatureCelsius: req.body.ambientTemperatureCelsius,
+      verifiesCalibrationCommandId: req.body.verifiesCalibrationCommandId,
+      requestedByUserId: req.user!.userId
+    });
+    res.json({
+      success: true,
+      message: result.basedOnSingleMeasurement
+        ? 'Test alımı kaydedildi. Yalnızca tek ölçüme dayanıyor — güvenilir bir öneri için en az bir test alımı daha yapılması önerilir.'
+        : 'Test alımı kaydedildi.',
+      data: result.intake,
+      recommendedKFactor: result.recommendedKFactor,
+      basedOnSingleMeasurement: result.basedOnSingleMeasurement
+    });
+  })
 );
 
 router.get(
   '/devices/:deviceId/test-intakes',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-      const intakes = await getCalibrationTestIntakes(req.params.deviceId);
-      res.json({ success: true, totalCount: intakes.length, data: intakes });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const intakes = await getCalibrationTestIntakes(req.params.deviceId);
+    res.json({ success: true, totalCount: intakes.length, data: intakes });
+  })
 );
 
 /**
@@ -188,19 +165,15 @@ router.post(
   hardwareRateLimiter,
   hardwareAuthMiddleware,
   validateRequest({ body: calibrationAckSchema }),
-  async (req: Request, res: Response, next: NextFunction) => {
+  asyncHandler(async (req: Request, res: Response) => {
     const hw = (req as any).authenticatedHardware as { deviceId: string; tenantId: string };
-    try {
-      const command = await runWithTenant({ tenantId: hw.tenantId }, () =>
-        req.body.status === 'ACK'
-          ? recordCalibrationAck(hw.deviceId, req.body.commandId, req.body.appliedKFactor)
-          : recordCalibrationNack(hw.deviceId, req.body.commandId, req.body.reason)
-      );
-      res.json({ success: true, message: 'Kalibrasyon durumu kaydedildi.', data: command });
-    } catch (error: any) {
-      next(error);
-    }
-  }
+    const command = await runWithTenant({ tenantId: hw.tenantId }, () =>
+      req.body.status === 'ACK'
+        ? recordCalibrationAck(hw.deviceId, req.body.commandId, req.body.appliedKFactor)
+        : recordCalibrationNack(hw.deviceId, req.body.commandId, req.body.reason)
+    );
+    res.json({ success: true, message: 'Kalibrasyon durumu kaydedildi.', data: command });
+  })
 );
 
 export default router;
