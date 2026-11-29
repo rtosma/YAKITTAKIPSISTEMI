@@ -131,8 +131,10 @@ async function run() {
       ['transactions', 'despatch_advice_documents', 'despatch_advice_transmissions', 'fuel_intake_receipts', 'fire_records', 'calibration_commands', 'stock_reconciliations', 'platform_audit_log'].every((t) => t in PROTECTED_TABLES) &&
         PURGEABLE_CLASSES.every((c) => !(c.table in PROTECTED_TABLES) && c.minDays <= c.defaultDays && c.defaultDays <= 3650) && PROTECTED_TABLES.transactions.minYears === 10, '');
     const indexTs = fs.readFileSync(path.join(process.cwd(), 'src/index.ts'), 'utf8');
-    check('Zamanlanmış iş: index.ts günlük retention süpürücüsünü kurar (runRetentionPurge) ve kapanışta temizler',
-      /runRetentionPurge\(\)/.test(indexTs) && /RETENTION_PURGE_SWEEP_MS = 24 \* 60 \* 60 \* 1000/.test(indexTs) && /clearInterval\(retentionPurgeSweepInterval\)/.test(indexTs), '');
+    const platformJobs = fs.readFileSync(path.join(process.cwd(), 'src/jobs/platformJobs.ts'), 'utf8');
+    check('Zamanlanmış iş: günlük retention süpürücüsü kurulur (runRetentionPurge) ve kapanışta durdurulur',
+      /every\(DAY_MS, async \(\) => \{\s*try \{\s*const run = await runRetentionPurge\(\)/.test(platformJobs) &&
+        /const stopBackgroundJobs = startBackgroundJobs\(\)/.test(indexTs) && /\n\s+stopBackgroundJobs\(\);/.test(indexTs), '');
 
     // ── 2. Politika API: yetki, doğrulama, denetim ─────────────────────────────────────────────────────────────────
     const owner = await login('camsa');
