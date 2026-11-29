@@ -18,8 +18,9 @@ import { Client } from 'pg';
  *   B) İkmal ortasında güç kesintisi (QEMU anında kapatılır) → yeniden açılış → yarım oturum
  *      NVS'ten kurtarılır → finalize recoveredAfterRestart → DOĞRULAMA_BEKLIYOR; kayıp ≤ 5 L
  *   E) Çevrimdışı ikmal (FW-1309/1310): ağ kesilir (QEMU set_link) → whitelist'teki karta
- *      fail-open politikasıyla yetki → kayıt kuyruğa → aynı araca günlük sınır, bilinmeyen
- *      karta ret → ağ gelir → sync-batch → DB'de "Çevrimdışı Senkron", DOĞRULAMA_BEKLIYOR
+ *      fail-open politikasıyla yetki → kayıt kuyruğa → aynı araca günlük sınır, bilinmeyen ve
+ *      kayıp karta ret → ağ hâlâ yokken güç kesilir → açılışta kayıt ve yetki
+ *      listesi yerinde → ağ gelir → sync-batch → DB'de "Çevrimdışı Senkron", DOĞRULAMA_BEKLIYOR
  *   D) MQTT (FW_E2E_MQTT_URL verilmişse; backend aynı broker'a bağlı olmalı):
  *      presence ONLINE; portaldan kalibrasyon → cihaz uygular → HTTP ACK → sunucuda ONAYLANDI ve
  *      yeniden açılışta K korunur; ikmal sürerken kalibrasyon → NACK (DISPENSE_IN_PROGRESS);
@@ -36,6 +37,7 @@ const FLASH = process.env.FW_E2E_FLASH;
 const QEMU_CMD = process.env.FW_QEMU_CMD || 'qemu-system-xtensa';
 const DEVICE_ID = 'ESP32-PUMP-01';
 const CARD = 'CARD-881201';
+const LOST_CARD = 'CARD-KAYIP-E2E';
 const MQTT_URL = process.env.FW_E2E_MQTT_URL;
 const API_URL = 'http://localhost:5000/api/v1';
 
@@ -163,6 +165,9 @@ async function run() {
   const calibrationIds: string[] = [];
   const offlineSeqs: number[] = [];
   let dev: Device | null = null;
+  // Kayıp kart cihazın açılışta çekeceği kara listeye girsin (FW-1310: denylist whitelist'ten önce).
+  const token = await ownerToken();
+  await api('POST', `/rfid-cards/${LOST_CARD}/block`, { status: 'LOST', reason: 'QEMU uçtan uca test' }, token);
   await db.query('UPDATE hardware_devices SET k_factor = 450 WHERE device_id = $1', [DEVICE_ID]);
 
   const txOf = async (sessionId: string) => {
@@ -263,15 +268,30 @@ async function run() {
     const unknown = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
     check('E4: Listede olmayan kart çevrimdışıyken reddedildi', unknown[1] === 'NOT_WHITELISTED', `sebep=${unknown[1]}`);
 
+    await dev.waitFor(/yeni karta hazır/, 10000);
+    dev.send(`kart ${LOST_CARD}`);
+    const lost = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
+    check('E5: Kayıp kart çevrimdışıyken de reddedildi (kara liste)', lost[1] === 'RFID_CARD_BLOCKED', `sebep=${lost[1]}`);
+
+    // Ağ hâlâ yokken güç kesilir: kayıt yalnızca sunucu onayından sonra silinir.
+    await dev.powerCut();
+    dev = new Device('E');
+    dev.setLink(false);
+    const boot = await dev.waitFor(/kuyruk: (\d+) bekleyen, (\d+) park/, 30000);
+    const bootList = await dev.waitFor(/yetki listesi: (\d+) kart, (\d+) kara liste/, 5000);
+    check('E6: Güç kesintisinden sonra kayıt kuyrukta, yetki listesi yerinde (ağ yokken)',
+      boot[1] === '1' && Number(bootList[1]) >= 1 && Number(bootList[2]) >= 1,
+      `bekleyen=${boot[1]}, liste=${bootList[1]} kart / ${bootList[2]} kara liste`);
+
     dev.setLink(true);
     const synced = await dev.waitFor(/senkron: (\d+) kayıt sunucuya ulaştı, (\d+) park, (\d+) bekliyor/, 180000);
-    check('E5: Ağ gelince kuyruk sync-batch ile gönderildi, kuyruk boşaldı', Number(synced[1]) >= 1 && synced[3] === '0',
+    check('E7: Ağ gelince kuyruk sync-batch ile gönderildi, kuyruk boşaldı', Number(synced[1]) >= 1 && synced[3] === '0',
       `ulaşan=${synced[1]}, park=${synced[2]}, bekleyen=${synced[3]}`);
     const tx = await db.query(
       `SELECT amount_liters, type, verification_status, vehicle_plate FROM transactions WHERE device_id = $1 AND local_sequence_id = $2`,
       [DEVICE_ID, seq]);
     offlineSeqs.push(seq);
-    check('E6: Veritabanında TEK kayıt: Çevrimdışı Senkron, DOĞRULAMA_BEKLIYOR, 20 L, doğru plaka',
+    check('E8: Veritabanında TEK kayıt: Çevrimdışı Senkron, DOĞRULAMA_BEKLIYOR, 20 L, doğru plaka',
       tx.rows.length === 1 && Number(tx.rows[0].amount_liters) === 20 && tx.rows[0].type === 'Çevrimdışı Senkron' &&
         tx.rows[0].verification_status === 'DOĞRULAMA_BEKLIYOR' && tx.rows[0].vehicle_plate === '34 CTP 82',
       JSON.stringify(tx.rows));
@@ -281,6 +301,7 @@ async function run() {
     if (offlineSeqs.length) {
       await db.query('DELETE FROM transactions WHERE device_id = $1 AND local_sequence_id = ANY($2)', [DEVICE_ID, offlineSeqs]);
     }
+    await api('POST', `/rfid-cards/${LOST_CARD}/unblock`, undefined, token).catch(() => undefined);
     await db.query(`UPDATE tanks SET current_level_liters = $1, status = 'GÜVENLİ' WHERE id = 'tank-gebze-1'`, [levelBefore]);
     await db.query(`UPDATE vehicles SET assigned_driver_name = NULL WHERE id = 'veh-1'`);
     if (calibrationIds.length) {
@@ -303,6 +324,14 @@ async function api(method: string, path: string, body?: object, token?: string) 
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${API_URL}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   return { status: res.status, body: (await res.json().catch(() => ({}))) as any };
+}
+
+async function ownerToken(): Promise<string> {
+  const redis = new Redis({ host: process.env.REDIS_HOST || 'localhost', port: parseInt(process.env.REDIS_PORT || '6379', 10) });
+  for (const k of await redis.keys('rl:auth-login:*')) await redis.del(k);
+  redis.disconnect();
+  const login = await api('POST', '/auth/login', { username: 'camsa', password: '123456' });
+  return login.body.accessToken as string;
 }
 
 async function mqttScenarios(dev: Device, db: Client, check: Check, keys: string[], calibrationIds: string[]): Promise<Device> {
@@ -329,9 +358,7 @@ async function mqttScenarios(dev: Device, db: Client, check: Check, keys: string
     check('D1: Cihaz MQTT\'ye bağlandı, sunucu presence\'ı ONLINE gördü', state === 'ONLINE', `device:${DEVICE_ID}:state=${state}`);
 
     // D2 — uzaktan kalibrasyon: portal → MQTT SET_K_FACTOR → cihaz uygular → HTTP ACK → ONAYLANDI.
-    for (const k of await redis.keys('rl:auth-login:*')) await redis.del(k);
-    const login = await api('POST', '/auth/login', { username: 'camsa', password: '123456' });
-    const token = login.body.accessToken as string;
+    const token = await ownerToken();
     const cal = await api('POST', `/devices/${DEVICE_ID}/calibration`, { newKFactor: 459, reason: 'QEMU uçtan uca test' }, token);
     if (cal.body?.data?.id) calibrationIds.push(cal.body.data.id);
     await dev.waitFor(/kalibrasyon uygulandı: K=459\.0000/, 20000);

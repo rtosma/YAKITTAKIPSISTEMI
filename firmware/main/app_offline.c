@@ -38,7 +38,9 @@ static int s_sync_fail;
 
 /* liste yenileme */
 typedef enum { RF_IDLE, RF_POLICY, RF_DENYLIST, RF_WHITELIST } rf_state_t;
-static rf_state_t s_rf;
+static rf_state_t s_rf;                   /* sıradaki (ya da uçuştaki) adım */
+static bool s_rf_clock_retried;           /* bu turda saat reddi bir kez yeniden denendi mi */
+static bool s_rf_failed;                  /* son yenileme başarısız bitti */
 static int64_t s_rf_next_ms;
 static char s_dl_ver[17];
 static char (*s_deny)[YT_LISTS_UID_MAX];   /* yenileme süresince RAM'de, sıralanıp en sona yazılır */
@@ -182,19 +184,33 @@ static void url_encode(const char *in, char *out, size_t cap)
     out[o] = '\0';
 }
 
-static bool submit_whitelist_page(void)
+/* Yenilemenin sıradaki adımı. Yanıt işleyicileri yalnızca s_rf/s_cursor'ı ilerletir, istek
+ * BIRAKMAZ: yanıt okunurken bağlantı hâlâ meşguldür (app_link_release sonra çağrılır). */
+static bool submit_refresh_step(void)
 {
-    char path[128], enc[64];
-    url_encode(s_cursor, enc, sizeof enc);
-    snprintf(path, sizeof path, "/telemetry/rfid-whitelist?limit=%d%s%s", YT_WL_PAGE_LIMIT, s_cursor[0] ? "&after=" : "",
-             enc);
-    return app_link_submit(LINK_WHITELIST, path, NULL);
+    switch (s_rf) {
+    case RF_POLICY:
+        return app_link_submit(LINK_POLICY, "/telemetry/fail-open-policy", NULL);
+    case RF_DENYLIST:
+        return app_link_submit(LINK_DENYLIST, "/telemetry/rfid-denylist", NULL);
+    case RF_WHITELIST: {
+        char path[128], enc[64];
+        url_encode(s_cursor, enc, sizeof enc);
+        snprintf(path, sizeof path, "/telemetry/rfid-whitelist?limit=%d%s%s", YT_WL_PAGE_LIMIT,
+                 s_cursor[0] ? "&after=" : "", enc);
+        return app_link_submit(LINK_WHITELIST, path, NULL);
+    }
+    default:
+        return false;
+    }
 }
 
 static void refresh_done(bool ok, int64_t t, const char *why)
 {
     if (!ok) ESP_LOGW(TAG, "liste yenilemesi başarısız (%s) — %d dk sonra", why, REFRESH_RETRY_MS / 60000);
     s_rf = RF_IDLE;
+    s_rf_clock_retried = false;
+    s_rf_failed = !ok;
     s_rf_next_ms = t + (ok ? REFRESH_OK_MS : REFRESH_RETRY_MS);
     s_writing = false;
     free(s_deny);
@@ -202,10 +218,17 @@ static void refresh_done(bool ok, int64_t t, const char *why)
     s_deny_n = 0;
 }
 
+void app_offline_on_network_up(int64_t t)
+{
+    s_sync_fail = 0;
+    s_sync_next_ms = t;
+    if (s_rf_failed) s_rf_next_ms = t;
+}
+
 bool app_offline_next_request(int64_t t)
 {
-    /* 1) Kuyruk senkronu — mali kayıt önce. */
-    if (s_queue_ok && s_queue.pending > 0 && t >= s_sync_next_ms && s_rf == RF_IDLE) {
+    /* 1) Kuyruk senkronu — mali kayıt önce (yarım kalmış bir liste yenilemesinden de). */
+    if (s_queue_ok && s_queue.pending > 0 && t >= s_sync_next_ms) {
         static yt_qrec_t recs[YT_SYNC_BATCH_MAX]; /* ~2,6 KB: ana görev yığınında değil */
         size_t n = yt_queue_peek(&s_queue, recs, YT_SYNC_BATCH_MAX);
         static char body[YT_SYNC_BODY_MAX];
@@ -220,12 +243,9 @@ bool app_offline_next_request(int64_t t)
             yt_queue_mark(&s_queue, recs[0].seq, YT_QSTATE_PARKED);
         }
     }
-    /* 2) Liste yenileme */
-    if (s_rf == RF_IDLE && t >= s_rf_next_ms) {
-        s_rf = RF_POLICY;
-        return app_link_submit(LINK_POLICY, "/telemetry/fail-open-policy", NULL);
-    }
-    return false;
+    /* 2) Liste yenileme: politika → kara liste → whitelist sayfaları */
+    if (s_rf == RF_IDLE && t >= s_rf_next_ms) s_rf = RF_POLICY;
+    return s_rf != RF_IDLE && submit_refresh_step();
 }
 
 static int cmp_uid(const void *a, const void *b)
@@ -283,7 +303,6 @@ static void on_whitelist_page(const yt_http_resp_t *r, int64_t t)
     }
     if (pg.next_cursor[0]) {
         strlcpy(s_cursor, pg.next_cursor, sizeof s_cursor);
-        if (!submit_whitelist_page()) refresh_done(false, t, "bağlantı");
         return;
     }
     /* Son sayfa: denylist'i (sıralı) ekle, başlığı yaz, yuvayı etkinleştir. */
@@ -309,6 +328,11 @@ static void on_whitelist_page(const yt_http_resp_t *r, int64_t t)
 
 void app_offline_on_response(link_kind_t kind, const yt_http_resp_t *r, int64_t t)
 {
+    /* Saat reddi: saat yanıtın Date başlığından düzeltildi, aynı adım bir kez hemen yinelenir. */
+    if (kind != LINK_SYNC && s_rf != RF_IDLE && !s_rf_clock_retried && yt_api_is_clock_rejection(r->status, r->body)) {
+        s_rf_clock_retried = true;
+        return;
+    }
     switch (kind) {
     case LINK_SYNC: {
         yt_sync_result_t res[YT_SYNC_BATCH_MAX];
@@ -361,7 +385,6 @@ void app_offline_on_response(link_kind_t kind, const yt_http_resp_t *r, int64_t 
                      p.max_liters_per_vehicle, p.max_daily_dispenses_per_vehicle, p.whitelist_freshness_hours);
         }
         s_rf = RF_DENYLIST;
-        if (!app_link_submit(LINK_DENYLIST, "/telemetry/rfid-denylist", NULL)) refresh_done(false, t, "bağlantı");
         break;
     }
     case LINK_DENYLIST: {
@@ -379,7 +402,6 @@ void app_offline_on_response(link_kind_t kind, const yt_http_resp_t *r, int64_t 
         strlcpy(s_dl_ver, ver, sizeof s_dl_ver);
         s_rf = RF_WHITELIST;
         s_cursor[0] = '\0';
-        if (!submit_whitelist_page()) refresh_done(false, t, "bağlantı");
         break;
     }
     case LINK_WHITELIST:

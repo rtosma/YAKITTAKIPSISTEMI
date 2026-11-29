@@ -35,6 +35,9 @@ app_offline_auth_t app_offline_authorize(const char *card);
 /** Çevrimdışı oturum bitti: kuyruğa yaz. Saat güvenilir değilse false (sonra yeniden). */
 bool app_offline_record(const yt_session_t *s, double end_totalizer, bool recovered);
 
+/** Ağ (yeniden) geldi: kesintide uzayan geri çekilme süreleri beklenmez. */
+void app_offline_on_network_up(int64_t t);
+
 /** Bağlantı boş ve çevrimiçiyken sıradaki arka plan isteği; true = istek bırakıldı. */
 bool app_offline_next_request(int64_t t);
 

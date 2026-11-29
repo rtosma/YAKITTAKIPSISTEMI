@@ -645,10 +645,14 @@ static void drive_link(int64_t t)
         calibration_revert("5 dk içinde ulaştırılamadı");
     }
 
-    if (!yt_net_is_up()) {
+    static bool was_up;
+    bool up = yt_net_is_up();
+    if (up && !was_up) app_offline_on_network_up(t);
+    was_up = up;
+    if (!up) {
         /* Çevrimdışı beklenen bir durum: istek denenmez (deneme hakkı ve geri çekilme harcanmaz).
          * Bekleyen finalize ağ gelince gider; heartbeat'siz 15 sn'de oturum kendisi keser.
-         * Yeni kart şimdilik reddedilir — sınırlı çevrimdışı ikmal FW-1310 ile gelecek. */
+         * Yeni kart: politika ve yerel listelerle sınırlı çevrimdışı ikmal (FW-1310). */
         if (s_session.state == YT_S_REQUESTING) {
             ESP_LOGW(TAG, "ağ yok — çevrimdışı karar");
             try_offline(t);
