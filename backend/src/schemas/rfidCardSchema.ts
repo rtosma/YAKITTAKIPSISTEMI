@@ -11,7 +11,6 @@ export const blockRfidCardSchema = z.object({
   status: z.enum(['LOST', 'BLOCKED'], { message: 'status LOST veya BLOCKED olmalıdır.' }),
   reason: z.string().max(256).optional()
 });
-export type BlockRfidCardDTO = z.infer<typeof blockRfidCardSchema>;
 
 export const replaceRfidCardSchema = z.object({
   oldCardUid: z.string({ message: 'oldCardUid zorunludur.' }).min(1).max(64),
@@ -20,4 +19,3 @@ export const replaceRfidCardSchema = z.object({
   message: 'Yeni kart eskisiyle aynı olamaz.',
   path: ['newCardUid']
 });
-export type ReplaceRfidCardDTO = z.infer<typeof replaceRfidCardSchema>;

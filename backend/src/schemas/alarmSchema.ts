@@ -18,13 +18,11 @@ export const updateAlarmSchema = z
   .refine((v) => v.status !== undefined || v.assigneeId !== undefined || v.resolutionNote !== undefined, {
     message: 'status, assigneeId veya resolutionNote alanlarından en az biri verilmelidir.'
   });
-export type UpdateAlarmDTO = z.infer<typeof updateAlarmSchema>;
 
 export const snoozeAlarmSchema = z.object({
   // 1 dk – 30 gün.
   minutes: z.coerce.number().int().min(1).max(43_200)
 });
-export type SnoozeAlarmDTO = z.infer<typeof snoozeAlarmSchema>;
 
 export const listAlarmQuerySchema = z.object({
   status: z.enum(ALARM_STATUS).optional(),
@@ -35,4 +33,3 @@ export const listAlarmQuerySchema = z.object({
   includeSnoozed: z.string().optional().transform((v) => v === 'true' || v === '1'),
   includeResolved: z.string().optional().transform((v) => v === 'true' || v === '1')
 });
-export type ListAlarmQueryDTO = z.infer<typeof listAlarmQuerySchema>;

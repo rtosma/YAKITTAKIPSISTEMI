@@ -9,5 +9,3 @@ import { z } from 'zod';
 export const emergencyStopSchema = z.object({
   reason: z.string({ message: 'Acil durdurma gerekçesi zorunludur.' }).trim().min(5, 'Gerekçe en az 5 karakter olmalıdır.').max(256)
 });
-
-export type EmergencyStopDTO = z.infer<typeof emergencyStopSchema>;

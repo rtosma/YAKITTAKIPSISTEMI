@@ -38,7 +38,7 @@ Kayıtlı cihaz var ama 30 dk'dır **hiçbiri** telemetri göndermedi (son 10 dk
 3. `yakit_business_metrics_last_refresh_timestamp_seconds` bayat mı ([BusinessMetricsStale](monitoring.md#businessmetricsstale))? Bayat veri yalancı sıfır gösterebilir.
 
 ### Müdahale
-EMQX/backend MQTT bağlantısını doğrulayıp gerekirse yeniden başlatın; test için bir cihazı elle (ör. `test_mqtt.js`) yayınlatın.
+EMQX/backend MQTT bağlantısını doğrulayıp gerekirse yeniden başlatın; test için bir cihazı elle (ör. `backend/tools/mqtt-publish-test.mjs`) yayınlatın.
 
 ### Doğrulama
 En az bir cihaz "aktif"; MQTT mesaj hızı > 0.

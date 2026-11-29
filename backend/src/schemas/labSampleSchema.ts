@@ -14,12 +14,10 @@ export const createLabSampleSchema = z.object({
   collectedAt: isoDateString('collectedAt YYYY-AA-GG olmalıdır.'),
   note: z.string().trim().max(1000).optional()
 });
-export type CreateLabSampleDTO = z.infer<typeof createLabSampleSchema>;
 
 export const cancelLabSampleSchema = z.object({
   reason: z.string().trim().min(5, 'reason en az 5 karakter olmalıdır.').max(1000)
 });
-export type CancelLabSampleDTO = z.infer<typeof cancelLabSampleSchema>;
 
 /**
  * `conformity` doğrudan verilebilir (kalitatif test) VEYA `resultValue` +
@@ -41,4 +39,3 @@ export const recordLabTestResultSchema = z
     (data) => !!data.conformity || (data.resultValue !== undefined && (data.specMin !== undefined || data.specMax !== undefined)),
     { message: 'conformity belirtilmeli VEYA resultValue + en az bir spec sınırı (specMin/specMax) verilmelidir.' }
   );
-export type RecordLabTestResultDTO = z.infer<typeof recordLabTestResultSchema>;

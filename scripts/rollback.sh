@@ -78,7 +78,7 @@ SCHEMA_RISK=""
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 if git show "${TARGET_SHA}:${SCHEMA_REL}" > "$tmp/old.sql" 2>/dev/null && git show "${CURRENT_SHA}:${SCHEMA_REL}" > "$tmp/new.sql" 2>/dev/null; then
   rc=0
-  node scripts/check-migration-safety.mjs --old "$tmp/old.sql" --new "$tmp/new.sql" --strict || rc=$?
+  node scripts/checks/check-migration-safety.mjs --old "$tmp/old.sql" --new "$tmp/new.sql" --strict || rc=$?
   if [ "$rc" = "3" ]; then SCHEMA_RISK="aradaki şema değişiklikleri geri dönüşsüz (contract) ifade içeriyor"
   elif [ "$rc" != "0" ]; then SCHEMA_RISK="şema karşılaştırması çalıştırılamadı (çıkış $rc)"; fi
 else

@@ -22,12 +22,10 @@ export const setWorkingHoursSchema = z
     message: 'startMinute < endMinute olmalıdır (gece yarısını aşan vardiya için is247 kullanın).',
     path: ['endMinute']
   });
-export type SetWorkingHoursDTO = z.infer<typeof setWorkingHoursSchema>;
 
 export const scanAnomalySchema = z.object({
   sinceHours: z.coerce.number().int().min(1).max(2160).default(168)
 });
-export type ScanAnomalyDTO = z.infer<typeof scanAnomalySchema>;
 
 export const listAnomalyFlagQuerySchema = z.object({
   type: z.enum(['MESAI_DISI', 'KISA_ARALIK_MUKERRER']).optional(),
@@ -36,10 +34,8 @@ export const listAnomalyFlagQuerySchema = z.object({
   from: isoDateString('from YYYY-AA-GG olmalıdır.').optional(),
   to: isoDateString('to YYYY-AA-GG olmalıdır.').optional()
 });
-export type ListAnomalyFlagQueryDTO = z.infer<typeof listAnomalyFlagQuerySchema>;
 
 export const reviewAnomalyFlagSchema = z.object({
   status: z.enum(['INCELENDI', 'MUAF'], { message: 'status INCELENDI veya MUAF olmalıdır.' }),
   reviewNote: z.string().max(2000).optional()
 });
-export type ReviewAnomalyFlagDTO = z.infer<typeof reviewAnomalyFlagSchema>;

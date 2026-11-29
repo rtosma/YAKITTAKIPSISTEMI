@@ -38,7 +38,7 @@ import { resolveGtip } from './gtip';
  * dahil) olduğu gibi bıraktığı için bu sorunu yaşamıyor.
  */
 
-// index.ts'teki swagger-jsdoc `apis: ['./src/routes/*.ts']` İLE AYNI desen:
+// index.ts'teki swagger-jsdoc `apis: ['./src/routes/**/*.ts']` İLE AYNI desen:
 // esbuild `npm run build` sırasında bu dosyayı TEK bir dist/server.cjs
 // içine gömer — o zaman `import.meta.url`/`__dirname` bu kaynak dosyanın
 // DEĞİL, derlenmiş bundle'ın konumunu (dist/) verir. Bu yüzden yol,

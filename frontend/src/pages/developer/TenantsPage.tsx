@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { TenantDetailModal } from '../../components/TenantDetailModal';
 import { TenantProvisioningResult } from '../../types';
 import { formatLiters, formatDateTime, formatRelative } from '../../utils/format';
+import { Field } from '../../components/ui/form';
 
 // FE-805 AC: "son aktivite" — göreli/okunur Türkçe biçim (FE-819: utils/format).
 function formatLastActivity(iso: string | null): string {
@@ -223,8 +224,7 @@ export const TenantsPage: React.FC = () => {
               </div>
             ) : (
               <form onSubmit={handleSave} className="space-y-4">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Firma Ünvanı</label>
+                <Field label="Firma Ünvanı">
                   <input
                     type="text"
                     data-testid="tenant-name-input"
@@ -234,10 +234,9 @@ export const TenantsPage: React.FC = () => {
                     className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffb77f]"
                     required
                   />
-                </div>
+                </Field>
 
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Şehir</label>
+                <Field label="Şehir">
                   <input
                     type="text"
                     data-testid="tenant-city-input"
@@ -246,10 +245,9 @@ export const TenantsPage: React.FC = () => {
                     placeholder="örn. Ankara"
                     className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffb77f]"
                   />
-                </div>
+                </Field>
 
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Vergi Numarası</label>
+                <Field label="Vergi Numarası">
                   <input
                     type="text"
                     data-testid="tenant-tax-input"
@@ -258,7 +256,7 @@ export const TenantsPage: React.FC = () => {
                     placeholder="10 haneli VKN"
                     className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffb77f]"
                   />
-                </div>
+                </Field>
 
                 <div className="pt-4 border-t border-[#353535] flex items-center justify-end space-x-3">
                   <button

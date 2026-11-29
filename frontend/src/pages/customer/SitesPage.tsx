@@ -3,6 +3,8 @@ import { useApp } from '../../context/AppContext';
 import { SiteProvisioningResult } from '../../types';
 import { EmptyState } from '../../components/EmptyState';
 import { formatDateTime } from '../../utils/format';
+import { Field, inputClass } from '../../components/ui/form';
+import { Modal } from '../../components/ui/Modal';
 
 // FE-807 Kapsam: "Çok adımlı sihirbaz: şantiye bilgileri → konum/geofence →
 // sorumlu kullanıcı → özet." "Geofence" adımı BİLİNÇLİ OLARAK atlandı:
@@ -225,175 +227,162 @@ export const SitesPage: React.FC = () => {
 
       {/* MODAL: ADD NEW SITE — çok adımlı sihirbaz (FE-807) */}
       {isAddModalOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-md w-full space-y-6">
-            <div className="flex items-center justify-between border-b border-[#514532]/20 pb-4">
-              <h3 className="text-base font-bold text-[#e5e2e1] uppercase flex items-center space-x-2">
-                <span className="material-symbols-outlined text-[#ffdca1]">add_location_alt</span>
-                <span>
+        <Modal icon="add_location_alt" title={<>
                   {wizardStep === 'CREDENTIALS' ? 'Şantiye Oluşturuldu' : 'Yeni Şantiye / Tesis Ekle'}
-                </span>
-              </h3>
-              <button onClick={closeWizard} className="text-[#d5c4ab] hover:text-[#e5e2e1]">
-                <span className="material-symbols-outlined text-lg">close</span>
-              </button>
+                </>} onClose={closeWizard}>
+
+          {/* Adım göstergesi */}
+          {wizardStep !== 'CREDENTIALS' && (
+            <div className="flex items-center space-x-2 text-[10px] font-mono">
+              {(['INFO', 'LOCATION', 'SUMMARY'] as const).map((step, i) => (
+                <React.Fragment key={step}>
+                  {i > 0 && <span className="text-[#514532]">→</span>}
+                  <span className={wizardStep === step ? 'text-[#ffdca1] font-bold' : 'text-[#d5c4ab]/50'}>
+                    {i + 1}. {step === 'INFO' ? 'Bilgiler' : step === 'LOCATION' ? 'Konum' : 'Özet'}
+                  </span>
+                </React.Fragment>
+              ))}
             </div>
+          )}
 
-            {/* Adım göstergesi */}
-            {wizardStep !== 'CREDENTIALS' && (
-              <div className="flex items-center space-x-2 text-[10px] font-mono">
-                {(['INFO', 'LOCATION', 'SUMMARY'] as const).map((step, i) => (
-                  <React.Fragment key={step}>
-                    {i > 0 && <span className="text-[#514532]">→</span>}
-                    <span className={wizardStep === step ? 'text-[#ffdca1] font-bold' : 'text-[#d5c4ab]/50'}>
-                      {i + 1}. {step === 'INFO' ? 'Bilgiler' : step === 'LOCATION' ? 'Konum' : 'Özet'}
-                    </span>
-                  </React.Fragment>
-                ))}
+          {wizardStep === 'INFO' && (
+            <div className="space-y-4">
+              <Field label="Şantiye / Tesis Adı">
+                <input
+                  type="text"
+                  placeholder="Örn: Silivri Tesisleri, Ankara Şantiyesi"
+                  data-testid="site-name-input"
+                  value={newSiteName}
+                  onChange={(e) => setNewSiteName(e.target.value)}
+                  className={inputClass}
+                  required
+                  autoFocus
+                />
+              </Field>
+              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
+                <button type="button" onClick={closeWizard} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold">
+                  İptal
+                </button>
+                <button
+                  type="button"
+                  data-testid="site-wizard-next"
+                  disabled={!newSiteName.trim()}
+                  onClick={() => setWizardStep('LOCATION')}
+                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  İleri →
+                </button>
               </div>
-            )}
+            </div>
+          )}
 
-            {wizardStep === 'INFO' && (
-              <div className="space-y-4">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Şantiye / Tesis Adı</label>
-                  <input
-                    type="text"
-                    placeholder="Örn: Silivri Tesisleri, Ankara Şantiyesi"
-                    data-testid="site-name-input"
-                    value={newSiteName}
-                    onChange={(e) => setNewSiteName(e.target.value)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                    required
-                    autoFocus
-                  />
-                </div>
-                <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
-                  <button type="button" onClick={closeWizard} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold">
-                    İptal
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="site-wizard-next"
-                    disabled={!newSiteName.trim()}
-                    onClick={() => setWizardStep('LOCATION')}
-                    className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    İleri →
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {wizardStep === 'LOCATION' && (
-              <div className="space-y-4">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Konum / Adres</label>
-                  <input
-                    type="text"
-                    placeholder="Örn: Gebze OSB 4. Cadde, Kocaeli"
-                    data-testid="site-location-input"
-                    value={newSiteLocation}
-                    onChange={(e) => setNewSiteLocation(e.target.value)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                    autoFocus
-                  />
-                  <p className="text-[10px] text-[#d5c4ab]/70 font-mono mt-1.5">
-                    Boş bırakılırsa varsayılan olarak "Türkiye" kaydedilir.
-                  </p>
-                </div>
-                <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-between">
-                  <button type="button" onClick={() => setWizardStep('INFO')} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold">
-                    ← Geri
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="site-wizard-next"
-                    onClick={() => setWizardStep('SUMMARY')}
-                    className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
-                  >
-                    İleri →
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {wizardStep === 'SUMMARY' && (
-              <div className="space-y-4">
-                <div className="bg-[#0e0e0e] border border-[#514532]/30 rounded-md p-4 space-y-2 text-xs font-mono">
-                  <div className="flex justify-between"><span className="text-[#d5c4ab]">Şantiye Adı:</span><span className="text-[#e5e2e1] font-bold">{newSiteName}</span></div>
-                  <div className="flex justify-between"><span className="text-[#d5c4ab]">Konum:</span><span className="text-[#e5e2e1] font-bold">{newSiteLocation.trim() || 'Türkiye'}</span></div>
-                </div>
-                <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
-                  Onaylarsanız şantiye VE onun şantiye yöneticisi kullanıcı hesabı tek işlemde oluşturulur; sonraki ekranda gösterilen geçici parola yalnızca BİR KEZ görüntülenebilir.
+          {wizardStep === 'LOCATION' && (
+            <div className="space-y-4">
+              <Field label="Konum / Adres">
+                <input
+                  type="text"
+                  placeholder="Örn: Gebze OSB 4. Cadde, Kocaeli"
+                  data-testid="site-location-input"
+                  value={newSiteLocation}
+                  onChange={(e) => setNewSiteLocation(e.target.value)}
+                  className={inputClass}
+                  autoFocus
+                />
+                <p className="text-[10px] text-[#d5c4ab]/70 font-mono mt-1.5">
+                  Boş bırakılırsa varsayılan olarak "Türkiye" kaydedilir.
                 </p>
-                <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-between">
-                  <button type="button" onClick={() => setWizardStep('LOCATION')} disabled={isSaving} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold disabled:opacity-40">
-                    ← Geri
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="site-save"
-                    disabled={isSaving}
-                    onClick={handleFinalSubmit}
-                    className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black disabled:opacity-60"
-                  >
-                    {isSaving ? 'Oluşturuluyor...' : 'Şantiyeyi Kaydet'}
-                  </button>
-                </div>
+              </Field>
+              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-between">
+                <button type="button" onClick={() => setWizardStep('INFO')} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold">
+                  ← Geri
+                </button>
+                <button
+                  type="button"
+                  data-testid="site-wizard-next"
+                  onClick={() => setWizardStep('SUMMARY')}
+                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
+                >
+                  İleri →
+                </button>
               </div>
-            )}
+            </div>
+          )}
 
-            {wizardStep === 'CREDENTIALS' && provisionResult && (
-              <div className="space-y-4" data-testid="site-credentials-panel">
-                <div className="p-3 bg-[#ff5f56]/10 border border-[#ff5f56]/30 rounded-xl text-[11px] text-[#ffdca1] font-mono leading-relaxed">
-                  ⚠️ Bu parola yalnızca ŞİMDİ gösterilir, bir daha görüntülenemez. Kapatmadan önce kaydedin, kopyalayın veya yazdırın.
-                </div>
-                <div className="print-area space-y-2 font-mono text-xs">
-                  <p className="hidden print:block font-bold text-sm mb-2">{currentCompany.name} — {newSiteName} Şantiye Yöneticisi Kimlik Bilgileri</p>
-                  <div className="bg-[#131313] border border-[#353535] rounded-xl p-3">
-                    <span className="text-[10px] text-[#d5c4ab] block mb-0.5">Kullanıcı Adı</span>
-                    <span data-testid="site-manager-username" className="text-[#e5e2e1] font-bold text-sm">{provisionResult.username}</span>
-                  </div>
-                  <div className="bg-[#131313] border border-[#353535] rounded-xl p-3">
-                    <span className="text-[10px] text-[#d5c4ab] block mb-0.5">Geçici Parola</span>
-                    <span data-testid="site-manager-temp-password" className="text-[#a1e8a2] font-black text-sm select-all">{provisionResult.temporaryPassword}</span>
-                  </div>
-                  <p className="text-[10px] text-[#d5c4ab] px-1">
-                    Geçerlilik: {formatDateTime(provisionResult.passwordExpiresAt)}'e kadar — ilk girişte değiştirilmesi zorunludur.
-                  </p>
-                </div>
-                <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
-                  <button
-                    type="button"
-                    onClick={printCredentials}
-                    className="px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-xs font-bold flex items-center space-x-1.5"
-                  >
-                    <span className="material-symbols-outlined text-base">print</span>
-                    <span>Yazdır</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="site-credentials-copy"
-                    onClick={copyCredentials}
-                    className="px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#ffdca1] rounded-md text-xs font-bold flex items-center space-x-1.5"
-                  >
-                    <span className="material-symbols-outlined text-base">content_copy</span>
-                    <span>Kopyala</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="site-credentials-done"
-                    onClick={closeWizard}
-                    className="px-5 py-2.5 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
-                  >
-                    Kaydettim, Kapat
-                  </button>
-                </div>
+          {wizardStep === 'SUMMARY' && (
+            <div className="space-y-4">
+              <div className="bg-[#0e0e0e] border border-[#514532]/30 rounded-md p-4 space-y-2 text-xs font-mono">
+                <div className="flex justify-between"><span className="text-[#d5c4ab]">Şantiye Adı:</span><span className="text-[#e5e2e1] font-bold">{newSiteName}</span></div>
+                <div className="flex justify-between"><span className="text-[#d5c4ab]">Konum:</span><span className="text-[#e5e2e1] font-bold">{newSiteLocation.trim() || 'Türkiye'}</span></div>
               </div>
-            )}
-          </div>
-        </div>
+              <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
+                Onaylarsanız şantiye VE onun şantiye yöneticisi kullanıcı hesabı tek işlemde oluşturulur; sonraki ekranda gösterilen geçici parola yalnızca BİR KEZ görüntülenebilir.
+              </p>
+              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-between">
+                <button type="button" onClick={() => setWizardStep('LOCATION')} disabled={isSaving} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold disabled:opacity-40">
+                  ← Geri
+                </button>
+                <button
+                  type="button"
+                  data-testid="site-save"
+                  disabled={isSaving}
+                  onClick={handleFinalSubmit}
+                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black disabled:opacity-60"
+                >
+                  {isSaving ? 'Oluşturuluyor...' : 'Şantiyeyi Kaydet'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {wizardStep === 'CREDENTIALS' && provisionResult && (
+            <div className="space-y-4" data-testid="site-credentials-panel">
+              <div className="p-3 bg-[#ff5f56]/10 border border-[#ff5f56]/30 rounded-xl text-[11px] text-[#ffdca1] font-mono leading-relaxed">
+                ⚠️ Bu parola yalnızca ŞİMDİ gösterilir, bir daha görüntülenemez. Kapatmadan önce kaydedin, kopyalayın veya yazdırın.
+              </div>
+              <div className="print-area space-y-2 font-mono text-xs">
+                <p className="hidden print:block font-bold text-sm mb-2">{currentCompany.name} — {newSiteName} Şantiye Yöneticisi Kimlik Bilgileri</p>
+                <div className="bg-[#131313] border border-[#353535] rounded-xl p-3">
+                  <span className="text-[10px] text-[#d5c4ab] block mb-0.5">Kullanıcı Adı</span>
+                  <span data-testid="site-manager-username" className="text-[#e5e2e1] font-bold text-sm">{provisionResult.username}</span>
+                </div>
+                <div className="bg-[#131313] border border-[#353535] rounded-xl p-3">
+                  <span className="text-[10px] text-[#d5c4ab] block mb-0.5">Geçici Parola</span>
+                  <span data-testid="site-manager-temp-password" className="text-[#a1e8a2] font-black text-sm select-all">{provisionResult.temporaryPassword}</span>
+                </div>
+                <p className="text-[10px] text-[#d5c4ab] px-1">
+                  Geçerlilik: {formatDateTime(provisionResult.passwordExpiresAt)}'e kadar — ilk girişte değiştirilmesi zorunludur.
+                </p>
+              </div>
+              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
+                <button
+                  type="button"
+                  onClick={printCredentials}
+                  className="px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-xs font-bold flex items-center space-x-1.5"
+                >
+                  <span className="material-symbols-outlined text-base">print</span>
+                  <span>Yazdır</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="site-credentials-copy"
+                  onClick={copyCredentials}
+                  className="px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#ffdca1] rounded-md text-xs font-bold flex items-center space-x-1.5"
+                >
+                  <span className="material-symbols-outlined text-base">content_copy</span>
+                  <span>Kopyala</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="site-credentials-done"
+                  onClick={closeWizard}
+                  className="px-5 py-2.5 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
+                >
+                  Kaydettim, Kapat
+                </button>
+              </div>
+            </div>
+          )}
+        </Modal>
       )}
 
       {/* MODAL: DELETE SITE CONFIRMATION */}

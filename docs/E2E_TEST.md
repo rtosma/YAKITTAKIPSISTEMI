@@ -34,7 +34,7 @@ Sentetik cihaz istemcisi firmware'in yaptığını yapar: HMAC imzalı HTTP (`X-
 
 ## İzolasyon kuralı (AC: "testler birbirinden izole")
 
-- Her dosya **kendi taze tenant'ını** (`createTenant`: firma, kullanıcı, iki şantiye, tank, sürücü + kart, araç, üç cihaz) yaratır ve yalnız ona dokunur; **tohum firmalarına/cihazlarına hiç referans verilmez** (`scripts/test-test1001.mjs` bunu her CI koşusunda denetler).
+- Her dosya **kendi taze tenant'ını** (`createTenant`: firma, kullanıcı, iki şantiye, tank, sürücü + kart, araç, üç cihaz) yaratır ve yalnız ona dokunur; **tohum firmalarına/cihazlarına hiç referans verilmez** (`scripts/tests/test-test1001.mjs` bunu her CI koşusunda denetler).
 - Tüm kimlikler koşuya özgü rastgele son ek (`tag`) taşır → paralel dosyalar ve tekrar koşular çakışmaz.
 - Temizlik yalnız kendi tenant'ını siler (`companies` cascade).
 - Tüketiciyle senkron **gözlemle** yapılır, `sleep` ile şansa bırakılmaz: yayınlanan telemetrinin Redis'e işlendiği beklenir (`waitForSamples`). Hırsızlık motoru örnekleri *işlenme* anında damgalar; ilk MQTT mesajı (doğrulama worker'ı ısınması) sonrakinden geç işlenirse sıra bozulabilir ve tutarlı bir ikmalde bile yanlış `STATIC_THEFT_DETECTED` üretilebilir — bu, testin ilk halinde gerçekten yakalandı.
@@ -67,7 +67,7 @@ cd frontend && npx playwright show-report                            # son koşu
 | `identity.spec.ts` | Kimlik: **geçici parola → zorunlu değişiklik → eski parola geçersiz**; **yetkisiz erişim** (oturumsuz / şantiye yöneticisi / firma sahibi → 403) |
 
 **Kurallar (ticket):**
-- **Seçici = yalnızca `data-testid`** — metin/rol-adı/CSS seçici yok (arayüzde ~60 kanca; `scripts/test-test1004.mjs` her CI koşusunda hem bunu hem kancaların arayüzde var olduğunu denetler).
+- **Seçici = yalnızca `data-testid`** — metin/rol-adı/CSS seçici yok (arayüzde ~60 kanca; `scripts/tests/test-test1004.mjs` her CI koşusunda hem bunu hem kancaların arayüzde var olduğunu denetler).
 - **Deterministik:** `waitForTimeout`/uyku yok; her bekleme koşula bağlı (yanıt, öznitelik, `expect.poll`). `retries: 0` — yeniden deneme rastgele başarısızlığı maskeler. Canlı akış **sentetik olay enjeksiyonu**dur: cihaz olarak HMAC imzalı tam ikmal döngüsü, tarayıcının WebSocket'i bağlandıktan sonra (`html[data-socket=connected]`) tetiklenir. Tank seviyesi animasyonlu sayaçtan değil ham `data-level-liters` niteliğinden okunur.
 - **İzole:** her test kendi taze firmasını API ile kurar; asıl akış arayüzle yapılır. Sunucu durumu API ile ayrıca doğrulanır ("ekranda göründü ama kaydedilmedi" yanlış yeşilini önler).
 - **Hata kanıtı (AC):** başarısız testte **ekran görüntüsü + video + trace** `frontend/test-results/` altında; CI `if: always()` ile `playwright-evidence` artifact'ı olarak yükler (HTML rapor dahil).

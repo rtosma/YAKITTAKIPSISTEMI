@@ -14,7 +14,6 @@ export const createSupplierSchema = z.object({
   contactAddress: z.string().min(1).max(500).optional(),
   contractInfo: z.string().max(4000).optional()
 });
-export type CreateSupplierDTO = z.infer<typeof createSupplierSchema>;
 
 export const updateSupplierSchema = z.object({
   name: z.string().min(1).max(200).optional(),
@@ -25,7 +24,6 @@ export const updateSupplierSchema = z.object({
   contractInfo: z.string().max(4000).nullable().optional(),
   status: z.enum(['AKTİF', 'PASİF']).optional()
 });
-export type UpdateSupplierDTO = z.infer<typeof updateSupplierSchema>;
 
 /**
  * INV-1502 — alım irsaliyesi BAŞLIĞI. AC: "Vergi kalemleri ayrı saklanmalıdır"
@@ -50,4 +48,3 @@ export const createFuelPurchaseWaybillSchema = z
     (v) => Math.abs(v.subtotalAmount + v.kdvAmount + (v.otvAmount ?? 0) - v.totalAmount) <= 0.05,
     { message: 'totalAmount, subtotalAmount + kdvAmount + otvAmount toplamıyla eşleşmiyor.', path: ['totalAmount'] }
   );
-export type CreateFuelPurchaseWaybillDTO = z.infer<typeof createFuelPurchaseWaybillSchema>;

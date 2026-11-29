@@ -6,43 +6,45 @@ Akıllı şantiye yakıt yönetim ve izleme sistemi. ESP32 IoT donanımları ile
 
 ```
 YAKITTAKIPSISTEMI/
-├── backend/                 # Node.js Express API Server
-│   ├── src/                 # Kaynak kodlar
-│   │   ├── context/         # AsyncLocalStorage tenant context
-│   │   ├── db/              # PostgreSQL bağlantı, schema, seed
-│   │   ├── middleware/      # Auth, tenant, HMAC, error handler, logger
-│   │   ├── routes/          # API route tanımları
-│   │   ├── schemas/         # Zod doğrulama şemaları
-│   │   ├── services/        # JWT token servisi
-│   │   ├── utils/           # Logger, password, errors, graceful shutdown
-│   │   └── index.ts         # Sunucu giriş noktası
-│   ├── test/                # Test dosyaları
-│   ├── Dockerfile           # Multi-stage production Docker imajı
-│   ├── package.json         # Backend bağımlılıkları
-│   └── tsconfig.json        # Node.js TypeScript konfigürasyonu
+├── backend/                 # Node.js / Express API
+│   ├── src/
+│   │   ├── bootstrap.ts     # Giriş noktası → index.ts (middleware, rotalar, sunucu)
+│   │   ├── routes/          # Uç noktalar — alan klasörleri (auth, devices, fleet, fuel, despatch, …)
+│   │   │   └── routes.ts    #   alan yönlendiricilerini sırayla bağlar; burada uç TANIMLANMAZ
+│   │   ├── db/
+│   │   │   ├── tenant/      # Kiracı verisi (RLS, withTenant) — alan modülleri; giriş: tenantDb.ts
+│   │   │   ├── admin/       # Çapraz-kiracı (SUPER_ADMIN) sorgular; giriş: adminDb.ts
+│   │   │   └── schema.sql   # Veritabanı şeması
+│   │   ├── services/        # İş kuralları
+│   │   ├── jobs/            # Zamanlanmış arka plan işleri
+│   │   ├── iot/             # MQTT, cihaz komut kuyruğu, LoRaWAN çözücüler
+│   │   ├── reports/         # Rapor çatısı ve tanımları
+│   │   ├── schemas/         # Zod istek doğrulama şemaları
+│   │   └── middleware/ …    # Auth, tenant, HMAC, hata; notifications/, observability/, utils/ …
+│   ├── test/                # Entegrasyon testleri (gerçek PostgreSQL/Redis/EMQX)
+│   ├── unit/                # Birim testleri (vitest)
+│   └── tools/               # Elle çalıştırılan yardımcılar
 │
 ├── frontend/                # Vite + React SPA
-│   ├── src/                 # React kaynak kodları
-│   │   ├── components/      # Yeniden kullanılabilir bileşenler
-│   │   ├── context/         # React Context (AppContext)
+│   ├── src/
+│   │   ├── pages/           # Ekranlar (customer, developer, santiye); büyük ekranın parçaları kendi klasöründe
+│   │   ├── components/      # Ortak bileşenler; ui/ = modal, form, onay penceresi
+│   │   ├── context/         # Ortak durum: AppContext + slices/ (alan başına bir dosya)
+│   │   ├── hooks/           # Sunucu verisi ve yetki kancaları
 │   │   ├── layouts/         # Sayfa düzenleri (Customer, Developer)
-│   │   ├── mock/            # Demo veri setleri
-│   │   ├── pages/           # Sayfa bileşenleri (customer, developer, santiye)
-│   │   ├── types/           # TypeScript tip tanımları
-│   │   ├── utils/           # Yardımcı fonksiyonlar
-│   │   ├── App.tsx          # Ana uygulama bileşeni
-│   │   └── main.tsx         # Vite giriş noktası
-│   ├── index.html           # HTML şablonu
-│   ├── nginx.conf           # Production Nginx konfigürasyonu
-│   ├── Dockerfile           # Multi-stage build (Vite → Nginx)
-│   ├── vite.config.ts       # Vite dev server + API proxy
-│   ├── package.json         # Frontend bağımlılıkları
-│   └── tsconfig.json        # React TypeScript konfigürasyonu
+│   │   ├── types/           # Tipler (alan başına bir dosya)
+│   │   └── utils/           # API istemcisi, biçimleme, yetki matrisi
+│   └── e2e/                 # Playwright testleri
 │
-├── hardware/                # ESP32 IoT donanım dosyaları
-│   └── esp32veriakışı.cpp   # Eski Arduino prototipi (tarihsel)
-├── firmware/                # ESP32 pompa ünitesi firmware'i (ESP-IDF) — bkz. firmware/README.md
-│
+├── firmware/                # ESP32 pompa ünitesi (ESP-IDF) — bkz. firmware/README.md
+├── hardware/                # Eski Arduino prototipi (tarihsel)
+├── scripts/
+│   ├── checks/              # CI güvenlik/tutarlılık denetimleri (check-*.mjs)
+│   ├── tests/               # Belge↔kod sözleşme testleri (test-*.mjs)
+│   ├── backup/ …            # monitoring/, load-test/, e2e/, lib/
+│   └── *.sh, *.mjs          # Dağıtım, geri alma, belge üretimi
+├── deploy/, docker/, nginx/ # Ortam ve sunucu yapılandırması
+├── docs/                    # Belgeler (docs/arsiv = tarihsel)
 ├── docker-compose.yml       # Tüm servisleri orkestre eder
 ├── .env.example             # Ortam değişkenleri şablonu
 └── README.md

@@ -14,7 +14,7 @@ import * as Sentry from '@sentry/react';
  *    kişisel veri) KAPALI.
  *  - Sürüm: VITE_APP_VERSION (deploy betiği APP_VERSION'ı build-arg olarak geçirir; backend `release` ile aynı değer).
  */
-// Source map testi (scripts/test-res907.mjs --build): derlenmiş pakette bu dizgenin konumu, .map ile bu dosya/satıra geri çözülür.
+// Source map testi (scripts/tests/test-res907.mjs --build): derlenmiş pakette bu dizgenin konumu, .map ile bu dosya/satıra geri çözülür.
 export const SOURCEMAP_PROBE = 'res907-sourcemap-probe';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api/v1';
@@ -129,7 +129,7 @@ export function initSentry(): boolean {
     tracesSampleRate: 0,
     sendDefaultPii: false,
     maxBreadcrumbs: 30,
-    // `sourcemap_probe` etiketi: derleme testi (scripts/test-res907.mjs --build) bu sabitin pakette KALDIĞINI (tree-shake edilmediğini) ve .map ile geri çözüldüğünü doğrular.
+    // `sourcemap_probe` etiketi: derleme testi (scripts/tests/test-res907.mjs --build) bu sabitin pakette KALDIĞINI (tree-shake edilmediğini) ve .map ile geri çözüldüğünü doğrular.
     initialScope: { tags: { app: 'yakittakip-frontend', sourcemap_probe: SOURCEMAP_PROBE } },
     // Konsol/DOM/XHR breadcrumb'ları kullanıcı girdisi/log metni taşıyabilir → kapalı; fetch/history yalnızca URL (sorgusuz) + durum.
     integrations: (defaults) => [

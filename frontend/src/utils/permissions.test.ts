@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ACTIONS, ActionKey, ROLE_GROUPS, homePathForRole, roleAllowed } from './permissions';
@@ -12,11 +12,22 @@ import { ACTIONS, ActionKey, ROLE_GROUPS, homePathForRole, roleAllowed } from '.
  *  - FE daha GENİŞ → kullanıcı butonu görür, basınca 403 alır.
  *  - FE daha DAR  → yetkili kullanıcı işlemi hiç göremez (sessiz özellik kaybı).
  * Bu projede aynı türden bir FE↔BE sözleşme kayması (pageSize=200 ↔ max 100)
- * tüm ikmal listesini aylarca bozuk bıraktı. Test backend'in routes.ts
- * KAYNAĞINI okur — backend'i çalıştırmadan, CI'da saniyeler içinde.
+ * tüm ikmal listesini aylarca bozuk bıraktı. Test backend'in routes/ altındaki
+ * uç dosyalarının KAYNAĞINI okur — backend'i çalıştırmadan, CI'da saniyeler içinde.
  */
 
-const ROUTES_PATH = resolve(__dirname, '../../../backend/src/routes/routes.ts');
+const ROUTES_DIR = resolve(__dirname, '../../../backend/src/routes');
+
+/** Uçlar alan klasörlerine bölünmüştür: hepsi tek metin olarak okunur. */
+function readRouteSources(dir: string): string {
+  return readdirSync(dir, { withFileTypes: true })
+    .map((e) => {
+      const full = resolve(dir, e.name);
+      if (e.isDirectory()) return readRouteSources(full);
+      return e.name.endsWith('.ts') ? readFileSync(full, 'utf8') : '';
+    })
+    .join('\n');
+}
 
 /** "METHOD /path" → izin verilen roller. Guard'sız uç boş dizi döner. */
 function parseBackendRoleGuards(source: string): Map<string, string[]> {
@@ -30,7 +41,7 @@ function parseBackendRoleGuards(source: string): Map<string, string[]> {
     for (const call of m[3].matchAll(/authorizeRoles\(([^)]*)\)/g)) {
       for (const spread of call[1].matchAll(/\.\.\.([A-Z0-9_]+)/g)) {
         const resolved = constants.get(spread[1]);
-        if (!resolved) throw new Error(`routes.ts: ${spread[1]} sabiti çözülemedi`);
+        if (!resolved) throw new Error(`routes/: ${spread[1]} sabiti çözülemedi`);
         roles.push(...resolved);
       }
       roles.push(...[...call[1].matchAll(/'([A-Z_]+)'/g)].map((r) => r[1]));
@@ -61,9 +72,9 @@ const ROLE_GROUP_ENDPOINTS: Partial<Record<keyof typeof ROLE_GROUPS, string>> = 
 const sorted = (roles: readonly string[]) => [...new Set(roles)].sort();
 
 describe('FE-803 yetki matrisi ↔ backend authorizeRoles sözleşmesi', () => {
-  const guards = parseBackendRoleGuards(readFileSync(ROUTES_PATH, 'utf8'));
+  const guards = parseBackendRoleGuards(readRouteSources(ROUTES_DIR));
 
-  it('ayrıştırıcı routes.ts\'i gerçekten okuyor (boş eşleşmeyle sahte geçiş yok)', () => {
+  it('ayrıştırıcı uç dosyalarını gerçekten okuyor (boş eşleşmeyle sahte geçiş yok)', () => {
     expect(guards.size).toBeGreaterThan(100);
     expect(guards.get('GET /vehicles')).toEqual([]);
   });
@@ -72,7 +83,7 @@ describe('FE-803 yetki matrisi ↔ backend authorizeRoles sözleşmesi', () => {
     it(`${action} backend'in izin verdiği rollerle birebir aynı`, () => {
       for (const endpoint of endpoints) {
         const backendRoles = guards.get(endpoint);
-        expect(backendRoles, `${endpoint} routes.ts'te bulunamadı (rota adı değişti mi?)`).toBeDefined();
+        expect(backendRoles, `${endpoint} routes/ altında bulunamadı (rota adı değişti mi?)`).toBeDefined();
         expect(backendRoles!.length, `${endpoint} rol guard'ı olmadan tanımlı`).toBeGreaterThan(0);
         expect(sorted(ACTIONS[action]), `${action} ↔ ${endpoint}`).toEqual(sorted(backendRoles!));
       }

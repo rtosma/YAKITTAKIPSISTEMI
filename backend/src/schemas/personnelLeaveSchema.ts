@@ -21,6 +21,3 @@ export const createLeaveRequestSchema = z.object({
 export const rejectLeaveRequestSchema = z.object({
   rejectionReason: z.string({ message: 'rejectionReason zorunludur.' }).min(2)
 });
-
-export type CreatePersonnelDTO = z.infer<typeof createPersonnelSchema>;
-export type CreateLeaveRequestDTO = z.infer<typeof createLeaveRequestSchema>;

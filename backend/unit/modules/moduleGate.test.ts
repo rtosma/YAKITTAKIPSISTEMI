@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isModuleOn, MODULE_LABELS, MODULE_NAMES, moduleDisabledBody, moduleForPath, type ModuleName } from '../../src/modules/moduleGate';
 
 /**
- * ARCH-106 — modül kapısının kural tablosu, routes.ts'teki GERÇEK yollara karşı.
+ * ARCH-106 — modül kapısının kural tablosu, routes/ altındaki GERÇEK yollara karşı.
  *
  * Beklenen eşleme aşağıda kurallardan BAĞIMSIZ, açık bir liste olarak tutulur:
  * yeni bir modül ucu eklenip kurala yazılmazsa ya da bir kural çekirdek bir
@@ -69,23 +69,34 @@ const EXPECTED: Record<string, ModuleName> = {
   'PATCH /cross-site-permissions/:id': 'crossSiteAuth'
 };
 
-/** routes.ts'teki tüm `router.<metot>('<yol>'` tanımları; :param'lar örnek değerle doldurulur. */
+/** Uçlar alan klasörlerine bölünmüştür: routes/ altındaki tüm dosyalar, birleşik metin. */
+function routeSources(dir: string): string {
+  return readdirSync(dir, { withFileTypes: true })
+    .map((e) => {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) return routeSources(full);
+      return e.name.endsWith('.ts') ? readFileSync(full, 'utf8') : '';
+    })
+    .join('\n');
+}
+
+/** routes/ altındaki tüm `router.<metot>('<yol>'` tanımları; :param'lar örnek değerle doldurulur. */
 function realRoutes(): Array<{ key: string; samplePath: string }> {
-  const src = readFileSync(path.join(__dirname, '../../src/routes/routes.ts'), 'utf8');
+  const src = routeSources(path.join(__dirname, '../../src/routes'));
   return [...src.matchAll(/router\.(get|post|put|patch|delete)\(\s*['`]([^'`]+)['`]/g)].map((m) => ({
     key: `${m[1].toUpperCase()} ${m[2]}`,
     samplePath: m[2].replace(/:[A-Za-z]+/g, 'x1')
   }));
 }
 
-describe('moduleForPath — routes.ts\'teki gerçek uçlar', () => {
+describe('moduleForPath — routes/ altındaki gerçek uçlar', () => {
   const routes = realRoutes();
 
   it('rota listesi okunabiliyor (regex bozulmadı)', () => {
     expect(routes.length).toBeGreaterThan(250);
   });
 
-  it('beklenen her modül ucu routes.ts\'te GERÇEKTEN var (liste eskimedi)', () => {
+  it('beklenen her modül ucu routes/ altında GERÇEKTEN var (liste eskimedi)', () => {
     const keys = new Set(routes.map((r) => r.key));
     expect(Object.keys(EXPECTED).filter((k) => !keys.has(k))).toEqual([]);
   });

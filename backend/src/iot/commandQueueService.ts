@@ -135,10 +135,6 @@ export async function sendCommandWithAck(
   return { commandId, status: finalRecord?.status ?? 'FAILED', attempts: finalRecord?.attempts ?? record.attempts };
 }
 
-export async function getCommandStatus(commandId: string): Promise<CommandRecord | null> {
-  return readRecord(commandId);
-}
-
 interface CommandAckEvent {
   deviceId: string;
   commandId?: string;

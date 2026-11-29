@@ -23,18 +23,14 @@ export const CustomerLayout: React.FC = () => {
     retryInitialDataLoad
   } = useApp();
 
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
   if (currentUser?.mustChangePassword) {
     return <Navigate to="/parola-degistir" replace />;
   }
-
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  const availableSites = React.useMemo(() => {
-    return sites;
-  }, [sites]);
 
   const allNavItems = [
     { label: 'Genel Bakış', path: '/panel', icon: 'dashboard', id: 'overview' },
@@ -231,8 +227,8 @@ export const CustomerLayout: React.FC = () => {
                   onChange={(e) => setSelectedSiteFilter(e.target.value)}
                   className="bg-transparent text-xs font-bold text-[#e5e2e1] focus:outline-none cursor-pointer"
                 >
-                  <option value="TÜMÜ" className="bg-[#1c1b1b] text-[#e5e2e1]">Tüm Şantiyeler ({availableSites.length})</option>
-                  {availableSites.map(siteName => (
+                  <option value="TÜMÜ" className="bg-[#1c1b1b] text-[#e5e2e1]">Tüm Şantiyeler ({sites.length})</option>
+                  {sites.map(siteName => (
                     <option key={siteName} value={siteName} className="bg-[#1c1b1b] text-[#e5e2e1]">
                       {siteName}
                     </option>

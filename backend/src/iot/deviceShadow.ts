@@ -45,10 +45,6 @@ async function writeShadow(deviceId: string, shadow: DeviceShadowState): Promise
   await redisPool.client.set(shadowKey(deviceId), JSON.stringify(shadow), 'EX', SHADOW_TTL_SECONDS);
 }
 
-export async function getDeviceShadow(deviceId: string): Promise<DeviceShadowState> {
-  return readShadow(deviceId);
-}
-
 export async function updateDesired(deviceId: string, patch: Record<string, unknown>): Promise<DeviceShadowState> {
   const shadow = await readShadow(deviceId);
   shadow.desired = { ...shadow.desired, ...patch };

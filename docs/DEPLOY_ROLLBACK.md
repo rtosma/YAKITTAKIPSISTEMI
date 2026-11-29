@@ -83,8 +83,8 @@ Betik **yeniden derlemez** (dakikalar sürer, kaynak ağacına bağımlıdır): 
 
 ## 6. Tatbikat
 
-`node scripts/test-ops1110.mjs --live` (dev/staging; çalışan compose yığını gerekir): sürekli yük, aktif ikmal oturumu ve 20 WebSocket istemcisi altında A→B dağıtımı ve B→A geri alma; kesinti, oturum sürekliliği,
-soket yayılımı ve **rollback süresi** ölçülür ve `docs/deploy-drills/<tarih>.md` olarak kaydedilir. Statik/davranış kısmı (`node scripts/test-ops1110.mjs`; sahte docker ile gerçek `rollback.sh` + migrasyon kapısı senaryoları) CI'da her commit'te çalışır.
+`node scripts/tests/test-ops1110.mjs --live` (dev/staging; çalışan compose yığını gerekir): sürekli yük, aktif ikmal oturumu ve 20 WebSocket istemcisi altında A→B dağıtımı ve B→A geri alma; kesinti, oturum sürekliliği,
+soket yayılımı ve **rollback süresi** ölçülür ve `docs/deploy-drills/<tarih>.md` olarak kaydedilir. Statik/davranış kısmı (`node scripts/tests/test-ops1110.mjs`; sahte docker ile gerçek `rollback.sh` + migrasyon kapısı senaryoları) CI'da her commit'te çalışır.
 
 ## 7. Sorun giderme
 

@@ -3,6 +3,7 @@ import { TenantHardwareDevice, CalibrationCommand, CalibrationTestIntake } from 
 import { recordTestIntake, requestCalibration, RecordTestIntakeInput } from '../hooks/useCalibration';
 import { useApp } from '../context/AppContext';
 import { formatNumber } from '../utils/format';
+import { inputClass, monoInputClass } from './ui/form';
 
 type WizardStep = 'REFERENCE' | 'DRAIN' | 'MEASURED' | 'DEVIATION' | 'CONFIRM' | 'DONE';
 
@@ -117,7 +118,7 @@ export const CalibrationWizard: React.FC<Props> = ({ device, verifiesCommand, on
                 data-testid="wizard-tank-select"
                 value={tankName}
                 onChange={(e) => setTankName(e.target.value)}
-                className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={inputClass}
               >
                 <option value="">Seçiniz...</option>
                 {siteTanks.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}
@@ -131,7 +132,7 @@ export const CalibrationWizard: React.FC<Props> = ({ device, verifiesCommand, on
                 value={referenceVolumeLiters}
                 onChange={(e) => setReferenceVolumeLiters(e.target.value)}
                 placeholder="örn. 200"
-                className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={monoInputClass}
               />
             </div>
             <div>
@@ -140,7 +141,7 @@ export const CalibrationWizard: React.FC<Props> = ({ device, verifiesCommand, on
                 type="number"
                 value={ambientTemp}
                 onChange={(e) => setAmbientTemp(e.target.value)}
-                className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={monoInputClass}
               />
             </div>
             <button
@@ -182,7 +183,7 @@ export const CalibrationWizard: React.FC<Props> = ({ device, verifiesCommand, on
                 onChange={(e) => setMeasuredLiters(e.target.value)}
                 placeholder="örn. 204.5"
                 autoFocus
-                className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={monoInputClass}
               />
             </div>
             <div className="flex items-center gap-3">
@@ -243,7 +244,7 @@ export const CalibrationWizard: React.FC<Props> = ({ device, verifiesCommand, on
                 data-testid="wizard-final-k-factor"
                 value={finalKFactor}
                 onChange={(e) => setFinalKFactor(e.target.value)}
-                className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={monoInputClass}
               />
             </div>
             <div>
@@ -254,7 +255,7 @@ export const CalibrationWizard: React.FC<Props> = ({ device, verifiesCommand, on
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="örn. Test alımı sapması %4,2 — K-factor güncelleniyor"
-                className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={inputClass}
               />
             </div>
             <div className="flex items-center gap-3">

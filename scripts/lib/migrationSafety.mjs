@@ -19,7 +19,7 @@
 // içeriyorsa ihlal "onaylı" sayılır (raporlanır ama CI'ı kırmaz). Gerekçesiz veya
 // kısa gerekçeli işaret kabul edilmez.
 //
-// Sıfır bağımlılık. Kullanım (CLI): scripts/check-migration-safety.mjs
+// Sıfır bağımlılık. Kullanım (CLI): scripts/checks/check-migration-safety.mjs
 // ==============================================================================
 
 export const APPROVAL_MARKER = 'MIGRATION-CONTRACT:';

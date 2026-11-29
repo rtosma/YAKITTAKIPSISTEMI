@@ -2,8 +2,8 @@
 // ==============================================================================
 // DOC-1203 (#40) — docs/PROJE-REHBERI.md'nin KODDAN ÜRETİLEN bölümleri (eskiyen rehber, rehber olmamasından kötüdür):
 //   VERITABANI  : schema.sql → tablo/sütun/RLS/saklama sınıfı
-//   ROLLER      : routes.ts → rol × kaynak yetki matrisi (authorizeRoles + sabit rol listeleri)
-//   ENDPOINT    : routes.ts → kaynak grubu başına uç sayısı ve kimlik doğrulama türü
+//   ROLLER      : routes/ → rol × kaynak yetki matrisi (authorizeRoles + sabit rol listeleri)
+//   ENDPOINT    : routes/ → kaynak grubu başına uç sayısı ve kimlik doğrulama türü
 //   RAPORLAR    : reports/definitions/* → rapor kataloğu (id, başlık, roller, filtre/sütun sayısı)
 //   node scripts/generate-project-guide.mjs          günceller
 //   node scripts/generate-project-guide.mjs --check  güncel değilse çıkış 1 (CI)
@@ -11,6 +11,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readRoutes } from './lib/backend-sources.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUIDE = path.join(ROOT, 'docs/PROJE-REHBERI.md');
@@ -60,7 +61,7 @@ export function renderDb() {
 // ── Rotalar: roller + uç sayıları ─────────────────────────────────────────────
 export function parseRoutes(src) {
   const consts = {};
-  for (const m of src.matchAll(/^const (\w+)(?:: [^=]+)? = \[([^\]]*)\](?: as const)?;/gm)) consts[m[1]] = [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1]);
+  for (const m of src.matchAll(/^(?:export )?const (\w+)(?:: [^=]+)? = \[([^\]]*)\](?: as const)?;/gm)) consts[m[1]] = [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1]);
   const calls = [...src.matchAll(/^router\.(get|post|put|patch|delete)\(\s*(?:\n\s*)?'([^']+)'/gm)];
   const out = [];
   calls.forEach((m, i) => {
@@ -85,7 +86,7 @@ const GROUP_LABEL = {
 const segOf = (p) => p.split('/').filter(Boolean)[0] ?? '';
 
 export function renderRoles() {
-  const routes = parseRoutes(read('backend/src/routes/routes.ts'));
+  const routes = parseRoutes(readRoutes());
   const groups = new Map();
   for (const r of routes) {
     const g = segOf(r.path); if (!groups.has(g)) groups.set(g, { read: new Set(), write: new Set(), n: 0, device: 0, pub: 0 });
@@ -98,16 +99,16 @@ export function renderRoles() {
   const cell = (e, role) => (e.write.has(role) ? (e.read.has(role) ? 'O/Y' : 'Y') : e.read.has(role) ? 'O' : '—');
   const rows = [...groups.entries()].filter(([, e]) => e.n > e.device + e.pub).sort((a, b) => (GROUP_LABEL[a[0]] ?? a[0]).localeCompare(GROUP_LABEL[b[0]] ?? b[0], 'tr'))
     .map(([g, e]) => `| ${GROUP_LABEL[g] ?? g} (\`/${g}\`) | ${ROLES.map((r) => cell(e, r)).join(' | ')} |`);
-  return ['**O** = okuma (GET) yapabilir · **Y** = yazma/işlem (POST/PUT/PATCH/DELETE) yapabilir · **—** = erişemez. Kaynak: `routes.ts` (`authorizeRoles` ve rol sabitleri); kimlik doğrulaması olan ama rol kısıtı olmayan uçlar **tüm rollere** açıktır (site kapsamı ve PII maskesi ayrıca uygulanır — bkz. [KVKK_ENVANTER.md](KVKK_ENVANTER.md)). Ek kural: `SITE_MANAGER` yalnızca kendi şantiyesinin verisini görür (`siteScopeFor`).', '', `| Kaynak grubu | ${ROLES.map((r) => `\`${r}\``).join(' | ')} |`, `|---|${ROLES.map(() => ':-:').join('|')}|`, ...rows].join('\n');
+  return ['**O** = okuma (GET) yapabilir · **Y** = yazma/işlem (POST/PUT/PATCH/DELETE) yapabilir · **—** = erişemez. Kaynak: `routes/` (`authorizeRoles` ve rol sabitleri); kimlik doğrulaması olan ama rol kısıtı olmayan uçlar **tüm rollere** açıktır (site kapsamı ve PII maskesi ayrıca uygulanır — bkz. [KVKK_ENVANTER.md](KVKK_ENVANTER.md)). Ek kural: `SITE_MANAGER` yalnızca kendi şantiyesinin verisini görür (`siteScopeFor`).', '', `| Kaynak grubu | ${ROLES.map((r) => `\`${r}\``).join(' | ')} |`, `|---|${ROLES.map(() => ':-:').join('|')}|`, ...rows].join('\n');
 }
 
 export function renderEndpoints() {
-  const routes = parseRoutes(read('backend/src/routes/routes.ts'));
+  const routes = parseRoutes(readRoutes());
   const c = { public: 0, any: 0, roles: 0, device: 0 };
   for (const r of routes) c[r.auth]++;
   const groups = new Map();
   for (const r of routes) groups.set(segOf(r.path), (groups.get(segOf(r.path)) ?? 0) + 1);
-  const top = [...groups.entries()].sort((a, b) => b[1] - a[1]).map(([g, n]) => `\`/${g}\` ${n}`).join(' · ');
+  const top = [...groups.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en')).map(([g, n]) => `\`/${g}\` ${n}`).join(' · ');
   return [`Toplam **${routes.length} REST ucu** (\`/api/v1\` altında). Kimlik doğrulama türüne göre: **cihaz HMAC** ${c.device} · **JWT + rol kısıtı** ${c.roles} · **JWT (tüm roller)** ${c.any} · **kimliksiz** ${c.public} (giriş, sağlık, parola sıfırlama, indirme bağlantıları, Sentry tüneli).`, '', `Kaynak gruplarına göre: ${top}.`].join('\n');
 }
 

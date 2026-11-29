@@ -16,7 +16,7 @@ CHAOS_ONLY=AC npx tsx test/test_test1007_chaos.ts                               
 ```
 
 **Docker gerektirir → CI'da çalışmaz** (CI GitHub `services:` kullanır, konteyner yaşam döngüsü kontrolü yok — `test_res905`/`iot301` ile aynı gerekçe). Bağımlılıkları kısa süreliğine durdurur ve `finally` ile HER KOŞULDA geri başlatır;
-**yalnızca geliştirme/staging'de** çalıştırın (üretimde değil). Test kendi sentetik ikmallerini (`local_sequence_id > taban`) ve tank seviyesini sonda geri alır. CI'da çalışan kısım: `test_test1007_error_mapping.ts` (hata sınıflandırması) ve `scripts/test-test1007.mjs` (sözleşme).
+**yalnızca geliştirme/staging'de** çalıştırın (üretimde değil). Test kendi sentetik ikmallerini (`local_sequence_id > taban`) ve tank seviyesini sonda geri alır. CI'da çalışan kısım: `test_test1007_error_mapping.ts` (hata sınıflandırması) ve `scripts/tests/test-test1007.mjs` (sözleşme).
 
 ## Senaryolar ve kabul kriterleri
 

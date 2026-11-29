@@ -5,9 +5,12 @@ import { isValidPlate } from '../../utils/validation';
 import { VehicleMaintenanceModal } from '../../components/VehicleMaintenanceModal';
 import { RfidCardStatusModal } from '../../components/RfidCardStatusModal';
 import { EmptyState } from '../../components/EmptyState';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
+import { Modal } from '../../components/ui/Modal';
 
 export const VehiclesPage: React.FC = () => {
-  const { vehicles, selectedSiteFilter, addVehicle, updateVehicle, deleteVehicle, currentCompany, drivers, isManagerMode, currentUser, sites, rfidDenylist } = useApp();
+  const { vehicles, selectedSiteFilter, addVehicle, updateVehicle, deleteVehicle, currentCompany, drivers, sites, rfidDenylist } = useApp();
 
   const availableSites = Array.from(new Set([...sites, ...currentCompany.sites.map(s => s.name)])).filter(Boolean);
 
@@ -262,302 +265,183 @@ export const VehiclesPage: React.FC = () => {
 
       {/* MODAL 1: ADD VEHICLE */}
       {isAddOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-md w-full space-y-6">
-            <div className="flex items-center justify-between border-b border-[#514532]/20 pb-4">
-              <h3 className="text-base font-bold text-[#e5e2e1] uppercase flex items-center space-x-2">
-                <span className="material-symbols-outlined text-[#ffdca1]">local_shipping</span>
-                <span>Yeni Araç Tanımla</span>
-              </h3>
-              <button onClick={() => setIsAddOpen(false)} className="text-[#d5c4ab] hover:text-[#e5e2e1]">
-                <span className="material-symbols-outlined text-lg">close</span>
-              </button>
+        <Modal icon="local_shipping" title="Yeni Araç Tanımla" onClose={() => setIsAddOpen(false)}>
+          <form onSubmit={handleSaveAdd} className="space-y-4">
+            <Field label="Araç Plakası">
+              <input
+                type="text"
+                value={plate}
+                onChange={(e) => {
+                  setPlate(e.target.value);
+                  if (plateError) setPlateError('');
+                }}
+                data-testid="vehicle-plate-input"
+                placeholder="örn. 34 CTP 99 ya da EKS-04"
+                className={`w-full bg-[#0e0e0e] border ${plateError ? 'border-[#ffb4ab]' : 'border-[#514532]/30'} text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]`}
+                required
+              />
+              {plateError && (
+                <p className="text-[11px] font-bold text-[#ffb4ab] mt-1 flex items-center space-x-1">
+                  <span className="material-symbols-outlined text-xs">error</span>
+                  <span>{plateError}</span>
+                </p>
+              )}
+            </Field>
+
+            <Field label="Marka & Model">
+              <input
+                type="text"
+                value={brandModel}
+                onChange={(e) => setBrandModel(e.target.value)}
+                data-testid="vehicle-brand-input"
+                placeholder="örn. Volvo FMX 460 Damperli"
+                className={inputClass}
+                required
+              />
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Araç Tipi">
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value as any)}
+                  className={inputClass}
+                >
+                  <option value="Kamyon">Kamyon</option>
+                  <option value="Ekskavatör">Ekskavatör</option>
+                  <option value="Dozer">Dozer</option>
+                  <option value="Silindir">Silindir</option>
+                  <option value="Beton Mikseri">Beton Mikseri</option>
+                  <option value="Binek Hizmet">Binek Hizmet</option>
+                </select>
+              </Field>
+
+              <Field label="Bağlı Şantiye">
+                <SiteSelect testId="vehicle-site-select" value={siteName} onChange={setSiteName} sites={availableSites} />
+              </Field>
             </div>
 
-            <form onSubmit={handleSaveAdd} className="space-y-4">
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Araç Plakası</label>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Depo Hacmi (Litre)">
                 <input
-                  type="text"
-                  value={plate}
-                  onChange={(e) => {
-                    setPlate(e.target.value);
-                    if (plateError) setPlateError('');
-                  }}
-                  data-testid="vehicle-plate-input"
-                  placeholder="örn. 34 CTP 99 ya da EKS-04"
-                  className={`w-full bg-[#0e0e0e] border ${plateError ? 'border-[#ffb4ab]' : 'border-[#514532]/30'} text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]`}
+                  type="number"
+                  value={fuelCapacityLiters}
+                  onChange={(e) => setFuelCapacityLiters(Number(e.target.value))}
+                  className={monoInputClass}
                   required
                 />
-                {plateError && (
-                  <p className="text-[11px] font-bold text-[#ffb4ab] mt-1 flex items-center space-x-1">
-                    <span className="material-symbols-outlined text-xs">error</span>
-                    <span>{plateError}</span>
-                  </p>
-                )}
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Marka & Model</label>
-                <input
-                  type="text"
-                  value={brandModel}
-                  onChange={(e) => setBrandModel(e.target.value)}
-                  data-testid="vehicle-brand-input"
-                  placeholder="örn. Volvo FMX 460 Damperli"
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Araç Tipi</label>
-                  <select
-                    value={type}
-                    onChange={(e) => setType(e.target.value as any)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  >
-                    <option value="Kamyon">Kamyon</option>
-                    <option value="Ekskavatör">Ekskavatör</option>
-                    <option value="Dozer">Dozer</option>
-                    <option value="Silindir">Silindir</option>
-                    <option value="Beton Mikseri">Beton Mikseri</option>
-                    <option value="Binek Hizmet">Binek Hizmet</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Bağlı Şantiye</label>
-                  {isManagerMode ? (
-                    <select
-                      data-testid="vehicle-site-select"
-                      value={siteName}
-                      onChange={(e) => setSiteName(e.target.value)}
-                      className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                    >
-                      {availableSites.map(sName => (
-                        <option key={sName} value={sName} className="bg-[#1c1b1b]">
-                          {sName}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="w-full bg-[#0e0e0e] border border-[#a1e8a2]/30 text-[#a1e8a2] text-xs rounded-md p-3 font-bold flex items-center space-x-1.5 select-none">
-                      <span className="material-symbols-outlined text-sm">lock</span>
-                      <span>{currentUser?.siteName || selectedSiteFilter}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Depo Hacmi (Litre)</label>
-                  <input
-                    type="number"
-                    value={fuelCapacityLiters}
-                    onChange={(e) => setFuelCapacityLiters(Number(e.target.value))}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Sorumlu Şoför</label>
-                  <select
-                    data-testid="vehicle-driver-select"
-                    value={assignedDriver}
-                    onChange={(e) => setAssignedDriver(e.target.value)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  >
-                    <option value="Atanmadı">Atanmadı</option>
-                    {drivers.map(d => (
-                      <option key={d.id} value={d.name} className="bg-[#1c1b1b]">
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setIsAddOpen(false)}
-                  className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold"
+              <Field label="Sorumlu Şoför">
+                <select
+                  data-testid="vehicle-driver-select"
+                  value={assignedDriver}
+                  onChange={(e) => setAssignedDriver(e.target.value)}
+                  className={inputClass}
                 >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  data-testid="vehicle-save"
-                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
-                >
-                  Aracı Kaydet
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+                  <option value="Atanmadı">Atanmadı</option>
+                  {drivers.map(d => (
+                    <option key={d.id} value={d.name} className="bg-[#1c1b1b]">
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+
+            <FormActions testId="vehicle-save" onCancel={() => setIsAddOpen(false)} submitLabel="Aracı Kaydet" />
+          </form>
+        </Modal>
       )}
 
       {/* MODAL 2: EDIT VEHICLE */}
       {editingVehicle && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-md w-full space-y-6">
-            <div className="flex items-center justify-between border-b border-[#514532]/20 pb-4">
-              <h3 className="text-base font-bold text-[#e5e2e1] uppercase flex items-center space-x-2">
-                <span className="material-symbols-outlined text-[#ffdca1]">edit</span>
-                <span>Araç Bilgilerini Düzenle</span>
-              </h3>
-              <button onClick={() => setEditingVehicle(null)} className="text-[#d5c4ab] hover:text-[#e5e2e1]">
-                <span className="material-symbols-outlined text-lg">close</span>
-              </button>
+        <Modal icon="edit" title="Araç Bilgilerini Düzenle" onClose={() => setEditingVehicle(null)}>
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <Field label="Araç Plakası">
+              <input
+                type="text"
+                value={plate}
+                onChange={(e) => setPlate(e.target.value)}
+                className={monoInputClass}
+                required
+              />
+            </Field>
+
+            <Field label="Marka & Model">
+              <input
+                type="text"
+                value={brandModel}
+                onChange={(e) => setBrandModel(e.target.value)}
+                className={inputClass}
+                required
+              />
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Bağlı Şantiye">
+                <SiteSelect value={siteName} onChange={setSiteName} sites={availableSites} />
+              </Field>
+
+              <Field label="Sorumlu Şoför">
+                <select
+                  value={assignedDriver}
+                  onChange={(e) => setAssignedDriver(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="Atanmadı">Atanmadı</option>
+                  {drivers.map(d => (
+                    <option key={d.id} value={d.name} className="bg-[#1c1b1b]">
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="space-y-4">
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Araç Plakası</label>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Depo Hacmi (Litre)">
                 <input
-                  type="text"
-                  value={plate}
-                  onChange={(e) => setPlate(e.target.value)}
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
+                  type="number"
+                  value={fuelCapacityLiters}
+                  onChange={(e) => setFuelCapacityLiters(Number(e.target.value))}
+                  className={monoInputClass}
                   required
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Marka & Model</label>
-                <input
-                  type="text"
-                  value={brandModel}
-                  onChange={(e) => setBrandModel(e.target.value)}
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Bağlı Şantiye</label>
-                  {isManagerMode ? (
-                    <select
-                      value={siteName}
-                      onChange={(e) => setSiteName(e.target.value)}
-                      className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                    >
-                      {availableSites.map(sName => (
-                        <option key={sName} value={sName} className="bg-[#1c1b1b]">
-                          {sName}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="w-full bg-[#0e0e0e] border border-[#a1e8a2]/30 text-[#a1e8a2] text-xs rounded-md p-3 font-bold flex items-center space-x-1.5 select-none">
-                      <span className="material-symbols-outlined text-sm">lock</span>
-                      <span>{currentUser?.siteName || selectedSiteFilter}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Sorumlu Şoför</label>
-                  <select
-                    value={assignedDriver}
-                    onChange={(e) => setAssignedDriver(e.target.value)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  >
-                    <option value="Atanmadı">Atanmadı</option>
-                    {drivers.map(d => (
-                      <option key={d.id} value={d.name} className="bg-[#1c1b1b]">
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Depo Hacmi (Litre)</label>
-                  <input
-                    type="number"
-                    value={fuelCapacityLiters}
-                    onChange={(e) => setFuelCapacityLiters(Number(e.target.value))}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-mono text-[#d5c4ab] block mb-1">Durum</label>
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value as any)}
-                    className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]"
-                  >
-                    <option value="AKTİF">AKTİF</option>
-                    <option value="BAKIMDA">BAKIMDA</option>
-                    <option value="PASİF">PASİF</option>
-                    <option value="BLOKE">BLOKE (yakıt alımı bloke)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setEditingVehicle(null)}
-                  className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold"
+              <Field label="Durum">
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as any)}
+                  className={inputClass}
                 >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
-                >
-                  Güncelle
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+                  <option value="AKTİF">AKTİF</option>
+                  <option value="BAKIMDA">BAKIMDA</option>
+                  <option value="PASİF">PASİF</option>
+                  <option value="BLOKE">BLOKE (yakıt alımı bloke)</option>
+                </select>
+              </Field>
+            </div>
+
+            <FormActions onCancel={() => setEditingVehicle(null)} submitLabel="Güncelle" />
+          </form>
+        </Modal>
       )}
 
       {/* MODAL 3: PASİFE ALMA ONAYI — FLEET-1401: bu araç artık SİLİNMİYOR,
           PASİF'e alınıyor; geçmiş kayıtları (ikmal, bakım, atama) korunur ve
           "Düzenle" formundan durum tekrar AKTİF yapılarak geri alınabilir. */}
       {deletingVehicle && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-sm w-full space-y-4 text-center">
-            <div className="w-12 h-12 bg-[#93000a]/20 border border-[#93000a] text-[#ffb4ab] rounded-full flex items-center justify-center mx-auto">
-              <span className="material-symbols-outlined text-2xl">warning</span>
-            </div>
-
-            <h3 className="text-base font-bold text-[#e5e2e1]">Bu Aracı Pasife Almak İstediğinize Emin Misiniz?</h3>
-            <p className="text-xs text-[#d5c4ab]">
-              <span className="font-bold text-[#e5e2e1]">{deletingVehicle.plate} ({deletingVehicle.brandModel})</span> artık yakıt alamayacak.
-              Kayıt SİLİNMEZ — geçmiş ikmal/bakım/atama bilgileri korunur ve istendiğinde "Düzenle" ile tekrar aktif hale getirilebilir.
-            </p>
-
-            <div className="pt-4 flex items-center justify-center space-x-3">
-              <button
-                onClick={() => setDeletingVehicle(null)}
-                className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold"
-              >
-                İptal
-              </button>
-              <button
-                onClick={handleConfirmDelete}
-                className="px-5 py-2 bg-[#93000a] hover:bg-[#b5000d] text-[#ffdad6] rounded-md text-xs font-black"
-              >
-                Pasife Al
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Bu Aracı Pasife Almak İstediğinize Emin Misiniz?"
+          confirmLabel="Pasife Al"
+          onCancel={() => setDeletingVehicle(null)}
+          onConfirm={handleConfirmDelete}
+        >
+          <span className="font-bold text-[#e5e2e1]">{deletingVehicle.plate} ({deletingVehicle.brandModel})</span> artık yakıt alamayacak.
+          Kayıt SİLİNMEZ — geçmiş ikmal/bakım/atama bilgileri korunur ve istendiğinde "Düzenle" ile tekrar aktif hale getirilebilir.
+        </ConfirmDialog>
       )}
 
       {maintenanceVehicle && (

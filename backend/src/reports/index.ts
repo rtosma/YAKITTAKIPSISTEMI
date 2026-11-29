@@ -24,6 +24,6 @@ export { runReport, streamReportExport, assertPdfRowLimit, assertPiiFilterAccess
 export type { ReportQueryParams } from './reportEngine';
 export { streamReportToCsv } from './csvExport';
 export { streamReportToPdf } from './pdfExport';
-export { streamReportToXlsx, buildReportXlsxBuffer } from './xlsxExport';
+export { streamReportToXlsx } from './xlsxExport';
 export { auditReportExport } from './reportAudit';
 export type { ReportViewer } from './reportTypes';

@@ -309,7 +309,7 @@ Bu rehber "gösteremeyeceğiniz şeyi söylemeyin" ilkesine dayanır. Bir dinley
 | Firmalar birbirinin verisini göremez | Slayt 9, SSS 3.4, D8 | `scripts/demo-provasi.mjs` (adım 8) · `backend/test/test_195_tenant_isolation.ts` |
 | Kişisel veri maskeli, bilgi talebi 30 gün | Slayt 9, SSS 3.4–3.5 | `docs/KVKK_ENVANTER.md` |
 | Yedek hedefi 15 dk / 4 sa, tatbikatla ölçülür | Slayt 9, SSS 3.9 | `docs/BACKUP_RESTORE.md` |
-| Paketler ve modül liste fiyatları | Slayt 12 | `backend/src/db/adminDb.ts` (`PACKAGE_MODULE_DEFAULTS`, `MODULE_PRICING`) |
+| Paketler ve modül liste fiyatları | Slayt 12 | `backend/src/db/admin/packages.ts` (`PACKAGE_MODULE_DEFAULTS`, `MODULE_PRICING`) |
 | Menü adları (Genel Bakış, Tank Durumu, …) | Slayt 6, demo | `frontend/src/layouts/CustomerLayout.tsx` |
 | Kurulum ≈ 1 iş günü + 24 saat izleme | SSS 3.7 | `docs/SAHA_KURULUM.md` |
 | Şantiyeler arası ikmal izin ve sınırla | SSS 3.8 | `docs/SOZLUK.md` ("Çapraz alım", "Kota") |
@@ -318,4 +318,4 @@ Bu rehber "gösteremeyeceğiniz şeyi söylemeyin" ilkesine dayanır. Bir dinley
 
 ---
 
-*Bu belge `scripts/test-doc1204.mjs` ile denetlenir: slayt sayısı ve süre toplamı, SSS sayısı, asansör konuşması uzunluğu, sunucu metinlerinde teknik terim ve uydurma oran olmaması, fiyat/paket/menü/sabitlerin koddaki değerle aynı olması, demo adımlarının prova betiğiyle eşleşmesi.*
+*Bu belge `scripts/tests/test-doc1204.mjs` ile denetlenir: slayt sayısı ve süre toplamı, SSS sayısı, asansör konuşması uzunluğu, sunucu metinlerinde teknik terim ve uydurma oran olmaması, fiyat/paket/menü/sabitlerin koddaki değerle aynı olması, demo adımlarının prova betiğiyle eşleşmesi.*

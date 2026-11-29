@@ -21,7 +21,7 @@ import { MissingTenantContextException } from '../utils/errors';
  * hariç — o ikisi henüz bir tenant context'i olmadan çalışır) RLS'i sessizce
  * bypass eder ve yalnızca elle yazılmış WHERE tenant_id=$1 şartına güvenir;
  * bu tam olarak ARCH-101 epic'inin önlemeye çalıştığı sızıntı sınıfıdır. CI,
- * scripts/check-no-raw-pool-query.mjs ile bu kuralı denetler.
+ * scripts/checks/check-no-raw-pool-query.mjs ile bu kuralı denetler.
  */
 export async function withTenant<T>(
   fn: (client: PoolClient, tenantId: string) => Promise<T>

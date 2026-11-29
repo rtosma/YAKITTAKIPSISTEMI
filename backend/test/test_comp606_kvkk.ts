@@ -380,7 +380,7 @@ async function run() {
     check('Soğuk arşiv ömrü (AC: arşivler süresiz kalmaz): varsayılan 1825 gün — dry-run 1 arşiv gösterir ve silmez; gerçek turda yalnızca 2000 günlük silinir (400/100 kalır); ayar 200 (taban 365) → 400 günlük de gider, 100 günlük KALIR; her silme audit\'e özet olarak yazılır',
       dryCold[0].archives === 1 && cold1[0].archives === 1 && cold1[0].rows === 4 && left1.join() === 'kvk606-ar-mid,kvk606-ar-new' && cold2[0].retentionDays === 365 && left2.join() === 'kvk606-ar-new' && coldAudit.length === 2 && coldAudit[0].after_value.archives === 1 && coldAudit[0].after_value.dataClasses[0] === 'DRIVER_SCORE',
       `${left1} → ${left2}`);
-    const idxTs = fs.readFileSync(path.join(process.cwd(), 'src/index.ts'), 'utf8');
+    const idxTs = fs.readFileSync(path.join(process.cwd(), 'src/jobs/platformJobs.ts'), 'utf8');
     check('Zamanlanmış iş: günlük tur anonimleştirme (anonymizeExpiredSubjects) ve soğuk arşiv temizliğini (purgeColdArchives) de çalıştırır — her biri bağımsız try/catch',
       /await anonymizeExpiredSubjects\(\)/.test(idxTs) && /await purgeColdArchives\(\)/.test(idxTs), '');
   } finally {

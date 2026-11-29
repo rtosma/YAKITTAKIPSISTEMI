@@ -8,9 +8,7 @@ import { z } from 'zod';
 export const rejectDespatchAdviceSchema = z.object({
   reason: z.string().trim().min(5, 'reason en az 5 karakter olmalıdır.').max(1000)
 });
-export type RejectDespatchAdviceDTO = z.infer<typeof rejectDespatchAdviceSchema>;
 
 export const cancelDespatchAdviceSchema = z.object({
   reason: z.string().trim().min(5, 'reason en az 5 karakter olmalıdır.').max(1000)
 });
-export type CancelDespatchAdviceDTO = z.infer<typeof cancelDespatchAdviceSchema>;

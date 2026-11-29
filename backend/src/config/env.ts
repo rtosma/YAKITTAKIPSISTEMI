@@ -6,7 +6,7 @@ import { z } from 'zod';
  * Amaç: eksik ya da hatalı bir ortam değişkeninin (örn. JWT_SECRET boş,
  * POSTGRES_PORT sayı olmayan bir metin) uygulama CANLIDA çalışırken değil,
  * AYAĞA KALKARKEN fark edilmesi. Bu dosya dışında hiçbir modül `process.env`e
- * doğrudan erişmemeli — CI bunu scripts/check-no-direct-process-env.mjs ile
+ * doğrudan erişmemeli — CI bunu scripts/checks/check-no-direct-process-env.mjs ile
  * denetler (repoda ESLint kurulumu yok; ARCH-101.2'deki
  * check-no-raw-pool-query.mjs ile aynı gerekçeyle aynı desen kullanıldı).
  *

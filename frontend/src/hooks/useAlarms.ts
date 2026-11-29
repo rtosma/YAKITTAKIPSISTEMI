@@ -75,16 +75,6 @@ export async function snoozeAlarm(id: string, minutes: number): Promise<Alarm> {
   return mapAlarm(response.data);
 }
 
-export async function fetchFalsePositiveFeedback(): Promise<Array<{ category: string; total: number; falsePositives: number; rate: number }>> {
-  const response = await apiFetch('/alarms/false-positive-feedback');
-  return response.data;
-}
-
-export async function runAlarmEscalation(): Promise<{ escalatedCount: number }> {
-  const response = await apiFetch('/alarms/run-escalation', { method: 'POST' });
-  return response.data;
-}
-
 export async function fetchTenantUsers(): Promise<TenantUser[]> {
   const response = await apiFetch('/users');
   return (response.data || []).map((u: any) => ({ id: u.id, username: u.username, role: u.role, siteName: u.site_name }));

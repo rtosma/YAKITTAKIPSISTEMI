@@ -32,12 +32,9 @@ export const createReconciliationSchema = z
     path: ['periodEnd']
   });
 
-export type CreateReconciliationDTO = z.infer<typeof createReconciliationSchema>;
-
 export const listReconciliationQuerySchema = z.object({
   tankId: z.string().min(1).max(64).optional(),
   status: z.enum(['NORMAL', 'MUTABAKAT_ALARMI']).optional(),
   from: isoDateString('from YYYY-AA-GG olmalıdır.').optional(),
   to: isoDateString('to YYYY-AA-GG olmalıdır.').optional()
 });
-export type ListReconciliationQueryDTO = z.infer<typeof listReconciliationQuerySchema>;

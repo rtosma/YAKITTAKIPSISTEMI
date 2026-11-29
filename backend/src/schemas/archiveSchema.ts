@@ -17,10 +17,6 @@ export const createArchiveSchema = z.object({
   periodDays: z.coerce.number().pipe(ARCHIVE_PERIOD_ENUM)
 });
 
-export const archiveIdParamsSchema = z.object({
-  archiveId: z.string().min(1).max(64)
-});
-
 export const archiveDownloadParamsSchema = z.object({
   archiveId: z.string().min(1).max(64),
   token: z.string().min(32).max(128)
