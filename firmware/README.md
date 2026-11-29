@@ -17,9 +17,10 @@ ESP-IDF v5.3, hedef **ESP32** (4 MB flash, ör. ESP32-WROOM-32). Sunucuyla sözl
 | FW-1307 MQTT: komut kanalı (`FORCE_CUTOFF`, `SET_K_FACTOR`, `TIME_SYNC`), presence + LWT, IOT-305 ack | ✅ QEMU'da gerçek backend + broker ile uçtan uca. Sertifika süre uyarısı sonraki adım |
 | FW-1306 WiFi istasyon + yeniden bağlanma (≤ 30 sn) | ✅ — GSM/PPPoS sonraki adım |
 | FW-1312 saat: SNTP + sunucu `Date`/`serverTime` | ✅ — DS3231 RTC sonraki adım |
-| FW-1310 fail-open kararı | ✅ çekirdek. Whitelist ve politika önbelleği bekliyor; çevrimdışıyken kart şimdilik reddedilir |
+| FW-1309 çevrimdışı kuyruk + sync-batch | ✅ QEMU'da gerçek backend ile uçtan uca (güç kesintisi dahil). Ekran/buzzer uyarısı FW-1316 ile |
+| FW-1310 sınırlı çevrimdışı ikmal (politika, whitelist, denylist) | ✅ QEMU'da uçtan uca. Türkçe ekran mesajı FW-1316 ile |
 | FW-1302 RFID (PN532, I2C) | ✅ sürücü + çerçeve/UID/izleyici çekirdeği (kılavuz örnek çerçeveleriyle test). Okuyucuyla saha testi bekliyor |
-| FW-1309 kuyruk, FW-1311 OTA, FW-1315, 1316, 1317 | ⏳ sonraki adımlar |
+| FW-1311 OTA, FW-1315, 1316, 1317 | ⏳ sonraki adımlar |
 
 Donanım henüz yok. Donanımdan bağımsız her şey `components/yt_core` altında saf C olarak yazıldı ve bilgisayarda test ediliyor. İmajın kendisi ESP32 QEMU'sunda açılış testinden geçiyor (aşağıda). Sürücüler (PCNT, röle, girişler) şartnameye göre yazıldı; sinyal jeneratörü, referans kap ve güç kesme testleri donanım gelince yapılacak (TEST-1005).
 
@@ -110,10 +111,26 @@ Bugün üretim hattında `nvs_partition_gen.py` ile hazırlanan NVS imajı 0x900
 - Ağ istekleri ayrı bir görevde yürür, aynı anda tek istek gider (TLS belleği). Röleyi süren 100 ms'lik döngü ağı **hiç beklemez**.
 - Heartbeat 5 sn'de bir gider. Sunucudan 15 sn yanıt alınamazsa cihaz röleyi keser (`LINK_LOST`); sunucu da o oturumu `TIMED_OUT` yapmıştır. Finalize, ağ gelince aynı idempotency anahtarıyla gider. Geri çekilme 2 sn'den başlar, en fazla 60 sn'dir.
 - Sunucu oturumu tanımıyorsa (heartbeat'e 404/409) röle hemen kesilir. `FORCE_CUTOFF` ve tanınmayan komut da kesme demektir.
-- Çevrimdışıyken okutulan kart şimdilik reddedilir (`OFFLINE`). Sınırlı çevrimdışı ikmal FW-1310 ile gelecek.
+- Sunucuya ulaşılamazken okutulan kart için cihaz kendisi karar verir; ayrıntı aşağıda (*Çevrimdışı ikmal*).
 - **MQTT:** kalıcı oturum (clean session kapalı) ve QoS 1 kullanılır; kısa kopmalarda kaçırılan komutlar yeniden bağlanınca gelir. LWT `OFFLINE`'dır; bağlıyken 8 sn'de bir `ONLINE` yayınlanır (sunucu TTL'i 10 sn). Komutlar denetim döngüsüne kuyrukla iletilir ve döngü hemen uyandırılır, böylece `FORCE_CUTOFF` 100 ms'lik turu beklemez.
 - **Kalibrasyon (`SET_K_FACTOR`):** ikmal sürerken reddedilir (`NACK`). Kabul edilirse K uygulanıp kalıcı yazılır, sonra HTTP ACK gönderilir. Sunucu ACK'i 5 dk içinde kayda geçiremezse cihaz eski K'ye döner (ayrıntı: rehber §3.6).
 - Saat: sunucu ±30 sn dışındaki imzayı reddeder. Cihaz SNTP'nin yanında her sunucu yanıtındaki `Date` başlığından ve heartbeat'teki `serverTime`'dan da eşitlenir. Saat güvenilir olmadan imzalı istek gönderilmez.
+
+## Çevrimdışı ikmal (FW-1309, FW-1310)
+
+Ağ yoksa ya da yetki isteği ağ hatası, 5xx veya 429 alırsa karar sırası (`components/yt_core/yt_failopen.c`, `main/app_offline.c`):
+
+1. **Kara liste.** Kayıp veya bloke kart reddedilir (`RFID_CARD_BLOCKED`). Whitelist'ten önce bakılır.
+2. **Politika.** `failClose`, `offlineDispenseAllowed`, güvenilir saat.
+3. **Whitelist ve tazelik.** Kart listede mi, liste `whitelistFreshnessHours`'tan (varsayılan 24 sa) yeni mi.
+4. **Günlük sınır.** Araç başına günde bir alım; oturum araç başı litre sınırıyla açılır (varsayılan 200 L).
+5. **Kuyrukta yer.** Doluysa yeni ikmal reddedilir; en eski kayıt **silinmez** (mali kayıt).
+
+**Kuyruk (`yt_queue`).** 1.008 kayıt, kayıt başına 256 bayt, CRC'li. LittleFS yerine ham flash üzerinde log yapılı halka: yazım sırasında güç kesilirse yalnız o kayıt yırtık sayılır. Flash'a ikmal sonunda bir kez yazılır; sektörler sırayla kullanıldığından yıpranma eşit dağılır. Kayıt yalnızca sunucu onayından sonra "gönderildi" olur. Sunucunun reddettiği kayıt silinmez, mutabakat için park edilir. `local_sequence_id` NVS tabanı ve flash'taki en büyük sıra ile birlikte korunur, geri gitmez. %90 dolulukta uyarı loglanır (ekran/buzzer FW-1316).
+
+**Senkron.** Ağ gelince `sync-batch` ile, RAM sınırı nedeniyle istek başına en çok 8 kayıt olarak gönderilir; kuyruk, liste yenilemesinden önce gelir. Yanıt yolda kaybolursa aynı kayıtlar yeniden gider, sunucu `(cihaz, local_sequence_id)` ile mükerrer saymaz. Geri çekilme 10 sn'den 5 dk'ya kadardır ve ağ geri gelince sıfırlanır.
+
+**Listeler (`yt_lists`).** 30 dakikada bir (başarısızsa 2 dakika sonra) politika → kara liste → whitelist sayfaları çekilir, boştaki A/B yuvasına yazılır ve tamamlanınca etkinleşir; yarıda kalan yenileme eski listeyi bozmaz. Liste değişmediyse flash'a yazılmaz.
 
 ## Varsayılan pinler
 
@@ -170,6 +187,7 @@ Varsayılan K-faktörü 450 pals/L'dir (eski saha prototipindeki değer). Gerçe
 | `nvs` | 24 KB | K-faktörü, totalizatör, cihaz secret'ı (şifreli) |
 | `nvs_keys` | 4 KB | NVS şifreleme anahtarları (üretim) |
 | `otadata` + `ota_0` / `ota_1` | 2 × 1,75 MB | A/B OTA + bootloader rollback (FW-1311) |
-| `storage` | 384 KB | Çevrimdışı ikmal kuyruğu (FW-1309) |
+| `yt_queue` | 256 KB | Çevrimdışı ikmal kuyruğu, ham (FW-1309) |
+| `yt_lists` | 128 KB | Çevrimdışı yetki listeleri, iki yuva (FW-1310) |
 
 "factory" bölümü 4 MB'a sığmadığı için yoktur; geri dönüş A/B yuvalarıyla yapılır. Bölüm tablosu OTA ile değiştirilemez, bu yüzden yuva boyutları baştan geniş seçildi (bugünkü imaj ~0,9 MB: WiFi, TLS, MQTT dahil). Flash şifreleme ve secure boot **üretim** yapılandırmasında açılmalı, geliştirmede kapalı kalır.
