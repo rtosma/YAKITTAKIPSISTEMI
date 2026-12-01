@@ -16,6 +16,7 @@
 #include "app_console.h"
 #include "app_link.h"
 #include "app_offline.h"
+#include "app_ui.h"
 #include "driver/gpio.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
@@ -431,7 +432,7 @@ static void handle_commands(int64_t t)
         case YT_CMD_FORCE_CUTOFF:
             /* Etkisiz-yinelemeli: zaten kapalı bir solenoidi kapatmak zararsız (§3.6). */
             ESP_LOGW(TAG, "MQTT kesme emri: FORCE_CUTOFF (%s)", c.reason[0] ? c.reason : "-");
-            yt_session_on_force_cutoff(&s_session, c.session_id, t);
+            if (yt_session_on_force_cutoff(&s_session, c.session_id, t)) app_ui_set_cutoff(c.reason);
             yt_relay_apply(&s_session, true); /* döngünün sonunu beklemeden */
             if (c.command_id[0]) yt_mqtt_publish_ack(c.command_id, true);
             break;
@@ -495,6 +496,7 @@ static void try_offline(int64_t t)
     snprintf(local_id, sizeof local_id, "off-%lld", (long long)t);
     yt_flow_session_begin(&s_flow);
     if (yt_session_on_offline_authorized(&s_session, local_id, a.max_liters, yt_flow_totalizer_liters(&s_flow), t)) {
+        app_ui_set_plate(a.plate);
         ESP_LOGW(TAG, "ÇEVRİMDIŞI yetki: %s / %s, en fazla %.0f L (sunucuya sonra bildirilecek)", a.plate, a.driver,
                  a.max_liters);
     } else {
@@ -524,6 +526,7 @@ static void on_auth(const yt_http_resp_t *r, int64_t t)
         yt_flow_session_begin(&s_flow);
         if (yt_session_on_auth_granted(&s_session, a.session_id, a.max_allowed_liters,
                                        yt_flow_totalizer_liters(&s_flow), s_net.device_id, t)) {
+            app_ui_set_plate(a.vehicle_plate);
             ESP_LOGI(TAG, "yetki verildi: oturum %s, %s / %s, en fazla %.0f L", a.session_id, a.vehicle_plate,
                      a.driver_name, a.max_allowed_liters);
         } else {
@@ -554,12 +557,16 @@ static void on_heartbeat(const yt_http_resp_t *r, int64_t t)
     switch (yt_api_parse_heartbeat(r->status, r->body, &h)) {
     case YT_API_OK:
         if (h.server_time_ms) yt_time_observe_server(h.server_time_ms);
-        if (h.force_cutoff) ESP_LOGW(TAG, "sunucu kesme emri: FORCE_CUTOFF (%s)", h.code);
+        if (h.force_cutoff) {
+            ESP_LOGW(TAG, "sunucu kesme emri: FORCE_CUTOFF (%s)", h.code);
+            app_ui_set_cutoff(h.code);
+        }
         yt_session_on_heartbeat_ack(&s_session, h.force_cutoff, t);
         break;
     case YT_API_REJECTED:
         /* Oturum sunucuda yok/geçersiz: yakıt akmaya devam etmemeli. */
         ESP_LOGW(TAG, "heartbeat reddedildi (%s) — röle kesiliyor", h.code);
+        app_ui_set_cutoff(h.code);
         yt_session_on_force_cutoff(&s_session, NULL, t);
         break;
     default:
@@ -683,6 +690,7 @@ static void on_state_change(yt_session_state_t from, int64_t t)
         if (from == YT_S_AUTHORIZED || from == YT_S_PUMPING) {
             double k_before = s_flow.k_factor;
             double liters = yt_flow_session_end(&s_flow);
+            app_ui_set_final_liters(liters);
             ESP_LOGI(TAG, "ikmal bitti (%s), %.3f L — sunucuya bildiriliyor", yt_end_reason_name(s_session.end_reason),
                      liters);
             if (s_flow.k_factor != k_before && s_store_ok) yt_store_save_k_factor(s_flow.k_factor);
@@ -700,6 +708,27 @@ static void on_state_change(yt_session_state_t from, int64_t t)
     }
 }
 
+/* RFID okuyucu ve ekran aynı I2C hattında. Kurulamazsa ikisi de çalışmaz, gerisi etkilenmez. */
+static i2c_master_bus_handle_t i2c_bus(void)
+{
+    i2c_master_bus_handle_t bus = NULL;
+#if CONFIG_YT_RFID_ENABLE || CONFIG_YT_DISPLAY_ENABLE
+    i2c_master_bus_config_t bc = {
+        .i2c_port = -1, /* boş port seç */
+        .sda_io_num = CONFIG_YT_PIN_I2C_SDA,
+        .scl_io_num = CONFIG_YT_PIN_I2C_SCL,
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .glitch_ignore_cnt = 7,
+        .flags.enable_internal_pullup = true,
+    };
+    if (i2c_new_master_bus(&bc, &bus) != ESP_OK) {
+        ESP_LOGE(TAG, "I2C hattı kurulamadı (SDA %d / SCL %d)", CONFIG_YT_PIN_I2C_SDA, CONFIG_YT_PIN_I2C_SCL);
+        bus = NULL;
+    }
+#endif
+    return bus;
+}
+
 static bool can_accept_card(bool estop, bool pf)
 {
     return s_store_ok && s_meter_ok && s_link_ok && !estop && !pf;
@@ -714,10 +743,15 @@ void app_main(void)
     const esp_app_desc_t *app = esp_app_get_description();
     ESP_LOGI(TAG, "Yakıt Takip pompa ünitesi %s (IDF %s, derleme %s %s)", app->version, app->idf_ver, app->date, app->time);
 
+    i2c_master_bus_handle_t bus = i2c_bus();
+    app_ui_start(bus);
+
     /* 3) İmzalama öz-testi: tutmuyorsa sunucu hiçbir isteği kabul etmez — ikmale başlama. */
     if (!hmac_self_test()) {
         ESP_LOGE(TAG, "HMAC öz-testi BAŞARISIZ — ikmal devre dışı. (mbedTLS/derleme sorunu)");
+        app_ui_state_t broken = { .session = &s_session, .fault = true };
         for (;;) {
+            app_ui_update(&broken, now_ms());
             yt_relay_force_off();
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
@@ -738,7 +772,7 @@ void app_main(void)
     app_console_start(s_card_q);
 #endif
 #if CONFIG_YT_RFID_ENABLE
-    if (yt_reader_start(CONFIG_YT_PIN_I2C_SDA, CONFIG_YT_PIN_I2C_SCL, on_reader_event) != ESP_OK) {
+    if (!bus || yt_reader_start(bus, on_reader_event) != ESP_OK) {
         ESP_LOGE(TAG, "RFID okuyucu başlatılamadı — kart okunamaz");
     }
 #endif
@@ -813,6 +847,16 @@ void app_main(void)
 
         commit_totalizer(t, false);
         sync_marker(t);
+
+        app_ui_state_t ui = {
+            .session = &s_session,
+            .liters = yt_flow_session_liters(&s_flow),
+            .lpm = yt_flow_rate_lpm(&s_flow, t),
+            .fault = !s_store_ok || !s_meter_ok || !s_link_ok,
+            .estop = estop,
+            .net_up = yt_net_is_up(),
+        };
+        app_ui_update(&ui, t);
 
 #if CONFIG_YT_DEV_CONSOLE
         if (app_console_status_requested()) {

@@ -189,7 +189,7 @@ Ekran 16 harf × 4 satırdır. Aşağıda **ekranda gördüğünüz yazı** kal�
 - **Cihaz arızası / Kullanmayın / Teknik servis** — ses: HATA (1 uzun alçak bip + 2 kısa)
   - Anlamı: Cihaz kendi kendini denetlerken arıza buldu.
   - **Ne yapmalı:** Pompayı kullanmayın; şantiye şefine ve teknik servise haber verin.
-  - <sub>Kod: `DEVICE_FAULT`</sub>
+  - <sub>Kod: `DEVICE_FAULT`, `OFFLINE_QUEUE_UNAVAILABLE`, `NAME_TOO_LONG`</sub>
 - **Cihaz bloke / Teknik servis** — ses: HATA (1 uzun alçak bip + 2 kısa)
   - Anlamı: Bu cihaz yönetici tarafından bloke edilmiş.
   - **Ne yapmalı:** İkmal yapmayın. Şantiye şefine ve teknik servise haber verin; cihaz yönetici tarafından açılır.
@@ -197,11 +197,19 @@ Ekran 16 harf × 4 satırdır. Aşağıda **ekranda gördüğünüz yazı** kal�
 - **Cihaz saati / hatalı / Teknik servis** — ses: HATA (1 uzun alçak bip + 2 kısa)
   - Anlamı: Cihazın saati sunucudan çok farklı; sunucu istekleri reddediyor.
   - **Ne yapmalı:** İkmal yapmayın (çevrimdışı moda geçebilir). Teknik servise haber verin; cihaz saati düzeltilir.
-  - <sub>Kod: `CLOCK_DRIFT`</sub>
+  - <sub>Kod: `CLOCK_DRIFT`, `CLOCK_UNTRUSTED`</sub>
 - **Güvenlik hatası / Tekrar deneyin / Sürerse servis** — ses: UYARI (2 orta bip)
   - Anlamı: Cihaz ile sunucu arasındaki güvenlik doğrulaması başarısız oldu.
   - **Ne yapmalı:** Kartı bir kez daha okutun. Tekrarlarsa teknik servise haber verin.
   - <sub>Kod: `INVALID_TIMESTAMP_FORMAT`, `INVALID_SIGNATURE_FORMAT`, `INVALID_HARDWARE_SIGNATURE`, `NONCE_REUSED`, `REPLAY_ATTACK_DETECTED`, `MISSING_HARDWARE_HEADERS`</sub>
+- **Pompa uzaktan / durduruldu / Şefe bildirin** — ses: UYARI (2 orta bip)
+  - Anlamı: Yetkili biri ikmali panelden durdurdu.
+  - **Ne yapmalı:** Tabancayı yerine koyun ve şefe sorun.
+  - <sub>Kod: `FORCE_CUTOFF`</sub>
+- **Yetki verilmedi / Şefe bildirin / Kod: {kod}** — ses: RET (3 kısa bip)
+  - Anlamı: Sunucu ikmale izin vermedi; sebebi ekrandaki koddur.
+  - **Ne yapmalı:** Kodu not edip şefe bildirin.
+  - <sub>Kod: `DENIED_OTHER`</sub>
 
 #### Çevrimdışı
 
@@ -216,7 +224,7 @@ Ekran 16 harf × 4 satırdır. Aşağıda **ekranda gördüğünüz yazı** kal�
 - **Çevrimdışı: kart / önbellekte yok** — ses: RET (3 kısa bip)
   - Anlamı: İnternet yokken bu kart doğrulanamıyor.
   - **Ne yapmalı:** Bağlantı gelene kadar bekleyin; şantiye şefine haber verin.
-  - <sub>Kod: `OFFLINE_CARD_UNKNOWN`</sub>
+  - <sub>Kod: `OFFLINE_CARD_UNKNOWN`, `NOT_WHITELISTED`</sub>
 - **Bağlantı koptu / Kayıt cihazda / saklanıyor** — ses: UYARI (2 orta bip)
   - Anlamı: İkmal sırasında bağlantı koptu; ikmal cihazda saklanıyor.
   - **Ne yapmalı:** İkmali normal bitirin. Kayıt bağlantı gelince sunucuya gider; cihazı kapatmayın.
@@ -225,6 +233,26 @@ Ekran 16 harf × 4 satırdır. Aşağıda **ekranda gördüğünüz yazı** kal�
   - Anlamı: Çevrimdışıyken yapılan ikmaller sunucuya gönderiliyor.
   - **Ne yapmalı:** Cihazı kapatmayın; birkaç dakika sürebilir.
   - <sub>Kod: `SYNCING`</sub>
+- **Çevrimdışı mod: / günlük limit / doldu / Şefe bildirin** — ses: RET (3 kısa bip)
+  - Anlamı: İnternet yokken bu araca bugün izin verilen alım sayısı doldu.
+  - **Ne yapmalı:** Bugün çevrimdışı alım yapılamaz. Şefe bildirin; internet gelince normal limitler geçerlidir.
+  - <sub>Kod: `DAILY_LIMIT`</sub>
+- **Yetki listesi / eski / İnternet gelince / tekrar deneyin** — ses: RET (3 kısa bip)
+  - Anlamı: Cihaz uzun süredir internete bağlanamadı; elindeki yetki listesi geçerli değil.
+  - **Ne yapmalı:** Şefe bildirin. İnternet geri gelip liste yenilenene kadar çevrimdışı ikmal yapılamaz.
+  - <sub>Kod: `WHITELIST_STALE`, `NO_OFFLINE_LIST`, `OFFLINE_LIST_READ_ERROR`</sub>
+- **İnternet yok / Çevrimdışı ikmal / kapalı / Şefe bildirin** — ses: RET (3 kısa bip)
+  - Anlamı: Firma bu şantiyede internetsiz ikmale izin vermiyor.
+  - **Ne yapmalı:** Şefe bildirin. İnternet gelince kartı tekrar okutun.
+  - <sub>Kod: `OFFLINE_DISABLED`, `FAIL_CLOSE`, `NO_POLICY`</sub>
+- **Kayıt hafızası / dolmak üzere / İnternet gerekli** — ses: UYARI (2 orta bip)
+  - Anlamı: Cihazda gönderilmemiş ikmal kayıtları %90 doldu.
+  - **Ne yapmalı:** Şefe bildirin: internet bağlantısı bir an önce sağlanmalı. Dolarsa yeni çevrimdışı ikmal yapılamaz.
+  - <sub>Kod: `QUEUE_ALMOST_FULL`</sub>
+- **Kayıt hafızası / dolu / İkmal kapalı / Şefe bildirin** — ses: RET (3 kısa bip)
+  - Anlamı: Gönderilmemiş kayıtlar için yer kalmadı. Eski kayıtlar silinmez, yeni çevrimdışı ikmal alınmaz.
+  - **Ne yapmalı:** Şefe ve teknik servise haber verin; internet bağlantısı sağlanmalı.
+  - <sub>Kod: `OFFLINE_QUEUE_FULL`</sub>
 <!-- MESAJLAR:BİTİŞ -->
 
 ---

@@ -17,10 +17,11 @@ ESP-IDF v5.3, hedef **ESP32** (4 MB flash, ör. ESP32-WROOM-32). Sunucuyla sözl
 | FW-1307 MQTT: komut kanalı (`FORCE_CUTOFF`, `SET_K_FACTOR`, `TIME_SYNC`), presence + LWT, IOT-305 ack | ✅ QEMU'da gerçek backend + broker ile uçtan uca. Sertifika süre uyarısı sonraki adım |
 | FW-1306 WiFi istasyon + yeniden bağlanma (≤ 30 sn) | ✅ — GSM/PPPoS sonraki adım |
 | FW-1312 saat: SNTP + sunucu `Date`/`serverTime` | ✅ — DS3231 RTC sonraki adım |
-| FW-1309 çevrimdışı kuyruk + sync-batch | ✅ QEMU'da gerçek backend ile uçtan uca (güç kesintisi dahil). Ekran/buzzer uyarısı FW-1316 ile |
-| FW-1310 sınırlı çevrimdışı ikmal (politika, whitelist, denylist) | ✅ QEMU'da uçtan uca. Türkçe ekran mesajı FW-1316 ile |
+| FW-1309 çevrimdışı kuyruk + sync-batch | ✅ QEMU'da gerçek backend ile uçtan uca (güç kesintisi dahil); %90 dolulukta ekran + buzzer uyarısı |
+| FW-1310 sınırlı çevrimdışı ikmal (politika, whitelist, denylist) | ✅ QEMU'da uçtan uca; ret sebepleri Türkçe ekranda |
+| FW-1316 ekran + buzzer | ✅ çekirdek, SSD1306/SH1106 ve buzzer sürücüsü. Gerçek ekranda görüntü ve güneş altında okunabilirlik testi bekliyor |
 | FW-1302 RFID (PN532, I2C) | ✅ sürücü + çerçeve/UID/izleyici çekirdeği (kılavuz örnek çerçeveleriyle test). Okuyucuyla saha testi bekliyor |
-| FW-1311 OTA, FW-1315, 1316, 1317 | ⏳ sonraki adımlar |
+| FW-1311 OTA, FW-1315, 1317 | ⏳ sonraki adımlar |
 
 Donanım henüz yok. Donanımdan bağımsız her şey `components/yt_core` altında saf C olarak yazıldı ve bilgisayarda test ediliyor. İmajın kendisi ESP32 QEMU'sunda açılış testinden geçiyor (aşağıda). Sürücüler (PCNT, röle, girişler) şartnameye göre yazıldı; sinyal jeneratörü, referans kap ve güç kesme testleri donanım gelince yapılacak (TEST-1005).
 
@@ -126,11 +127,21 @@ Ağ yoksa ya da yetki isteği ağ hatası, 5xx veya 429 alırsa karar sırası (
 4. **Günlük sınır.** Araç başına günde bir alım; oturum araç başı litre sınırıyla açılır (varsayılan 200 L).
 5. **Kuyrukta yer.** Doluysa yeni ikmal reddedilir; en eski kayıt **silinmez** (mali kayıt).
 
-**Kuyruk (`yt_queue`).** 1.008 kayıt, kayıt başına 256 bayt, CRC'li. LittleFS yerine ham flash üzerinde log yapılı halka: yazım sırasında güç kesilirse yalnız o kayıt yırtık sayılır. Flash'a ikmal sonunda bir kez yazılır; sektörler sırayla kullanıldığından yıpranma eşit dağılır. Kayıt yalnızca sunucu onayından sonra "gönderildi" olur. Sunucunun reddettiği kayıt silinmez, mutabakat için park edilir. `local_sequence_id` NVS tabanı ve flash'taki en büyük sıra ile birlikte korunur, geri gitmez. %90 dolulukta uyarı loglanır (ekran/buzzer FW-1316).
+**Kuyruk (`yt_queue`).** 1.008 kayıt, kayıt başına 256 bayt, CRC'li. LittleFS yerine ham flash üzerinde log yapılı halka: yazım sırasında güç kesilirse yalnız o kayıt yırtık sayılır. Flash'a ikmal sonunda bir kez yazılır; sektörler sırayla kullanıldığından yıpranma eşit dağılır. Kayıt yalnızca sunucu onayından sonra "gönderildi" olur. Sunucunun reddettiği kayıt silinmez, mutabakat için park edilir. `local_sequence_id` NVS tabanı ve flash'taki en büyük sıra ile birlikte korunur, geri gitmez. %90 dolulukta ekran ve buzzer uyarır.
 
 **Senkron.** Ağ gelince `sync-batch` ile, RAM sınırı nedeniyle istek başına en çok 8 kayıt olarak gönderilir; kuyruk, liste yenilemesinden önce gelir. Yanıt yolda kaybolursa aynı kayıtlar yeniden gider, sunucu `(cihaz, local_sequence_id)` ile mükerrer saymaz. Geri çekilme 10 sn'den 5 dk'ya kadardır ve ağ geri gelince sıfırlanır.
 
 **Listeler (`yt_lists`).** 30 dakikada bir (başarısızsa 2 dakika sonra) politika → kara liste → whitelist sayfaları çekilir, boştaki A/B yuvasına yazılır ve tamamlanınca etkinleşir; yarıda kalan yenileme eski listeyi bozmaz. Liste değişmediyse flash'a yazılmaz.
+
+## Ekran ve buzzer (FW-1316)
+
+- **Metinler tek kaynaktan:** `docs/operator/device-messages.json` derlemede gömülür (`components/yt_core/gen_messages.py`). Ekrana sığmayan satır ya da iki mesajda geçen kod derlemeyi durdurur. El kitabı da aynı dosyadan üretilir.
+- **Yazı tipi:** 8×16 `unscii-16` alt kümesi (kamu malı, kalın çizgi), Türkçe harfler dahil. 16 karakter × 4 satır. Katalogdaki her karakterin yazı tipinde olduğu birim testle doğrulanır.
+- **Öncelik:** acil durdurma → cihaz arızası → ikmal oturumu → boşta. Boştayken birden çok bilgi varsa (çevrimdışı, kuyruk doluyor, gönderiliyor) "HAZIR" ile dönüşümlü gösterilir; sesli uyarı 10 dakikada bir yinelenir. 15 saniyeden kısa ağ kopmaları ekrana yansımaz.
+- **Ret sebebi her zaman ekrandadır.** Katalogda olmayan bir kod gelirse "Yetki verilmedi" ile kodun kendisi gösterilir.
+- Ekran ve ses kendi görevlerindedir; röleyi süren döngü onları beklemez. Ekran takılı değilse ya da koparsa ikmal etkilenmez, 5 saniyede bir yeniden denenir.
+- Her mesaj değişimi log'a yazılır (`ekran: KİMLİK: satır | satır …`). Tüm ekranların görüntüsü: `yt_ui_preview > ekranlar.pbm` (host testleriyle derlenir).
+- 1,3 inç modüllerin çoğu SH1106'dır: `YT_DISPLAY_SH1106`. Ekran, RFID okuyucuyla aynı I2C hattındadır.
 
 ## Varsayılan pinler
 
@@ -139,8 +150,9 @@ Ağ yoksa ya da yetki isteği ağ hatası, 5xx veya 429 alırsa karar sırası (
 | Röle (pompa/solenoid) | 13 | **Fiziksel pull-down zorunlu**, aşağıya bakın |
 | Akışmetre pals girişi | 14 | PCNT çevre birimi (FW-1304) |
 | Acil durdurma girişi | 27 | Normalde kapalı kontak GPIO–GND: basılınca veya tel koparsa durur. **Geliştirme kartında pini GND'ye köprüleyin**, yoksa röle hiç açılmaz |
+| Buzzer (pasif, PWM) | 25 | `YT_PIN_BUZZER`, −1 = yok |
 | Güç kesintisi erken uyarısı | — | Opsiyonel (`menuconfig`). LOW = besleme düşüyor, aşağıya bakın |
-| PN532 RFID — I2C SDA / SCL | 21 / 22 | Modül I2C moduna alınmalı (SEL0=1, SEL1=0); 4,7 kΩ harici pull-up önerilir |
+| PN532 RFID ve ekran — I2C SDA / SCL | 21 / 22 | Modül I2C moduna alınmalı (SEL0=1, SEL1=0); 4,7 kΩ harici pull-up önerilir |
 
 Varsayılan K-faktörü 450 pals/L'dir (eski saha prototipindeki değer). Gerçek değer uzaktan kalibrasyonla (rehber §5) gelir.
 

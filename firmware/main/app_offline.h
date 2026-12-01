@@ -44,3 +44,9 @@ bool app_offline_next_request(int64_t t);
 void app_offline_on_response(link_kind_t kind, const yt_http_resp_t *r, int64_t t);
 
 size_t app_offline_pending(void);
+
+/** Kuyruk doluluğu (%). */
+int app_offline_fill_percent(void);
+
+/** Politika ve listeler şu an çevrimdışı ikmale elverişli mi; *max_liters: araç başı sınır. */
+bool app_offline_available(double *max_liters);

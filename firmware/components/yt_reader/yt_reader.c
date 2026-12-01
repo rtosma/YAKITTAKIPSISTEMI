@@ -17,7 +17,6 @@ static const char *TAG = "yt_reader";
 #define CONFIRM_POLL_MS 20       /* aday kart varken onay okuması hemen */
 #define MAX_ERRORS 10            /* art arda bu kadar hata → okuyucu yeniden başlatılır */
 
-static i2c_master_bus_handle_t s_bus;
 static i2c_master_dev_handle_t s_dev;
 static yt_reader_cb s_cb;
 static volatile bool s_ok;
@@ -150,27 +149,17 @@ static void reader_task(void *arg)
     }
 }
 
-esp_err_t yt_reader_start(int sda_gpio, int scl_gpio, yt_reader_cb cb)
+esp_err_t yt_reader_start(i2c_master_bus_handle_t bus, yt_reader_cb cb)
 {
     s_cb = cb;
-    i2c_master_bus_config_t bc = {
-        .i2c_port = -1, /* boş port seç */
-        .sda_io_num = sda_gpio,
-        .scl_io_num = scl_gpio,
-        .clk_source = I2C_CLK_SRC_DEFAULT,
-        .glitch_ignore_cnt = 7,
-        .flags.enable_internal_pullup = true,
-    };
-    esp_err_t err = i2c_new_master_bus(&bc, &s_bus);
-    if (err != ESP_OK) return err;
     i2c_device_config_t dc = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
         .device_address = PN532_I2C_ADDR,
         .scl_speed_hz = 100000,
     };
-    err = i2c_master_bus_add_device(s_bus, &dc, &s_dev);
+    esp_err_t err = i2c_master_bus_add_device(bus, &dc, &s_dev);
     if (err != ESP_OK) return err;
     xTaskCreate(reader_task, "yt_reader", 4096, NULL, tskIDLE_PRIORITY + 2, NULL);
-    ESP_LOGI(TAG, "RFID okuyucu (PN532, I2C SDA %d / SCL %d) başlatıldı", sda_gpio, scl_gpio);
+    ESP_LOGI(TAG, "RFID okuyucu (PN532, I2C) başlatıldı");
     return ESP_OK;
 }

@@ -101,6 +101,17 @@ size_t app_offline_pending(void)
     return s_queue_ok ? s_queue.pending : 0;
 }
 
+int app_offline_fill_percent(void)
+{
+    return s_queue_ok ? yt_queue_fill_percent(&s_queue) : 0;
+}
+
+bool app_offline_available(double *max_liters)
+{
+    *max_liters = s_policy.max_liters_per_vehicle;
+    return s_queue_ok && s_active >= 0 && s_policy.received && !s_policy.fail_close && s_policy.offline_dispense_allowed;
+}
+
 /* ---------- karar ---------- */
 
 app_offline_auth_t app_offline_authorize(const char *card)

@@ -18,6 +18,7 @@ int main(void)
         { "sync-batch (FW-1309)", test_sync },
         { "lists (FW-1310)", test_lists },
         { "list api (FW-1310)", test_list_api },
+        { "ekran + buzzer (FW-1316)", test_ui },
     };
     for (size_t i = 0; i < sizeof suites / sizeof suites[0]; i++) {
         int before = yt_test_failures;
