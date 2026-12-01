@@ -37,9 +37,7 @@ typedef struct {
     char claim[17];         /* "" = yalnızca ağ/sunucu ayarı (cihaz zaten eşleştirilmiş) */
     char device_id[64];
     char tank[64];
-    char mqtt_url[128];
-    char mqtt_user[64];
-    char mqtt_pass[96];
+    char mqtt_url[128];     /* "" = claim yanıtındaki (ya da kayıtlı) adres */
 } yt_setup_form_t;
 
 typedef enum {
@@ -81,6 +79,7 @@ typedef struct {
     char tenant_id[48];
     char site_id[48];       /* MQTT topic'i için: şantiye adından türetilir */
     char tank[64];          /* "" = kodda tank seçilmemiş */
+    char mqtt_url[128];     /* "" = sunucu adres bildirmedi */
 } yt_setup_claim_t;
 
 typedef enum {

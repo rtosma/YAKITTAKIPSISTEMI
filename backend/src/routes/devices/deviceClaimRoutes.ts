@@ -1,4 +1,5 @@
 import { Router, Response, Request } from 'express';
+import { config } from '../../config/env';
 import { createDeviceClaimCode, getTenantClaimCodes } from '../../db/tenantDb';
 import { redeemDeviceClaimCode } from '../../db/adminDb';
 import { validateRequest } from '../../middleware/validateMiddleware';
@@ -14,15 +15,10 @@ const router = Router();
  * IOT-304 — Cihaz Provisioning ve Eşleştirme (Device Claim) Akışı.
  * Ticket'ın "Teknik Yığın"ı NestJS + Drizzle + EMQX API (kimlik/ACL) + QR
  * üretimi öneriyor. Drizzle/NestJS yerine (kod tabanı geneliyle tutarlı)
- * raw-pg kullanıldı. EMQX'in HTTP Yönetim API'si üzerinden CİHAZ BAŞINA MQTT
- * kimlik bilgisi/ACL üretimi BİLİNÇLİ OLARAK YAPILMADI — bu proje şu anda
- * TÜM cihazlar (ve backend'in kendisi) için TEK bir paylaşılan MQTT
- * kullanıcı adı/şifresi kullanıyor (bkz. docker/emqx/entrypoint.sh); bunu
- * cihaz başına dinamik hale getirmek EMQX yönetim API'sine yeni bir servis
- * katmanı + docker-compose'a yeni bir admin API anahtarı eklemeyi gerektiren,
- * bu ticket'ın "Efor: S" etiketinin çok ötesinde ayrı bir altyapı işi —
- * ayrı bir ticket olarak ele alınmalı. Bunun yerine "eşleştirilmemiş cihaz
- * veri gönderememeli" AC'si HTTP/HMAC katmanında zaten TAM olarak sağlanıyor:
+ * raw-pg kullanıldı. EMQX yönetim API'siyle kullanıcı/ACL üretmek yerine: cihazın MQTT
+ * parolası secret'ından türetilir, EMQX her bağlantıda backend'e sorar ve cihazı yalnızca
+ * kendi konularına sınırlayan kuralları alır (services/mqttAuthService.ts). Ayrıca
+ * "eşleştirilmemiş cihaz veri gönderememeli" AC'si HTTP/HMAC katmanında da sağlanır:
  * hardwareAuthMiddleware, hardware_devices'ta kaydı OLMAYAN bir device_id'yi
  * UNAUTHORIZED_DEVICE ile reddediyor — claim edilmemiş bir cihazın zaten
  * hiçbir secret'ı yok, bu yüzden geçerli bir HMAC üretemez.
@@ -95,6 +91,8 @@ router.post(
         siteName: device.site_name,
         tenantId: device.tenant_id,
         tankName: device.tank_name,
+        // MQTT kimliği ayrıca verilmez: cihaz onu secret'ından türetir (iot/mqttIdentity.ts).
+        mqttUrl: config.DEVICE_MQTT_URL ?? null,
         serialNumber: device.serial_number,
         macAddress: device.mac_address,
         model: device.model,

@@ -110,10 +110,12 @@ static void test_parse(void)
     CHECK(parse("ssid=A&pass=&server=x.com&claim=ABCDE23456&device=a%2Fb%2Fc", &FRESH) == YT_SETUP_BAD_DEVICE_ID); /* MQTT ayracı */
     CHECK(parse("ssid=A&pass=&server=x.com&claim=ABCDE23456&device=a%2Bbc", &FRESH) == YT_SETUP_BAD_DEVICE_ID);
 
-    CHECK(parse("ssid=A&pass=&server=x.com&claim=ABCDE23456&mqtt=mqtts%3A%2F%2Fx.com%3A8883&mqtt_user=u&mqtt_pass=p", &FRESH) == YT_SETUP_OK);
+    CHECK(parse("ssid=A&pass=&server=x.com&claim=ABCDE23456&mqtt=mqtts%3A%2F%2Fx.com%3A8883", &FRESH) == YT_SETUP_OK);
     CHECK_STR(F.mqtt_url, "mqtts://x.com:8883");
     CHECK(parse("ssid=A&pass=&server=x.com&claim=ABCDE23456&mqtt=mqtt%3A%2F%2Fx.com", &FRESH) == YT_SETUP_BAD_MQTT);
     CHECK(parse("ssid=A&pass=&server=x.com&claim=ABCDE23456&mqtt=mqtts%3A%2F%2F", &FRESH) == YT_SETUP_BAD_MQTT);
+    CHECK(parse("ssid=A&pass=&server=x.com&claim=ABCDE23456&mqtt=mqtts%3A%2F%2Fu%3Ap%40x.com", &FRESH) == YT_SETUP_BAD_MQTT); /* adreste kimlik yok */
+    CHECK(parse("ssid=A&pass=&server=x.com&claim=ABCDE23456&mqtt=mqtts%3A%2F%2Fx.com%2Fyol", &FRESH) == YT_SETUP_BAD_MQTT);
     CHECK(parse("ssid=A&pass=&server=x.com&claim=ABCDE23456&mqtt=mqtt%3A%2F%2F10.0.2.2", &DEV) == YT_SETUP_OK);
 
     for (int e = YT_SETUP_BAD_FORM; e <= YT_SETUP_BAD_MQTT; e++) CHECK(yt_setup_err_text((yt_setup_err_t)e)[0] != '\0');
@@ -141,6 +143,11 @@ static void test_claim(void)
     CHECK_STR(c.tenant_id, "comp-camsa");
     CHECK_STR(c.site_id, "Gebze-Ana--antiye");
     CHECK_STR(c.tank, "Gebze Ana Tank (T-1)");
+    CHECK_STR(c.mqtt_url, "");
+    CHECK(yt_setup_parse_claim(200, "{\"data\":{\"deviceId\":\"D01\",\"tenantId\":\"t\",\"mqttUrl\":\"mqtts://m.x.com:8883\",\"secret\":\"" SECRET "\"}}", &c, code, sizeof code) == YT_CLAIM_OK);
+    CHECK_STR(c.mqtt_url, "mqtts://m.x.com:8883");
+    CHECK(yt_setup_parse_claim(200, "{\"data\":{\"deviceId\":\"D01\",\"tenantId\":\"t\",\"mqttUrl\":\"ftp://x\",\"secret\":\"" SECRET "\"}}", &c, code, sizeof code) == YT_CLAIM_OK);
+    CHECK_STR(c.mqtt_url, ""); /* geçersiz adres kurulumu bozmaz */
     CHECK(yt_setup_parse_claim(200, "{\"data\":{\"deviceId\":\"D01\",\"tenantId\":\"t\",\"siteName\":\"S\",\"tankName\":null,\"secret\":\"" SECRET "\"}}", &c, code, sizeof code) == YT_CLAIM_OK);
     CHECK_STR(c.tank, "");
 

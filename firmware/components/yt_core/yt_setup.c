@@ -136,6 +136,14 @@ static bool normalize_server(char *url, size_t cap, bool allow_http)
     return w > 0 && (size_t)w < cap;
 }
 
+static bool mqtt_ok(const char *url, bool allow_plain)
+{
+    const char *host = strncmp(url, "mqtts://", 8) == 0                 ? url + 8
+                       : allow_plain && strncmp(url, "mqtt://", 7) == 0 ? url + 7
+                                                                        : NULL;
+    return host && url_chars(host) && host_ok(host, strlen(host));
+}
+
 yt_setup_err_t yt_setup_parse(const char *body, size_t len, const yt_setup_ctx_t *ctx, yt_setup_form_t *out)
 {
     memset(out, 0, sizeof *out);
@@ -180,17 +188,9 @@ yt_setup_err_t yt_setup_parse(const char *body, size_t len, const yt_setup_ctx_t
     if (!yt_form_field(body, len, "tank", out->tank, sizeof out->tank)) return YT_SETUP_BAD_TANK;
     trim(out->tank);
 
-    if (!yt_form_field(body, len, "mqtt", out->mqtt_url, sizeof out->mqtt_url) ||
-        !yt_form_field(body, len, "mqtt_user", out->mqtt_user, sizeof out->mqtt_user) ||
-        !yt_form_field(body, len, "mqtt_pass", out->mqtt_pass, sizeof out->mqtt_pass)) {
-        return YT_SETUP_BAD_MQTT;
-    }
+    if (!yt_form_field(body, len, "mqtt", out->mqtt_url, sizeof out->mqtt_url)) return YT_SETUP_BAD_MQTT;
     trim(out->mqtt_url);
-    if (out->mqtt_url[0]) {
-        bool tls = strncmp(out->mqtt_url, "mqtts://", 8) == 0 && out->mqtt_url[8];
-        bool plain = ctx->allow_http && strncmp(out->mqtt_url, "mqtt://", 7) == 0 && out->mqtt_url[7];
-        if (!(tls || plain) || !url_chars(out->mqtt_url)) return YT_SETUP_BAD_MQTT;
-    }
+    if (out->mqtt_url[0] && !mqtt_ok(out->mqtt_url, ctx->allow_http)) return YT_SETUP_BAD_MQTT;
     return YT_SETUP_OK;
 }
 
@@ -270,6 +270,7 @@ yt_claim_outcome_t yt_setup_parse_claim(int http_status, const char *json, yt_se
                   take(d, "deviceId", out->device_id, sizeof out->device_id) &&
                   take(d, "tenantId", out->tenant_id, sizeof out->tenant_id);
         if (ok && !take(d, "tankName", out->tank, sizeof out->tank)) out->tank[0] = '\0';
+        if (ok && (!take(d, "mqttUrl", out->mqtt_url, sizeof out->mqtt_url) || !mqtt_ok(out->mqtt_url, true))) out->mqtt_url[0] = '\0';
         if (ok && take(d, "siteName", site, sizeof site)) yt_setup_slug(site, out->site_id, sizeof out->site_id);
         cJSON_Delete(root);
         if (ok) return YT_CLAIM_OK;

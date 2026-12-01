@@ -97,6 +97,10 @@ const envSchema = z.object({
   MQTT_USERNAME: z.string({ message: 'MQTT_USERNAME tanımlı değil.' }).min(1, 'MQTT_USERNAME boş olamaz.'),
   MQTT_PASSWORD: z.string({ message: 'MQTT_PASSWORD tanımlı değil.' }).min(1, 'MQTT_PASSWORD boş olamaz.'),
 
+  // Cihazların bağlanacağı broker adresi (ör. mqtts://mqtt.example.com:8883). Verilirse claim
+  // yanıtıyla cihaza gider (FW-1317); gizli değildir, kimlik bilgisi içermez.
+  DEVICE_MQTT_URL: z.string().regex(/^mqtts?:\/\/[^\s@]+$/, 'DEVICE_MQTT_URL mqtts://sunucu:port biçiminde olmalı (kimlik bilgisi içermez).').max(127).optional(),
+
   // OPS-1105: bu 3 donanım cihaz sırrı önceden hardwareAuthMiddleware.ts'te
   // düz metin olarak kaynak kodundaydı (`git log` diffiyle görülebilir) —
   // gitleaks taraması bunu gerçek bir sızıntı olarak işaretledi (bkz.
@@ -221,7 +225,7 @@ function failFast(message: string): never {
 // (staging/production) backend açılmıyordu. Yalnızca AŞAĞIDAKİ isteğe bağlı anahtarlar için boş = tanımsız
 // sayılır; zorunlu sırlar (JWT_*, MQTT_*, HW_*, ... ) ve POSTGRES_* boş bırakılırsa hâlâ REDDEDİLİR.
 const OPTIONAL_KEYS_EMPTY_MEANS_UNSET = [
-  'GEMINI_API_KEY', 'LORAWAN_WEBHOOK_TOKEN', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM',
+  'GEMINI_API_KEY', 'LORAWAN_WEBHOOK_TOKEN', 'DEVICE_MQTT_URL', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM',
   'SMS_PROVIDER_URL', 'SMS_PROVIDER_API_KEY', 'CORS_ALLOWED_ORIGINS', 'TELEGRAM_API_BASE_URL', 'METRICS_TOKEN', 'APP_VERSION',
   'SENTRY_DSN', 'SENTRY_ERROR_SAMPLE_RATE', 'SENTRY_TRACES_SAMPLE_RATE', 'SENTRY_ENVIRONMENT'
 ] as const;

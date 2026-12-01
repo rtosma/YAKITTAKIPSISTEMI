@@ -138,12 +138,6 @@ esp_err_t yt_store_set_config(const char *key, const char *value)
     return commit(s_cfg, nvs_set_str(s_cfg, key, value));
 }
 
-esp_err_t yt_store_set_secret(const char *key, const char *value)
-{
-    if (!s_ready) return ESP_ERR_INVALID_STATE;
-    return commit(s_sec, nvs_set_str(s_sec, key, value));
-}
-
 esp_err_t yt_store_save_credentials(const char *device_id, const char *secret)
 {
     if (!s_ready) return ESP_ERR_INVALID_STATE;

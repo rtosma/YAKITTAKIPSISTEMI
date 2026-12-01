@@ -7,8 +7,8 @@
 #   E2E_SERVER_URL=http://10.0.2.2:5000/api/v1 E2E_TANK_NAME="Gebze Ana Tank (T-1)" \
 #     bash firmware/test/qemu/make_e2e_image.sh /tmp/fw-build-qemu /tmp/fw-e2e.bin
 #
-# MQTT (opsiyonel): E2E_MQTT_URL=mqtt://10.0.2.2:1883 E2E_MQTT_USER E2E_MQTT_PASS
-#                   E2E_TENANT_ID E2E_SITE_ID — verilmezse cihaz MQTT'siz çalışır.
+# MQTT (opsiyonel): E2E_MQTT_URL=mqtt://10.0.2.2:1883 E2E_TENANT_ID E2E_SITE_ID (kimlik secret'tan türer)
+#                   — verilmezse cihaz MQTT'siz çalışır.
 # OTA (opsiyonel): E2E_OTA_PUB = firmware/tools/ota-sign.mjs pubkey çıktısı (FW-1311).
 # 10.0.2.2 = QEMU kullanıcı ağında ana makine. Secret yalnızca bu dosyaya yazılır.
 set -euo pipefail
@@ -42,13 +42,11 @@ csv_field() { # virgül/tırnak içeren değerleri CSV için kaçır
   echo "dev_id,data,string,$(csv_field "$E2E_DEVICE_ID")"
   echo "secret,data,string,$(csv_field "$E2E_DEVICE_SECRET")"
   if [ -n "${E2E_OTA_PUB:-}" ]; then echo "ota_pub,data,string,$E2E_OTA_PUB"; fi
-  if [ -n "${E2E_MQTT_PASS:-}" ]; then echo "mqtt_pass,data,string,$(csv_field "$E2E_MQTT_PASS")"; fi
   echo "yt_cfg,namespace,,"
   echo "srv_url,data,string,$(csv_field "$E2E_SERVER_URL")"
   echo "tank_name,data,string,$(csv_field "$E2E_TANK_NAME")"
   if [ -n "${E2E_MQTT_URL:-}" ]; then
     echo "mqtt_url,data,string,$(csv_field "$E2E_MQTT_URL")"
-    if [ -n "${E2E_MQTT_USER:-}" ]; then echo "mqtt_user,data,string,$(csv_field "$E2E_MQTT_USER")"; fi
     echo "tenant_id,data,string,$(csv_field "${E2E_TENANT_ID:?MQTT için E2E_TENANT_ID gerekli}")"
     echo "site_id,data,string,$(csv_field "${E2E_SITE_ID:?MQTT için E2E_SITE_ID gerekli}")"
   fi

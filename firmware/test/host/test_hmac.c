@@ -48,4 +48,12 @@ void test_hmac(void)
     CHECK(strspn(n1, "0123456789abcdef") == 32);
     CHECK(strcmp(n1, n2) != 0);
     CHECK_STR(n1, "000102030405060708090a0b0c0d0e0f");
+
+    /* MQTT parolası (sunucu birim testiyle aynı vektör: backend/unit/iot/mqttIdentity.test.ts) */
+    char mq[YT_HMAC_HEX_LEN + 1];
+    CHECK(yt_mqtt_password("ornek_test_gizli_anahtar_12345", "ESP32-PUMP-01", mq) == 0);
+    CHECK_STR(mq, "8a82acb42dc1f14670b7319fafe5cecc394c793b610940b6894bfeb23be0de8d");
+    CHECK(yt_mqtt_password("", "ESP32-PUMP-01", mq) < 0);
+    CHECK(yt_mqtt_password("x", "", mq) < 0);
+    CHECK(yt_mqtt_password(NULL, "x", mq) < 0);
 }

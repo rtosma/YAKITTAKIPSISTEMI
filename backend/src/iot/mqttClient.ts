@@ -138,14 +138,9 @@ class MQTTService {
         const messageStr = payload.toString();
 
         // IOT-304 AC: "Eşleştirilmemiş cihaz hiçbir veri gönderememeli."
-        // MQTT broker'ı (EMQX) şu an TÜM istemciler için TEK bir paylaşılan
-        // kimlik bilgisi kullandığından (bkz. docker/emqx/entrypoint.sh —
-        // cihaz başına dinamik MQTT kimlik bilgisi/ACL EMQX yönetim API
-        // entegrasyonu gerektirir, IOT-304'ün kapsamı dışında bırakıldı,
-        // bkz. routes.ts'teki not) TRANSPORT seviyesinde bunu engelleyemeyiz
-        // — ama UYGULAMA seviyesinde, claim edilmemiş/bloke edilmiş bir
-        // device_id'nin verisini İŞLEMEYİ reddedebiliriz: sessizce atılır,
-        // ne presence'a yansır ne de bir transactions/telemetry olayı üretir.
+        // Broker cihazı zaten kendi konularına sınırlar (mqttAuthService ACL'i); burası ikinci hat:
+        // bağlantı açıkken silinen/bloke edilen cihazın verisi de işlenmez — sessizce atılır, ne
+        // presence'a yansır ne de bir transactions/telemetry olayı üretir.
         const registeredDevice = await getHardwareDeviceByDeviceId(deviceId);
         if (!registeredDevice) {
           recordMqttRejected('unregistered_device');
@@ -157,10 +152,8 @@ class MQTTService {
           logger.warn({ deviceId, topic }, `🚫 [IOT-304] Bloke edilmiş cihazdan MQTT paketi reddedildi: '${deviceId}'.`);
           return;
         }
-        // Topic'teki tenantId, cihazın GERÇEKTEN kayıtlı olduğu tenant'la
-        // eşleşmeli — paylaşılan MQTT kimlik bilgisiyle bir istemcinin başka
-        // bir tenant'ın topic'ine (tenantId'yi elle değiştirerek) veri
-        // enjekte etmeye çalışmasına karşı ikinci bir savunma hattı.
+        // Topic'teki tenantId, cihazın GERÇEKTEN kayıtlı olduğu tenant'la eşleşmeli (broker ACL'inden
+        // bağımsız ikinci savunma hattı).
         if (registeredDevice.tenant_id !== tenantId) {
           recordMqttRejected('tenant_mismatch');
           logger.error(

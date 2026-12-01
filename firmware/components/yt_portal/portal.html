@@ -52,12 +52,8 @@ summary{font-weight:600;cursor:pointer}
 <summary>Gelişmiş</summary>
 <label for="device">Cihaz kimliği <small>Etikettekiyle aynı olmalı.</small></label>
 <input id="device" name="device" maxlength="63" autocapitalize="none" autocorrect="off" spellcheck="false">
-<label for="mqtt">MQTT adresi <small>Örnek: mqtts://yakit.example.com:8883</small></label>
+<label for="mqtt">MQTT adresi <small>Boşsa sunucunun bildirdiği kullanılır. Örnek: mqtts://yakit.example.com:8883</small></label>
 <input id="mqtt" name="mqtt" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false">
-<label for="mqtt_user">MQTT kullanıcısı</label>
-<input id="mqtt_user" name="mqtt_user" autocapitalize="none" autocorrect="off" spellcheck="false">
-<label for="mqtt_pass">MQTT parolası</label>
-<input id="mqtt_pass" name="mqtt_pass" type="password">
 </details>
 <div class="err" id="err" role="alert"></div>
 <button id="go">Kur</button>

@@ -89,8 +89,7 @@ async function main() {
       sh('docker', ['run', '-d', '--name', N.pg, '--network', NET, '-e', `POSTGRES_PASSWORD=${pgPass}`, '-e', 'POSTGRES_USER=postgres', '-e', 'POSTGRES_DB=yakittakip_db', 'postgres:16-alpine']),
       sh('docker', ['run', '-d', '--name', N.redis, '--network', NET, 'redis:7-alpine']),
       sh('docker', ['run', '-d', '--name', N.emqx, '--network', NET, '-e', `MQTT_USERNAME=${mqttUser}`, '-e', `MQTT_PASSWORD=${mqttPass}`,
-        '-e', 'EMQX_AUTHENTICATION__1__MECHANISM=password_based', '-e', 'EMQX_AUTHENTICATION__1__BACKEND=built_in_database', '-e', 'EMQX_AUTHENTICATION__1__USER_ID_TYPE=username',
-        '-e', 'EMQX_AUTHENTICATION__1__PASSWORD_HASH_ALGORITHM__NAME=plain', '-e', 'EMQX_AUTHENTICATION__1__BOOTSTRAP_FILE=/opt/emqx/data/authn_bootstrap.csv', '-e', 'EMQX_AUTHENTICATION__1__BOOTSTRAP_TYPE=plain', IMG_EMQX])
+        '-e', `MQTT_AUTH_URL=http://${N.be}:5000/api/v1/internal/mqtt/auth`, IMG_EMQX])
     ]);
     if (runs.some((r) => r.code)) throw new Error('bağımlılık konteyneri başlatılamadı');
     await Promise.all([

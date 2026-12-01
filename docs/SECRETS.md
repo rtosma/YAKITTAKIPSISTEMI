@@ -23,7 +23,7 @@ doğrulanır (ARCH-110) — bu belge o şemanın "neden" ve "nasıl"ını anlat�
 |---|---|---|---|
 | `JWT_SECRET` | Access token imzalama/doğrulama (`services/tokenService.ts`) | Backend süreci (host/container ortamı) | Şüpheli sızıntıda hemen; aksi halde yılda 1 |
 | `JWT_REFRESH_SECRET` | Refresh token imzalama/doğrulama (`services/tokenService.ts`) | Backend süreci | Şüpheli sızıntıda hemen; aksi halde yılda 1 |
-| `MQTT_USERNAME` / `MQTT_PASSWORD` | EMQX broker kimlik doğrulaması (`iot/mqttClient.ts`, `docker/emqx/entrypoint.sh`) | Backend süreci + EMQX broker | Şüpheli sızıntıda hemen |
+| `MQTT_USERNAME` / `MQTT_PASSWORD` | Backend'in EMQX kimliği (bütün konulara yetkili; **cihazlara verilmez**) ve EMQX→backend belirtecinin kaynağı (`iot/mqttClient.ts`, `iot/mqttIdentity.ts`, `docker/emqx/entrypoint.sh`) | Backend süreci + EMQX broker | Şüpheli sızıntıda hemen |
 | `HW_SECRET_ESP32_PUMP_01`, `HW_SECRET_ESP32_TANK_01`, `HW_SECRET_ESP32_FLOW_ISR` | Donanım HMAC-SHA256 imza doğrulaması, cihaz başına (`middleware/hardwareAuthMiddleware.ts`) | Backend süreci + ilgili fiziksel ESP32 cihazının firmware'i | Cihaz sızıntı şüphesinde hemen (yalnızca o cihaz) |
 | `POSTGRES_PASSWORD` | Postgres kimlik doğrulaması (`db/postgresPool.ts`) | Backend süreci + Postgres container | **Rotasyona sokulmaz** (bkz. aşağıdaki not) — bağlantı hiç host'a açılmıyor |
 
@@ -68,7 +68,10 @@ yapmak zorunda kalır. Kademeli (eski+yeni ikisi birden geçerli) bir rotasyon
    `docker/emqx/entrypoint.sh` — kimlik bilgisi orada seed'leniyor).
 2. `.env`'i güncelleyip backend'i yeniden başlatın.
 3. Eski kimlik bilgisini EMQX'ten kaldırın.
-4. Geçiş sırasında backend MQTT'ye bağlanamazsa telemetri ingestion durur
+4. EMQX konteynerini de yeniden başlatın: cihaz doğrulama belirteci bu paroladan türer; yalnızca biri
+   yenilenirse cihazlar bağlanamaz. Cihazların kendi kimliği bu paroladan bağımsızdır, sahada bir şey
+   değişmez.
+5. Geçiş sırasında backend MQTT'ye bağlanamazsa telemetri ingestion durur
    (bkz. `mqttClient.ts`'in reconnect mantığı) — bu adımı kısa bir bakım
    penceresinde yapın.
 
