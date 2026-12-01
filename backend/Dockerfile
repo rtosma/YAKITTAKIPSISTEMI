@@ -54,13 +54,14 @@ COPY package.json package-lock.json* ./
 # altına indiriyor (~54MB) ve imajda kalıyordu; `apk update` indeksi de öyle.
 # node_modules içindeki kaynak haritaları (*.map, ~7MB) çalışma zamanında
 # kullanılmıyor (Sentry'ye giden yalnızca bizim bundle'ımızın haritası).
+# TypeScript tip bildirimleri (*.d.ts, ~22MB) de yalnızca derlemede okunur.
 RUN apk update && apk upgrade --no-cache \
     && apk add --no-cache tini wget python3 make g++ \
     && npm ci --omit=dev \
     && npm cache clean --force \
     && apk del python3 make g++ \
     && rm -rf /root/.cache /root/.npm /var/cache/apk/* /tmp/* \
-    && find node_modules -type f -name '*.map' -delete
+    && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.cts' -o -name '*.d.mts' \) -delete
 
 # Remove the bundled global npm CLI itself — it drags in its own large tree of
 # transitive dependencies (tar, minimatch, cross-spawn, sigstore, pacote...)
