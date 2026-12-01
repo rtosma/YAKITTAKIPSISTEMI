@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { sendCommandWithAck } from '../iot/commandQueueService';
 import { listActiveSessions } from './dispenseSessionService';
 import { getFirmwareArtifact, type FirmwareArtifactRecord } from '../db/adminDb';
@@ -7,12 +8,14 @@ import {
   recordRolloutDeviceDispatch,
   recordRolloutDeviceResult,
   recordRolloutDeviceRollback,
+  recordDeviceFirmwareReport,
   updateFirmwareRolloutProgress,
   getFirmwareRollout,
   getFirmwareRollouts,
   type FirmwareRolloutRecord
 } from '../db/tenantDb';
 import { logger } from '../utils/logger';
+import type { FirmwareStatusReportDTO } from '../schemas/firmwareRolloutSchema';
 import { BadRequestError } from '../utils/errors';
 
 /**
@@ -64,14 +67,22 @@ async function dispatchStage(
 
   await Promise.all(
     deviceIds.map(async (deviceId) => {
-      const result = await sendCommandWithAck(deviceId, 'OTA_UPDATE', {
-        artifactId: artifact.id,
-        version: artifact.version,
-        artifactUrl: artifact.artifact_url,
-        sha256: artifact.sha256,
-        signature: artifact.signature
-      });
-      await recordRolloutDeviceDispatch(rolloutId, deviceId, stagePct, result.commandId);
+      // Satır yayından ÖNCE yazılır: cihazın sonuç bildirimi (FW-1311) komutla yarışabilir.
+      const commandId = crypto.randomUUID();
+      await recordRolloutDeviceDispatch(rolloutId, deviceId, stagePct, commandId);
+      const result = await sendCommandWithAck(
+        deviceId,
+        'OTA_UPDATE',
+        {
+          artifactId: artifact.id,
+          version: artifact.version,
+          hardwareRevision: artifact.hardware_revision,
+          artifactUrl: artifact.artifact_url,
+          sha256: artifact.sha256,
+          signature: artifact.signature
+        },
+        { commandId }
+      );
 
       if (result.status === 'ACKED') {
         succeeded++;
@@ -161,6 +172,19 @@ export async function startFirmwareRollout(
 
 export async function reportRolloutDeviceRollback(rolloutId: string, deviceId: string, reason: string) {
   return recordRolloutDeviceRollback(rolloutId, deviceId, reason);
+}
+
+/**
+ * FW-1311 — cihazın kendi bildirdiği KESİN sonuç (kuruldu / kurulamadı / geri alındı). ACK yalnızca
+ * "komut kabul edildi" demektir; bu bildirim onu ezer. Aşama ilerletme kararı ACK'e bakmaya devam
+ * eder (rollout tek çağrıda senkron yürür, kurulum ise dakikalar sonra biter).
+ */
+export async function reportDeviceFirmwareStatus(deviceId: string, report: FirmwareStatusReportDTO): Promise<{ rolloutUpdated: boolean }> {
+  const result = await recordDeviceFirmwareReport(deviceId, report);
+  const line = { deviceId, ...report, rolloutUpdated: result.rolloutUpdated };
+  if (report.status === 'INSTALLED') logger.info(line, '📦 [FW-1311] Cihaz yeni firmware ile çalışıyor.');
+  else logger.error(line, `🚨 [FW-1311] Cihaz güncellenemedi: ${report.status}${report.reason ? ` (${report.reason})` : ''}`);
+  return result;
 }
 
 export { getFirmwareRollout, getFirmwareRollouts };

@@ -49,3 +49,6 @@ deploy/monitoring/textfile/*.prom
 
 # OPS-1110: sürüm kayıt defteri (zero-downtime-deploy.sh) — sunucuya özgü, repoya girmez
 .deploy/
+
+# FW-1311 — OTA imza anahtarı depoya girmez (firmware/tools/ota-sign.mjs)
+*ota*.pem

@@ -4,6 +4,21 @@ menu "Yakıt Takip pompa ünitesi"
         string "MQTT topic'indeki cihaz tipi"
         default "pump"
 
+    config YT_HW_REVISION
+        string "Donanım revizyonu"
+        default "rev-1"
+        help
+            Sunucudaki hardware_devices.hardware_revision ve firmware artefaktının
+            hardwareRevision alanıyla birebir aynı olmalı: başka revizyonun imajı kurulmaz (FW-1311).
+
+    config YT_OTA_HEALTH_TIMEOUT_S
+        int "Güncelleme sonrası sağlık denetimi süresi (sn)"
+        default 600
+        range 30 3600
+        help
+            Yeni imaj bu sürede sunucuya imzalı bir istekle ulaşamaz ya da sensörleri
+            çalıştıramazsa eski sürüme dönülür (FW-1311).
+
     config YT_PIN_RELAY
         int "Röle (pompa/solenoid) GPIO"
         default 13

@@ -212,7 +212,7 @@ size_t yt_api_body_device_fault(char *buf, size_t cap, const yt_api_fault_t *f)
     return finish(&w);
 }
 
-yt_api_outcome_t yt_api_parse_device_fault(int http_status, const char *json)
+yt_api_outcome_t yt_api_parse_report(int http_status)
 {
     if (http_status == 200) return YT_API_OK;
     /* Yalnız gövdenin kendisi geçersizse bırakılır; yetki/uç sorunları giderilince bildirim yine gitsin. */

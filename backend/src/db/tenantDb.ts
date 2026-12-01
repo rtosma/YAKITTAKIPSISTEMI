@@ -88,7 +88,8 @@ export {
   recordRolloutDeviceRollback,
   updateFirmwareRolloutProgress,
   getFirmwareRollouts,
-  getFirmwareRollout
+  getFirmwareRollout,
+  recordDeviceFirmwareReport
 } from './tenant/devices/firmwareRollouts';
 export type { FirmwareRolloutRecord, FirmwareRolloutDeviceRecord } from './tenant/devices/firmwareRollouts';
 export {

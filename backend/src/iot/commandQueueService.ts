@@ -103,9 +103,10 @@ export async function sendCommandWithAck(
   deviceId: string,
   command: string,
   payload: Record<string, unknown> = {},
-  opts?: { ackTimeoutMs?: number; maxAttempts?: number }
+  // commandId: kimliği önceden bilmesi gereken çağıran verir (kendi kaydını yayından ÖNCE yazabilsin).
+  opts?: { ackTimeoutMs?: number; maxAttempts?: number; commandId?: string }
 ): Promise<{ commandId: string; status: CommandStatus; attempts: number }> {
-  const commandId = crypto.randomUUID();
+  const commandId = opts?.commandId ?? crypto.randomUUID();
   const ackTimeoutMs = opts?.ackTimeoutMs ?? DEFAULT_ACK_TIMEOUT_MS;
   const maxAttempts = opts?.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
 

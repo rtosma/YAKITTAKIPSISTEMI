@@ -139,7 +139,7 @@ bool app_fault_next_request(int64_t t)
 void app_fault_on_response(const yt_http_resp_t *r, int64_t t)
 {
     pending_t *p = &s_pending[s_inflight];
-    yt_api_outcome_t o = yt_api_parse_device_fault(r->status, r->body);
+    yt_api_outcome_t o = yt_api_parse_report(r->status);
     if (o == YT_API_RETRY) {
         int64_t wait = (int64_t)RETRY_MIN_MS << (s_fails < 4 ? s_fails : 4);
         s_fails++;

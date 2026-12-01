@@ -9,6 +9,7 @@
 #
 # MQTT (opsiyonel): E2E_MQTT_URL=mqtt://10.0.2.2:1883 E2E_MQTT_USER E2E_MQTT_PASS
 #                   E2E_TENANT_ID E2E_SITE_ID — verilmezse cihaz MQTT'siz çalışır.
+# OTA (opsiyonel): E2E_OTA_PUB = firmware/tools/ota-sign.mjs pubkey çıktısı (FW-1311).
 # 10.0.2.2 = QEMU kullanıcı ağında ana makine. Secret yalnızca bu dosyaya yazılır.
 set -euo pipefail
 
@@ -33,6 +34,7 @@ csv_field() { # virgül/tırnak içeren değerleri CSV için kaçır
   echo "yt_sec,namespace,,"
   echo "dev_id,data,string,$(csv_field "$E2E_DEVICE_ID")"
   echo "secret,data,string,$(csv_field "$E2E_DEVICE_SECRET")"
+  if [ -n "${E2E_OTA_PUB:-}" ]; then echo "ota_pub,data,string,$E2E_OTA_PUB"; fi
   if [ -n "${E2E_MQTT_PASS:-}" ]; then echo "mqtt_pass,data,string,$(csv_field "$E2E_MQTT_PASS")"; fi
   echo "yt_cfg,namespace,,"
   echo "srv_url,data,string,$(csv_field "$E2E_SERVER_URL")"

@@ -2,7 +2,7 @@
  * FW-1314 / FW-1304 / FW-1308 — Kalıcı cihaz durumu (NVS).
  *
  * Ad alanı "yt":     tot_ml (u64, totalizatör mL), k_factor (double), sess (oturum kaydı)
- * Ad alanı "yt_sec": dev_id, secret (claim ile gelen HMAC secret'ı), mqtt_pass
+ * Ad alanı "yt_sec": dev_id, secret (claim ile gelen HMAC secret'ı), mqtt_pass, ota_pub (FW-1311 açık anahtar)
  * Ad alanı "yt_cfg": srv_url, tank_name, wifi_ssid, wifi_pass, mqtt_url, mqtt_user, tenant_id, site_id
  *
  * NVS AÇILAMAZSA OTOMATİK SİLİNMEZ. ESP-IDF örneklerindeki "hata → nvs_flash_erase()"
@@ -77,6 +77,10 @@ esp_err_t yt_store_save_policy(const yt_failopen_policy_t *p);
 /** FW-1315: sunucuya henüz bildirilemeyen arızalar (güç kesilse de kaybolmaz). Boyut tutmuyorsa hata. */
 esp_err_t yt_store_load_faults(void *buf, size_t size);
 esp_err_t yt_store_save_faults(const void *buf, size_t size);
+
+/** FW-1311: süren güncelleme ve bildirilmemiş sonucu. Boyut tutmuyorsa hata. */
+esp_err_t yt_store_load_ota(void *buf, size_t size);
+esp_err_t yt_store_save_ota(const void *buf, size_t size);
 
 #ifdef __cplusplus
 }

@@ -2244,13 +2244,10 @@ CREATE POLICY device_health_scores_tenant_isolation_policy ON device_health_scor
 -- ============================================================================
 -- [IOT-306] OTA Firmware Dağıtım Servisi (Sürüm, Kanal, Kademeli Rollout)
 -- ============================================================================
--- AC bağımlılığı FW-1311 (güvenli OTA + A/B partition rollback) bu depoda
--- YOK — cihaz tarafı firmware/bootloader kodu bu projenin kapsamı dışında.
--- Bu yüzden "cihaz tarafı rollback sinyalinin izlenmesi" AC'si, cihazın
--- KENDİSİNİN bir A/B rollback yaptığını AYRI bir bildirim olarak raporladığı
--- varsayımıyla modellenir (routes.ts: POST .../devices/:deviceId/report-rollback)
--- — IOT-305'in ack/timeout/retry kuyruğunun (commandQueueService.ts) PAYLOAD'ını
--- GENİŞLETMEDEN (o dosya IOT-305/FUEL-406 arasında paylaşımlı, riskli).
+-- Cihaz tarafı (FW-1311: imza doğrulama, A/B yuva, geri alma) firmware/ altındadır.
+-- Cihaz kesin sonucu POST /telemetry/firmware-status ile kendisi bildirir; komutun
+-- ACK'i (IOT-305) yalnızca "kabul edildi" demektir. POST .../report-rollback ise
+-- operatörün elle kaydıdır.
 --
 -- Firmware artefaktları TENANT'A ÖZEL DEĞİL — platform genelinde tek bir
 -- katalog (getAllHardwareDevices/getModuleCatalog ile AYNI gerekçe: donanım

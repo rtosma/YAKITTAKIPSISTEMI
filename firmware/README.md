@@ -22,7 +22,8 @@ ESP-IDF v5.3, hedef **ESP32** (4 MB flash, ör. ESP32-WROOM-32). Sunucuyla sözl
 | FW-1316 ekran + buzzer | ✅ çekirdek, SSD1306/SH1106 ve buzzer sürücüsü. Gerçek ekranda görüntü ve güneş altında okunabilirlik testi bekliyor |
 | FW-1302 RFID (PN532, I2C) | ✅ sürücü + çerçeve/UID/izleyici çekirdeği (kılavuz örnek çerçeveleriyle test). Okuyucuyla saha testi bekliyor |
 | FW-1315 akışmetre arızası / müdahale | ✅ QEMU'da uçtan uca (kesme, yerel alarm, sunucuya bildirim). Kablo sökme ve pals enjeksiyonu sahada denenecek |
-| FW-1311 OTA, FW-1317 | ⏳ sonraki adımlar |
+| FW-1311 güvenli OTA | ✅ QEMU'da gerçek dağıtımla uçtan uca (sahte imza, bozuk bayt, indirme sırasında kart, çöken ve sunucuya ulaşamayan imajın geri alınması). Sahada WiFi/GSM üzerinden ve güç keserek denenecek |
+| FW-1317 kurulum portalı / claim | ⏳ sonraki adım |
 
 Donanım henüz yok. Donanımdan bağımsız her şey `components/yt_core` altında saf C olarak yazıldı ve bilgisayarda test ediliyor. İmajın kendisi ESP32 QEMU'sunda açılış testinden geçiyor (aşağıda). Sürücüler (PCNT, röle, girişler) şartnameye göre yazıldı; sinyal jeneratörü, referans kap ve güç kesme testleri donanım gelince yapılacak (TEST-1005).
 
@@ -67,7 +68,7 @@ Derlenen imaj, hazırlanmış NVS içerikleriyle ESP32 QEMU'sunda başlatılır:
 
 ## Uçtan uca test: firmware ↔ backend (QEMU)
 
-Firmware, `sdkconfig.qemu` ile (emüle Ethernet, geliştirme konsolu, yerel düz HTTP) derlenip QEMU'da çalışır ve **gerçek backend'e** gerçek HMAC imzalı isteklerle bağlanır. Kart okutma ve akışmetre palsleri seri konsoldan verilir. Gerisi cihaz kodudur: imza, saat eşitleme, oturum durum makinesi, heartbeat, finalize ve NVS. [`backend/test/test_fw_qemu_e2e.ts`](../backend/test/test_fw_qemu_e2e.ts) iki senaryoyu doğrular:
+Firmware, `sdkconfig.qemu` ile (emüle Ethernet, geliştirme konsolu, yerel düz HTTP) derlenip QEMU'da çalışır ve **gerçek backend'e** gerçek HMAC imzalı isteklerle bağlanır. Kart okutma ve akışmetre palsleri seri konsoldan verilir. Gerisi cihaz kodudur: imza, saat eşitleme, oturum durum makinesi, heartbeat, finalize ve NVS. [`backend/test/test_fw_qemu_e2e.ts`](../backend/test/test_fw_qemu_e2e.ts) şunları doğrular:
 
 - **Normal ikmal:** 30 L → `FLOW_STOPPED` → veritabanında tek kayıt, `DOĞRULANDI`.
 - **İkmal ortasında güç kesintisi:** QEMU anında kapatılır. Açılışta oturum kurtarılır ve `DOĞRULAMA_BEKLIYOR` olarak kaydedilir; kayıp ≤ 5 L.
@@ -76,6 +77,8 @@ Firmware, `sdkconfig.qemu` ile (emüle Ethernet, geliştirme konsolu, yerel düz
   - Portaldan kalibrasyon → cihaz uygular → HTTP ACK → sunucuda `ONAYLANDI`; yeni K yeniden başlatmada korunur.
   - İkmal sürerken gelen kalibrasyon `NACK` (`DISPENSE_IN_PROGRESS`) ile reddedilir.
   - Broker'dan gelen `FORCE_CUTOFF` röleyi keser, IOT-305 ack'i yayınlanır ve ikmal kaydedilir.
+- **Çevrimdışı ikmal** ve **akışmetre arızası:** ağ ve güç kesintileriyle (aşağıdaki bölümler).
+- **OTA** (`FW_E2E_OTA_DIR` de verilince): gerçek dağıtım başlatılır; imajlar `test/qemu/make_ota_images.sh` ile üretilir.
 
 CI'da `auth-integration-test` işinin son adımında koşar; o adım EMQX 5.8.0'ı başlatıp backend'i MQTT ile yeniden başlatır. Yerelde backend 5000 portunda ayaktayken:
 
@@ -92,13 +95,14 @@ cd backend && FW_E2E_FLASH=/fw/fw-e2e.bin \
   npx tsx test/test_fw_qemu_e2e.ts
 ```
 
-Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`, `akis <litre> <L/dk>` (yalnızca röle açıkken akar), `durum`.
+Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`, `akis <litre> <L/dk>` (yalnızca röle açıkken akar), `kacak <litre> <L/dk>` (röleden bağımsız), `durum`.
 
 ## Saha yapılandırması (NVS)
 
 | Ad alanı / anahtar | İçerik |
 |---|---|
 | `yt_sec` / `dev_id`, `secret` | Claim (rehber §6) ile alınan cihaz kimliği ve HMAC secret'ı |
+| `yt_sec` / `ota_pub` | Güncelleme imzasının açık anahtarı (130 hex). **Yazılmazsa cihaz uzaktan güncellenemez** (aşağıda *Güvenli OTA*) |
 | `yt_cfg` / `srv_url` | Sunucu, ör. `https://yakit.example.com/api/v1`. **`https://` zorunlu**: düz `http://` yalnızca geliştirme yapılandırmasında kabul edilir |
 | `yt_cfg` / `tank_name` | Bu pompanın bağlı olduğu tank (sunucudaki adıyla) |
 | `yt_cfg` / `wifi_ssid`, `wifi_pass` | WiFi |
@@ -145,6 +149,32 @@ Ağ yoksa ya da yetki isteği ağ hatası, 5xx veya 429 alırsa karar sırası (
 - Süreler, debi sınırı ve alarm için en az pals `menuconfig`'dedir (`YT_NO_FLOW_*`, `YT_MAX_FLOW_LPM`, `YT_LEAK_PULSES`). Debi sınırını pompanın anma debisinin belirgin üstünde seçin.
 - Akış bir kez başladıktan sonra durursa bu olağan bitiştir (20 sn). Yani ikmal ortasında kopan kabloda en fazla 20 sn ölçülmeyen akış olabilir; bunu sunucudaki tank seviyesi karşılaştırması (AI-501) yakalar.
 - Olaylar `POST /telemetry/device-fault` ile hemen bildirilir. Bildirilemeyenler NVS'te bekler: ağı ya da gücü kesmek izi silmez. Tekrar gönderimde kimlik aynıdır, sunucu iki kez saymaz.
+
+## Güvenli OTA (FW-1311)
+
+Sözleşme ve sebep kodları: rehber §9.5. Kararlar `components/yt_core/yt_ota.c`'de (saf mantık), indirme ve yuva işlemleri `main/app_ota.c`'dedir.
+
+**İmza.** ECDSA P-256; imzalanan metin sürümü, donanım revizyonunu ve imajın özetini bağlar. Cihaz imzayı **indirmeden önce** doğrular, sonra inen baytların özetini ve imajın içindeki proje adı, çip ve sürümü karşılaştırır. Yalnızca daha yeni sürüm kurulur; geri dönmek için eski kod yeni bir sürüm numarasıyla yayınlanır. Adres `https://` olmalıdır, yönlendirme izlenmez.
+
+```bash
+node firmware/tools/ota-sign.mjs keygen ota.pem      # bir kez; açık anahtarı yazdırır → NVS yt_sec/ota_pub
+node firmware/tools/ota-sign.mjs sign ota.pem build/yakittakip_pump.bin rev-1 https://cdn.example.com/fw.bin
+# çıktı: POST /firmware-artifacts gövdesi (SUPER_ADMIN)
+```
+
+Gizli anahtar depoda, sunucuda ve CI'da **tutulmaz**; çevrimdışı saklanır ve yedeklenir. Ele geçiren bütün sahaya imaj kurabilir. Kaybedilirse cihazlar bir daha uzaktan güncellenemez (USB ile yeni anahtar gerekir).
+
+**Donanım revizyonu.** `YT_HW_REVISION` (varsayılan `rev-1`) sunucudaki `hardware_devices.hardware_revision` ile aynı olmalıdır.
+
+**Sürüm.** `PROJECT_VER` (`YT_FW_VERSION` ya da `git describe`) en çok 31 karakterdir; kıyaslama semver'dir. Yayın imajlarını `1.2.3` biçiminde etiketleyin: etiketsiz derleme (commit özeti) sürüm sayılmaz, ondan her sürüme geçilebilir.
+
+**İkmal önceliği.** Son ikmalden 15 sn sonra, ağ varken indirilir. Kart okununca indirme bırakılır ve 30 sn sonra baştan denenir; bu deneme hakkından düşmez. Ağ hatasında en çok 5 deneme (30 sn → 4 dk arayla). İndirme sürerken ikinci bir TLS oturumu açılmaz (bellek). Yeniden başlatma ve geri alma yalnızca boşta yapılır.
+
+**Sağlık denetimi.** Yeni imaj `PENDING_VERIFY` ile açılır. En az 20 sn çalışıp kalıcı belleği ve akışmetreyi açar, sunucudan imzalı bir isteğe 2xx alır ve (önceden çalışıyorsa) RFID okuyucuyu görürse kalıcı olur. 10 dk içinde (`YT_OTA_HEALTH_TIMEOUT_S`) olmazsa eski yuvaya dönülür. Çökerse, takılırsa ya da bu sırada güç kesilirse bootloader aynı şeyi yapar. Yani güncelleme anında internet kesikse imaj sağlam da olsa geri alınır; operatör yeniden gönderir.
+
+**Sonuç** NVS'te bekler ve `POST /telemetry/firmware-status` ile bildirilir.
+
+**Sınırlar.** Dağıtımın aşama kararı komutun ACK'ine bakar, kurulum sonucuna değil. NVS'te saklanan veri biçimi değişirse eski imaj o kaydı yok sayar (boyut denetimi); ikmal kaydı ve totalizatör biçimi geriye uyumlu tutulmalıdır. Secure boot ve flash şifreleme ayrıca üretim yapılandırmasında açılır.
 
 ## Ekran ve buzzer (FW-1316)
 
@@ -215,4 +245,4 @@ Varsayılan K-faktörü 450 pals/L'dir (eski saha prototipindeki değer). Gerçe
 | `yt_queue` | 256 KB | Çevrimdışı ikmal kuyruğu, ham (FW-1309) |
 | `yt_lists` | 128 KB | Çevrimdışı yetki listeleri, iki yuva (FW-1310) |
 
-"factory" bölümü 4 MB'a sığmadığı için yoktur; geri dönüş A/B yuvalarıyla yapılır. Bölüm tablosu OTA ile değiştirilemez, bu yüzden yuva boyutları baştan geniş seçildi (bugünkü imaj ~0,9 MB: WiFi, TLS, MQTT dahil). Flash şifreleme ve secure boot **üretim** yapılandırmasında açılmalı, geliştirmede kapalı kalır.
+"factory" bölümü 4 MB'a sığmadığı için yoktur; geri dönüş A/B yuvalarıyla yapılır. Bölüm tablosu OTA ile değiştirilemez, bu yüzden yuva boyutları baştan geniş seçildi (bugünkü imaj ~1,1 MB: WiFi, TLS, MQTT, OTA dahil). Flash şifreleme ve secure boot **üretim** yapılandırmasında açılmalı, geliştirmede kapalı kalır.
