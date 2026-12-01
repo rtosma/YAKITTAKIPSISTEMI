@@ -879,18 +879,9 @@ jobs:
       - name: Run FW-1311 Firmware Status Report Tests
         run: cd backend && npx tsx test/test_fw1311_firmware_status.ts
 
-      # FW-1307/FW-1314 — gerçek firmware (ESP32 QEMU, emüle Ethernet) bu işte ayakta olan
-      # backend'e gerçek HMAC istekleriyle bağlanır: kart → yetki → akış → finalize, ikmal
-      # ortasında güç kesintisi → açılışta kurtarma; MQTT üzerinden presence, uzaktan
-      # kalibrasyon (ACK/NACK) ve FORCE_CUTOFF. QEMU kullanıcı ağında 10.0.2.2 = runner.
-      # Bu iş backend'i MQTT'siz koşturur (__CI_SKIP__); bu SON test adımı için EMQX başlatılıp
+      # Bu iş backend'i MQTT'siz koşturur (__CI_SKIP__); MQTT isteyen son adımlar için EMQX başlatılıp
       # backend MQTT ile yeniden başlatılır.
-      - name: FW-1307/FW-1314 Firmware (QEMU) ↔ Backend Uçtan Uca Testi (HTTP + MQTT)
-        env:
-          FW_E2E_FLASH: /fw/fw-e2e.bin
-          FW_QEMU_CMD: docker run -i --rm --network host -v /tmp/fw-e2e:/fw espressif/idf:v5.3.2 qemu-system-xtensa
-          FW_E2E_MQTT_URL: mqtt://localhost:1883
-          FW_E2E_OTA_DIR: /tmp/fw-e2e
+      - name: EMQX'i başlat, backend'i MQTT ile yeniden başlat
         run: |
           docker run -d --name fw-emqx --network host emqx:5.8.0
           for _ in $(seq 1 90); do docker exec fw-emqx emqx ctl status > /dev/null 2>&1 && break; sleep 1; done
@@ -902,6 +893,22 @@ jobs:
           for _ in $(seq 1 30); do grep -q "Broker bağlantısı başarılı" /tmp/backend-ci.log && break; sleep 1; done
           grep -q "Broker bağlantısı başarılı" /tmp/backend-ci.log || { echo "backend MQTT'ye bağlanmadı"; tail -50 /tmp/backend-ci.log; exit 1; }
 
+      - name: Run IOT-306 Staged Firmware Rollout Tests (MQTT)
+        env:
+          MQTT_URL_TEST: mqtt://localhost:1883
+        run: cd backend && npx tsx test/test_iot306_firmware_rollout.ts
+
+      # FW-1307/FW-1314 — gerçek firmware (ESP32 QEMU, emüle Ethernet) bu işte ayakta olan
+      # backend'e gerçek HMAC istekleriyle bağlanır: kart → yetki → akış → finalize, ikmal
+      # ortasında güç kesintisi → açılışta kurtarma; MQTT üzerinden presence, uzaktan
+      # kalibrasyon (ACK/NACK) ve FORCE_CUTOFF. QEMU kullanıcı ağında 10.0.2.2 = runner.
+      - name: FW-1307/FW-1314 Firmware (QEMU) ↔ Backend Uçtan Uca Testi (HTTP + MQTT)
+        env:
+          FW_E2E_FLASH: /fw/fw-e2e.bin
+          FW_QEMU_CMD: docker run -i --rm --network host -v /tmp/fw-e2e:/fw espressif/idf:v5.3.2 qemu-system-xtensa
+          FW_E2E_MQTT_URL: mqtt://localhost:1883
+          FW_E2E_OTA_DIR: /tmp/fw-e2e
+        run: |
           mkdir -p /tmp/fw-e2e
           OTA_PUB=$(node firmware/tools/ota-sign.mjs keygen /tmp/fw-e2e/ota-key.pem)  # FW-1311: bu koşuya özel anahtar
           docker run --rm -v "$PWD:/repo" -v /tmp/fw-e2e:/fw -w /repo/firmware \

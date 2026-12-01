@@ -54,3 +54,9 @@ export async function getFirmwareArtifact(id: string): Promise<FirmwareArtifactR
   if (res.rows.length === 0) throw new NotFoundError('Firmware artefaktı bulunamadı.', { error: 'ARTIFACT_NOT_FOUND' });
   return res.rows[0];
 }
+
+/** IOT-306 — süpürücünün bakacağı kiracılar (süren dağıtımı olanlar). */
+export async function getTenantIdsWithRunningRollouts(): Promise<string[]> {
+  const res = await pool.query(`SELECT DISTINCT tenant_id FROM firmware_rollouts WHERE status = 'DEVAM_EDIYOR' AND auto_advance`);
+  return res.rows.map((r: any) => r.tenant_id);
+}

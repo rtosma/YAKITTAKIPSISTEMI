@@ -2274,11 +2274,11 @@ CREATE TABLE IF NOT EXISTS firmware_artifacts (
 );
 
 -- AC: "Cihaz grubuna kademeli dağıtım yapılabilmelidir" — %10 → %50 → %100.
--- Her aşama SENKRON olarak (bir startFirmwareRollout çağrısı İÇİNDE, ayrı bir
--- süpürücü/job OLMADAN) işlenir: aşamanın başarısızlık oranı %20'yi (
--- failure_threshold_pct) aşarsa rollout DURDURULDU'ya düşer ve BİR SONRAKİ
--- aşamaya HİÇ geçilmez (AC: "Başarısızlık eşiği aşıldığında rollout otomatik
--- durmalıdır").
+-- Bir aşama, cihazların KURULUM SONUCU (POST /telemetry/firmware-status) belli
+-- olmadan bitmez; komutun ACK'i yalnızca kabuldür (iot/firmwareRolloutPlan.ts).
+-- Aşamanın başarısızlık oranı failure_threshold_pct'yi (%20) aşarsa rollout
+-- DURDURULDU'ya düşer ve sonraki aşamaya HİÇ geçilmez (AC: "Başarısızlık eşiği
+-- aşıldığında rollout otomatik durmalıdır").
 CREATE TABLE IF NOT EXISTS firmware_rollouts (
     id VARCHAR(64) PRIMARY KEY,
     tenant_id VARCHAR(64) NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
@@ -2296,6 +2296,9 @@ CREATE TABLE IF NOT EXISTS firmware_rollouts (
     started_by VARCHAR(64) NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+-- Aşamaları arka planda cihaz sonuçlarına göre ilerletilen dağıtım. Sütun eklenmeden önceki yarım
+-- kalmış dağıtımlar (FALSE) kendiliğinden devam ETMEZ: kimse beklemezken sahaya firmware gitmesin.
+ALTER TABLE firmware_rollouts ADD COLUMN IF NOT EXISTS auto_advance BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE INDEX IF NOT EXISTS idx_firmware_rollouts_lookup ON firmware_rollouts(tenant_id, status, created_at DESC);
 ALTER TABLE firmware_rollouts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE firmware_rollouts FORCE ROW LEVEL SECURITY;
@@ -2313,7 +2316,8 @@ CREATE TABLE IF NOT EXISTS firmware_rollout_devices (
     device_id VARCHAR(64) NOT NULL,
     stage_pct INTEGER NOT NULL,
     command_id VARCHAR(64),
-    -- 'GÖNDERILDI' | 'BAŞARILI' | 'BAŞARISIZ' | 'GERİ_ALINDI' (FW-1311 rollback bildirimi)
+    -- 'GÖNDERILDI' | 'KURULUYOR' (ACK alındı) | 'BAŞARILI' | 'BAŞARISIZ' | 'GERİ_ALINDI'
+    -- (son üçü cihazın FW-1311 bildirimiyle; ACK/sonuç gelmezse zaman aşımıyla BAŞARISIZ)
     status VARCHAR(24) NOT NULL,
     failure_reason TEXT,
     dispatched_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,

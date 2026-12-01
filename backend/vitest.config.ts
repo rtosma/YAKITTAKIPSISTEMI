@@ -34,7 +34,8 @@ export const OTHER_UNIT_FILES = [
   'src/retention/retentionCatalog.ts',
   'src/modules/moduleGate.ts',
   'src/utils/dateFormat.ts',
-  'src/middleware/resilientRedisStore.ts'
+  'src/middleware/resilientRedisStore.ts',
+  'src/iot/firmwareRolloutPlan.ts'
 ];
 export const UNIT_SCOPE = [...ENGINE_FILES, ...OTHER_UNIT_FILES];
 
