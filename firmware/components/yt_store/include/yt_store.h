@@ -54,6 +54,10 @@ esp_err_t yt_store_clear_marker(void);
  */
 esp_err_t yt_store_get_config(const char *key, char *buf, size_t cap);
 
+/** FW-1317 kurulum portalı. */
+esp_err_t yt_store_set_config(const char *key, const char *value);
+esp_err_t yt_store_set_secret(const char *key, const char *value);
+
 /** "yt_sec" ad alanından gizli metin (ör. mqtt_pass). */
 esp_err_t yt_store_get_secret(const char *key, char *buf, size_t cap);
 

@@ -64,6 +64,7 @@ export interface DeviceClaimCode {
   code: string;
   siteName: string;
   deviceName: string;
+  tankName: string | null;
   status: string; // 'PENDING' | 'REDEEMED' | 'EXPIRED' (bkz. backend)
   expiresAt: string;
   redeemedDeviceId: string | null;

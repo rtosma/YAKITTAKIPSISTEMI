@@ -19,11 +19,13 @@
 #include "app_link.h"
 #include "app_offline.h"
 #include "app_ota.h"
+#include "app_setup.h"
 #include "app_ui.h"
 #include "driver/gpio.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -40,6 +42,7 @@
 #include "yt_persist.h"
 #include "yt_relay.h"
 #include "yt_session.h"
+#include "yt_setup.h"
 #include "yt_store.h"
 
 static const char *TAG = "yakittakip";
@@ -56,6 +59,8 @@ static yt_commit_policy_t s_commit;
 static bool s_store_ok;   /* NVS açık ve totalizatör biliniyor */
 static bool s_meter_ok;   /* akışmetre (PCNT) çalışıyor */
 static bool s_link_ok;    /* sunucu yapılandırması tam, ağ başlatıldı */
+static bool s_setup;      /* bu açılış kurulum kipi (FW-1317): ikmal yok */
+static bool s_unconfigured;
 
 static yt_net_config_t s_net;
 static char s_tank[64];
@@ -134,6 +139,14 @@ static void inputs_init(void)
         .intr_type = GPIO_INTR_POSEDGE,
     };
     ESP_ERROR_CHECK(gpio_config(&estop));
+
+    /* Servis düğmesi (FW-1317): yalnızca yoklanır, kesme yok. */
+    gpio_config_t btn = {
+        .pin_bit_mask = 1ULL << CONFIG_YT_PIN_SETUP_BUTTON,
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = CONFIG_YT_PIN_SETUP_BUTTON < 34 ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE,
+    };
+    ESP_ERROR_CHECK(gpio_config(&btn));
 
     /* Kenarlar yalnızca denetim döngüsünü hemen uyandırır; kararlar döngüde, seviye okunarak. */
     ESP_ERROR_CHECK(gpio_install_isr_service(0));
@@ -480,6 +493,15 @@ static void before_restart(void)
     commit_totalizer(now_ms(), true);
 }
 
+/* Kurulum kipi: sunucu bağlantısı kurulmaz, yalnızca portal. */
+static void setup_init(void)
+{
+    if (!s_store_ok) return;
+    yt_store_get_config("tank_name", s_tank, sizeof s_tank);
+    app_offline_init(s_tank);
+    app_setup_start(s_marker_phase != YT_MARKER_NONE || app_offline_pending() > 0);
+}
+
 static void link_init(void)
 {
     if (!s_store_ok) return;
@@ -494,6 +516,7 @@ static void link_init(void)
         ESP_LOGE(TAG, "Yapılandırma eksik (%s%s%s) — sunucuya bağlanılmayacak, ikmal kapalı",
                  creds != ESP_OK ? "cihaz kimliği/secret " : "", s_net.base_url[0] ? "" : "srv_url ",
                  s_tank[0] ? "" : "tank_name");
+        s_unconfigured = true;
         return;
     }
     ESP_LOGI(TAG, "Cihaz %s, tank \"%s\", sunucu %s", s_net.device_id, s_tank, s_net.base_url);
@@ -827,7 +850,11 @@ void app_main(void)
 #endif
 
     /* 6) Sunucu bağlantısı (arka planda kurulur; yarım oturum varsa ağ gelince gönderilir). */
-    link_init();
+    s_setup = app_setup_requested();
+    if (s_setup) setup_init();
+    else link_init();
+    yt_button_t button;
+    yt_button_init(&button);
 
     /* 7) Denetim döngüsü watchdog'a bağlı (FW-1313): takılırsa panik → reset → röle donanımsal
      *    olarak kapanır, açılışta yarım oturum kurtarılır. */
@@ -851,6 +878,20 @@ void app_main(void)
         }
         was_estop = estop;
         bool pf = power_failing();
+
+        bool service = yt_button_long(&button, gpio_get_level(CONFIG_YT_PIN_SETUP_BUTTON) == 0, t);
+#if CONFIG_YT_DEV_CONSOLE
+        service = service || app_console_setup_requested();
+#endif
+        if (service && session_busy()) {
+            ESP_LOGW(TAG, "servis düğmesi yok sayıldı: ikmal sürüyor");
+        } else if (service) {
+            ESP_LOGW(TAG, "servis düğmesi: %s", s_setup ? "kurulum kipinden çıkılıyor" : "kurulum kipine geçiliyor");
+            before_restart();
+            if (s_setup) esp_restart();
+            app_setup_reboot();
+        }
+        if (s_setup) app_setup_update(t, before_restart);
 
         char card[YT_CARD_ID_MAX];
         if (xQueueReceive(s_card_q, card, 0) == pdTRUE) {
@@ -904,12 +945,14 @@ void app_main(void)
             .session = &s_session,
             .liters = yt_flow_session_liters(&s_flow),
             .lpm = yt_flow_rate_lpm(&s_flow, t),
-            .fault = !s_store_ok || !s_meter_ok || !s_link_ok,
+            .fault = !s_store_ok || !s_meter_ok || (!s_link_ok && !s_setup && !s_unconfigured),
+            .setup_required = s_unconfigured,
             .estop = estop,
             .leak = app_fault_leak(t),
             .no_flow_warning = app_fault_no_flow_warning(t),
             .net_up = yt_net_is_up(),
         };
+        if (s_setup) ui.setup = app_setup_ui(&ui.setup_ssid, &ui.setup_pass);
         app_ui_update(&ui, t);
 
 #if CONFIG_YT_DEV_CONSOLE

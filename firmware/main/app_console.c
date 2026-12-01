@@ -19,6 +19,7 @@ static volatile double s_sim_lpm;           /* debi */
 static volatile double s_leak_liters_left;  /* röle kapalıyken de akan (kaçak/müdahale) */
 static volatile double s_leak_lpm;
 static volatile bool s_status;
+static volatile bool s_setup;
 static double s_pulse_frac;
 
 static void console_task(void *arg)
@@ -44,6 +45,8 @@ static void console_task(void *arg)
             s_leak_lpm = atof(a2);
             s_leak_liters_left = atof(a1);
             ESP_LOGI(TAG, "kaçak: %.2f L, %.1f L/dk (röleden bağımsız)", s_leak_liters_left, s_leak_lpm);
+        } else if (strcmp(cmd, "kurulum") == 0) {
+            s_setup = true; /* servis düğmesine uzun basılmış gibi */
         } else if (strcmp(cmd, "durum") == 0) {
             s_status = true;
         } else {
@@ -87,6 +90,13 @@ uint32_t app_console_sim_pulses(double k_factor, bool relay_on)
     uint32_t whole = (uint32_t)pulses;
     s_pulse_frac = pulses - whole;
     return whole;
+}
+
+bool app_console_setup_requested(void)
+{
+    bool r = s_setup;
+    s_setup = false;
+    return r;
 }
 
 bool app_console_status_requested(void)

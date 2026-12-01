@@ -72,7 +72,9 @@ router.get(
  *       Kimlik doğrulaması YOK (JWT/HMAC) — cihazın henüz secret'ı yok, bu
  *       endpoint'in amacı tam olarak onu üretmek. Yetkilendirme, kodun
  *       kendisinin (yüksek entropili, tek kullanımlık, süreli) bilinmesiyle
- *       sağlanır. Secret yalnızca bu yanıtta döner.
+ *       sağlanır. Secret yalnızca bu yanıtta döner. Yanıt kaybolursa aynı
+ *       cihaz (aynı deviceId + macAddress) kodun süresi içinde yeniden
+ *       deneyebilir; yeni secret alır (FW-1317).
  *     security: []
  *     responses:
  *       200:
@@ -91,6 +93,8 @@ router.post(
         deviceId: device.device_id,
         name: device.name,
         siteName: device.site_name,
+        tenantId: device.tenant_id,
+        tankName: device.tank_name,
         serialNumber: device.serial_number,
         macAddress: device.mac_address,
         model: device.model,

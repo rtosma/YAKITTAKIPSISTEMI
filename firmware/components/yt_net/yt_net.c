@@ -12,13 +12,17 @@
 #include "sdkconfig.h"
 #include "yt_net_priv.h"
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
 #if CONFIG_YT_NET_OPENETH
 #include "esp_eth.h"
 #include "esp_eth_mac_openeth.h"
 #include "esp_system.h"
 #include "soc/timer_group_reg.h"
 #else
+#include "esp_mac.h"
 #include "esp_wifi.h"
+#include "lwip/sockets.h"
 #endif
 
 static const char *TAG = "yt_net";
@@ -128,6 +132,44 @@ static esp_err_t link_start(void)
     return esp_eth_start(eth);
 }
 
+/* ---------- kurulum kipi: QEMU'da WiFi yok, portal emüle Ethernet'ten açılır ---------- */
+
+esp_err_t yt_net_setup_start(const char *ap_ssid, const char *ap_pass)
+{
+    ESP_ERROR_CHECK(esp_netif_init());
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
+    return link_start();
+}
+
+bool yt_net_setup_has_ap(void)
+{
+    return false;
+}
+
+const char *yt_net_setup_portal_url(void)
+{
+    return "/";
+}
+
+bool yt_net_setup_is_own_client(int sock)
+{
+    return true;
+}
+
+int yt_net_setup_scan(yt_net_ap_t *out, int max)
+{
+    if (max < 1) return 0;
+    out[0] = (yt_net_ap_t){ .ssid = "QEMU \"ağ\"", .rssi = -50 };
+    return 1;
+}
+
+yt_net_join_t yt_net_setup_join(const char *ssid, const char *pass, uint32_t timeout_ms)
+{
+    if (strcmp(pass, "yanlis-parola") == 0) return YT_JOIN_AUTH; /* uçtan uca test */
+    for (uint32_t w = 0; w < timeout_ms && !s_up; w += 100) vTaskDelay(pdMS_TO_TICKS(100));
+    return s_up ? YT_JOIN_OK : YT_JOIN_TIMEOUT;
+}
+
 #else
 
 static int s_backoff_ms = BACKOFF_MIN_MS;
@@ -169,6 +211,8 @@ static esp_err_t link_start(void)
     esp_netif_create_default_wifi_sta();
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&init));
+    /* Parola yalnızca bizim NVS kaydımızda dursun: sürücü ikinci bir kopya yazmasın. */
+    ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
     const esp_timer_create_args_t t = { .callback = reconnect, .name = "wifi_retry" };
     ESP_ERROR_CHECK(esp_timer_create(&t, &s_reconnect));
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_wifi, NULL));
@@ -177,12 +221,148 @@ static esp_err_t link_start(void)
 
     wifi_config_t wc = { 0 };
     strlcpy((char *)wc.sta.ssid, s_cfg.wifi_ssid, sizeof wc.sta.ssid);
-    strlcpy((char *)wc.sta.password, s_cfg.wifi_pass, sizeof wc.sta.password);
+    /* 64 haneli ham PSK alanı tam doldurur, sonlandırılmaz. */
+    size_t pl = strlen(s_cfg.wifi_pass);
+    memcpy(wc.sta.password, s_cfg.wifi_pass, pl < sizeof wc.sta.password ? pl : sizeof wc.sta.password);
     wc.sta.threshold.authmode = s_cfg.wifi_pass[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wc));
     ESP_LOGI(TAG, "WiFi \"%s\" ağına bağlanılıyor", s_cfg.wifi_ssid);
     return esp_wifi_start();
+}
+
+/* ---------- kurulum kipi (FW-1317) ---------- */
+
+#define JOIN_OK_BIT BIT0
+#define JOIN_FAIL_BIT BIT1
+
+static esp_netif_t *s_ap;
+static EventGroupHandle_t s_join;
+static volatile bool s_joining;
+static volatile uint8_t s_join_reason;
+
+static void on_setup_event(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        s_up = true;
+        xEventGroupSetBits(s_join, JOIN_OK_BIT);
+    } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+        s_up = false;
+        s_join_reason = ((wifi_event_sta_disconnected_t *)data)->reason;
+        if (s_joining) xEventGroupSetBits(s_join, JOIN_FAIL_BIT);
+    } else if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STACONNECTED) {
+        ESP_LOGI(TAG, "kurulum ağına bir telefon bağlandı");
+    }
+}
+
+esp_err_t yt_net_setup_start(const char *ap_ssid, const char *ap_pass)
+{
+    ESP_ERROR_CHECK(esp_netif_init());
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
+    s_join = xEventGroupCreate();
+    s_ap = esp_netif_create_default_wifi_ap();
+    esp_netif_create_default_wifi_sta();
+    wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
+    ESP_ERROR_CHECK(esp_wifi_init(&init));
+    ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
+    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_setup_event, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_setup_event, NULL));
+
+    wifi_config_t ap = { 0 };
+    strlcpy((char *)ap.ap.ssid, ap_ssid, sizeof ap.ap.ssid);
+    strlcpy((char *)ap.ap.password, ap_pass, sizeof ap.ap.password);
+    ap.ap.ssid_len = (uint8_t)strlen(ap_ssid);
+    ap.ap.authmode = WIFI_AUTH_WPA2_PSK;
+    ap.ap.max_connection = 2;
+    ap.ap.channel = 1;
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
+    ESP_LOGI(TAG, "kurulum ağı \"%s\" açılıyor (WPA2, parola ekranda)", ap_ssid);
+    return esp_wifi_start();
+}
+
+bool yt_net_setup_has_ap(void)
+{
+    return true;
+}
+
+const char *yt_net_setup_portal_url(void)
+{
+    return "http://192.168.4.1/";
+}
+
+bool yt_net_setup_is_own_client(int sock)
+{
+    struct sockaddr_storage ss;
+    socklen_t len = sizeof ss;
+    esp_netif_ip_info_t ip;
+    if (getsockname(sock, (struct sockaddr *)&ss, &len) != 0 || esp_netif_get_ip_info(s_ap, &ip) != ESP_OK) return false;
+    uint32_t local;
+    if (ss.ss_family == AF_INET) {
+        local = ((struct sockaddr_in *)&ss)->sin_addr.s_addr;
+    } else {
+        /* Çift yığın dinleyici: IPv4 istemci ::ffff:a.b.c.d olarak görünür. */
+        memcpy(&local, (uint8_t *)&((struct sockaddr_in6 *)&ss)->sin6_addr + 12, sizeof local);
+    }
+    return local == ip.ip.addr;
+}
+
+int yt_net_setup_scan(yt_net_ap_t *out, int max)
+{
+    if (s_joining || esp_wifi_scan_start(NULL, true) != ESP_OK) return 0;
+    uint16_t n = 20;
+    wifi_ap_record_t *rec = calloc(n, sizeof *rec);
+    if (!rec || esp_wifi_scan_get_ap_records(&n, rec) != ESP_OK) n = 0; /* güçlüden zayıfa sıralı gelir */
+    int count = 0;
+    for (int i = 0; i < n && count < max; i++) {
+        bool seen = rec[i].ssid[0] == '\0';
+        for (int k = 0; k < count && !seen; k++) seen = strcmp(out[k].ssid, (char *)rec[i].ssid) == 0;
+        if (seen) continue;
+        strlcpy(out[count].ssid, (char *)rec[i].ssid, sizeof out[count].ssid);
+        out[count].rssi = rec[i].rssi;
+        out[count].open = rec[i].authmode == WIFI_AUTH_OPEN;
+        count++;
+    }
+    free(rec);
+    return count;
+}
+
+yt_net_join_t yt_net_setup_join(const char *ssid, const char *pass, uint32_t timeout_ms)
+{
+    wifi_config_t wc = { 0 };
+    strlcpy((char *)wc.sta.ssid, ssid, sizeof wc.sta.ssid);
+    size_t pl = strlen(pass); /* 64 haneli ham PSK sonlandırılmaz */
+    memcpy(wc.sta.password, pass, pl < sizeof wc.sta.password ? pl : sizeof wc.sta.password);
+    wc.sta.threshold.authmode = pl ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
+
+    s_joining = false;
+    esp_wifi_disconnect();
+    vTaskDelay(pdMS_TO_TICKS(200));
+    s_up = false;
+    esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &wc);
+    memset(&wc, 0, sizeof wc);
+    if (err != ESP_OK) return YT_JOIN_AUTH;
+
+    yt_net_join_t res = YT_JOIN_TIMEOUT;
+    TickType_t end = xTaskGetTickCount() + pdMS_TO_TICKS(timeout_ms);
+    s_joining = true;
+    for (int tries = 0; tries < 3;) {
+        xEventGroupClearBits(s_join, JOIN_OK_BIT | JOIN_FAIL_BIT);
+        esp_wifi_connect();
+        TickType_t now = xTaskGetTickCount();
+        if ((int32_t)(end - now) <= 0) break;
+        EventBits_t b = xEventGroupWaitBits(s_join, JOIN_OK_BIT | JOIN_FAIL_BIT, pdTRUE, pdFALSE, end - now);
+        if (b & JOIN_OK_BIT) {
+            res = YT_JOIN_OK;
+            break;
+        }
+        if (!(b & JOIN_FAIL_BIT)) break;
+        res = s_join_reason == WIFI_REASON_NO_AP_FOUND ? YT_JOIN_NO_AP : YT_JOIN_AUTH;
+        tries++;
+    }
+    s_joining = false;
+    ESP_LOGI(TAG, "kurulum: \"%s\" ağı %s (sebep %d)", ssid, res == YT_JOIN_OK ? "tamam" : "olmadı", res == YT_JOIN_OK ? 0 : s_join_reason);
+    return res;
 }
 
 #endif

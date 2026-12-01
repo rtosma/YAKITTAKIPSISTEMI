@@ -48,12 +48,14 @@ export const DeviceManagementPage: React.FC = () => {
   const [isClaimOpen, setIsClaimOpen] = useState(false);
   const [claimSiteName, setClaimSiteName] = useState(availableSites[0] || '');
   const [claimDeviceName, setClaimDeviceName] = useState('');
+  const [claimTankName, setClaimTankName] = useState('');
   const [generatedCode, setGeneratedCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const openClaimModal = () => {
     setClaimSiteName(availableSites[0] || '');
     setClaimDeviceName('');
+    setClaimTankName('');
     setGeneratedCode(null);
     setIsClaimOpen(true);
   };
@@ -63,7 +65,7 @@ export const DeviceManagementPage: React.FC = () => {
     if (!claimDeviceName.trim() || !claimSiteName) return;
     setIsGenerating(true);
     try {
-      const result = await generateDeviceClaimCode(claimSiteName, claimDeviceName.trim());
+      const result = await generateDeviceClaimCode(claimSiteName, claimDeviceName.trim(), claimTankName || undefined);
       if (result) setGeneratedCode({ code: result.code, expiresAt: result.expiresAt });
     } finally {
       setIsGenerating(false);
@@ -221,7 +223,7 @@ export const DeviceManagementPage: React.FC = () => {
                 <select
                   data-testid="device-claim-site-select"
                   value={claimSiteName}
-                  onChange={(e) => setClaimSiteName(e.target.value)}
+                  onChange={(e) => { setClaimSiteName(e.target.value); setClaimTankName(''); }}
                   className={inputClass}
                 >
                   {availableSites.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -237,6 +239,17 @@ export const DeviceManagementPage: React.FC = () => {
                   autoFocus
                   className={inputClass}
                 />
+              </Field>
+              <Field label="Tank (pompa üniteleri için)">
+                <select
+                  data-testid="device-claim-tank-select"
+                  value={claimTankName}
+                  onChange={(e) => setClaimTankName(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Sonra bağlanacak</option>
+                  {tanks.filter((t) => t.siteName === claimSiteName).map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
+                </select>
               </Field>
               <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
                 Kod 15 dakika geçerlidir ve tek kullanımlıktır. Sahadaki teknisyen bu kodu cihaza (veya eşleştirme uygulamasına) girer.

@@ -908,6 +908,7 @@ jobs:
           FW_QEMU_CMD: docker run -i --rm --network host -v /tmp/fw-e2e:/fw espressif/idf:v5.3.2 qemu-system-xtensa
           FW_E2E_MQTT_URL: mqtt://localhost:1883
           FW_E2E_OTA_DIR: /tmp/fw-e2e
+          FW_E2E_BLANK: /fw/fw-blank.bin
         run: |
           mkdir -p /tmp/fw-e2e
           OTA_PUB=$(node firmware/tools/ota-sign.mjs keygen /tmp/fw-e2e/ota-key.pem)  # FW-1311: bu koşuya özel anahtar
@@ -921,6 +922,7 @@ jobs:
               Q="-B /tmp/bq -D SDKCONFIG=/tmp/bq/sdkconfig -D SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.qemu"
               idf.py $Q build > /tmp/bq.log 2>&1 || { tail -60 /tmp/bq.log; exit 1; }
               bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-e2e.bin
+              E2E_BLANK=1 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-blank.bin
               bash test/qemu/make_ota_images.sh /tmp/bq /fw'
           cd backend && npx tsx test/test_fw_qemu_e2e.ts
 
@@ -1027,6 +1029,18 @@ jobs:
           echo "$YT_FW_VERSION" > ../fw-artifact/VERSION
           (cd ../fw-artifact && sha256sum -- *.bin > SHA256SUMS && cat SHA256SUMS)
           idf.py -B /tmp/fw-build size
+
+      # Üretim yapılandırması (flash + NVS şifreleme) derlenir, çalıştırılmaz: eFuse yakar (firmware/README).
+      - name: Üretim yapılandırmasını derle (flash ve NVS şifreleme)
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          cd firmware
+          idf.py -B /tmp/fw-prod -D SDKCONFIG=/tmp/fw-prod/sdkconfig \
+            -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.prod" build > /tmp/fw-prod.log 2>&1 || { tail -60 /tmp/fw-prod.log; exit 1; }
+          grep -E "binary size" /tmp/fw-prod.log
+          grep -q '^CONFIG_NVS_ENCRYPTION=y' /tmp/fw-prod/sdkconfig && grep -q '^CONFIG_SECURE_FLASH_ENC_ENABLED=y' /tmp/fw-prod/sdkconfig
+          ! grep -qE '^CONFIG_YT_DEV_(CONSOLE|ALLOW_PLAINTEXT)=y' /tmp/fw-prod/sdkconfig
 
       - name: QEMU açılış testi (NVS kurtarma, röle, öz-test — donanımsız)
         shell: bash

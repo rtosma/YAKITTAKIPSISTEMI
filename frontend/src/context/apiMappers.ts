@@ -181,6 +181,7 @@ export function toDeviceClaimCode(c: any): DeviceClaimCode {
     code: c.code,
     siteName: c.site_name,
     deviceName: c.device_name,
+    tankName: c.tank_name ?? null,
     status: c.status,
     expiresAt: c.expires_at,
     redeemedDeviceId: c.redeemed_device_id,

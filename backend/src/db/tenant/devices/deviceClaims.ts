@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { generateId } from '../../../utils/id';
+import { BadRequestError } from '../../../utils/errors';
 import { writeAuditLog } from '../../../utils/auditLog';
 import { withTenant } from '../../withTenant';
 
@@ -15,6 +16,7 @@ export interface DeviceClaimCodeRecord {
   code: string;
   site_name: string;
   device_name: string;
+  tank_name: string | null;
   status: string;
   expires_at: string;
   redeemed_device_id: string | null;
@@ -44,24 +46,31 @@ function generateClaimCode(): string {
 export async function createDeviceClaimCode(data: {
   siteName: string;
   deviceName: string;
+  tankName?: string;
   expiresInMinutes?: number;
 }): Promise<DeviceClaimCodeRecord> {
   return withTenant(async (client, tenantId) => {
+    if (data.tankName) {
+      const tank = await client.query('SELECT 1 FROM tanks WHERE name = $1 AND site_name = $2', [data.tankName, data.siteName]);
+      if (tank.rows.length === 0) {
+        throw new BadRequestError(`'${data.siteName}' şantiyesinde '${data.tankName}' adlı tank yok.`, { error: 'TANK_NOT_FOUND' });
+      }
+    }
     const code = generateClaimCode();
     const expiresAt = new Date(Date.now() + (data.expiresInMinutes ?? CLAIM_CODE_TTL_MINUTES_DEFAULT) * 60_000);
     const id = generateId('claim');
 
     const result = await client.query(
-      `INSERT INTO device_claim_codes (id, tenant_id, code, site_name, device_name, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [id, tenantId, code, data.siteName, data.deviceName, expiresAt.toISOString()]
+      `INSERT INTO device_claim_codes (id, tenant_id, code, site_name, device_name, tank_name, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [id, tenantId, code, data.siteName, data.deviceName, data.tankName ?? null, expiresAt.toISOString()]
     );
 
     await writeAuditLog(client, {
       action: 'DEVICE_CLAIM_CODE_CREATED',
       targetType: 'device_claim_code',
       targetId: code,
-      afterValue: { siteName: data.siteName, deviceName: data.deviceName, expiresAt: expiresAt.toISOString() }
+      afterValue: { siteName: data.siteName, deviceName: data.deviceName, tankName: data.tankName ?? null, expiresAt: expiresAt.toISOString() }
     });
 
     return result.rows[0];

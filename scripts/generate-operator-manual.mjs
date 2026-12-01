@@ -20,7 +20,7 @@ export const CARD_IDS = ['CARD_UNKNOWN', 'RFID_CARD_BLOCKED', 'QUOTA_EXHAUSTED',
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const GROUP_TITLES = {
-  BEKLEME: 'Bekleme', KART_OKUNDU: 'Kart okundu', YETKI_BEKLENIYOR: 'Yetki bekleniyor', YETKI_VERILDI: 'Yetki verildi', AKIS: 'İkmal sürüyor', TAMAMLANDI: 'İkmal bitti', HATA: 'Hata / ret', CEVRIMDISI: 'Çevrimdışı'
+  BEKLEME: 'Bekleme', KART_OKUNDU: 'Kart okundu', YETKI_BEKLENIYOR: 'Yetki bekleniyor', YETKI_VERILDI: 'Yetki verildi', AKIS: 'İkmal sürüyor', TAMAMLANDI: 'İkmal bitti', HATA: 'Hata / ret', CEVRIMDISI: 'Çevrimdışı', KURULUM: 'Kurulum (teknisyen)'
 };
 
 export function screenText(m) { return m.lines.join(' / '); }
@@ -28,7 +28,7 @@ export function screenText(m) { return m.lines.join(' / '); }
 export function renderManualSection(cat) {
   const out = [];
   const bz = cat.buzzer;
-  out.push(`Ekran ${cat.display.cols} harf × ${cat.display.rows} satırdır. Aşağıda **ekranda gördüğünüz yazı** kalın yazılmıştır; satırlar \`/\` ile ayrılır. \`{plaka}\`, \`{litre}\`, \`{debi}\` yerine gerçek değer gelir.`);
+  out.push(`Ekran ${cat.display.cols} harf × ${cat.display.rows} satırdır. Aşağıda **ekranda gördüğünüz yazı** kalın yazılmıştır; satırlar \`/\` ile ayrılır. \`{plaka}\`, \`{litre}\`, \`{debi}\` gibi alanların yerine gerçek değer gelir.`);
   out.push('');
   out.push('**Ses (buzzer):** ' + Object.entries(bz).filter(([k]) => k !== 'YOK').map(([k, v]) => `**${k}** = ${v.desc}`).join(' · '));
   for (const screen of cat.screens) {

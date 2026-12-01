@@ -2,11 +2,13 @@
 # A/B OTA (FW-1311) + bootloader rollback; "factory" bölümü 4 MB'a sığmadığı için
 # YOK: geri dönüş A/B yuvalarıyla yapılır. Yuva boyutları baştan yeterli seçildi
 # (OTA ile tablo değiştirilemez): 1.75 MiB/yuva.
+# Tablo 0xD000'de (CONFIG_PARTITION_TABLE_OFFSET): flash şifrelemeli önyükleyici (~34 KB, secure boot ile
+# daha büyük) 0x8000'den önceki 28 KB'a sığmaz. Sahada cihaz varken DEĞİŞTİRİLEMEZ.
 # Name,     Type, SubType,  Offset,   Size
-nvs,        data, nvs,      0x9000,   0x6000
-otadata,    data, ota,      0xF000,   0x2000
-phy_init,   data, phy,      0x11000,  0x1000
-nvs_keys,   data, nvs_keys, 0x12000,  0x1000
+nvs,        data, nvs,      0xE000,   0x6000
+otadata,    data, ota,      0x14000,  0x2000
+phy_init,   data, phy,      0x16000,  0x1000
+nvs_keys,   data, nvs_keys, 0x17000,  0x1000,   encrypted
 ota_0,      app,  ota_0,    0x20000,  0x1C0000
 ota_1,      app,  ota_1,    0x1E0000, 0x1C0000
 # FW-1309: çevrimdışı ikmal kuyruğu (ham, log yapılı; 256 B kayıt → 1024 kayıt)

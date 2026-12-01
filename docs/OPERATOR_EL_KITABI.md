@@ -38,7 +38,7 @@
 ## 2. Ekran mesajları ve ne yapmalı
 
 <!-- MESAJLAR:BAŞLA (scripts/generate-operator-manual.mjs üretir — ELLE DEĞİŞTİRMEYİN) -->
-Ekran 16 harf × 4 satırdır. Aşağıda **ekranda gördüğünüz yazı** kalın yazılmıştır; satırlar `/` ile ayrılır. `{plaka}`, `{litre}`, `{debi}` yerine gerçek değer gelir.
+Ekran 16 harf × 4 satırdır. Aşağıda **ekranda gördüğünüz yazı** kalın yazılmıştır; satırlar `/` ile ayrılır. `{plaka}`, `{litre}`, `{debi}` gibi alanların yerine gerçek değer gelir.
 
 **Ses (buzzer):** **KABUL** = 1 uzun bip · **RET** = 3 kısa bip · **UYARI** = 2 orta bip · **HATA** = 1 uzun alçak bip + 2 kısa · **KISA** = 1 çok kısa bip
 
@@ -265,6 +265,29 @@ Ekran 16 harf × 4 satırdır. Aşağıda **ekranda gördüğünüz yazı** kal�
   - Anlamı: Gönderilmemiş kayıtlar için yer kalmadı. Eski kayıtlar silinmez, yeni çevrimdışı ikmal alınmaz.
   - **Ne yapmalı:** Şefe ve teknik servise haber verin; internet bağlantısı sağlanmalı.
   - <sub>Kod: `OFFLINE_QUEUE_FULL`</sub>
+
+#### Kurulum (teknisyen)
+
+- **Kurulum gerekli / Servis düğmesine / 5 sn basın** — ses: yok
+  - Anlamı: Cihaz henüz kurulmamış ya da ayarı eksik; ikmal yapılamaz.
+  - **Ne yapmalı:** Pompayı kullanmayın. Kurulumu yetkili teknisyen yapar: servis düğmesine 5 saniye basılır.
+  - <sub>Kod: `SETUP_REQUIRED`</sub>
+- **KURULUM MODU / Ağ: {ag} / Parola: / {parola}** — ses: KISA (1 çok kısa bip)
+  - Anlamı: Cihaz kurulum için kendi WiFi ağını açtı; 10 dakika sonra kendiliğinden kapanır. Bu sırada ikmal yapılmaz.
+  - **Ne yapmalı:** Teknisyen telefonuyla ekrandaki ağa bağlanır, açılan sayfayı doldurur. Parolayı kimseyle paylaşmayın.
+  - <sub>Kod: `SETUP_MODE`</sub>
+- **Kurulum / Bağlanılıyor... / Bekleyin** — ses: yok
+  - Anlamı: Cihaz girilen ağa bağlanıp sunucuya kaydoluyor.
+  - **Ne yapmalı:** Bekleyin; bir dakikadan kısa sürer. Cihazın enerjisini kesmeyin.
+  - <sub>Kod: `SETUP_CONNECTING`</sub>
+- **Kurulamadı / Telefondaki / açıklamaya bakın** — ses: HATA (1 uzun alçak bip + 2 kısa)
+  - Anlamı: Girilen bilgilerle kurulum yapılamadı.
+  - **Ne yapmalı:** Teknisyen telefondaki açıklamaya göre bilgiyi düzeltip yeniden dener.
+  - <sub>Kod: `SETUP_FAILED`</sub>
+- **Kurulum tamam / Cihaz yeniden / başlıyor** — ses: KABUL (1 uzun bip)
+  - Anlamı: Kurulum bitti; cihaz birkaç saniye içinde olağan çalışmaya geçer.
+  - **Ne yapmalı:** Ekranda HAZIR yazısını bekleyin.
+  - <sub>Kod: `SETUP_DONE`</sub>
 <!-- MESAJLAR:BİTİŞ -->
 
 ---

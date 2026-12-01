@@ -76,6 +76,10 @@ void app_ui_update(const app_ui_state_t *st, int64_t t)
         .leak = st->leak,
         .no_flow_warning = st->no_flow_warning,
         .net_up = t - s_net_seen_ms < NET_DOWN_SHOW_MS,
+        .setup_required = st->setup_required,
+        .setup = st->setup,
+        .setup_ssid = st->setup_ssid,
+        .setup_pass = st->setup_pass,
         .pending = app_offline_pending(),
         .queue_fill = app_offline_fill_percent(),
     };
@@ -83,7 +87,8 @@ void app_ui_update(const app_ui_state_t *st, int64_t t)
 
     yt_msg_id_t id = yt_ui_select(&in, t);
     bool changed;
-    bool idle = st->session->state == YT_S_IDLE && !st->estop && !st->fault && !st->leak;
+    bool idle = st->session->state == YT_S_IDLE && !st->estop && !st->fault && !st->leak && !st->setup_required &&
+                st->setup == YT_UI_SETUP_OFF;
     yt_buzz_t b = yt_ui_update(&s_ui, id, idle, t, &changed);
     yt_buzzer_play(b);
 
@@ -96,6 +101,8 @@ void app_ui_update(const app_ui_state_t *st, int64_t t)
     }
     /* Boştaki dönüşümlü mesajlar log'u doldurmasın: yalnız sesli ya da oturuma ait olanlar. */
     if (changed && (!idle || b != YT_BUZZ_YOK)) {
-        ESP_LOGI(TAG, "%s: %s | %s | %s | %s", yt_msg_get(id)->id, lines[0], lines[1], lines[2], lines[3]);
+        /* Kurulum ağının parolası yalnızca ekranda: log'a satırların kendisi değil, kalıbı. */
+        if (id == YT_MSG_SETUP_MODE) ESP_LOGI(TAG, "%s: %s | %s", yt_msg_get(id)->id, lines[0], lines[1]);
+        else ESP_LOGI(TAG, "%s: %s | %s | %s | %s", yt_msg_get(id)->id, lines[0], lines[1], lines[2], lines[3]);
     }
 }

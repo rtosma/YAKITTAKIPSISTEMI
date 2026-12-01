@@ -77,7 +77,15 @@ yt_msg_id_t yt_ui_select(const yt_ui_in_t *in, int64_t now_ms)
     const yt_session_t *s = in->session;
     /* Acil durdurma ve arıza her ekranın önündedir: pompa neden çalışmıyor sorusunun cevabı. */
     if (in->estop) return YT_MSG_EMERGENCY_STOP;
+    switch (in->setup) { /* kurulum kipinde ikmal yok: teknisyenin ekranı */
+    case YT_UI_SETUP_OPEN: return YT_MSG_SETUP_MODE;
+    case YT_UI_SETUP_BUSY: return YT_MSG_SETUP_CONNECTING;
+    case YT_UI_SETUP_FAILED: return YT_MSG_SETUP_FAILED;
+    case YT_UI_SETUP_DONE: return YT_MSG_SETUP_DONE;
+    default: break;
+    }
     if (in->fault) return YT_MSG_DEVICE_FAULT;
+    if (in->setup_required) return YT_MSG_SETUP_REQUIRED;
     /* Kaçak uyarısı, süren bir ikmalin ekranını (plaka, litre) kapatmaz. */
     if (in->leak && s->state != YT_S_REQUESTING && s->state != YT_S_AUTHORIZED && s->state != YT_S_PUMPING)
         return YT_MSG_UNEXPECTED_FLOW;
@@ -151,6 +159,12 @@ void yt_ui_lines(yt_msg_id_t id, const yt_ui_in_t *in, char out[YT_TEXT_ROWS][YT
             } else if (strncmp(p, "{plaka}", 7) == 0) {
                 append(out[i], YT_TEXT_LINE_MAX, in->plate ? in->plate : "", YT_TEXT_COLS);
                 p += 7;
+            } else if (strncmp(p, "{ag}", 4) == 0) {
+                append(out[i], YT_TEXT_LINE_MAX, in->setup_ssid ? in->setup_ssid : "", 12);
+                p += 4;
+            } else if (strncmp(p, "{parola}", 8) == 0) {
+                append(out[i], YT_TEXT_LINE_MAX, in->setup_pass ? in->setup_pass : "", YT_TEXT_COLS);
+                p += 8;
             } else if (strncmp(p, "{kod}", 5) == 0) {
                 append(out[i], YT_TEXT_LINE_MAX, in->session->denial, 11);
                 p += 5;

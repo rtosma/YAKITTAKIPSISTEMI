@@ -23,7 +23,8 @@ ESP-IDF v5.3, hedef **ESP32** (4 MB flash, ör. ESP32-WROOM-32). Sunucuyla sözl
 | FW-1302 RFID (PN532, I2C) | ✅ sürücü + çerçeve/UID/izleyici çekirdeği (kılavuz örnek çerçeveleriyle test). Okuyucuyla saha testi bekliyor |
 | FW-1315 akışmetre arızası / müdahale | ✅ QEMU'da uçtan uca (kesme, yerel alarm, sunucuya bildirim). Kablo sökme ve pals enjeksiyonu sahada denenecek |
 | FW-1311 güvenli OTA | ✅ QEMU'da gerçek dağıtımla uçtan uca (sahte imza, bozuk bayt, indirme sırasında kart, çöken ve sunucuya ulaşamayan imajın geri alınması). Sahada WiFi/GSM üzerinden ve güç keserek denenecek |
-| FW-1317 kurulum portalı / claim | ⏳ sonraki adım |
+| FW-1317 kurulum portalı + claim | ✅ çekirdek, portal, claim; QEMU'da gerçek backend ile uçtan uca, sayfa tarayıcıda. WiFi erişim noktası ve gerçek telefonla deneme bekliyor; APN alanı GSM ile gelecek |
+| NVS'te şifreli saklama (FW-1308, FW-1317) | ✅ `sdkconfig.prod` derleniyor. eFuse yakan ilk açılış gerçek kartta denenecek |
 
 Donanım henüz yok. Donanımdan bağımsız her şey `components/yt_core` altında saf C olarak yazıldı ve bilgisayarda test ediliyor. İmajın kendisi ESP32 QEMU'sunda açılış testinden geçiyor (aşağıda). Sürücüler (PCNT, röle, girişler) şartnameye göre yazıldı; sinyal jeneratörü, referans kap ve güç kesme testleri donanım gelince yapılacak (TEST-1005).
 
@@ -95,14 +96,14 @@ cd backend && FW_E2E_FLASH=/fw/fw-e2e.bin \
   npx tsx test/test_fw_qemu_e2e.ts
 ```
 
-Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`, `akis <litre> <L/dk>` (yalnızca röle açıkken akar), `kacak <litre> <L/dk>` (röleden bağımsız), `durum`.
+Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`, `akis <litre> <L/dk>` (yalnızca röle açıkken akar), `kacak <litre> <L/dk>` (röleden bağımsız), `kurulum` (servis düğmesi), `durum`.
 
 ## Saha yapılandırması (NVS)
 
 | Ad alanı / anahtar | İçerik |
 |---|---|
 | `yt_sec` / `dev_id`, `secret` | Claim (rehber §6) ile alınan cihaz kimliği ve HMAC secret'ı |
-| `yt_sec` / `ota_pub` | Güncelleme imzasının açık anahtarı (130 hex). **Yazılmazsa cihaz uzaktan güncellenemez** (aşağıda *Güvenli OTA*) |
+| `yt_sec` / `ota_pub` | Güncelleme imzasının açık anahtarı (130 hex); imajda `YT_OTA_PUBLIC_KEY` verilmişse kullanılmaz. **İkisi de yoksa cihaz uzaktan güncellenemez** (aşağıda *Güvenli OTA*) |
 | `yt_cfg` / `srv_url` | Sunucu, ör. `https://yakit.example.com/api/v1`. **`https://` zorunlu**: düz `http://` yalnızca geliştirme yapılandırmasında kabul edilir |
 | `yt_cfg` / `tank_name` | Bu pompanın bağlı olduğu tank (sunucudaki adıyla) |
 | `yt_cfg` / `wifi_ssid`, `wifi_pass` | WiFi |
@@ -110,7 +111,25 @@ Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`
 | `yt_cfg` / `mqtt_user`, `yt_sec` / `mqtt_pass` | Broker kimliği (rehber §3.1: bugün ortak kimlik) |
 | `yt_cfg` / `tenant_id`, `site_id` | Topic'teki kiracı ve şantiye (`telemetry/v1/{tenant}/{site}/pump/{cihaz}/status`). Kiracı, cihazın sunucudaki kaydıyla **aynı** olmalı, yoksa sunucu paketleri düşürür |
 
-Bugün üretim hattında `nvs_partition_gen.py` ile hazırlanan NVS imajı 0x9000'e yazılır; örnek: `test/qemu/make_e2e_image.sh`. Cihaz üzerinde claim ve kurulum portalı (FW-1317) sonraki adımda. Yapılandırma eksikse cihaz sunucuya bağlanmaz ve kart kabul etmez.
+Bu değerleri sahada **kurulum portalı** yazar (aşağıda). Test için hazır NVS imajı: `test/qemu/make_e2e_image.sh` (0xE000). Yapılandırma eksikse cihaz sunucuya bağlanmaz, kart kabul etmez ve ekranda "Kurulum gerekli" yazar.
+
+## Kurulum portalı (FW-1317)
+
+Adım adım saha kullanımı: [SAHA_KURULUM §4.4](../docs/SAHA_KURULUM.md). Sözleşme: rehber §6.
+
+- **Kip:** servis düğmesine (`YT_PIN_SETUP_BUTTON`, varsayılan GPIO 0 = BOOT) 5 sn basınca cihaz yeniden başlar; o açılışta yalnızca portal çalışır, ikmal yoktur. İkmal sürerken düğme yok sayılır. Açılışta takılı kalmış düğme kurulum açmaz. Bayrak RTC belleğindedir: enerji kesilirse cihaz olağan kiple açılır.
+- **Kapanma:** kurulum bitince ya da 10 dk sonra (`YT_SETUP_TIMEOUT_S`).
+- **Ağ:** WPA2, parola her açılışta rastgele 10 karakter (~50 bit: bağlanma anı yakalansa da çevrimdışı kırılamaz) ve **yalnızca ekranda**; log'a yazılmaz. En çok 2 telefon. Portal yalnızca bu ağdan gelen bağlantıya yanıt verir; kurulum sırasında katılınan saha ağından görünmez. Form özel başlık ister: telefonda açık başka bir sayfa cihazı yapılandıramaz. Sayfa cihazda gömülüdür (6 KB), internet gerekmez.
+- **Önce doğrula, sonra yaz:** cihaz girilen ağa katılır, sunucuya ulaşır, claim eder; ancak o zaman NVS'e yazar. Yanlış parola çalışan cihazı bozmaz. Claim yanıtı kaybolursa aynı kodla yeniden denenir.
+- **Eşleştirilmiş cihaz:** kod boş bırakılırsa yalnızca ağ ve sunucu ayarı değişir. Kod girilirse cihaz yeni kimlik alır; gönderilmemiş ikmal varken buna izin verilmez, eski kimliğin çevrimdışı yetkisi silinir.
+- WiFi sürücüsü parolayı ayrıca saklamaz (`WIFI_STORAGE_RAM`); tek kopya bizim NVS kaydımızdır.
+- **Ekransız cihaz** kurulamaz (parola görünmez).
+
+## Üretim yapılandırması
+
+`sdkconfig.prod` flash ve NVS şifrelemesini açar; CI her PR'da derler. **Geri alınamaz:** ilk açılışta eFuse yakılır, o karta bir daha seri porttan düz imaj yazılamaz. İlk denemeyi tek bir kartta yapın. Derlerken ayrıca `YT_OTA_PUBLIC_KEY` ve `YT_DEFAULT_SERVER` verin. Secure boot imza anahtarı gerektirir, bu dosyada açık değildir.
+
+Bölüm tablosu bu yüzden 0xD000'dedir: şifrelemeli önyükleyici (~34 KB) standart 28 KB'a sığmaz.
 
 ## Sunucuyla akış ve bağlantı kesintileri
 
@@ -157,7 +176,7 @@ Sözleşme ve sebep kodları: rehber §9.5. Kararlar `components/yt_core/yt_ota.
 **İmza.** ECDSA P-256; imzalanan metin sürümü, donanım revizyonunu ve imajın özetini bağlar. Cihaz imzayı **indirmeden önce** doğrular, sonra inen baytların özetini ve imajın içindeki proje adı, çip ve sürümü karşılaştırır. Yalnızca daha yeni sürüm kurulur; geri dönmek için eski kod yeni bir sürüm numarasıyla yayınlanır. Adres `https://` olmalıdır, yönlendirme izlenmez.
 
 ```bash
-node firmware/tools/ota-sign.mjs keygen ota.pem      # bir kez; açık anahtarı yazdırır → NVS yt_sec/ota_pub
+node firmware/tools/ota-sign.mjs keygen ota.pem      # bir kez; açık anahtarı yazdırır → CONFIG_YT_OTA_PUBLIC_KEY
 node firmware/tools/ota-sign.mjs sign ota.pem build/yakittakip_pump.bin rev-1 https://cdn.example.com/fw.bin
 # çıktı: POST /firmware-artifacts gövdesi (SUPER_ADMIN)
 ```
@@ -195,6 +214,7 @@ Gizli anahtar depoda, sunucuda ve CI'da **tutulmaz**; çevrimdışı saklanır v
 | Röle (pompa/solenoid) | 13 | **Fiziksel pull-down zorunlu**, aşağıya bakın |
 | Akışmetre pals girişi | 14 | PCNT çevre birimi (FW-1304) |
 | Acil durdurma girişi | 27 | Normalde kapalı kontak GPIO–GND: basılınca veya tel koparsa durur. **Geliştirme kartında pini GND'ye köprüleyin**, yoksa röle hiç açılmaz |
+| Servis (kurulum) düğmesi | 0 | GND'ye basılır. Varsayılan geliştirme kartının BOOT düğmesidir; kabinde erişimi kısıtlı bir düğme bağlayın (`YT_PIN_SETUP_BUTTON`) |
 | Buzzer (pasif, PWM) | 25 | `YT_PIN_BUZZER`, −1 = yok |
 | Güç kesintisi erken uyarısı | — | Opsiyonel (`menuconfig`). LOW = besleme düşüyor, aşağıya bakın |
 | PN532 RFID ve ekran — I2C SDA / SCL | 21 / 22 | Modül I2C moduna alınmalı (SEL0=1, SEL1=0); 4,7 kΩ harici pull-up önerilir |
@@ -247,4 +267,4 @@ Varsayılan K-faktörü 450 pals/L'dir (eski saha prototipindeki değer). Gerçe
 | `yt_queue` | 256 KB | Çevrimdışı ikmal kuyruğu, ham (FW-1309) |
 | `yt_lists` | 128 KB | Çevrimdışı yetki listeleri, iki yuva (FW-1310) |
 
-"factory" bölümü 4 MB'a sığmadığı için yoktur; geri dönüş A/B yuvalarıyla yapılır. Bölüm tablosu OTA ile değiştirilemez, bu yüzden yuva boyutları baştan geniş seçildi (bugünkü imaj ~1,1 MB: WiFi, TLS, MQTT, OTA dahil). Flash şifreleme ve secure boot **üretim** yapılandırmasında açılmalı, geliştirmede kapalı kalır.
+"factory" bölümü 4 MB'a sığmadığı için yoktur; geri dönüş A/B yuvalarıyla yapılır. Bölüm tablosu OTA ile değiştirilemez, bu yüzden yuva boyutları baştan geniş seçildi (bugünkü imaj ~1,2 MB: WiFi, TLS, MQTT, OTA, portal dahil). Flash şifreleme ve secure boot **üretim** yapılandırmasında açılmalı, geliştirmede kapalı kalır.

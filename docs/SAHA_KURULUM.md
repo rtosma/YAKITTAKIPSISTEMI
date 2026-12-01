@@ -8,7 +8,7 @@
 
 **Bu belgedeki fotoğraflar:** her adımda bir `[FOTO-nn]` yeri ve çekim tarifi vardır ([foto/README.md](saha-kurulum/foto/README.md)); görseller **pilot devreye almada** çekilip eklenir (henüz eklenmedi — belge bu yüzden "fotoğraflı" hâle pilotta gelir). Şematik çizimler bu belgeye gömülüdür.
 
-**Firmware notu:** repoda cihaz firmware'i yoktur (FW-13xx ayrı bir iştir). Cihaza özgü ekran/buton ayrıntıları (portal adresi, AP adı, LED anlamları) **firmware sürüm notunda** yer alır; bu belge yalnızca sunucu tarafını ve firmware'den beklenen davranışı (sayısal kabul kriterleri dahil) tanımlar.
+**Firmware notu:** cihaz firmware'i `firmware/` altındadır ([firmware/README](../firmware/README.md): pinler, düğme, portal). Donanımda henüz denenmedi; bu belgedeki cihaz adımları ve süreler ilk saha kurulumunda doğrulanmalıdır. Bu belge sunucu tarafını ve firmware'den beklenen davranışı (sayısal kabul kriterleri dahil) tanımlar.
 
 ---
 
@@ -65,7 +65,7 @@
 | Tank(lar) | `POST /tanks` `{ "name", "capacityLiters", "currentLevelLiters", "fuelType", "siteName" }` — **başlangıç seviyesi fiziksel ölçümle** (çubuk/probe) girilir |
 | Araçlar | `POST /vehicles` (plaka, RFID etiketi, şantiye) |
 | Sürücüler ve RFID kartları | `POST /drivers` `{ name, tcNo, phone, rfidCardId, siteName }` (kişisel veri — yalnızca yetkili roller görür, bkz. [KVKK_ENVANTER.md](KVKK_ENVANTER.md)); araç–sürücü zimmeti |
-| Cihaz **claim kodu** | `POST /devices/claim-codes` `{ "siteName", "deviceName", "expiresInMinutes" }` → tek kullanımlık, varsayılan **15 dk**. **Kodu sahada, konfigürasyon adımının hemen öncesinde üretin** (süresi dolarsa yenisi alınır) |
+| Cihaz **claim kodu** | `POST /devices/claim-codes` `{ "siteName", "deviceName", "tankName", "expiresInMinutes" }` → tek kullanımlık, varsayılan **15 dk**. **Kodu sahada, konfigürasyon adımının hemen öncesinde üretin** (süresi dolarsa yenisi alınır) |
 
 `[FOTO-02]` — portalda şantiye/tank kaydı ekranı.
 
@@ -141,11 +141,14 @@ Enerjiyi verdikten sonra, **röle açıkken** (pompa çalışmıyor, akış yok)
 
 ### 4.4 Konfigürasyon portalı ve claim
 
-1. Cihaza enerji ver; **firmware sürüm notundaki** yönteme göre cihazın konfigürasyon portalını aç (FW-1317).
-2. Portalda gir: **WiFi SSID/parola veya APN** (4G), **sunucu adresi** (API ve MQTT), **cihaz kimliği** (`deviceId`: `^[A-Za-z0-9_-]{3,64}$`, global benzersiz, etiketle aynı) ve **şantiye adı**. Cihaz saatini NTP ile eşitle.
-3. Portalda (sunucu) **claim kodunu şimdi üretin** (§1.4) ve cihaza girin. Cihaz `POST /devices/claim` çağırır:
-   `{ code, deviceId, serialNumber?, macAddress?, model?, hardwareRevision? }` → yanıtta **secret yalnızca bir kez** gelir; cihaz bunu flash'a (mümkünse secure element) kaydeder. **Secret'ı ekran görüntüsü/mesaj/kâğıt olarak SAKLAMAYIN.**
-4. Kod `410` (süresi dolmuş) veya `409` (kullanılmış) dönerse yeni kod üretin.
+1. Cihaza enerji ver. Ekranda **Kurulum gerekli** yazar. **Servis düğmesine 5 sn bas**; cihaz yeniden başlar ve ekranda kurulum ağının adı (`YAKIT-XXXXXX`) ile parolası görünür (FW-1317). Portal **10 dakika** sonra kendiliğinden kapanır; yeniden açmak için düğmeye tekrar bas.
+2. Panelde **eşleştirme (claim) kodunu şimdi üret** (§1.4; pompa ünitesi için **tankı da seç**).
+3. Telefonla ekrandaki ağa bağlan; kurulum sayfası kendiliğinden açılır (açılmazsa tarayıcıda `192.168.4.1`). Gir: **WiFi ağı ve parolası** (cihaz yalnızca 2,4 GHz görür), **sunucu adresi**, **eşleştirme kodu**. *Gelişmiş* bölümünde **cihaz kimliği** (`deviceId`: `^[A-Za-z0-9_-]{3,63}$`, global benzersiz, etiketle aynı; boşsa cihaz kendi MAC'inden üretir) ve MQTT adresi/kimliği vardır. **Kur**'a bas.
+   Cihaz ağa katılır ve `POST /devices/claim` çağırır; **secret** doğrudan cihazın belleğine yazılır, hiçbir ekranda görünmez. Doğrulanmayan ayar kaydedilmez.
+4. Hata telefonda açıklanır (parola yanlış, kod geçersiz / süresi dolmuş / kullanılmış…). Süresi dolmuş kod için panelde yenisini üret. Bağlantı koptuysa **aynı kodla yeniden dene**: kodun süresi içinde aynı cihaz kimliğini yeniden alır.
+5. Ekranda **Kurulum tamam** görününce cihaz olağan çalışmaya geçer. Sonradan yalnızca WiFi değişecekse aynı yol izlenir, **kod boş bırakılır**.
+
+> 4G (APN) ile doğrudan GSM modem desteği henüz yoktur; 4G'de bir yönlendirici (WiFi) kullanılır.
 
 `[FOTO-07]` — konfigürasyon ekranı (**secret ve claim kodu görünmemeli**).
 

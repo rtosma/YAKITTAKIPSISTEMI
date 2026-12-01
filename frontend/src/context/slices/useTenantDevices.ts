@@ -49,11 +49,11 @@ export function useTenantDevices(showToast: ShowToast) {
     }
   };
 
-  const generateDeviceClaimCode = async (siteName: string, deviceName: string, expiresInMinutes?: number): Promise<DeviceClaimCode | null> => {
+  const generateDeviceClaimCode = async (siteName: string, deviceName: string, tankName?: string): Promise<DeviceClaimCode | null> => {
     try {
       const response = await apiFetch('/devices/claim-codes', {
         method: 'POST',
-        body: JSON.stringify({ siteName, deviceName, expiresInMinutes })
+        body: JSON.stringify({ siteName, deviceName, tankName })
       });
       if (response.success && response.data) {
         await fetchDeviceClaimCodes();
