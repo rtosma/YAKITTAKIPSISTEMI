@@ -74,6 +74,10 @@ esp_err_t yt_store_save_queue_seq(uint32_t seq);
 esp_err_t yt_store_load_policy(yt_failopen_policy_t *p);
 esp_err_t yt_store_save_policy(const yt_failopen_policy_t *p);
 
+/** FW-1315: sunucuya henüz bildirilemeyen arızalar (güç kesilse de kaybolmaz). Boyut tutmuyorsa hata. */
+esp_err_t yt_store_load_faults(void *buf, size_t size);
+esp_err_t yt_store_save_faults(const void *buf, size_t size);
+
 #ifdef __cplusplus
 }
 #endif

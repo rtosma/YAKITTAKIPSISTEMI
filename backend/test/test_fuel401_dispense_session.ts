@@ -241,6 +241,20 @@ async function run() {
         finalizeRecovered.data?.data?.verification_status === 'DOĞRULAMA_BEKLIYOR',
       `status=${finalizeRecovered.status}, body=${JSON.stringify(finalizeRecovered.data)}`
     );
+
+    // === Test 16: FW-1315 — imkânsız debi yüzünden kesilen ikmal: ölçüm güvenilmez. ===
+    const auth5 = await hwPost('/dispense/request-auth', { rfidCardId: 'CARD-881201', tankName: 'Gebze Ana Tank (T-1)' });
+    const sessionId5 = auth5.data?.data?.sessionId;
+    await hwPost('/dispense/heartbeat', { sessionId: sessionId5, totalizerLiters: 7100.0, flowRateLpm: 30 });
+    const finalizeFault = await hwPost('/dispense/finalize', {
+      sessionId: sessionId5, endTotalizerLiters: 7110.0, reportedLiters: 10.0,
+      idempotencyKey: `fuel401-test-meterfault-${Date.now()}`, meterFault: true
+    });
+    check(
+      'Test 16: Akışmetre arızasıyla kesilen ikmal (meterFault) DOĞRULAMA_BEKLIYOR işaretlenir',
+      finalizeFault.status === 200 && finalizeFault.data?.data?.verification_status === 'DOĞRULAMA_BEKLIYOR',
+      `status=${finalizeFault.status}, body=${JSON.stringify(finalizeFault.data)}`
+    );
   } finally {
     // Temizlik
     await db.query(`DELETE FROM transactions WHERE idempotency_key LIKE 'fuel401-test-%'`);

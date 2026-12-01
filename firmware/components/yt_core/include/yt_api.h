@@ -54,8 +54,22 @@ int yt_api_sign(const char *secret, int64_t epoch_ms, yt_rng_fn rng, const char 
 size_t yt_api_body_request_auth(char *buf, size_t cap, const char *card_id, const char *tank_name);
 size_t yt_api_body_heartbeat(char *buf, size_t cap, const char *session_id, double totalizer_liters,
                              double flow_rate_lpm);
-/** reportedLiters = end − start; recoveredAfterRestart yalnızca true ise eklenir (FW-1314). */
+/** reportedLiters = end − start; recoveredAfterRestart (FW-1314) ve meterFault (FW-1315)
+ * yalnızca true ise eklenir. */
 size_t yt_api_body_finalize(char *buf, size_t cap, const yt_session_t *s, double end_totalizer_liters);
+
+typedef struct {
+    char id[24];                /* tekrar gönderimde aynı: sunucu mükerrer saymaz */
+    const char *type;           /* yt_fault_name */
+    int64_t occurred_ms;        /* epoch ms; saat güvenilmezse 0 (gönderilmez) */
+    const char *session_id;     /* varsa */
+    double liters;              /* ölçülen/kaçan litre */
+    double lpm;
+    uint32_t count;             /* bildirilemeden biriken olay sayısı (≥ 1) */
+} yt_api_fault_t;
+
+/** POST /telemetry/device-fault (FW-1315). */
+size_t yt_api_body_device_fault(char *buf, size_t cap, const yt_api_fault_t *f);
 
 /* ---------- yanıtlar ---------- */
 
@@ -91,6 +105,9 @@ typedef struct {
 } yt_api_finalize_result_t;
 
 yt_api_outcome_t yt_api_parse_finalize(int http_status, const char *json, yt_api_finalize_result_t *r);
+
+/** POST /telemetry/device-fault: OK alındı (ya da mükerrer), REJECTED gövde geçersiz (bırak), RETRY geçici. */
+yt_api_outcome_t yt_api_parse_device_fault(int http_status, const char *json);
 
 /** Yanıt saat sapması yüzünden mi reddedildi (önce saati düzelt, sonra yeniden dene). */
 bool yt_api_is_clock_rejection(int http_status, const char *json);

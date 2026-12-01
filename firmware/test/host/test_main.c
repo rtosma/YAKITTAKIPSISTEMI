@@ -19,6 +19,7 @@ int main(void)
         { "lists (FW-1310)", test_lists },
         { "list api (FW-1310)", test_list_api },
         { "ekran + buzzer (FW-1316)", test_ui },
+        { "akışmetre arızası (FW-1315)", test_fault },
     };
     for (size_t i = 0; i < sizeof suites / sizeof suites[0]; i++) {
         int before = yt_test_failures;

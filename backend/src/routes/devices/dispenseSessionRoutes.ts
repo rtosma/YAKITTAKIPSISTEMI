@@ -156,6 +156,7 @@ router.post(
  *       gelen finalize (kurtarma yolu) her zaman verification_status'u
  *       DOĞRULAMA_BEKLIYOR olarak işaretler; cihazın yeniden başlatma sonrası
  *       NVS'ten kurtardığı yarım ikmal (recoveredAfterRestart = true, FW-1314)
+ *       ve akışmetre arızası nedeniyle kesilen ikmal (meterFault = true, FW-1315)
  *       de aynı şekilde işaretlenir.
  *     security: []
  *     responses:
@@ -202,7 +203,7 @@ router.post(
         idempotencyKey: req.body.idempotencyKey,
         // TIMED_OUT kurtarması veya cihazın yeniden başlatma sonrası kurtardığı
         // yarım ikmal (FW-1314) → operatör onayı.
-        forceManualVerification: wasTimedOut || req.body.recoveredAfterRestart === true,
+        forceManualVerification: wasTimedOut || req.body.recoveredAfterRestart === true || req.body.meterFault === true,
         // IOT-307: finalize isteğinin HMAC X-Timestamp'i — cihazın "bu ikmal ne zaman
         // bitti" dediği an; server_received_at (DB DEFAULT) ayrıca sunucunun kaydı
         // GERÇEKTEN yazdığı anı tutar.

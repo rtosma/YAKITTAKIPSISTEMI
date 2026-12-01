@@ -16,6 +16,8 @@ static const char *TAG = "konsol";
 static QueueHandle_t s_card_q;
 static volatile double s_sim_liters_left;   /* akacak litre */
 static volatile double s_sim_lpm;           /* debi */
+static volatile double s_leak_liters_left;  /* röle kapalıyken de akan (kaçak/müdahale) */
+static volatile double s_leak_lpm;
 static volatile bool s_status;
 static double s_pulse_frac;
 
@@ -38,6 +40,10 @@ static void console_task(void *arg)
             s_sim_lpm = atof(a2);
             s_sim_liters_left = atof(a1);
             ESP_LOGI(TAG, "akış: %.2f L, %.1f L/dk", s_sim_liters_left, s_sim_lpm);
+        } else if (strcmp(cmd, "kacak") == 0 && a1[0] && a2[0]) {
+            s_leak_lpm = atof(a2);
+            s_leak_liters_left = atof(a1);
+            ESP_LOGI(TAG, "kaçak: %.2f L, %.1f L/dk (röleden bağımsız)", s_leak_liters_left, s_leak_lpm);
         } else if (strcmp(cmd, "durum") == 0) {
             s_status = true;
         } else {
@@ -63,10 +69,20 @@ uint32_t app_console_sim_pulses(double k_factor, bool relay_on)
     static bool was_on;
     if (was_on && !relay_on) s_sim_liters_left = 0;
     was_on = relay_on;
-    if (!relay_on || s_sim_liters_left <= 0 || s_sim_lpm <= 0) return 0;
-    double liters = s_sim_lpm / 600.0; /* 100 ms'de */
-    if (liters > s_sim_liters_left) liters = s_sim_liters_left;
-    s_sim_liters_left -= liters;
+    double liters = 0;
+    if (s_leak_liters_left > 0 && s_leak_lpm > 0) {
+        double l = s_leak_lpm / 600.0; /* 100 ms'de */
+        if (l > s_leak_liters_left) l = s_leak_liters_left;
+        s_leak_liters_left -= l;
+        liters += l;
+    }
+    if (relay_on && s_sim_liters_left > 0 && s_sim_lpm > 0) {
+        double l = s_sim_lpm / 600.0;
+        if (l > s_sim_liters_left) l = s_sim_liters_left;
+        s_sim_liters_left -= l;
+        liters += l;
+    }
+    if (liters <= 0) return 0;
     double pulses = liters * k_factor + s_pulse_frac;
     uint32_t whole = (uint32_t)pulses;
     s_pulse_frac = pulses - whole;

@@ -54,6 +54,7 @@ add_executable(yt_core_tests
   test_rfid.c
   test_queue.c
   test_ui.c
+  test_fault.c
   ${CORE}/yt_hmac.c
   ${CORE}/yt_flow.c
   ${CORE}/yt_session.c
@@ -68,6 +69,7 @@ add_executable(yt_core_tests
   ${CORE}/yt_fb.c
   ${CORE}/yt_font8x16.c
   ${CORE}/yt_ui.c
+  ${CORE}/yt_fault.c
   ${YT_MSG_OUT}/yt_messages_ids.h
 )
 target_include_directories(yt_core_tests PRIVATE ${CORE}/include ${YT_MSG_OUT})

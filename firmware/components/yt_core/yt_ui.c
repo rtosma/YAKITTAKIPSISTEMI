@@ -49,6 +49,8 @@ static yt_msg_id_t ended_message(const yt_ui_in_t *in)
         return YT_MSG_EMERGENCY_STOP;
     case YT_END_NO_FLOW_STARTED:
         return YT_MSG_FLOW_FAULT;
+    case YT_END_METER_FAULT:
+        return YT_MSG_FLOW_RATE_FAULT;
     case YT_END_LINK_LOST:
         return YT_MSG_CONNECTION_LOST;
     case YT_END_ABNORMAL_RESTART:
@@ -76,13 +78,17 @@ yt_msg_id_t yt_ui_select(const yt_ui_in_t *in, int64_t now_ms)
     /* Acil durdurma ve arıza her ekranın önündedir: pompa neden çalışmıyor sorusunun cevabı. */
     if (in->estop) return YT_MSG_EMERGENCY_STOP;
     if (in->fault) return YT_MSG_DEVICE_FAULT;
+    /* Kaçak uyarısı, süren bir ikmalin ekranını (plaka, litre) kapatmaz. */
+    if (in->leak && s->state != YT_S_REQUESTING && s->state != YT_S_AUTHORIZED && s->state != YT_S_PUMPING)
+        return YT_MSG_UNEXPECTED_FLOW;
     switch (s->state) {
     case YT_S_REQUESTING:
         return now_ms - s->state_since_ms < YT_UI_CARD_READ_MS ? YT_MSG_KART_OKUNDU : YT_MSG_YETKI_BEKLENIYOR;
     case YT_S_AUTHORIZED:
+        if (in->no_flow_warning) return YT_MSG_NO_FLOW_WARNING;
         return s->offline ? YT_MSG_OFFLINE : YT_MSG_YETKI_VERILDI;
     case YT_S_PUMPING:
-        return YT_MSG_AKIS;
+        return in->no_flow_warning ? YT_MSG_NO_FLOW_WARNING : YT_MSG_AKIS;
     case YT_S_FINALIZING:
         return ended_message(in);
     case YT_S_COMPLETED:

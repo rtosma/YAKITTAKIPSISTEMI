@@ -615,7 +615,7 @@ tükendiğinde de tetiklenir (INV-1501) — ham `current_level_liters` sıfırı
 
 ```
 { "sessionId": "...", "endTotalizerLiters": <son okuma>, "reportedLiters": <cihazın kendi toplamı>, "idempotencyKey": "<cihaz üretir, sabit>",
-  "recoveredAfterRestart": false }   // opsiyonel, bkz. aşağı (FW-1314)
+  "recoveredAfterRestart": false, "meterFault": false }   // opsiyonel, bkz. aşağı (FW-1314, FW-1315)
 → { "success": true, "data": { ...transaction, "verification_status": "DOĞRULANDI" | "DOĞRULAMA_BEKLIYOR" } }
 ```
 
@@ -631,6 +631,36 @@ tükendiğinde de tetiklenir (INV-1501) — ham `current_level_liters` sıfırı
   commit'idir**; arada akan en fazla bir commit aralığı (5 L) eksik olabilir.
   Sunucu böyle bir kaydı oturum zaman aşımına uğramamış olsa bile her zaman
   `DOĞRULAMA_BEKLIYOR` işaretler.
+- `meterFault` (FW-1315): ikmal, akışmetre imkânsız debi gösterdiği için kesildiyse `true`.
+  Ölçüm güvenilmez olduğundan kayıt her zaman `DOĞRULAMA_BEKLIYOR` işaretlenir.
+
+---
+
+## 9.4 Akışmetre arızası / müdahale bildirimi (FW-1315)
+
+`POST /telemetry/device-fault` (HMAC). Cihaz olayı **hemen** bildirir; bildiremezse kalıcı
+bellekte saklayıp ağ gelince gönderir.
+
+```json
+{
+  "faultId": "f-1a2b3c4d5e6f7081",
+  "type": "UNEXPECTED_FLOW",
+  "occurredAt": "2026-12-01T09:07:41.976Z",
+  "sessionId": "dsess-…",
+  "liters": 1.25, "flowRateLpm": 20.0, "count": 1
+}
+```
+
+| `type` | Anlamı | Cihazın yaptığı | Alarm |
+|---|---|---|---|
+| `NO_FLOW` | Röle açık, süre doldu, sayaçtan hiç pals yok | Keser | `FLOW_METER_FAULT`, WARNING |
+| `UNEXPECTED_FLOW` | Röle kapalıyken akış | Yerel sesli alarm | `UNAUTHORIZED_FLOW`, CRITICAL (§3'teki oturumsuz akışla aynı alarm) |
+| `FLOW_RATE_IMPLAUSIBLE` | Fiziksel olarak imkânsız debi | Keser | `FLOW_METER_FAULT`, CRITICAL |
+
+- `faultId` tekrar gönderimde **aynı** kalır; ikinci gönderim `DUPLICATE` döner ve sayılmaz.
+- `occurredAt` yalnızca cihaz saati güvenilirse gönderilir. `count`: bildirilemeden biriken olay.
+- Kiracı ve şantiye gövdeden değil, doğrulanmış cihaz kaydından alınır.
+- `200` → bildirim silinir. `400` → gövde geçersiz, bırakılır. Diğer her yanıt → saklanır, yeniden denenir.
 
 ---
 
@@ -666,6 +696,7 @@ Firmware bu dosyayı **derleme zamanında gömer**; [Operatör El Kitabı](OPERA
 - [ ] Presence için ~8-10 sn'de bir `/data` veya `/status:ONLINE`
 - [ ] `command/v1/{deviceId}`'a abone; `FORCE_CUTOFF` → solenoidi anında kes
 - [ ] LoRaWAN: 15 baytlık düzen, big-endian sensör + LE float batarya, monotonik `uplinkCounter`
+- [ ] Akışmetre arızası/müdahale: yerelde kes/alarm ver, `POST /telemetry/device-fault` ile bildir (§9.4)
 - [ ] Çevrimdışı kuyruk: monotonik `localSequenceId`; yalnızca `ACCEPTED`/`DUPLICATE_SKIPPED` silinir
 - [ ] `fail-open-policy`'yi `whitelistFreshnessHours`'tan sık çek ve önbelleğe al
 - [ ] Kalibrasyon: yeni K-faktörü yaz → `calibration-ack` (`ACK` + `appliedKFactor`)

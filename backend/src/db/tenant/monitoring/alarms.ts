@@ -16,6 +16,8 @@ export type AlarmCategory =
   // FUEL-406 (peer session, backend/src/iot/unauthorizedFlowDetector.ts):
   // kartsız/yetkisiz akış tespiti — dispense oturumu olmadan pompa akışı.
   | 'UNAUTHORIZED_FLOW'
+  // FW-1315: cihaz akışmetre arızası bildirdi (akış yok / imkânsız debi).
+  | 'FLOW_METER_FAULT'
   // FLEET-1406: araç bazlı yakıt limiti 'WARN' modunda dolduğunda.
   | 'VEHICLE_LIMIT_EXCEEDED'
   // BILL-1702 (backend/src/services/licenseWarningService.ts): lisans süresi

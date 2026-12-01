@@ -148,6 +148,13 @@ bool yt_session_on_card_removed(yt_session_t *s, const char *card_id, int64_t no
     return true;
 }
 
+bool yt_session_on_meter_fault(yt_session_t *s, bool no_flow, int64_t now_ms)
+{
+    if (s->state != YT_S_AUTHORIZED && s->state != YT_S_PUMPING) return false;
+    cut_and_finalize(s, no_flow ? YT_END_NO_FLOW_STARTED : YT_END_METER_FAULT, now_ms);
+    return true;
+}
+
 bool yt_session_on_finalize_ok(yt_session_t *s, int64_t now_ms)
 {
     if (s->state != YT_S_FINALIZING) return false;
@@ -266,6 +273,7 @@ const char *yt_end_reason_name(yt_end_reason_t r)
     case YT_END_ABNORMAL_RESTART: return "ABNORMAL_RESTART";
     case YT_END_LINK_LOST: return "LINK_LOST";
     case YT_END_CARD_REMOVED: return "CARD_REMOVED";
+    case YT_END_METER_FAULT: return "METER_FAULT";
     case YT_END__COUNT: break;
     }
     return "?";

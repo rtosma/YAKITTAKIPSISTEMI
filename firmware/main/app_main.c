@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "app_console.h"
+#include "app_fault.h"
 #include "app_link.h"
 #include "app_offline.h"
 #include "app_ui.h"
@@ -642,6 +643,7 @@ static void drive_link(int64_t t)
         else if (done == LINK_HEARTBEAT) on_heartbeat(resp, t);
         else if (done == LINK_FINALIZE && s_session.state == YT_S_FINALIZING) on_finalize(resp, t);
         else if (done == LINK_CALIBRATION && s_cal.pending) on_calibration_ack(resp, t);
+        else if (done == LINK_FAULT) app_fault_on_response(resp, t);
         else if (done >= LINK_SYNC) app_offline_on_response(done, resp, t);
         app_link_release();
     }
@@ -654,7 +656,10 @@ static void drive_link(int64_t t)
 
     static bool was_up;
     bool up = yt_net_is_up();
-    if (up && !was_up) app_offline_on_network_up(t);
+    if (up && !was_up) {
+        app_offline_on_network_up(t);
+        app_fault_on_network_up(t);
+    }
     was_up = up;
     if (!up) {
         /* Çevrimdışı beklenen bir durum: istek denenmez (deneme hakkı ve geri çekilme harcanmaz).
@@ -675,6 +680,9 @@ static void drive_link(int64_t t)
         yt_cmd_calibration_ack_body(body, sizeof body, s_cal.command_id, s_cal.ack, s_cal.applied_k, s_cal.reason)) {
         app_link_submit(LINK_CALIBRATION, "/telemetry/calibration-ack", body);
     }
+
+    /* Arıza/müdahale bildirimi arka plan işlerinden önce (FW-1315: anında). */
+    if (!app_link_busy() && s_session.state != YT_S_REQUESTING) app_fault_next_request(t);
 
     /* Sırada oturum/kalibrasyon isteği yoksa arka plan: kuyruk senkronu, liste yenileme. */
     if (!app_link_busy() && s_session.state != YT_S_REQUESTING) app_offline_next_request(t);
@@ -760,6 +768,7 @@ void app_main(void)
 
     /* 4) Kalıcı durum: K-faktörü, totalizatör, yarım kalmış oturum. */
     store_restore(now_ms());
+    app_fault_init();
 
     /* 5) Girişler, akışmetre, kart kaynağı. */
     s_main_task = xTaskGetCurrentTaskHandle();
@@ -826,6 +835,8 @@ void app_main(void)
         drive_link(t);
         drive_offline_session(t);
         yt_session_tick(&s_session, yt_flow_session_liters(&s_flow), pulses > 0, t);
+        /* Röle, palslerin sayıldığı turdaki haliyle: bu turun kararı bir sonraki turda etkir. */
+        app_fault_update(&s_session, yt_relay_is_on(), pulses, yt_flow_rate_lpm(&s_flow, t), s_flow.k_factor, t);
         if ((s_session.state == YT_S_COMPLETED || s_session.state == YT_S_ABORTED) &&
             t - s_session.state_since_ms >= RESULT_SHOW_MS) {
             yt_session_reset(&s_session, t);
@@ -854,6 +865,8 @@ void app_main(void)
             .lpm = yt_flow_rate_lpm(&s_flow, t),
             .fault = !s_store_ok || !s_meter_ok || !s_link_ok,
             .estop = estop,
+            .leak = app_fault_leak(t),
+            .no_flow_warning = app_fault_no_flow_warning(t),
             .net_up = yt_net_is_up(),
         };
         app_ui_update(&ui, t);

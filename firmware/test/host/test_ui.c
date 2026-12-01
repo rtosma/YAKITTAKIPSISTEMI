@@ -147,6 +147,7 @@ static void test_flow_of_screens(void)
         { YT_END_FORCE_CUTOFF, YT_MSG_REMOTE_CUTOFF },    { YT_END_EMERGENCY_STOP, YT_MSG_EMERGENCY_STOP },
         { YT_END_NO_FLOW_STARTED, YT_MSG_FLOW_FAULT },    { YT_END_ABNORMAL_RESTART, YT_MSG_SYNCING },
         { YT_END_LINK_LOST, YT_MSG_CONNECTION_LOST },     { YT_END_CARD_REMOVED, YT_MSG_TAMAMLANDI },
+        { YT_END_METER_FAULT, YT_MSG_FLOW_RATE_FAULT },
     };
     CHECK(sizeof ends / sizeof ends[0] == YT_END__COUNT - 1); /* yeni sebep eklenirse burada da düşünülsün */
     for (size_t i = 0; i < sizeof ends / sizeof ends[0]; i++) {
@@ -193,6 +194,21 @@ static void test_flow_of_screens(void)
     CHECK(yt_ui_select(&in, 20) == YT_MSG_TAMAMLANDI);
     s.state = YT_S_COMPLETED;
     CHECK(yt_ui_select(&in, 20) == YT_MSG_CONNECTION_LOST); /* "kayıt cihazda saklanıyor" */
+
+    /* FW-1315: uyarı yetki ekranının yerini alır; kaçak oturumdan önce gelir */
+    fresh();
+    s.state = YT_S_AUTHORIZED;
+    in.no_flow_warning = true;
+    CHECK(yt_ui_select(&in, 0) == YT_MSG_NO_FLOW_WARNING);
+    s.state = YT_S_IDLE;
+    CHECK(yt_ui_select(&in, 0) == YT_MSG_BEKLEME);
+    in.leak = true;
+    CHECK(yt_ui_select(&in, 0) == YT_MSG_UNEXPECTED_FLOW);
+    s.state = YT_S_PUMPING;
+    in.no_flow_warning = false;
+    CHECK(yt_ui_select(&in, 0) == YT_MSG_AKIS);
+    in.estop = true;
+    CHECK(yt_ui_select(&in, 0) == YT_MSG_EMERGENCY_STOP);
 
     /* öncelik: acil durdurma > arıza > oturum */
     fresh();

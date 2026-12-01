@@ -17,6 +17,7 @@ import firmwareRoutes from './devices/firmwareRoutes';
 import rfidCardRoutes from './devices/rfidCardRoutes';
 import deviceClaimRoutes from './devices/deviceClaimRoutes';
 import telemetryRoutes from './devices/telemetryRoutes';
+import deviceFaultRoutes from './devices/deviceFaultRoutes';
 import dispenseSessionRoutes from './devices/dispenseSessionRoutes';
 import fuelCostRoutes from './fuel/fuelCostRoutes';
 import tankRoutes from './fuel/tankRoutes';
@@ -88,6 +89,7 @@ router.use(firmwareRoutes);
 router.use(rfidCardRoutes);
 router.use(deviceClaimRoutes);
 router.use(telemetryRoutes);
+router.use(deviceFaultRoutes);
 router.use(dispenseSessionRoutes);
 
 // fuel
