@@ -178,7 +178,7 @@ Uygulama seviyesinde reddedilen MQTT mesajı hızı yüksek (> 1/sn): kayıtsız
 - Kayıtsız cihaz: envanteri kontrol edin (yeni cihaz claim edilmedi mi — IOT-304).
 - Bloke cihaz: fiziksel olarak devre dışı bırakın; sürekli yayın yapıyorsa şantiyeyi arayın.
 - `tenant_mismatch` veya kötü niyet şüphesi: cihazlar broker'da kendi konularına sınırlıdır, yani bu olay backend kimliğinin (`MQTT_PASSWORD`) sızdığını gösterebilir: döndürün ([SECRETS.md](../SECRETS.md)) ve güvenlik sorumlusunu bilgilendirin. Tek bir cihazdan şüpheleniyorsanız o cihazı bloke edin (`POST /hardware-devices/{deviceId}/block`) ve secret'ını döndürün.
-- Cihazlar hiç bağlanamıyorsa: `yakit_mqtt_device_auth_total` sayacının `result` dağılımına bakın (`bad_password`, `unknown_device`…). Sayaç hiç artmıyorsa EMQX backend'e ulaşamıyordur: `docker compose logs emqx | grep AUTHN`.
+- Cihazlar hiç bağlanamıyorsa: `yakit_mqtt_device_auth_total` sayacının `status` dağılımına bakın (`bad_password`, `unknown_device`…). Sayaç hiç artmıyorsa EMQX backend'e ulaşamıyordur: `docker compose logs emqx | grep AUTHN`.
 
 ### Doğrulama
 Grafana "Reddedilen / hata" paneli 10 dk boyunca `sum(rate(yakit_mqtt_rejected_total[5m]))` < 0.1/sn; `MqttRejectSpike` resolved bildirimi gelir; `tenant_mismatch` hiç artmıyor.

@@ -118,8 +118,8 @@ const mqttRejected = new client.Counter({
 export const MQTT_AUTH_RESULTS = ['allowed', 'unknown_device', 'blocked_device', 'bad_password', 'client_id_mismatch', 'invalid_id'] as const;
 const mqttAuth = new client.Counter({
   name: 'yakit_mqtt_device_auth_total',
-  help: 'Broker\'ın sorduğu cihaz bağlantı kararları (result: allowed | unknown_device | blocked_device | bad_password | client_id_mismatch | invalid_id).',
-  labelNames: ['result'] as const,
+  help: 'Broker\'ın sorduğu cihaz bağlantı kararları (status: allowed | unknown_device | blocked_device | bad_password | client_id_mismatch | invalid_id).',
+  labelNames: ['status'] as const,
   registers: [registry]
 });
 const mqttErrors = new client.Counter({ name: 'yakit_mqtt_processing_errors_total', help: 'MQTT mesaj işleme hatası.', registers: [registry] });
@@ -127,10 +127,10 @@ const mqttErrors = new client.Counter({ name: 'yakit_mqtt_processing_errors_tota
 // ve rate() ilk artışı kaçırır. (HTTP route/status kombinasyonları enum değildir — istekle oluşur.)
 for (const kind of MQTT_KINDS) mqttMessages.inc({ kind }, 0);
 for (const reason of MQTT_REJECT_REASONS) mqttRejected.inc({ reason }, 0);
-for (const result of MQTT_AUTH_RESULTS) mqttAuth.inc({ result }, 0);
+for (const status of MQTT_AUTH_RESULTS) mqttAuth.inc({ status }, 0);
 export const recordMqttMessage = (kind: (typeof MQTT_KINDS)[number]): void => mqttMessages.inc({ kind });
 export const recordMqttRejected = (reason: (typeof MQTT_REJECT_REASONS)[number]): void => mqttRejected.inc({ reason });
-export const recordMqttAuth = (result: (typeof MQTT_AUTH_RESULTS)[number]): void => mqttAuth.inc({ result });
+export const recordMqttAuth = (status: (typeof MQTT_AUTH_RESULTS)[number]): void => mqttAuth.inc({ status });
 export const recordMqttError = (): void => mqttErrors.inc();
 
 // ── İkmal sayacı ────────────────────────────────────────────────────────────

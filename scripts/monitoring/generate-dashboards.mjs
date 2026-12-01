@@ -76,8 +76,9 @@ technical.push(timeseries('Veritabanı boyutu / işlem hızı', [
 ], grid(16, y, 8, 8), { unit: 'bytes' }));
 y += 8;
 technical.push(row('MQTT', y++));
-technical.push(timeseries('MQTT mesaj hızı (tür)', [{ expr: 'sum by (kind) (rate(yakit_mqtt_messages_total[1m]))', legend: '{{kind}}' }], grid(0, y, 12, 8), { unit: 'ops', stack: true }));
-technical.push(timeseries('Reddedilen / hata', [{ expr: 'sum by (reason) (rate(yakit_mqtt_rejected_total[5m]))', legend: 'red: {{reason}}' }, { expr: 'rate(yakit_mqtt_processing_errors_total[5m])', legend: 'işleme hatası' }], grid(12, y, 12, 8), { unit: 'ops' }));
+technical.push(timeseries('MQTT mesaj hızı (tür)', [{ expr: 'sum by (kind) (rate(yakit_mqtt_messages_total[1m]))', legend: '{{kind}}' }], grid(0, y, 8, 8), { unit: 'ops', stack: true }));
+technical.push(timeseries('Reddedilen / hata', [{ expr: 'sum by (reason) (rate(yakit_mqtt_rejected_total[5m]))', legend: 'red: {{reason}}' }, { expr: 'rate(yakit_mqtt_processing_errors_total[5m])', legend: 'işleme hatası' }], grid(8, y, 8, 8), { unit: 'ops' }));
+technical.push(timeseries('Cihaz bağlantı kararları', [{ expr: 'sum by (status) (rate(yakit_mqtt_device_auth_total[5m]))', legend: '{{status}}' }], grid(16, y, 8, 8), { unit: 'ops', description: 'EMQX her cihaz bağlantısında backend\'e sorar. allowed dışındakiler ret: sürekli bad_password = yanlış/çalıntı kimlik denemesi.' }));
 y += 8;
 technical.push(row('Altyapı (host)', y++));
 technical.push(timeseries('CPU kullanımı', [{ expr: '100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)', legend: 'CPU %' }], grid(0, y, 6, 8), { unit: 'percent', min: 0 }));
