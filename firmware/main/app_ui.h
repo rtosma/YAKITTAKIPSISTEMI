@@ -27,6 +27,8 @@ typedef struct {
     double lpm;
     bool fault;
     bool estop;
+    bool leak;
+    bool no_flow_warning;
     bool net_up;
 } app_ui_state_t;
 

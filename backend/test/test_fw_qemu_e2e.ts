@@ -21,6 +21,8 @@ import { Client } from 'pg';
  *      fail-open politikasıyla yetki → kayıt kuyruğa → aynı araca günlük sınır, bilinmeyen ve
  *      kayıp karta ret → ağ hâlâ yokken güç kesilir → açılışta kayıt ve yetki
  *      listesi yerinde → ağ gelir → sync-batch → DB'de "Çevrimdışı Senkron", DOĞRULAMA_BEKLIYOR
+ *   F) Akışmetre arızası/müdahale (FW-1315): yetki var akış yok → uyarı → 30 sn'de kesme; imkânsız
+ *      debi → kesme; röle kapalıyken akış ağ yokken → güç kesilir → açılışta bildirilir → alarm
  *   D) MQTT (FW_E2E_MQTT_URL verilmişse; backend aynı broker'a bağlı olmalı):
  *      presence ONLINE; portaldan kalibrasyon → cihaz uygular → HTTP ACK → sunucuda ONAYLANDI ve
  *      yeniden açılışta K korunur; ikmal sürerken kalibrasyon → NACK (DISPENSE_IN_PROGRESS);
@@ -63,7 +65,7 @@ class Device {
         const line = buf.slice(0, i).replace(ANSI, '').replace(/\r$/, '');
         buf = buf.slice(i + 1);
         this.lines.push(line);
-        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
+        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
     this.proc.stdout.on('data', onData);
@@ -108,6 +110,18 @@ class Device {
   /** Operatör ekranında bu mesaj gösterildi mi (FW-1316; "ekran: KİMLİK: satır | satır …"). */
   async screen(re: RegExp): Promise<string | null> {
     return this.seen(new RegExp(`ekran: ${re.source}`), 5000).then((m) => m.input ?? '', () => null);
+  }
+
+  /** Yeni karta hazır olana kadar bekler (log sırasına bağlı kalmadan durumu sorar). */
+  async idle(timeoutMs: number): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      this.send('durum');
+      const st = await this.waitFor(/durum: (\w+),/, 5000);
+      if (st[1] === 'IDLE') return;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw new Error(`${timeoutMs / 1000} sn içinde boşa dönmedi`);
   }
 
   send(line: string): void {
@@ -319,12 +333,64 @@ async function run() {
       tx.rows.length === 1 && Number(tx.rows[0].amount_liters) === 20 && tx.rows[0].type === 'Çevrimdışı Senkron' &&
         tx.rows[0].verification_status === 'DOĞRULAMA_BEKLIYOR' && tx.rows[0].vehicle_plate === '34 CTP 82',
       JSON.stringify(tx.rows));
+
+    // === F) Akışmetre arızası / müdahale (FW-1315) ===
+    const alarmOf = async (key: string) => (await db.query(
+      `SELECT severity, category, event_count FROM alarms WHERE tenant_id = 'comp-camsa' AND alarm_key = $1`, [`${key}:${DEVICE_ID}`])).rows[0];
+    dev.send(`kart ${CARD}`);
+    const authNf = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
+    keys.push(`${DEVICE_ID}:${authNf[1]}`);
+    const nf = await dev.waitFor(/AKIŞ YOK: röle (\d+) sn'dir açık/, 60000);
+    const nfEnd = await dev.waitFor(/ikmal bitti \((\w+)\), ([\d.]+) L/, 5000);
+    dev.send('durum');
+    const nfRelay = await dev.waitFor(/durum: .*röle (\S+),/, 5000);
+    check('F1: FW-1315 AC — röle açık, sayaçtan pals yok: 30 sn sonunda kesildi',
+      nf[1] === '30' && nfEnd[1] === 'NO_FLOW_STARTED' && nfRelay[1] === 'KAPALI', `sebep=${nfEnd[1]}, röle=${nfRelay[1]}`);
+    const nfShown = [await dev.screen(/NO_FLOW_WARNING: Akış başlamadı \| Tabancayı açın/), await dev.screen(/FLOW_FAULT: Akış yok \| Pompa durdu/)];
+    await dev.waitFor(/arıza sunucuya bildirildi: NO_FLOW/, 30000);
+    const nfAlarm = await alarmOf('FLOW_METER_FAULT:NO_FLOW');
+    check('F2: Önce ekranda uyarı, sonra kesme; olay sunucuda alarm (WARNING)', nfShown.every(Boolean) && nfAlarm?.severity === 'WARNING',
+      `${JSON.stringify(nfAlarm)} ekran=${nfShown.map(Boolean)}`);
+
+    await dev.idle(60000);
+    dev.send(`kart ${CARD}`);
+    const authOr = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
+    keys.push(`${DEVICE_ID}:${authOr[1]}`);
+    dev.send('akis 200 2000');
+    const or = await dev.waitFor(/İMKÂNSIZ DEBİ: (\d+) L\/dk/, 30000);
+    const orEnd = await dev.waitFor(/ikmal bitti \((\w+)\), ([\d.]+) L/, 5000);
+    await dev.waitFor(/arıza sunucuya bildirildi: FLOW_RATE_IMPLAUSIBLE/, 30000);
+    const orAlarm = await alarmOf('FLOW_METER_FAULT:RATE');
+    check('F3: İmkânsız debi kesildi (METER_FAULT), sunucuda CRITICAL alarm',
+      Number(or[1]) > 300 && orEnd[1] === 'METER_FAULT' && Number(orEnd[2]) < 200 && orAlarm?.severity === 'CRITICAL',
+      `debi=${or[1]}, sebep=${orEnd[1]}, litre=${orEnd[2]}, alarm=${JSON.stringify(orAlarm)}`);
+    // Kayıt ile arıza bildirimi hangi sırayla gelirse gelsin.
+    const orSaved = await dev.seen(new RegExp(`ikmal kaydedildi: oturum ${authOr[1]}, ([\\d.]+) L, (\\S+)`), 30000);
+    check('F4: Kesilen ikmal ölçülen litreyle kaydedildi, ölçüm güvenilmez → DOĞRULAMA_BEKLIYOR',
+      Number(orSaved[1]) === Number(Number(orEnd[2]).toFixed(2)) && orSaved[2] === 'DOĞRULAMA_BEKLIYOR', `litre=${orSaved[1]}, durum=${orSaved[2]}`);
+
+    await dev.idle(60000);
+    dev.setLink(false);
+    dev.send('kacak 2 30');
+    const leak = await dev.waitFor(/İZİNSİZ AKIŞ: röle kapalıyken ([\d.]+) L/, 10000);
+    const leakShown = await dev.screen(/UNEXPECTED_FLOW: İzinsiz akış! \| Pompa kapalıyken \| yakıt akıyor/);
+    check('F5: FW-1315 AC — röle kapalıyken akış anında alarm verdi (ilk 0,1 L içinde), ekranda', Number(leak[1]) <= 0.1 && !!leakShown,
+      `litre=${leak[1]}`);
+    await dev.powerCut();
+    dev = new Device('F');
+    const pend = await dev.waitFor(/bildirilmemiş arıza: (\w+) \((\d+)\)/, 30000);
+    await dev.waitFor(/arıza sunucuya bildirildi: UNEXPECTED_FLOW/, 60000);
+    const leakAlarm = await alarmOf('UNAUTHORIZED_FLOW');
+    check('F6: Ağ ve güç kesilse de iz kaybolmadı: açılışta bildirildi, sunucuda CRITICAL alarm',
+      pend[1] === 'UNEXPECTED_FLOW' && leakAlarm?.severity === 'CRITICAL' && leakAlarm.category === 'UNAUTHORIZED_FLOW', JSON.stringify(leakAlarm));
   } finally {
     if (dev) await dev.powerCut();
     if (keys.length) await db.query('DELETE FROM transactions WHERE idempotency_key = ANY($1)', [keys]);
     if (offlineSeqs.length) {
       await db.query('DELETE FROM transactions WHERE device_id = $1 AND local_sequence_id = ANY($2)', [DEVICE_ID, offlineSeqs]);
     }
+    await db.query(`DELETE FROM alarm_events WHERE alarm_id IN (SELECT id FROM alarms WHERE subject_id = $1 AND category IN ('FLOW_METER_FAULT', 'UNAUTHORIZED_FLOW'))`, [DEVICE_ID]);
+    await db.query(`DELETE FROM alarms WHERE subject_id = $1 AND category IN ('FLOW_METER_FAULT', 'UNAUTHORIZED_FLOW')`, [DEVICE_ID]);
     await api('POST', `/rfid-cards/${LOST_CARD}/unblock`, undefined, token).catch(() => undefined);
     await db.query(`UPDATE tanks SET current_level_liters = $1, status = 'GÜVENLİ' WHERE id = 'tank-gebze-1'`, [levelBefore]);
     await db.query(`UPDATE vehicles SET assigned_driver_name = NULL WHERE id = 'veh-1'`);

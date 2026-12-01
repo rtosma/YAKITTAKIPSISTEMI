@@ -21,7 +21,8 @@ ESP-IDF v5.3, hedef **ESP32** (4 MB flash, ör. ESP32-WROOM-32). Sunucuyla sözl
 | FW-1310 sınırlı çevrimdışı ikmal (politika, whitelist, denylist) | ✅ QEMU'da uçtan uca; ret sebepleri Türkçe ekranda |
 | FW-1316 ekran + buzzer | ✅ çekirdek, SSD1306/SH1106 ve buzzer sürücüsü. Gerçek ekranda görüntü ve güneş altında okunabilirlik testi bekliyor |
 | FW-1302 RFID (PN532, I2C) | ✅ sürücü + çerçeve/UID/izleyici çekirdeği (kılavuz örnek çerçeveleriyle test). Okuyucuyla saha testi bekliyor |
-| FW-1311 OTA, FW-1315, 1317 | ⏳ sonraki adımlar |
+| FW-1315 akışmetre arızası / müdahale | ✅ QEMU'da uçtan uca (kesme, yerel alarm, sunucuya bildirim). Kablo sökme ve pals enjeksiyonu sahada denenecek |
+| FW-1311 OTA, FW-1317 | ⏳ sonraki adımlar |
 
 Donanım henüz yok. Donanımdan bağımsız her şey `components/yt_core` altında saf C olarak yazıldı ve bilgisayarda test ediliyor. İmajın kendisi ESP32 QEMU'sunda açılış testinden geçiyor (aşağıda). Sürücüler (PCNT, röle, girişler) şartnameye göre yazıldı; sinyal jeneratörü, referans kap ve güç kesme testleri donanım gelince yapılacak (TEST-1005).
 
@@ -132,6 +133,18 @@ Ağ yoksa ya da yetki isteği ağ hatası, 5xx veya 429 alırsa karar sırası (
 **Senkron.** Ağ gelince `sync-batch` ile, RAM sınırı nedeniyle istek başına en çok 8 kayıt olarak gönderilir; kuyruk, liste yenilemesinden önce gelir. Yanıt yolda kaybolursa aynı kayıtlar yeniden gider, sunucu `(cihaz, local_sequence_id)` ile mükerrer saymaz. Geri çekilme 10 sn'den 5 dk'ya kadardır ve ağ geri gelince sıfırlanır.
 
 **Listeler (`yt_lists`).** 30 dakikada bir (başarısızsa 2 dakika sonra) politika → kara liste → whitelist sayfaları çekilir, boştaki A/B yuvasına yazılır ve tamamlanınca etkinleşir; yarıda kalan yenileme eski listeyi bozmaz. Liste değişmediyse flash'a yazılmaz.
+
+## Akışmetre arızası ve müdahale (FW-1315)
+
+| Durum | Ne olur | Sunucuda |
+|---|---|---|
+| Röle açık, hiç pals yok (kopuk kablo, sıkışmış/mıknatıslı sayaç) | 10 sn'de ekran uyarısı, 30 sn'de kesme | `FLOW_METER_FAULT`, WARNING |
+| Röle kapalı, pals var (kaçak, baypas, kaynamış röle, müdahale) | Anında buzzer + ekran. Röle kapandıktan sonraki 3 sn (artık akış) sayılmaz | `UNAUTHORIZED_FLOW`, CRITICAL |
+| İmkânsız debi (1 sn boyunca sınırın üstünde) | Kesme; ikmal kaydı operatör onayına düşer | `FLOW_METER_FAULT`, CRITICAL |
+
+- Süreler, debi sınırı ve alarm için en az pals `menuconfig`'dedir (`YT_NO_FLOW_*`, `YT_MAX_FLOW_LPM`, `YT_LEAK_PULSES`). Debi sınırını pompanın anma debisinin belirgin üstünde seçin.
+- Akış bir kez başladıktan sonra durursa bu olağan bitiştir (20 sn). Yani ikmal ortasında kopan kabloda en fazla 20 sn ölçülmeyen akış olabilir; bunu sunucudaki tank seviyesi karşılaştırması (AI-501) yakalar.
+- Olaylar `POST /telemetry/device-fault` ile hemen bildirilir. Bildirilemeyenler NVS'te bekler: ağı ya da gücü kesmek izi silmez. Tekrar gönderimde kimlik aynıdır, sunucu iki kez saymaz.
 
 ## Ekran ve buzzer (FW-1316)
 

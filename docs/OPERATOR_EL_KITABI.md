@@ -210,6 +210,18 @@ Ekran 16 harf × 4 satırdır. Aşağıda **ekranda gördüğünüz yazı** kal�
   - Anlamı: Sunucu ikmale izin vermedi; sebebi ekrandaki koddur.
   - **Ne yapmalı:** Kodu not edip şefe bildirin.
   - <sub>Kod: `DENIED_OTHER`</sub>
+- **Akış başlamadı / Tabancayı açın / Pompa kapanacak** — ses: UYARI (2 orta bip)
+  - Anlamı: Yetki verildi ama sayaçtan yakıt geçmiyor. Kısa süre içinde başlamazsa pompa kapanır.
+  - **Ne yapmalı:** Tabancayı açın. Yakıt aktığı halde bu yazı kalıyorsa ikmali durdurun ve şefe bildirin.
+  - <sub>Kod: `NO_FLOW_WARNING`</sub>
+- **İzinsiz akış! / Pompa kapalıyken / yakıt akıyor / Şefe bildirin** — ses: HATA (1 uzun alçak bip + 2 kısa)
+  - Anlamı: Pompa kapalıyken sayaçtan yakıt geçti: kaçak, açık kalan vana ya da izinsiz çekim olabilir.
+  - **Ne yapmalı:** Tabancayı ve hortumu kontrol edin, hemen şefe haber verin. Olay yöneticiye de bildirilir.
+  - <sub>Kod: `UNEXPECTED_FLOW`</sub>
+- **Sayaç arızası / Pompa durdu / Teknik servis** — ses: HATA (1 uzun alçak bip + 2 kısa)
+  - Anlamı: Sayaç olamayacak kadar yüksek debi gösterdi; ölçüm güvenilmez olduğu için pompa kapatıldı.
+  - **Ne yapmalı:** İkmal yapmayın, şefe ve teknik servise haber verin.
+  - <sub>Kod: `FLOW_RATE_FAULT`</sub>
 
 #### Çevrimdışı
 

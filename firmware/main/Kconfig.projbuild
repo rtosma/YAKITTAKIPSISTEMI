@@ -26,6 +26,34 @@ menu "Yakıt Takip pompa ünitesi"
             ESP32 PCNT donanım filtresi en fazla ~12,7 µs eler. Reed kontaklı sayaçlarda
             harici RC filtre şarttır (yt_pcnt.h).
 
+    config YT_NO_FLOW_WARN_S
+        int "Röle açık, akış yok: uyarı (sn)"
+        default 10
+        range 3 60
+
+    config YT_NO_FLOW_CUT_S
+        int "Röle açık, akış yok: kesme (sn)"
+        default 30
+        range 10 60
+        help
+            Yetki verildi ama sayaçtan hiç pals gelmedi: kablo kopmuş ya da sayaç sıkışmış
+            olabilir, yakıt ölçülmeden akıyor olabilir (FW-1315). Sürücünün tabancayı açması
+            için yeterli, ölçülmeyen yakıtı sınırlayacak kadar kısa olmalı.
+
+    config YT_MAX_FLOW_LPM
+        int "Fiziksel olarak mümkün en yüksek debi (L/dk)"
+        default 300
+        range 20 5000
+        help
+            Pompanın anma debisinin belirgin üstünde seçin. 1 sn boyunca aşılırsa pompa kesilir.
+
+    config YT_LEAK_PULSES
+        int "Pompa kapalıyken alarm için en az pals (10 sn'de)"
+        default 5
+        range 1 1000
+        help
+            Düşük K-faktörlü (1-10 pals/L) sayaçlarda düşürün; parazitli hatlarda yükseltin.
+
     config YT_PIN_ESTOP
         int "Acil durdurma girişi GPIO (normalde kapalı kontak)"
         default 27

@@ -15,6 +15,7 @@ typedef enum {
     LINK_HEARTBEAT,
     LINK_FINALIZE,
     LINK_CALIBRATION,   /* POST /telemetry/calibration-ack (FUEL-404.1) */
+    LINK_FAULT,         /* POST /telemetry/device-fault (FW-1315) */
     LINK_SYNC,          /* POST /telemetry/sync-batch (FW-1309) */
     LINK_POLICY,        /* GET /telemetry/fail-open-policy (FW-1310) */
     LINK_DENYLIST,      /* GET /telemetry/rfid-denylist */

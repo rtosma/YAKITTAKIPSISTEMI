@@ -60,6 +60,16 @@ void test_api(void)
     yt_api_body_finalize(body, sizeof body, &r, 1004.0);
     CHECK_STR(body, "{\"sessionId\":\"dsess-1\",\"endTotalizerLiters\":1004.000,\"reportedLiters\":4.000,"
                     "\"idempotencyKey\":\"ESP32-PUMP-01:dsess-1\",\"recoveredAfterRestart\":true}");
+    /* Akışmetre arızasıyla kesilen ikmal işaretlenir (FW-1315); akış hiç başlamadıysa gerek yok. */
+    r = pumping_session();
+    yt_session_on_meter_fault(&r, false, 0);
+    yt_api_body_finalize(body, sizeof body, &r, 1004.0);
+    CHECK(strstr(body, ",\"meterFault\":true}") != NULL);
+    r = pumping_session();
+    yt_session_on_meter_fault(&r, true, 0);
+    yt_api_body_finalize(body, sizeof body, &r, 1004.0);
+    CHECK(strstr(body, "meterFault") == NULL);
+    yt_session_restore_abnormal(&r, "dsess-1", "ESP32-PUMP-01:dsess-1", 1000.0, 0);
     /* Totalizatör geri gitmişse (kurtarılan değer < başlangıç) negatif litre gönderilmez. */
     yt_api_body_finalize(body, sizeof body, &r, 999.0);
     CHECK(strstr(body, "\"reportedLiters\":0.000") != NULL);

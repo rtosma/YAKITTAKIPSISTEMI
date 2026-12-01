@@ -123,6 +123,7 @@ size_t yt_api_body_finalize(char *buf, size_t cap, const yt_session_t *s, double
     put(&w, ",\"idempotencyKey\":");
     put_str(&w, s->idempotency_key);
     if (yt_session_recovered_after_restart(s)) put(&w, ",\"recoveredAfterRestart\":true");
+    if (s->end_reason == YT_END_METER_FAULT) put(&w, ",\"meterFault\":true");
     put(&w, "}");
     return finish(&w);
 }
@@ -181,6 +182,42 @@ void yt_api_error_code(const char *json, char *code, size_t cap)
 static bool success_true(const cJSON *root)
 {
     return cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(root, "success"));
+}
+
+size_t yt_api_body_device_fault(char *buf, size_t cap, const yt_api_fault_t *f)
+{
+    if (!buf || !f || !f->id[0] || !f->type) return 0;
+    writer_t w = { buf, cap, 0, cap > 0 };
+    char ts[32], num[16];
+    put(&w, "{\"faultId\":");
+    put_str(&w, f->id);
+    put(&w, ",\"type\":");
+    put_str(&w, f->type);
+    if (f->occurred_ms > 0 && yt_api_format_iso8601(f->occurred_ms, ts, sizeof ts)) {
+        put(&w, ",\"occurredAt\":");
+        put_str(&w, ts);
+    }
+    if (f->session_id && f->session_id[0]) {
+        put(&w, ",\"sessionId\":");
+        put_str(&w, f->session_id);
+    }
+    put(&w, ",\"liters\":");
+    put_num(&w, f->liters > 0 ? f->liters : 0.0, 3);
+    put(&w, ",\"flowRateLpm\":");
+    put_num(&w, f->lpm > 0 ? f->lpm : 0.0, 1);
+    snprintf(num, sizeof num, "%" PRIu32, f->count ? f->count : 1);
+    put(&w, ",\"count\":");
+    put(&w, num);
+    put(&w, "}");
+    return finish(&w);
+}
+
+yt_api_outcome_t yt_api_parse_device_fault(int http_status, const char *json)
+{
+    if (http_status == 200) return YT_API_OK;
+    /* Yalnız gövdenin kendisi geçersizse bırakılır; yetki/uç sorunları giderilince bildirim yine gitsin. */
+    if (http_status == 400 || http_status == 413 || http_status == 422) return YT_API_REJECTED;
+    return YT_API_RETRY;
 }
 
 bool yt_api_is_clock_rejection(int http_status, const char *json)

@@ -73,6 +73,8 @@ void app_ui_update(const app_ui_state_t *st, int64_t t)
         .cutoff_code = s_cutoff,
         .fault = st->fault,
         .estop = st->estop,
+        .leak = st->leak,
+        .no_flow_warning = st->no_flow_warning,
         .net_up = t - s_net_seen_ms < NET_DOWN_SHOW_MS,
         .pending = app_offline_pending(),
         .queue_fill = app_offline_fill_percent(),
@@ -81,7 +83,7 @@ void app_ui_update(const app_ui_state_t *st, int64_t t)
 
     yt_msg_id_t id = yt_ui_select(&in, t);
     bool changed;
-    bool idle = st->session->state == YT_S_IDLE && !st->estop && !st->fault;
+    bool idle = st->session->state == YT_S_IDLE && !st->estop && !st->fault && !st->leak;
     yt_buzz_t b = yt_ui_update(&s_ui, id, idle, t, &changed);
     yt_buzzer_play(b);
 

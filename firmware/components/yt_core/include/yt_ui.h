@@ -42,6 +42,8 @@ typedef struct {
     const char *cutoff_code;  /* sunucunun kesme sebebi (yoksa "") */
     bool fault;               /* cihaz ikmal yapamaz (kalıcı bellek, akışmetre, yapılandırma) */
     bool estop;
+    bool leak;                /* FW-1315: pompa kapalıyken akış */
+    bool no_flow_warning;     /* FW-1315: röle açık, akış başlamadı */
     bool net_up;
     bool offline_allowed;     /* politika çevrimdışı ikmale izin veriyor */
     double offline_limit;     /* araç başı litre */

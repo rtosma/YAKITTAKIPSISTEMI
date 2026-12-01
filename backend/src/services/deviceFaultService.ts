@@ -1,0 +1,80 @@
+import { redisPool } from '../db/redisPool';
+import { AlarmCategory, AlarmSeverity, raiseAlarmForCurrentTenant } from '../db/tenantDb';
+import { DeviceFaultDTO } from '../schemas/deviceFaultSchema';
+import { logger } from '../utils/logger';
+
+/**
+ * FW-1315 — Cihazın bildirdiği akışmetre arızası / müdahale olayı → birleşik alarm (AI-507).
+ * AI-501'in (sunucu tarafı seviye↔debi korelasyonu) cihaz seviyesindeki tamamlayıcısıdır.
+ */
+const FAULT_ALARMS: Record<
+  DeviceFaultDTO['type'],
+  { category: AlarmCategory; severity: AlarmSeverity; key: string; title: string }
+> = {
+  // FUEL-406 (oturumsuz akış telemetrisi) ile AYNI olayın cihazdan görülen hâli: aynı alarmda toplanır.
+  UNEXPECTED_FLOW: {
+    category: 'UNAUTHORIZED_FLOW',
+    severity: 'CRITICAL',
+    key: 'UNAUTHORIZED_FLOW',
+    title: 'Pompa kapalıyken akış'
+  },
+  FLOW_RATE_IMPLAUSIBLE: {
+    category: 'FLOW_METER_FAULT',
+    severity: 'CRITICAL',
+    key: 'FLOW_METER_FAULT:RATE',
+    title: 'Akışmetre imkânsız debi gösterdi, pompa kesildi'
+  },
+  NO_FLOW: {
+    category: 'FLOW_METER_FAULT',
+    severity: 'WARNING',
+    key: 'FLOW_METER_FAULT:NO_FLOW',
+    title: 'Pompa açık, sayaçtan akış yok — kesildi'
+  }
+};
+
+const DEDUP_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+export interface DeviceFaultReporter {
+  deviceId: string;
+  siteName: string;
+  tenantId: string;
+}
+
+/** Tenant bağlamında çağrılır. */
+export async function reportDeviceFault(
+  hw: DeviceFaultReporter,
+  fault: DeviceFaultDTO
+): Promise<{ status: 'RECORDED' | 'DUPLICATE' }> {
+  const dedupKey = `device-fault:${hw.deviceId}:${fault.faultId}`;
+  const fresh = await redisPool.client.set(dedupKey, '1', 'EX', DEDUP_TTL_SECONDS, 'NX');
+  if (fresh !== 'OK') return { status: 'DUPLICATE' };
+
+  const spec = FAULT_ALARMS[fault.type];
+  try {
+    await raiseAlarmForCurrentTenant({
+      alarmKey: `${spec.key}:${hw.deviceId}`,
+      category: spec.category,
+      severity: spec.severity,
+      title: `${spec.title}: ${hw.deviceId}`,
+      siteName: hw.siteName,
+      subjectType: 'DEVICE',
+      subjectId: hw.deviceId,
+      detail: {
+        source: 'DEVICE',
+        type: fault.type,
+        faultId: fault.faultId,
+        occurredAt: fault.occurredAt ?? null,
+        sessionId: fault.sessionId ?? null,
+        liters: fault.liters ?? null,
+        flowRateLpm: fault.flowRateLpm ?? null,
+        count: fault.count ?? 1
+      }
+    });
+  } catch (err) {
+    // Alarm yazılamadı: cihaz yeniden göndersin, "mükerrer" sayılmasın.
+    await redisPool.client.del(dedupKey).catch(() => undefined);
+    throw err;
+  }
+  logger.warn({ deviceId: hw.deviceId, tenantId: hw.tenantId, fault }, `🚨 [FW-1315] Cihaz arıza bildirdi: ${fault.type}`);
+  return { status: 'RECORDED' };
+}

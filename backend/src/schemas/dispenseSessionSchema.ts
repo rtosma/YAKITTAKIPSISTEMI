@@ -38,5 +38,8 @@ export const dispenseFinalizeSchema = z.object({
   // ve yarım kalan oturumu açılışta NVS'ten kurtarıp finalize ediyor. Son litreler
   // (en fazla bir NVS commit aralığı) kaybolmuş olabilir → kayıt her zaman operatör
   // onayına düşer. Opsiyonel; eski firmware göndermez.
-  recoveredAfterRestart: z.boolean().optional().default(false)
+  recoveredAfterRestart: z.boolean().optional().default(false),
+  // FW-1315 — ikmal, akışmetre imkânsız debi gösterdiği için kesildi: ölçüm güvenilmez →
+  // kayıt her zaman operatör onayına düşer.
+  meterFault: z.boolean().optional().default(false)
 });

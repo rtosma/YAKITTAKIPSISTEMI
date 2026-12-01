@@ -866,6 +866,55 @@
       "buzzer": "RET",
       "meaning": "Sunucu ikmale izin vermedi; sebebi ekrandaki koddur.",
       "action": "Kodu not edip şefe bildirin."
+    },
+    {
+      "id": "NO_FLOW_WARNING",
+      "screen": "HATA",
+      "source": {
+        "type": "device",
+        "code": "NO_FLOW_WARNING"
+      },
+      "lines": [
+        "Akış başlamadı",
+        "Tabancayı açın",
+        "Pompa kapanacak"
+      ],
+      "buzzer": "UYARI",
+      "meaning": "Yetki verildi ama sayaçtan yakıt geçmiyor. Kısa süre içinde başlamazsa pompa kapanır.",
+      "action": "Tabancayı açın. Yakıt aktığı halde bu yazı kalıyorsa ikmali durdurun ve şefe bildirin."
+    },
+    {
+      "id": "UNEXPECTED_FLOW",
+      "screen": "HATA",
+      "source": {
+        "type": "device",
+        "code": "UNEXPECTED_FLOW"
+      },
+      "lines": [
+        "İzinsiz akış!",
+        "Pompa kapalıyken",
+        "yakıt akıyor",
+        "Şefe bildirin"
+      ],
+      "buzzer": "HATA",
+      "meaning": "Pompa kapalıyken sayaçtan yakıt geçti: kaçak, açık kalan vana ya da izinsiz çekim olabilir.",
+      "action": "Tabancayı ve hortumu kontrol edin, hemen şefe haber verin. Olay yöneticiye de bildirilir."
+    },
+    {
+      "id": "FLOW_RATE_FAULT",
+      "screen": "HATA",
+      "source": {
+        "type": "device",
+        "code": "FLOW_RATE_FAULT"
+      },
+      "lines": [
+        "Sayaç arızası",
+        "Pompa durdu",
+        "Teknik servis"
+      ],
+      "buzzer": "HATA",
+      "meaning": "Sayaç olamayacak kadar yüksek debi gösterdi; ölçüm güvenilmez olduğu için pompa kapatıldı.",
+      "action": "İkmal yapmayın, şefe ve teknik servise haber verin."
     }
   ]
 }

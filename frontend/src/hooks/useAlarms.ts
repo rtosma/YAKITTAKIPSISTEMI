@@ -98,6 +98,7 @@ export const ALARM_CATEGORY_LABELS: Record<string, string> = {
   CALIBRATION_DRIFT: 'Kalibrasyon Sapması',
   MANUAL_ENTRY_RATIO: 'Manuel Giriş Oranı',
   UNAUTHORIZED_FLOW: 'Yetkisiz Akış',
+  FLOW_METER_FAULT: 'Akışmetre Arızası',
   VEHICLE_LIMIT_EXCEEDED: 'Araç Yakıt Limiti Aşımı',
   LICENSE_EXPIRY: 'Lisans Süresi Doluyor',
   MAINTENANCE_DUE: 'Bakım Zamanı Geldi',
