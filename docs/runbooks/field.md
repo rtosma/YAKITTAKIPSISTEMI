@@ -19,7 +19,7 @@ Kayıtlı cihazların %30'undan (warning) / %50'sinden (critical) fazlası çevr
 ### Müdahale
 - Broker/backend kaynaklıysa: `docker compose restart emqx` (önce logdan nedeni anlayın), backend MQTT yeniden bağlanır.
 - Saha kaynaklıysa ilgili şantiye yöneticisini arayın (SITE_MANAGER); ikmaller çevrimdışı senkronla sonradan gelir.
-- Firmware rollout kaynaklıysa rollout'u durdurun/geri alın (`/firmware-rollouts/:id` — IOT-306).
+- Firmware rollout kaynaklıysa rollout'u durdurun: `POST /firmware-rollouts/:id/halt` `{ "reason": "…" }` (IOT-306). Çalışmayan imajı cihazlar kendileri geri alır; komutu almış cihazlar kurulumu tamamlar.
 
 ### Doğrulama
 Çevrimdışı oranı < %10 (10 dk); rep-717-kesinti'de süren kesinti sayısı düştü.

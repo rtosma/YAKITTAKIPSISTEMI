@@ -24,7 +24,7 @@ export {
   sweepExpiredArchives
 } from './admin/companySettings';
 export type { ArchiveSettings, FuelCostSettings } from './admin/companySettings';
-export { createFirmwareArtifact, getFirmwareArtifacts, getFirmwareArtifact } from './admin/firmwareArtifacts';
+export { createFirmwareArtifact, getFirmwareArtifacts, getFirmwareArtifact, getTenantIdsWithRunningRollouts } from './admin/firmwareArtifacts';
 export type { FirmwareArtifactRecord } from './admin/firmwareArtifacts';
 export {
   getHardwareDeviceByDeviceId,

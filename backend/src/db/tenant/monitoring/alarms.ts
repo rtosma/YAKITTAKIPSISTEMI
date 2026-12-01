@@ -18,6 +18,8 @@ export type AlarmCategory =
   | 'UNAUTHORIZED_FLOW'
   // FW-1315: cihaz akışmetre arızası bildirdi (akış yok / imkânsız debi).
   | 'FLOW_METER_FAULT'
+  // IOT-306: başarısızlık eşiği aşıldı, firmware dağıtımı kendiliğinden durdu.
+  | 'FIRMWARE_ROLLOUT_HALTED'
   // FLEET-1406: araç bazlı yakıt limiti 'WARN' modunda dolduğunda.
   | 'VEHICLE_LIMIT_EXCEEDED'
   // BILL-1702 (backend/src/services/licenseWarningService.ts): lisans süresi

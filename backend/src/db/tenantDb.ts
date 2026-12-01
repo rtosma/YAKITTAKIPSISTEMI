@@ -81,17 +81,17 @@ export {
 } from './tenant/devices/failOpenPolicies';
 export type { FailOpenPolicyRecord } from './tenant/devices/failOpenPolicies';
 export {
-  selectEligibleDevicesForRollout,
   createFirmwareRollout,
-  recordRolloutDeviceDispatch,
-  recordRolloutDeviceResult,
+  advanceFirmwareRolloutState,
+  recordRolloutCommandResult,
   recordRolloutDeviceRollback,
-  updateFirmwareRolloutProgress,
+  recordDeviceFirmwareReport,
+  haltFirmwareRollout,
+  getRunningFirmwareRolloutIds,
   getFirmwareRollouts,
-  getFirmwareRollout,
-  recordDeviceFirmwareReport
+  getFirmwareRollout
 } from './tenant/devices/firmwareRollouts';
-export type { FirmwareRolloutRecord, FirmwareRolloutDeviceRecord } from './tenant/devices/firmwareRollouts';
+export type { FirmwareRolloutRecord, FirmwareRolloutDeviceRecord, RolloutAdvance } from './tenant/devices/firmwareRollouts';
 export {
   getTenantHardwareDevices,
   createHardwareDevice,

@@ -721,9 +721,13 @@ anahtar cihaza üretimde yazılır; yazılmamışsa cihaz **her** güncellemeyi 
 - Cihaz sonucu ulaştırana kadar saklar (güç kesilse de). `200` → silinir, `400` → bırakılır, diğer her
   yanıt → yeniden denenir.
 - `currentVersion` her bildirimde cihaz kaydına yazılır.
-- Komutun `ACK`'i yalnızca **kabul** demektir; kesin sonuç bu bildirimdir ve ACK'in yazdığını ezer.
-  Dağıtımın aşama kararı (%10 → %50 → %100) ise ACK'e bakar: kurulum dakikalar sürer, dağıtım çağrısı
-  beklemez. Sahada önce tek şantiyeye (`siteName`) dağıtıp sonucu görmek bu yüzden önerilir.
+- Komutun `ACK`'i yalnızca **kabul** demektir (satır `KURULUYOR`); kesin sonuç bu bildirimdir.
+- **Aşamalar (%10 → %50 → %100) bu sonuca bağlıdır:** aşamadaki bütün cihazların sonucu belli olmadan
+  sonrakine geçilmez. Başarısızlık ve geri alma oranı eşiği (%20) aşılır aşılmaz dağıtım `DURDURULDU`
+  olur ve `FIRMWARE_ROLLOUT_HALTED` alarmı üretilir. Komutu kabul edip 24 saat sonuç bildirmeyen cihaz
+  başarısız sayılır; geç gelen sonuç satırı düzeltir ama durmuş dağıtımı canlandırmaz.
+- İkmal yapan cihaz ertelenir, aşama onun yüzünden atlanmaz. Operatör `POST /firmware-rollouts/{id}/halt`
+  ile durdurabilir. Aynı donanım revizyonu için aynı anda tek dağıtım yürür (`409 ROLLOUT_IN_PROGRESS`).
 - Alan sınırları (cihaz): `version` 31, `hardwareRevision` 64, `artifactUrl` 512 karakter; kimlik, sürüm
   ve revizyonda yalnızca harf, rakam ve `-_.+:/` (revizyonda boşluk da).
 

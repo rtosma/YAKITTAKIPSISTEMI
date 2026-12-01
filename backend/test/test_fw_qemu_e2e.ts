@@ -503,6 +503,8 @@ async function otaScenarios(dev: Device, db: Client, check: Check, keys: string[
   };
   const row = async (rolloutId?: string) =>
     (await db.query('SELECT status, failure_reason FROM firmware_rollout_devices WHERE rollout_id = $1', [rolloutId])).rows[0];
+  const rolloutStatus = async (rolloutId?: string) =>
+    (await db.query('SELECT status FROM firmware_rollouts WHERE id = $1', [rolloutId])).rows[0]?.status as string | undefined;
   const version = async () => (await db.query('SELECT firmware_version FROM hardware_devices WHERE device_id = $1', [DEVICE_ID])).rows[0].firmware_version;
 
   try {
@@ -538,6 +540,8 @@ async function otaScenarios(dev: Device, db: Client, check: Check, keys: string[
     kbps = 40; // ~20 sn
     const inst = await roll(signImage(pem, good, HW));
     await dev.waitFor(/indiriliyor: 1\.1\.0/, 60000);
+    const midRow = await row(inst.id);
+    const midStatus = await rolloutStatus(inst.id);
     await new Promise((r) => setTimeout(r, 3000));
     const cardAt = Date.now();
     dev.send(`kart ${CARD}`);
@@ -561,6 +565,9 @@ async function otaScenarios(dev: Device, db: Client, check: Check, keys: string[
     await dev.waitFor(/yeni sürüm doğrulandı ve KALICI: 1\.1\.0/, 60000);
     await dev.waitFor(/sonuç sunucuya bildirildi: INSTALLED/, 30000);
     const instRow = await row(inst.id);
+    check('G4b: IOT-306 — kabul edilen güncelleme KURULUYOR, dağıtım sürüyor; cihaz kurunca TAMAMLANDI',
+      midRow?.status === 'KURULUYOR' && midStatus === 'DEVAM_EDIYOR' && (await rolloutStatus(inst.id)) === 'TAMAMLANDI',
+      `${midRow?.status}/${midStatus} → ${await rolloutStatus(inst.id)}`);
     check('G4: İmzalı imaj kuruldu, sağlık denetimini geçti, kalıcı oldu; sayaç korundu; sunucuda BAŞARILI ve sürüm 1.1.0',
       instRow?.status === 'BAŞARILI' && (await version()) === '1.1.0' && Number(tot[1]) > 0, `${JSON.stringify(instRow)}, totalizatör=${tot[1]}`);
 
@@ -588,7 +595,8 @@ async function otaScenarios(dev: Device, db: Client, check: Check, keys: string[
     await dev.waitFor(/sonuç sunucuya bildirildi: ROLLED_BACK/, 60000);
     const crashRow = await row(crash.id);
     check('G7: FW-1311 AC — çöken imaj kendiliğinden geri alındı, eski sürüm çalışıyor, sunucuda GERİ_ALINDI',
-      crashRow?.status === 'GERİ_ALINDI' && crashRow.failure_reason === 'BOOT_FAILED' && (await version()) === '1.1.0', JSON.stringify(crashRow));
+      crashRow?.status === 'GERİ_ALINDI' && crashRow.failure_reason === 'BOOT_FAILED' && (await version()) === '1.1.0' &&
+        (await rolloutStatus(crash.id)) === 'DURDURULDU', `${JSON.stringify(crashRow)}, dağıtım=${await rolloutStatus(crash.id)}`);
 
     // G8 — imaj çalışıyor ama sunucuya ulaşamıyor: süre dolunca geri alınır.
     await dev.seen(/çevrimdışı listeler/, 60000);
@@ -615,6 +623,8 @@ async function otaScenarios(dev: Device, db: Client, check: Check, keys: string[
   } finally {
     cdn.closeAllConnections();
     cdn.close();
+    await db.query('DELETE FROM alarm_events WHERE alarm_id IN (SELECT id FROM alarms WHERE subject_id = ANY($1))', [rollouts]);
+    await db.query('DELETE FROM alarms WHERE subject_id = ANY($1)', [rollouts]);
     await db.query('DELETE FROM firmware_rollouts WHERE id = ANY($1)', [rollouts]);
     await db.query('DELETE FROM firmware_artifacts WHERE id = $1', [artifactId]);
     await db.query('UPDATE hardware_devices SET hardware_revision = $2, firmware_version = $3, status = $4 WHERE device_id = $1',

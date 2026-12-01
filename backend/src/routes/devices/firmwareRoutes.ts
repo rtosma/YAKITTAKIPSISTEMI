@@ -6,7 +6,8 @@ import {
   getFirmwareRollouts,
   getFirmwareRollout,
   reportRolloutDeviceRollback,
-  reportDeviceFirmwareStatus
+  reportDeviceFirmwareStatus,
+  haltFirmwareRollout
 } from '../../services/firmwareRolloutService';
 import {
   createFirmwareArtifactSchema,
@@ -14,7 +15,8 @@ import {
   startFirmwareRolloutSchema,
   listFirmwareRolloutQuerySchema,
   reportRolloutRollbackSchema,
-  firmwareStatusReportSchema
+  firmwareStatusReportSchema,
+  haltFirmwareRolloutSchema
 } from '../../schemas/firmwareRolloutSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
@@ -74,9 +76,11 @@ router.get(
  *     summary: Kademeli OTA Rollout Başlat (IOT-306)
  *     description: >
  *       AC: "Cihaz grubuna kademeli dağıtım (%10→%50→%100) yapılabilmelidir."
- *       İkmal yapan cihazlar bu turda ATLANIR (AC). Bir aşamanın başarısızlık
- *       oranı %20'yi (varsayılan) aşarsa rollout otomatik DURDURULDU'ya düşer
- *       ve sonraki aşamalara HİÇ geçilmez.
+ *       Yalnızca ilk aşama gönderilir (ACK'ler beklenir); sonraki aşamaya, bu
+ *       aşamadaki cihazlar kurulum sonucunu bildirince geçilir (FW-1311). İkmal
+ *       yapan cihaz ertelenir. Bir aşamanın başarısızlık oranı %20'yi
+ *       (varsayılan) aşarsa dağıtım DURDURULDU'ya düşer, alarm üretilir ve
+ *       sonraki aşamaya HİÇ geçilmez. Aynı donanıma süren bir dağıtım varsa 409.
  *     security:
  *       - bearerAuth: []
  *   get:
@@ -114,6 +118,27 @@ router.get(
   authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getFirmwareRollout(req.params.id) });
+  })
+);
+
+/**
+ * @swagger
+ * /firmware-rollouts/{id}/halt:
+ *   post:
+ *     summary: Süren Dağıtımı Durdur (IOT-306)
+ *     description: >
+ *       Yeni cihaza komut gönderilmez. Komutu almış cihazlar güncellemeyi
+ *       tamamlar; sonuçları kaydedilmeye devam eder.
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post(
+  '/firmware-rollouts/:id/halt',
+  authenticateJWT,
+  authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
+  validateRequest({ body: haltFirmwareRolloutSchema }),
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    res.json({ success: true, data: await haltFirmwareRollout(req.params.id, req.body.reason) });
   })
 );
 

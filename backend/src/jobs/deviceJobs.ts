@@ -1,7 +1,8 @@
 import { logger } from '../utils/logger';
 import { mqttService } from '../iot/mqttClient';
-import { getAllHardwareDevices, sweepTimedOutCalibrations, getAllTenantIds } from '../db/adminDb';
+import { getAllHardwareDevices, sweepTimedOutCalibrations, getAllTenantIds, getTenantIdsWithRunningRollouts } from '../db/adminDb';
 import { sweepTimedOutSessions } from '../services/dispenseSessionService';
+import { advanceRunningFirmwareRollouts } from '../services/firmwareRolloutService';
 import { broadcastToTenant } from '../socket/socketServer';
 import { runWithTenant } from '../context/tenantContext';
 import { runDeviceHealthScoreSweepForCurrentTenant } from '../db/tenantDb';
@@ -41,6 +42,17 @@ export function startDeviceJobs(): StopJob[] {
       } catch (err) {
         logger.error({ err }, '🚨 [FUEL-404.1] Kalibrasyon zaman aşımı süpürmesi başarısız.');
       }
+    }),
+
+    // IOT-306: kademeli firmware dağıtımı. Aşamayı asıl ilerleten cihazın sonuç bildirimidir
+    // (FW-1311); bu tur zaman aşımına uğrayanları kapatır, ikmali biten cihazlara gönderir ve
+    // yeniden başlayan sunucuda yarım kalan dağıtımı sürdürür.
+    everyForEachTenant({
+      everyMs: 30 * SECOND_MS,
+      tenants: () => getTenantIdsWithRunningRollouts(),
+      listError: '🚨 [IOT-306] Süren dağıtımlar alınamadı, bu tur atlandı.',
+      error: '🚨 [IOT-306] Firmware dağıtımı ilerletilemedi.',
+      run: (tenantId) => runWithTenant({ tenantId }, () => advanceRunningFirmwareRollouts())
     }),
 
     // IOT-308 AC: "aylık online SLA... eşik altına düşünce bildirim." Ticket

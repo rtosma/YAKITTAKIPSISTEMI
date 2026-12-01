@@ -1,75 +1,82 @@
-import crypto from 'crypto';
 import { sendCommandWithAck } from '../iot/commandQueueService';
 import { listActiveSessions } from './dispenseSessionService';
 import { getFirmwareArtifact, type FirmwareArtifactRecord } from '../db/adminDb';
 import {
-  selectEligibleDevicesForRollout,
   createFirmwareRollout,
-  recordRolloutDeviceDispatch,
-  recordRolloutDeviceResult,
+  advanceFirmwareRolloutState,
+  recordRolloutCommandResult,
   recordRolloutDeviceRollback,
   recordDeviceFirmwareReport,
-  updateFirmwareRolloutProgress,
+  haltFirmwareRollout,
+  getRunningFirmwareRolloutIds,
   getFirmwareRollout,
   getFirmwareRollouts,
-  type FirmwareRolloutRecord
+  raiseAlarmForCurrentTenant,
+  type FirmwareRolloutDeviceRecord,
+  type FirmwareRolloutRecord,
+  type RolloutAdvance
 } from '../db/tenantDb';
 import { logger } from '../utils/logger';
 import type { FirmwareStatusReportDTO } from '../schemas/firmwareRolloutSchema';
-import { BadRequestError } from '../utils/errors';
 
 /**
- * IOT-306 — kademeli OTA rollout orkestrasyonu.
+ * IOT-306 / FW-1311 — kademeli OTA rollout orkestrasyonu (%10 → %50 → %100).
  *
- * Bilinçli tasarım kararı: NestJS + BullMQ repeatable job (ticket'ın Teknik
- * Yığın'ı) yerine, TÜM aşamalar (%10 → %50 → %100) startFirmwareRollout'un
- * TEK bir çağrısı İÇİNDE, sırayla, senkron işlenir — ayrı bir arka plan
- * süpürücüsü/job kuyruğu YOK. Bu, "başarısızlık eşiği aşılırsa otomatik
- * dur" AC'sini tek bir deterministik fonksiyonda doğrulanabilir kılar; INV-
- * 1504/1505'teki periyodik sweep desenlerinden FARKLI bir seçim, çünkü
- * buradaki "iş" (cihazlara komut gönderip ack beklemek) zaten kendi içinde
- * asenkron/zaman-sınırlı (sendCommandWithAck) — üstüne bir de periyodik
- * sweep eklemek gereksiz bir dolaylama olurdu.
- *
- * Her aşamada cihazlar PARALEL gönderilir (Promise.all) — sıralı gönderim
- * (100 cihaz × ~8sn ack timeout) dakikalarca sürebilirdi.
+ * Aşama, o aşamadaki cihazların kurulum sonucu (cihazın POST /telemetry/firmware-status bildirimi)
+ * belli olmadan bitmez. Dağıtımı ilerleten üç şey: başlatma isteği, cihazın sonuç bildirimi ve
+ * 30 sn'lik süpürücü (deviceJobs: zaman aşımı, ikmali biten cihaz, çöken süreç). Hepsi
+ * advanceFirmwareRolloutState'i çağırır; karar ve satırlar orada kilit altında yazılır, burada
+ * yalnızca komut gönderilir.
  */
-
-const STAGE_PCTS = [10, 50, 100] as const;
 
 export interface RolloutStageResult {
   stagePct: number;
   dispatched: number;
-  succeeded: number;
+  /** Komutu kabul eden (ACK) — kurulum sonucu değil. */
+  accepted: number;
   failed: number;
-  failureRatePct: number;
   skippedBusyDeviceIds: string[];
 }
 
 export interface StartRolloutResult {
   rollout: FirmwareRolloutRecord;
-  stages: RolloutStageResult[];
+  /** İlk aşamanın gönderimi; sonraki aşamalar sonuçlar geldikçe ilerler (GET /firmware-rollouts/:id). */
+  stage: RolloutStageResult;
 }
 
-async function busyDeviceIdSet(): Promise<Set<string>> {
-  const sessions = await listActiveSessions();
-  return new Set(sessions.map((s) => s.deviceId));
+async function advance(rolloutId: string): Promise<RolloutAdvance> {
+  const busy = new Set((await listActiveSessions()).map((s) => s.deviceId));
+  const adv = await advanceFirmwareRolloutState(rolloutId, busy);
+  if (adv.step.kind === 'HALT') await onHalted(adv.rollout);
+  else if (adv.step.kind === 'COMPLETE') logger.info({ rolloutId }, '✅ [IOT-306] Firmware dağıtımı tamamlandı.');
+  return adv;
 }
 
-async function dispatchStage(
-  rolloutId: string,
-  artifact: FirmwareArtifactRecord,
-  deviceIds: string[],
-  stagePct: number
-): Promise<{ succeeded: number; failed: number }> {
-  let succeeded = 0;
-  let failed = 0;
+/** Dağıtım artık arka planda durduğu için operatör bunu yanıttan değil alarmdan görür. */
+async function onHalted(rollout: FirmwareRolloutRecord): Promise<void> {
+  logger.error({ rolloutId: rollout.id, reason: rollout.halted_reason }, '🚨 [IOT-306] Firmware dağıtımı DURDURULDU — başarısızlık eşiği aşıldı.');
+  try {
+    const artifact = await getFirmwareArtifact(rollout.firmware_artifact_id);
+    await raiseAlarmForCurrentTenant({
+      alarmKey: `FIRMWARE_ROLLOUT_HALTED:${rollout.id}`,
+      category: 'FIRMWARE_ROLLOUT_HALTED',
+      severity: 'CRITICAL',
+      title: `Firmware dağıtımı durdu: ${artifact.version}`,
+      siteName: rollout.site_name ?? undefined,
+      subjectType: 'FIRMWARE_ROLLOUT',
+      subjectId: rollout.id,
+      detail: { version: artifact.version, hardwareRevision: artifact.hardware_revision, reason: rollout.halted_reason }
+    });
+  } catch (err) {
+    logger.error({ err, rolloutId: rollout.id }, '🚨 [IOT-306] Durdurulan dağıtım için alarm üretilemedi.');
+  }
+}
 
+/** Üstlenilen komutları PARALEL gönderir (sıralı: 100 cihaz × ~8 sn ack dakikalar sürerdi). */
+async function sendCommands(artifact: FirmwareArtifactRecord, commands: RolloutAdvance['commands']): Promise<{ accepted: number; failed: number }> {
+  let accepted = 0;
   await Promise.all(
-    deviceIds.map(async (deviceId) => {
-      // Satır yayından ÖNCE yazılır: cihazın sonuç bildirimi (FW-1311) komutla yarışabilir.
-      const commandId = crypto.randomUUID();
-      await recordRolloutDeviceDispatch(rolloutId, deviceId, stagePct, commandId);
+    commands.map(async ({ deviceId, commandId }) => {
       const result = await sendCommandWithAck(
         deviceId,
         'OTA_UPDATE',
@@ -83,108 +90,88 @@ async function dispatchStage(
         },
         { commandId }
       );
-
       if (result.status === 'ACKED') {
-        succeeded++;
-        await recordRolloutDeviceResult(rolloutId, deviceId, 'BAŞARILI', null);
+        accepted++;
+        await recordRolloutCommandResult(commandId, { accepted: true });
       } else {
-        failed++;
         const reason = result.status === 'NACKED' ? 'Cihaz güncellemeyi reddetti (NACK).' : 'Ack alınamadı (zaman aşımı).';
-        await recordRolloutDeviceResult(rolloutId, deviceId, 'BAŞARISIZ', reason);
+        await recordRolloutCommandResult(commandId, { accepted: false, reason });
       }
     })
   );
+  return { accepted, failed: commands.length - accepted };
+}
 
-  return { succeeded, failed };
+/** Gönderir; gönderilenlerden reddeden/yanıtsız kalan varsa hemen yeniden değerlendirir. */
+async function sendAndReevaluate(adv: RolloutAdvance): Promise<{ accepted: number; failed: number; rollout: FirmwareRolloutRecord }> {
+  const artifact = await getFirmwareArtifact(adv.rollout.firmware_artifact_id);
+  const sent = await sendCommands(artifact, adv.commands);
+  if (sent.failed === 0) return { ...sent, rollout: adv.rollout };
+  const next = await advance(adv.rollout.id);
+  sendInBackground(next);
+  return { ...sent, rollout: next.rollout };
+}
+
+/** ACK beklemesi (~35 sn) çağıranı tutmaz. Süreç ölürse satır zaman aşımıyla kapanır. */
+function sendInBackground(adv: RolloutAdvance): void {
+  if (adv.commands.length === 0) return;
+  void sendAndReevaluate(adv).catch((err) => {
+    logger.error({ err, rolloutId: adv.rollout.id }, '🚨 [IOT-306] Firmware komutları gönderilemedi.');
+  });
+}
+
+/** Dağıtımı bir adım ilerletir; komutlar arka planda gider. */
+export async function advanceFirmwareRollout(rolloutId: string): Promise<void> {
+  sendInBackground(await advance(rolloutId));
+}
+
+/** Süpürücü (kiracı bağlamında). */
+export async function advanceRunningFirmwareRollouts(): Promise<void> {
+  for (const id of await getRunningFirmwareRolloutIds()) await advanceFirmwareRollout(id);
 }
 
 /**
- * AC: "Cihaz grubuna kademeli dağıtım yapılabilmelidir", "İkmal sırasında
- * güncelleme başlatılmamalıdır", "Başarısızlık eşiği aşıldığında rollout
- * otomatik durmalıdır."
+ * AC: "Cihaz grubuna kademeli dağıtım yapılabilmelidir", "İkmal sırasında güncelleme
+ * başlatılmamalıdır", "Başarısızlık eşiği aşıldığında rollout otomatik durmalıdır."
+ * İlk aşamanın ACK'lerini bekler (operatör hemen görsün).
  */
-export async function startFirmwareRollout(
-  firmwareArtifactId: string,
-  siteName: string | null,
-  startedByUserId: string
-): Promise<StartRolloutResult> {
+export async function startFirmwareRollout(firmwareArtifactId: string, siteName: string | null, startedByUserId: string): Promise<StartRolloutResult> {
   const artifact = await getFirmwareArtifact(firmwareArtifactId);
-
-  const eligibleAll = await selectEligibleDevicesForRollout(artifact.hardware_revision, artifact.version, siteName, []);
-  if (eligibleAll.length === 0) {
-    throw new BadRequestError('Bu firmware sürümü için güncellenmesi gereken uygun cihaz bulunamadı.', { error: 'NO_ELIGIBLE_DEVICES' });
-  }
-
-  let rollout = await createFirmwareRollout(
-    { firmwareArtifactId, siteName, targetDeviceCount: eligibleAll.length },
+  const created = await createFirmwareRollout(
+    { firmwareArtifactId, hardwareRevision: artifact.hardware_revision, version: artifact.version, siteName },
     startedByUserId
   );
-
-  const stages: RolloutStageResult[] = [];
-  const dispatchedSoFar = new Set<string>();
-
-  for (const stagePct of STAGE_PCTS) {
-    const cumulativeTarget = stagePct === 100 ? eligibleAll.length : Math.max(1, Math.ceil((eligibleAll.length * stagePct) / 100));
-    const remainingSlots = cumulativeTarget - dispatchedSoFar.size;
-    if (remainingSlots <= 0) continue;
-
-    const busy = await busyDeviceIdSet();
-    const candidatePool = eligibleAll.filter((id) => !dispatchedSoFar.has(id));
-    const skippedBusyDeviceIds = candidatePool.filter((id) => busy.has(id)).slice(0, remainingSlots);
-    const toDispatch = candidatePool.filter((id) => !busy.has(id)).slice(0, remainingSlots);
-
-    if (toDispatch.length === 0) {
-      logger.warn({ rolloutId: rollout.id, stagePct, skippedBusyDeviceIds }, '⏸️ [IOT-306] Bu aşamada tüm uygun cihazlar ikmal yapıyor, gönderim atlandı.');
-      stages.push({ stagePct, dispatched: 0, succeeded: 0, failed: 0, failureRatePct: 0, skippedBusyDeviceIds });
-      continue;
-    }
-
-    toDispatch.forEach((id) => dispatchedSoFar.add(id));
-    const { succeeded, failed } = await dispatchStage(rollout.id, artifact, toDispatch, stagePct);
-    const failureRatePct = (failed / toDispatch.length) * 100;
-    stages.push({ stagePct, dispatched: toDispatch.length, succeeded, failed, failureRatePct, skippedBusyDeviceIds });
-
-    if (failureRatePct > Number(rollout.failure_threshold_pct)) {
-      rollout = await updateFirmwareRolloutProgress(rollout.id, {
-        currentStagePct: stagePct,
-        status: 'DURDURULDU',
-        haltedReason: `Aşama %${stagePct}: başarısızlık oranı %${failureRatePct.toFixed(1)}, eşik %${rollout.failure_threshold_pct}.`
-      });
-      logger.error({ rolloutId: rollout.id, stagePct, failureRatePct }, `🚨 [IOT-306] Rollout DURDURULDU — başarısızlık eşiği aşıldı.`);
-      return { rollout, stages };
-    }
-
-    // AC: "kademeli dağıtım" — TAMAMLANDI, nominal aşamanın (%100) kendisine
-    // değil, tüm uygun cihazların GERÇEKTEN dağıtılmış olmasına bağlıdır.
-    // Küçük cihaz sayılarında (örn. tek cihaz) Math.max(1, ...) yuvarlaması
-    // yüzünden set TAMAMEN %10 aşamasında bile dolabilir — bu durumda bile
-    // TAMAMLANDI işaretlenmeli, %100 aşamasına ulaşmayı BEKLEMEMELİ.
-    const allDispatched = dispatchedSoFar.size >= eligibleAll.length;
-    rollout = await updateFirmwareRolloutProgress(rollout.id, {
-      currentStagePct: stagePct,
-      status: allDispatched ? 'TAMAMLANDI' : 'DEVAM_EDIYOR'
-    });
-    if (allDispatched) break;
+  const first = await advance(created.id);
+  const stage: RolloutStageResult = { stagePct: 0, dispatched: first.commands.length, accepted: 0, failed: 0, skippedBusyDeviceIds: [] };
+  if (first.step.kind === 'DISPATCH' || first.step.kind === 'DEFER') {
+    stage.stagePct = first.step.stagePct;
+    stage.skippedBusyDeviceIds = first.step.skippedBusyDeviceIds;
   }
-
-  return { rollout, stages };
+  if (first.commands.length === 0) return { rollout: first.rollout, stage };
+  const { accepted, failed, rollout } = await sendAndReevaluate(first);
+  return { rollout, stage: { ...stage, accepted, failed } };
 }
 
-export async function reportRolloutDeviceRollback(rolloutId: string, deviceId: string, reason: string) {
-  return recordRolloutDeviceRollback(rolloutId, deviceId, reason);
+export async function reportRolloutDeviceRollback(rolloutId: string, deviceId: string, reason: string): Promise<FirmwareRolloutDeviceRecord> {
+  const record = await recordRolloutDeviceRollback(rolloutId, deviceId, reason);
+  await advanceFirmwareRollout(rolloutId);
+  return record;
 }
 
 /**
- * FW-1311 — cihazın kendi bildirdiği KESİN sonuç (kuruldu / kurulamadı / geri alındı). ACK yalnızca
- * "komut kabul edildi" demektir; bu bildirim onu ezer. Aşama ilerletme kararı ACK'e bakmaya devam
- * eder (rollout tek çağrıda senkron yürür, kurulum ise dakikalar sonra biter).
+ * FW-1311 — cihazın kendi bildirdiği KESİN sonuç (kuruldu / kurulamadı / geri alındı); ACK'in yazdığını
+ * ezer ve dağıtımın aşamasını ilerletir ya da durdurur.
  */
 export async function reportDeviceFirmwareStatus(deviceId: string, report: FirmwareStatusReportDTO): Promise<{ rolloutUpdated: boolean }> {
-  const result = await recordDeviceFirmwareReport(deviceId, report);
-  const line = { deviceId, ...report, rolloutUpdated: result.rolloutUpdated };
+  const { rolloutId } = await recordDeviceFirmwareReport(deviceId, report);
+  const line = { deviceId, ...report, rolloutId };
   if (report.status === 'INSTALLED') logger.info(line, '📦 [FW-1311] Cihaz yeni firmware ile çalışıyor.');
   else logger.error(line, `🚨 [FW-1311] Cihaz güncellenemedi: ${report.status}${report.reason ? ` (${report.reason})` : ''}`);
-  return result;
+  if (rolloutId) {
+    // Sonuç yazıldı: ilerletme hatası cihaza yansımasın (yoksa aynı sonucu yeniden gönderir); süpürücü tamamlar.
+    await advanceFirmwareRollout(rolloutId).catch((err) => logger.error({ err, rolloutId }, '🚨 [IOT-306] Dağıtım ilerletilemedi.'));
+  }
+  return { rolloutUpdated: rolloutId !== null };
 }
 
-export { getFirmwareRollout, getFirmwareRollouts };
+export { getFirmwareRollout, getFirmwareRollouts, haltFirmwareRollout };

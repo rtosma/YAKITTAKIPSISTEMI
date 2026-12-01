@@ -174,7 +174,9 @@ Gizli anahtar depoda, sunucuda ve CI'da **tutulmaz**; çevrimdışı saklanır v
 
 **Sonuç** NVS'te bekler ve `POST /telemetry/firmware-status` ile bildirilir.
 
-**Sınırlar.** Dağıtımın aşama kararı komutun ACK'ine bakar, kurulum sonucuna değil. NVS'te saklanan veri biçimi değişirse eski imaj o kaydı yok sayar (boyut denetimi); ikmal kaydı ve totalizatör biçimi geriye uyumlu tutulmalıdır. Secure boot ve flash şifreleme ayrıca üretim yapılandırmasında açılır.
+**Kademeli dağıtım.** Sunucu bir sonraki gruba, bu gruptaki cihazlar kurulum sonucunu bildirmeden geçmez; geri alma oranı eşiği aşınca dağıtım durur (rehber §9.5).
+
+**Sınırlar.** NVS'te saklanan veri biçimi değişirse eski imaj o kaydı yok sayar (boyut denetimi); ikmal kaydı ve totalizatör biçimi geriye uyumlu tutulmalıdır. Secure boot ve flash şifreleme ayrıca üretim yapılandırmasında açılır.
 
 ## Ekran ve buzzer (FW-1316)
 

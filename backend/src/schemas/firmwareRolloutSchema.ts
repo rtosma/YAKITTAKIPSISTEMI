@@ -24,6 +24,10 @@ export const listFirmwareRolloutQuerySchema = z.object({
   status: z.enum(['DEVAM_EDIYOR', 'DURDURULDU', 'TAMAMLANDI']).optional()
 });
 
+export const haltFirmwareRolloutSchema = z.object({
+  reason: z.string().min(5, 'reason en az 5 karakter olmalıdır.').max(1000)
+});
+
 /** FW-1311 — POST /telemetry/firmware-status gövdesi (HMAC korumalı cihaz ucu). */
 export const firmwareStatusReportSchema = z.object({
   commandId: z.string({ message: 'commandId zorunludur.' }).min(1).max(64),
