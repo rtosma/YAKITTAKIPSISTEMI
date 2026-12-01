@@ -99,10 +99,38 @@ export async function recordRolloutDeviceResult(
 ): Promise<void> {
   return withTenant(async (client) => {
     await client.query(
+      // Cihaz kendi sonucunu bu arada bildirmişse (FW-1311) ACK/NACK onu ezmez.
       `UPDATE firmware_rollout_devices SET status = $3, failure_reason = $4, resolved_at = CURRENT_TIMESTAMP
-        WHERE rollout_id = $1 AND device_id = $2`,
+        WHERE rollout_id = $1 AND device_id = $2 AND status = 'GÖNDERILDI'`,
       [rolloutId, deviceId, status, failureReason]
     );
+  });
+}
+
+const REPORT_STATUS = { INSTALLED: 'BAŞARILI', FAILED: 'BAŞARISIZ', ROLLED_BACK: 'GERİ_ALINDI' } as const;
+
+/**
+ * FW-1311 — cihazın bildirdiği kurulum sonucu. Dağıtım satırı yalnızca o cihaza gönderilen komutun
+ * kimliğiyle bulunur; cihazın çalıştırdığı sürüm her durumda güncellenir.
+ */
+export async function recordDeviceFirmwareReport(
+  deviceId: string,
+  report: { commandId: string; status: keyof typeof REPORT_STATUS; reason?: string; version?: string; currentVersion: string }
+): Promise<{ rolloutUpdated: boolean }> {
+  return withTenant(async (client) => {
+    await client.query('UPDATE hardware_devices SET firmware_version = $2 WHERE device_id = $1', [deviceId, report.currentVersion]);
+    const res = await client.query(
+      `UPDATE firmware_rollout_devices SET status = $3, failure_reason = $4, resolved_at = CURRENT_TIMESTAMP
+        WHERE command_id = $1 AND device_id = $2 RETURNING id, rollout_id`,
+      [report.commandId, deviceId, REPORT_STATUS[report.status], report.status === 'INSTALLED' ? null : report.reason ?? report.status]
+    );
+    await writeAuditLog(client, {
+      action: `FIRMWARE_${report.status}`,
+      targetType: 'hardware_device',
+      targetId: deviceId,
+      afterValue: { ...report, rolloutId: res.rows[0]?.rollout_id ?? null }
+    });
+    return { rolloutUpdated: res.rows.length > 0 };
   });
 }
 

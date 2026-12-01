@@ -249,6 +249,7 @@ JSON: `{ "command": "<AD>", ...ek alanlar, "issuedAt": "<ISO>" }`. Bilinen komut
 | `FORCE_CUTOFF` | İkmal sırasında limit/süre aşımı ya da heartbeat zaman aşımı | Solenoidi/pompayı **derhal** kapat; `payload.reason`, `payload.sessionId` bilgi amaçlı |
 | `SET_K_FACTOR` | Operatör K-faktör değişikliği talep etti (`commandId`, `newKFactor` sayı) | §5'teki ACK akışını çalıştır |
 | `TIME_SYNC` | Cihazın imzaladığı `X-Timestamp`, sunucu saatinden **5 saniyeden fazla** sapıyor (IOT-307; henüz `AUTH-202.2`'nin 30 sn'lik sert reddine ulaşmadan, erkenden) | RTC'yi `payload.serverTime` (ISO 8601) ile eşitle; `payload.driftMs` bilgi amaçlı (+ = cihaz geride). Aynı cihaza 60 sn içinde tekrar basılmaz — kayıp mesaj varsa bir sonraki sapan istekte yeniden gelir |
+| `OTA_UPDATE` | Firmware dağıtımı başlatıldı (IOT-306) | §9.5: imzayı doğrula, ACK/NACK yayınla, boşta kur, sonucu bildir |
 
 **Komut protokolü — ack biçimi, zaman aşımı, idempotency (DOC-1202):** komutlar
 İKİ ailededir. `FORCE_CUTOFF`/`TIME_SYNC` **"ateşle-ve-unut"**dur — MQTT QoS 1
@@ -293,7 +294,7 @@ sequenceDiagram
   - **Bayat komut filtresi:** cihaz kalıcı MQTT oturumu kullandığı için broker, cihaz
     çevrimdışıyken gelen komutları saklayıp bağlanınca teslim eder. Bu yüzden `sessionId`
     taşıyan `FORCE_CUTOFF` yalnızca o oturum sürüyorsa uygulanır. `sessionId`'siz olan
-    2 dk'dan, `TIME_SYNC` 60 sn'den, `SET_K_FACTOR` 5 dk'dan eskiyse (`issuedAt`'e göre)
+    2 dk'dan, `TIME_SYNC` ve `OTA_UPDATE` 60 sn'den, `SET_K_FACTOR` 5 dk'dan eskiyse (`issuedAt`'e göre)
     yok sayılır. Bu yüzden sunucu her komuta `issuedAt` koymalıdır.
   - `commandId` taşıyan `FORCE_CUTOFF`/`TIME_SYNC` (IOT-305 kuyruğu) için cihaz
     `command/v1/{deviceId}/ack` topic'ine `{ "commandId", "status": "ACK" }` yayınlar; tanımadığı
@@ -664,6 +665,70 @@ bellekte saklayıp ağ gelince gönderir.
 
 ---
 
+## 9.5 Firmware güncelleme — OTA (FW-1311 ↔ IOT-306)
+
+Operatör dağıtımı başlatınca (`POST /firmware-rollouts`) ikmal yapmayan uygun cihazlara
+`command/v1/{deviceId}` üzerinden gider:
+
+```json
+{
+  "command": "OTA_UPDATE", "commandId": "8a7c…", "artifactId": "fwart-…",
+  "version": "1.1.0", "hardwareRevision": "rev-1",
+  "artifactUrl": "https://cdn.example.com/fw-1.1.0.bin",
+  "sha256": "<64 hex>", "signature": "<base64>", "issuedAt": "2026-12-01T10:00:00.000Z"
+}
+```
+
+**İmza.** ECDSA P-256 / SHA-256, DER, base64. İmzalanan metin (UTF-8, satır sonu `\n`, sonda satır sonu yok):
+
+```
+YAKITTAKIP-OTA-1
+<version>
+<hardwareRevision>
+<sha256, küçük hex>
+```
+
+Sürüm, donanım ve özet birlikte imzalandığı için eski bir imaj yeni sürüm gibi ya da başka bir
+donanıma sunulamaz. Adres imzaya girmez; içerik özetle zaten bağlıdır. İmza
+`firmware/tools/ota-sign.mjs` ile çevrimdışı atılır, sunucu gizli anahtarı **bilmez**. Açık
+anahtar cihaza üretimde yazılır; yazılmamışsa cihaz **her** güncellemeyi reddeder.
+
+**Cihazın kuralları.**
+
+- İmza indirmeden önce doğrulanır. Reddedilen komuta `NACK` yayınlanır ve sebep bildirilir.
+- İkmal sürerken komut reddedilir (`DISPENSE_IN_PROGRESS`), indirme başlamaz. Süren indirme kart
+  okununca bırakılır ve ikmalden sonra yeniden denenir. Yeniden başlatma yalnızca boşta yapılır.
+- İndirilen baytların özeti ve imajın içindeki sürüm tutmadan yuva etkinleştirilmez; çalışan yuvaya
+  hiç yazılmaz.
+- Yeni imaj önce denetimdedir: 10 dk içinde sunucudan imzalı bir isteğe 2xx alamazsa ya da sensörleri
+  çalışmazsa eski sürüme dönülür. İmaj çökerse bootloader kendisi döner.
+
+**Sonuç: `POST /telemetry/firmware-status`** (HMAC)
+
+```json
+{
+  "commandId": "8a7c…", "artifactId": "fwart-…", "version": "1.1.0",
+  "status": "ROLLED_BACK", "reason": "SERVER_UNREACHABLE", "currentVersion": "1.0.0"
+}
+```
+
+| `status` | Anlamı | Dağıtım satırı | `reason` |
+|---|---|---|---|
+| `INSTALLED` | Yeni imaj denetimi geçti, kalıcı | `BAŞARILI` | yok ya da `ALREADY_RUNNING` |
+| `FAILED` | Kurulmadı, eski sürüm hiç bırakılmadı | `BAŞARISIZ` | `BAD_SIGNATURE`, `NO_PUBLIC_KEY`, `WRONG_HARDWARE`, `DOWNGRADE`, `INSECURE_URL`, `BAD_PAYLOAD`, `DISPENSE_IN_PROGRESS`, `OTA_IN_PROGRESS`, `SUPERSEDED`, `HASH_MISMATCH`, `BAD_IMAGE`, `DOWNLOAD_FAILED`, `FLASH_ERROR`, `ATTEMPTS_EXHAUSTED`, `ACTIVATE_FAILED`, `ROLLBACK_FAILED` (bu sonuncuda yeni imaj çalışmaya devam eder) |
+| `ROLLED_BACK` | Kuruldu ama çalışmadı, eski sürüme dönüldü | `GERİ_ALINDI` | `BOOT_FAILED`, `SERVER_UNREACHABLE`, `READER_FAILED`, `SELF_TEST_FAILED` |
+
+- Cihaz sonucu ulaştırana kadar saklar (güç kesilse de). `200` → silinir, `400` → bırakılır, diğer her
+  yanıt → yeniden denenir.
+- `currentVersion` her bildirimde cihaz kaydına yazılır.
+- Komutun `ACK`'i yalnızca **kabul** demektir; kesin sonuç bu bildirimdir ve ACK'in yazdığını ezer.
+  Dağıtımın aşama kararı (%10 → %50 → %100) ise ACK'e bakar: kurulum dakikalar sürer, dağıtım çağrısı
+  beklemez. Sahada önce tek şantiyeye (`siteName`) dağıtıp sonucu görmek bu yüzden önerilir.
+- Alan sınırları (cihaz): `version` 31, `hardwareRevision` 64, `artifactUrl` 512 karakter; kimlik, sürüm
+  ve revizyonda yalnızca harf, rakam ve `-_.+:/` (revizyonda boşluk da).
+
+---
+
 ## 10. Operatör/portal uçları (bilgi — cihaz firmware'i çağırmaz)
 
 JWT ile korunur, `HARDWARE_DEVICE_MANAGER_ROLES` (`SUPER_ADMIN`,
@@ -697,6 +762,7 @@ Firmware bu dosyayı **derleme zamanında gömer**; [Operatör El Kitabı](OPERA
 - [ ] `command/v1/{deviceId}`'a abone; `FORCE_CUTOFF` → solenoidi anında kes
 - [ ] LoRaWAN: 15 baytlık düzen, big-endian sensör + LE float batarya, monotonik `uplinkCounter`
 - [ ] Akışmetre arızası/müdahale: yerelde kes/alarm ver, `POST /telemetry/device-fault` ile bildir (§9.4)
+- [ ] OTA: imzayı indirmeden önce doğrula, ikmale öncelik ver, denetimden geçmeyen imajı geri al, `POST /telemetry/firmware-status` ile bildir (§9.5)
 - [ ] Çevrimdışı kuyruk: monotonik `localSequenceId`; yalnızca `ACCEPTED`/`DUPLICATE_SKIPPED` silinir
 - [ ] `fail-open-policy`'yi `whitelistFreshnessHours`'tan sık çek ve önbelleğe al
 - [ ] Kalibrasyon: yeni K-faktörü yaz → `calibration-ack` (`ACK` + `appliedKFactor`)

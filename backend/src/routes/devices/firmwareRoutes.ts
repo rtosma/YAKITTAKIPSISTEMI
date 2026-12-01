@@ -1,20 +1,25 @@
-import { Router, Response } from 'express';
+import { Router, Request, Response } from 'express';
+import { runWithTenant } from '../../context/tenantContext';
 import { createFirmwareArtifact, getFirmwareArtifacts } from '../../db/adminDb';
 import {
   startFirmwareRollout,
   getFirmwareRollouts,
   getFirmwareRollout,
-  reportRolloutDeviceRollback
+  reportRolloutDeviceRollback,
+  reportDeviceFirmwareStatus
 } from '../../services/firmwareRolloutService';
 import {
   createFirmwareArtifactSchema,
   listFirmwareArtifactQuerySchema,
   startFirmwareRolloutSchema,
   listFirmwareRolloutQuerySchema,
-  reportRolloutRollbackSchema
+  reportRolloutRollbackSchema,
+  firmwareStatusReportSchema
 } from '../../schemas/firmwareRolloutSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
+import { hardwareAuthMiddleware } from '../../middleware/hardwareAuthMiddleware';
+import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 
 const router = Router();
@@ -118,9 +123,9 @@ router.get(
  *   post:
  *     summary: Cihaz Tarafı A/B Rollback Bildirimi (IOT-306, FW-1311 bağımlılığı)
  *     description: >
- *       AC: "Cihaz tarafı rollback sinyalinin izlenmesi." FW-1311 (güvenli
- *       OTA + A/B partition rollback) bu depoda YOK — cihazın kendisi bu
- *       endpoint'e bildirimde bulunduğu varsayılır.
+ *       AC: "Cihaz tarafı rollback sinyalinin izlenmesi." Operatörün elle
+ *       kaydı içindir; cihazlar sonucu POST /telemetry/firmware-status ile
+ *       kendileri bildirir (FW-1311).
  *     security:
  *       - bearerAuth: []
  */
@@ -132,6 +137,35 @@ router.post(
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const record = await reportRolloutDeviceRollback(req.params.id, req.params.deviceId, req.body.reason);
     res.json({ success: true, data: record });
+  })
+);
+
+/**
+ * @swagger
+ * /telemetry/firmware-status:
+ *   post:
+ *     summary: Cihazın Güncelleme Sonucu Bildirimi (FW-1311)
+ *     description: >
+ *       HMAC-doğrulamalı cihaz; OTA_UPDATE komutunun kesin sonucunu bildirir:
+ *       INSTALLED (yeni imaj sağlık denetimini geçti), FAILED (kurulmadı; ör.
+ *       BAD_SIGNATURE, HASH_MISMATCH, DOWNGRADE), ROLLED_BACK (çalışmadı, eski
+ *       sürüme dönüldü). Dağıtım satırı ve cihazın sürümü güncellenir.
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: Kaydedildi (rolloutUpdated, komutun bir dağıtıma ait olup olmadığı).
+ *       400:
+ *         description: Geçersiz gövde.
+ */
+router.post(
+  '/telemetry/firmware-status',
+  hardwareRateLimiter,
+  hardwareAuthMiddleware,
+  validateRequest({ body: firmwareStatusReportSchema }),
+  asyncHandler(async (req: Request, res: Response) => {
+    const hw = (req as any).authenticatedHardware as { deviceId: string; tenantId: string };
+    const data = await runWithTenant({ tenantId: hw.tenantId }, () => reportDeviceFirmwareStatus(hw.deviceId, req.body));
+    res.json({ success: true, data });
   })
 );
 

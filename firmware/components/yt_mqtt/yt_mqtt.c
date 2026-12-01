@@ -56,7 +56,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         s_connected = false;
         break;
     case MQTT_EVENT_DATA:
-        /* Komutlar küçüktür; parçalı (tampondan büyük) yük güvenle birleştirilemez → yok say. */
+        /* Parçalı (tampondan büyük) yük güvenle birleştirilemez → yok say. */
         if (e->current_data_offset != 0 || e->data_len != e->total_data_len) {
             ESP_LOGW(TAG, "parçalı MQTT yükü yok sayıldı (%d bayt)", e->total_data_len);
             break;
@@ -109,6 +109,8 @@ esp_err_t yt_mqtt_start(const yt_mqtt_config_t *cfg, yt_mqtt_command_cb cb)
         .session.keepalive = 30,
         .session.last_will = { .topic = s_status_topic, .msg = "OFFLINE", .msg_len = 7, .qos = 1, .retain = 0 },
         .network.reconnect_timeout_ms = 5000,
+        .buffer.size = 2560,     /* OTA_UPDATE (adres + imza) tek parça sığmalı */
+        .buffer.out_size = 1024,
     };
     s_client = esp_mqtt_client_init(&mc);
     if (!s_client) return ESP_FAIL;

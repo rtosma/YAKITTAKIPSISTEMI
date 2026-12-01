@@ -11,12 +11,14 @@
  * Ağ istekleri ayrı görevde (app_link) yürür; döngü onları beklemez.
  */
 #include <inttypes.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "app_console.h"
 #include "app_fault.h"
 #include "app_link.h"
 #include "app_offline.h"
+#include "app_ota.h"
 #include "app_ui.h"
 #include "driver/gpio.h"
 #include "esp_app_desc.h"
@@ -70,11 +72,11 @@ static TaskHandle_t s_main_task;
 static QueueHandle_t s_card_q;
 static QueueHandle_t s_card_removed_q;
 
-/* MQTT'den gelen ham komutlar (MQTT görevi → denetim döngüsü). */
-#define CMD_PAYLOAD_MAX 384
+/* MQTT'den gelen ham komutlar (MQTT görevi → denetim döngüsü; alan serbest bırakır). */
+#define CMD_PAYLOAD_MAX 2048   /* en büyüğü OTA_UPDATE (adres + imza) */
 typedef struct {
-    uint16_t len;
-    char data[CMD_PAYLOAD_MAX];
+    size_t len;
+    char *data;
 } cmd_msg_t;
 static QueueHandle_t s_cmd_q;
 
@@ -277,16 +279,20 @@ static void sync_marker(int64_t t)
 
 static void on_mqtt_command(const char *payload, size_t len)
 {
-    cmd_msg_t m;
-    if (len >= sizeof m.data) {
+    if (len > CMD_PAYLOAD_MAX) {
         ESP_LOGW(TAG, "komut çok uzun (%u bayt) — yok sayıldı", (unsigned)len);
+        return;
+    }
+    cmd_msg_t m = { .len = len, .data = malloc(len + 1) };
+    if (!m.data) {
+        ESP_LOGE(TAG, "komut için bellek yok — yok sayıldı");
         return;
     }
     memcpy(m.data, payload, len);
     m.data[len] = '\0';
-    m.len = (uint16_t)len;
     if (xQueueSend(s_cmd_q, &m, 0) != pdTRUE) {
         ESP_LOGW(TAG, "komut kuyruğu dolu — komut yok sayıldı");
+        free(m.data);
         return;
     }
     if (s_main_task) xTaskNotifyGive(s_main_task); /* FORCE_CUTOFF beklemesin */
@@ -415,45 +421,63 @@ static void on_calibration_ack(const yt_http_resp_t *r, int64_t t)
     }
 }
 
+static void handle_command(const char *json, size_t len, int64_t t)
+{
+    yt_cmd_t c;
+    yt_cmd_parse(json, len, &c);
+    yt_cmd_verdict_t v = yt_cmd_freshness(&c, s_session.session_id, yt_time_now_ms());
+    if (v != YT_CMD_APPLY) {
+        ESP_LOGW(TAG, "%s komutu yok sayıldı (%s%s%s)", c.name, yt_cmd_verdict_name(v),
+                 c.session_id[0] ? ", oturum " : "", c.session_id);
+        /* IOT-305 kuyruğu yeniden göndermesin: alındı, ama uygulanmadı. (OTA'da saat henüz
+         * eşitlenmediyse yanıtsız bırakılır: sunucunun 8 sn sonraki denemesi işlenir.) */
+        bool retry = c.type == YT_CMD_OTA_UPDATE && v == YT_CMD_IGNORE_CLOCK_UNTRUSTED;
+        if (c.command_id[0] && c.type != YT_CMD_SET_K_FACTOR && !retry) yt_mqtt_publish_ack(c.command_id, false);
+        return;
+    }
+    switch (c.type) {
+    case YT_CMD_FORCE_CUTOFF:
+        /* Etkisiz-yinelemeli: zaten kapalı bir solenoidi kapatmak zararsız (§3.6). */
+        ESP_LOGW(TAG, "MQTT kesme emri: FORCE_CUTOFF (%s)", c.reason[0] ? c.reason : "-");
+        if (yt_session_on_force_cutoff(&s_session, c.session_id, t)) app_ui_set_cutoff(c.reason);
+        yt_relay_apply(&s_session, true); /* döngünün sonunu beklemeden */
+        if (c.command_id[0]) yt_mqtt_publish_ack(c.command_id, true);
+        break;
+    case YT_CMD_TIME_SYNC:
+        ESP_LOGI(TAG, "MQTT saat eşitleme");
+        yt_time_observe_server(c.server_time_ms);
+        if (c.command_id[0]) yt_mqtt_publish_ack(c.command_id, true);
+        break;
+    case YT_CMD_SET_K_FACTOR:
+        on_set_k_factor(&c, t);
+        break;
+    case YT_CMD_OTA_UPDATE:
+        app_ota_command(json, len, session_busy(), t);
+        break;
+    case YT_CMD_UNKNOWN:
+        ESP_LOGW(TAG, "bilinmeyen komut: %s", c.name);
+        if (c.command_id[0]) yt_mqtt_publish_ack(c.command_id, false);
+        break;
+    default:
+        ESP_LOGW(TAG, "geçersiz komut yükü yok sayıldı");
+        break;
+    }
+}
+
 static void handle_commands(int64_t t)
 {
     cmd_msg_t m;
     while (s_cmd_q && xQueueReceive(s_cmd_q, &m, 0) == pdTRUE) {
-        yt_cmd_t c;
-        yt_cmd_parse(m.data, m.len, &c);
-        yt_cmd_verdict_t v = yt_cmd_freshness(&c, s_session.session_id, yt_time_now_ms());
-        if (v != YT_CMD_APPLY) {
-            ESP_LOGW(TAG, "%s komutu yok sayıldı (%s%s%s)", c.name, yt_cmd_verdict_name(v),
-                     c.session_id[0] ? ", oturum " : "", c.session_id);
-            /* IOT-305 kuyruğu yeniden göndermesin: alındı, ama uygulanmadı. */
-            if (c.command_id[0] && c.type != YT_CMD_SET_K_FACTOR) yt_mqtt_publish_ack(c.command_id, false);
-            continue;
-        }
-        switch (c.type) {
-        case YT_CMD_FORCE_CUTOFF:
-            /* Etkisiz-yinelemeli: zaten kapalı bir solenoidi kapatmak zararsız (§3.6). */
-            ESP_LOGW(TAG, "MQTT kesme emri: FORCE_CUTOFF (%s)", c.reason[0] ? c.reason : "-");
-            if (yt_session_on_force_cutoff(&s_session, c.session_id, t)) app_ui_set_cutoff(c.reason);
-            yt_relay_apply(&s_session, true); /* döngünün sonunu beklemeden */
-            if (c.command_id[0]) yt_mqtt_publish_ack(c.command_id, true);
-            break;
-        case YT_CMD_TIME_SYNC:
-            ESP_LOGI(TAG, "MQTT saat eşitleme");
-            yt_time_observe_server(c.server_time_ms);
-            if (c.command_id[0]) yt_mqtt_publish_ack(c.command_id, true);
-            break;
-        case YT_CMD_SET_K_FACTOR:
-            on_set_k_factor(&c, t);
-            break;
-        case YT_CMD_UNKNOWN:
-            ESP_LOGW(TAG, "bilinmeyen komut: %s", c.name);
-            if (c.command_id[0]) yt_mqtt_publish_ack(c.command_id, false);
-            break;
-        default:
-            ESP_LOGW(TAG, "geçersiz komut yükü yok sayıldı");
-            break;
-        }
+        handle_command(m.data, m.len, t);
+        free(m.data);
     }
+}
+
+/* Planlı yeniden başlatma (OTA): son mililitreler de yazılsın. */
+static void before_restart(void)
+{
+    yt_relay_force_off();
+    commit_totalizer(now_ms(), true);
 }
 
 static void link_init(void)
@@ -639,11 +663,13 @@ static void drive_link(int64_t t)
     link_kind_t done;
     const yt_http_resp_t *resp;
     if (app_link_poll(&done, &resp)) {
+        if (resp->status >= 200 && resp->status < 300) app_ota_on_server_ok();
         if (done == LINK_AUTH && s_session.state == YT_S_REQUESTING) on_auth(resp, t);
         else if (done == LINK_HEARTBEAT) on_heartbeat(resp, t);
         else if (done == LINK_FINALIZE && s_session.state == YT_S_FINALIZING) on_finalize(resp, t);
         else if (done == LINK_CALIBRATION && s_cal.pending) on_calibration_ack(resp, t);
         else if (done == LINK_FAULT) app_fault_on_response(resp, t);
+        else if (done == LINK_OTA) app_ota_on_response(resp, t);
         else if (done >= LINK_SYNC) app_offline_on_response(done, resp, t);
         app_link_release();
     }
@@ -659,6 +685,7 @@ static void drive_link(int64_t t)
     if (up && !was_up) {
         app_offline_on_network_up(t);
         app_fault_on_network_up(t);
+        app_ota_on_network_up(t);
     }
     was_up = up;
     if (!up) {
@@ -672,6 +699,9 @@ static void drive_link(int64_t t)
         return;
     }
 
+    /* İndirme sürerken ikinci bir TLS oturumu açılmaz (bellek); kart okununca indirme bırakılır. */
+    if (app_ota_blocks_link(t)) return;
+
     if (t >= s_next_try_ms) submit_session_request(t);
 
     /* Oturum isteği yoksa sırada kalibrasyon yanıtı. */
@@ -683,6 +713,8 @@ static void drive_link(int64_t t)
 
     /* Arıza/müdahale bildirimi arka plan işlerinden önce (FW-1315: anında). */
     if (!app_link_busy() && s_session.state != YT_S_REQUESTING) app_fault_next_request(t);
+
+    if (!app_link_busy() && s_session.state != YT_S_REQUESTING) app_ota_next_request(t);
 
     /* Sırada oturum/kalibrasyon isteği yoksa arka plan: kuyruk senkronu, liste yenileme. */
     if (!app_link_busy() && s_session.state != YT_S_REQUESTING) app_offline_next_request(t);
@@ -757,6 +789,7 @@ void app_main(void)
     /* 3) İmzalama öz-testi: tutmuyorsa sunucu hiçbir isteği kabul etmez — ikmale başlama. */
     if (!hmac_self_test()) {
         ESP_LOGE(TAG, "HMAC öz-testi BAŞARISIZ — ikmal devre dışı. (mbedTLS/derleme sorunu)");
+        app_ota_boot_failed();
         app_ui_state_t broken = { .session = &s_session, .fault = true };
         for (;;) {
             app_ui_update(&broken, now_ms());
@@ -769,6 +802,13 @@ void app_main(void)
     /* 4) Kalıcı durum: K-faktörü, totalizatör, yarım kalmış oturum. */
     store_restore(now_ms());
     app_fault_init();
+    app_ota_init(before_restart);
+#if YT_TEST_CRASH_ON_BOOT
+#if !CONFIG_YT_DEV_CONSOLE
+#error "YT_TEST_CRASH_ON_BOOT yalnızca QEMU testi içindir"
+#endif
+    abort();
+#endif
 
     /* 5) Girişler, akışmetre, kart kaynağı. */
     s_main_task = xTaskGetCurrentTaskHandle();
@@ -832,6 +872,7 @@ void app_main(void)
 #endif
         }
 
+        app_ota_update(session_busy() || s_cal.pending || pulses > 0, s_store_ok && s_meter_ok, t);
         drive_link(t);
         drive_offline_session(t);
         yt_session_tick(&s_session, yt_flow_session_liters(&s_flow), pulses > 0, t);

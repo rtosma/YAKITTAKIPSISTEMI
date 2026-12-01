@@ -166,11 +166,11 @@ static void test_report(void)
     f.id[0] = '\0';
     CHECK(yt_api_body_device_fault(b, sizeof b, &f) == 0);
 
-    CHECK(yt_api_parse_device_fault(200, "{}") == YT_API_OK);
-    CHECK(yt_api_parse_device_fault(400, "{}") == YT_API_REJECTED);
+    CHECK(yt_api_parse_report(200) == YT_API_OK);
+    CHECK(yt_api_parse_report(400) == YT_API_REJECTED);
     static const int retry[] = { 0, -1, 401, 403, 404, 429, 500, 503 };
     for (size_t i = 0; i < sizeof retry / sizeof retry[0]; i++)
-        CHECK(yt_api_parse_device_fault(retry[i], "{}") == YT_API_RETRY);
+        CHECK(yt_api_parse_report(retry[i]) == YT_API_RETRY);
 }
 
 void test_fault(void)

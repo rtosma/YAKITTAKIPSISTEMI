@@ -107,7 +107,7 @@ typedef struct {
 yt_api_outcome_t yt_api_parse_finalize(int http_status, const char *json, yt_api_finalize_result_t *r);
 
 /** POST /telemetry/device-fault: OK alındı (ya da mükerrer), REJECTED gövde geçersiz (bırak), RETRY geçici. */
-yt_api_outcome_t yt_api_parse_device_fault(int http_status, const char *json);
+yt_api_outcome_t yt_api_parse_report(int http_status);
 
 /** Yanıt saat sapması yüzünden mi reddedildi (önce saati düzelt, sonra yeniden dene). */
 bool yt_api_is_clock_rejection(int http_status, const char *json);

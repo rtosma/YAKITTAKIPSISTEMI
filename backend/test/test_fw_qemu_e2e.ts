@@ -1,5 +1,9 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import crypto from 'crypto';
+import fs from 'fs';
+import http from 'http';
+import type { AddressInfo } from 'net';
+import path from 'path';
 import { StringDecoder } from 'string_decoder';
 import Redis from 'ioredis';
 import mqtt from 'mqtt';
@@ -27,12 +31,17 @@ import { Client } from 'pg';
  *      presence ONLINE; portaldan kalibrasyon → cihaz uygular → HTTP ACK → sunucuda ONAYLANDI ve
  *      yeniden açılışta K korunur; ikmal sürerken kalibrasyon → NACK (DISPENSE_IN_PROGRESS);
  *      broker'dan FORCE_CUTOFF → röle kesilir, IOT-305 ack'i gelir, ikmal kaydedilir
+ *   G) Güvenli OTA (FW-1311; MQTT ve FW_E2E_OTA_DIR verilmişse): gerçek dağıtım (POST /firmware-rollouts)
+ *      → sahte imza: tek bayt indirilmeden ret; bozuk bayt: kurulmaz; indirme sırasında kart: indirme
+ *      bırakılır, ikmal yürür, sonra yeniden denenir; sağlam imaj kurulur ve kalıcı olur; eski sürüm ret;
+ *      açılışta çöken ve sunucuya ulaşamayan imajlar geri alınır — hepsinin sonucu sunucuda
  *
  * Girdiler (ortam):
  *   FW_E2E_FLASH  QEMU'nun göreceği flash imajı yolu (make_e2e_image.sh çıktısı)
  *   FW_QEMU_CMD   qemu-system-xtensa çağrısı (ör. CI'da `docker run -i --rm --network host …`)
  *   FW_E2E_MQTT_URL  broker (test sürecinden görüldüğü haliyle, ör. mqtt://localhost:1883);
  *                    kimlik MQTT_USERNAME / MQTT_PASSWORD
+ *   FW_E2E_OTA_DIR   make_ota_images.sh çıktıları + ota-key.pem (flash imajındaki ota_pub'ın gizli yarısı)
  */
 
 const FLASH = process.env.FW_E2E_FLASH;
@@ -41,6 +50,7 @@ const DEVICE_ID = 'ESP32-PUMP-01';
 const CARD = 'CARD-881201';
 const LOST_CARD = 'CARD-KAYIP-E2E';
 const MQTT_URL = process.env.FW_E2E_MQTT_URL;
+const OTA_DIR = process.env.FW_E2E_OTA_DIR;
 const API_URL = 'http://localhost:5000/api/v1';
 
 // eslint-disable-next-line no-control-regex
@@ -65,7 +75,7 @@ class Device {
         const line = buf.slice(0, i).replace(ANSI, '').replace(/\r$/, '');
         buf = buf.slice(i + 1);
         this.lines.push(line);
-        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
+        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
     this.proc.stdout.on('data', onData);
@@ -85,6 +95,22 @@ class Device {
       await new Promise((r) => setTimeout(r, 100));
     }
     throw new Error(`${timeoutMs / 1000} sn içinde görülmedi: ${re}`);
+  }
+
+  /** Çökmenin beklendiği yerde: eşleşen satıra kadar her şeyi (çökme çıktısı dahil) atlar. */
+  async skipTo(re: RegExp, timeoutMs: number): Promise<RegExpMatchArray> {
+    const deadline = Date.now() + timeoutMs;
+    for (; Date.now() < deadline; await new Promise((r) => setTimeout(r, 100))) {
+      for (; this.cursor < this.lines.length; this.cursor++) {
+        const m = this.lines[this.cursor].match(re);
+        if (m) {
+          this.cursor++;
+          return m;
+        }
+      }
+      if (this.exited) break;
+    }
+    throw new Error(`${timeoutMs / 1000} sn içinde gelmedi: ${re}`);
   }
 
   /** Bir sonraki eşleşen satırı bekler (daha önce okunanlar atlanır). */
@@ -383,6 +409,10 @@ async function run() {
     const leakAlarm = await alarmOf('UNAUTHORIZED_FLOW');
     check('F6: Ağ ve güç kesilse de iz kaybolmadı: açılışta bildirildi, sunucuda CRITICAL alarm',
       pend[1] === 'UNEXPECTED_FLOW' && leakAlarm?.severity === 'CRITICAL' && leakAlarm.category === 'UNAUTHORIZED_FLOW', JSON.stringify(leakAlarm));
+
+    if (MQTT_URL && OTA_DIR) {
+      await otaScenarios(dev, db, check, keys, (d) => { dev = d; });
+    }
   } finally {
     if (dev) await dev.powerCut();
     if (keys.length) await db.query('DELETE FROM transactions WHERE idempotency_key = ANY($1)', [keys]);
@@ -422,6 +452,174 @@ async function ownerToken(): Promise<string> {
   redis.disconnect();
   const login = await api('POST', '/auth/login', { username: 'camsa', password: '123456' });
   return login.body.accessToken as string;
+}
+
+async function otaScenarios(dev: Device, db: Client, check: Check, keys: string[], replaced: (d: Device) => void): Promise<void> {
+  const { signImage, signManifest } = (await import(path.resolve('../firmware/tools/ota-sign.mjs'))) as {
+    signImage: (pem: string, image: Buffer, hw: string) => { version: string; sha256: string; signature: string };
+    signManifest: (pem: string, m: { version: string; hardwareRevision: string; sha256: string }) => string;
+  };
+  const HW = 'rev-1';
+  const pem = fs.readFileSync(path.join(OTA_DIR as string, 'ota-key.pem'), 'utf8');
+  const attackerPem = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;
+  const image = (v: string) => fs.readFileSync(path.join(OTA_DIR as string, `ota-${v}.bin`));
+  const token = await ownerToken();
+
+  // İmaj sunucusu: cihaz 10.0.2.2 üzerinden indirir. kbps > 0 ise yavaşlatılır.
+  let served: Buffer = Buffer.alloc(0);
+  let kbps = 0;
+  let hits = 0;
+  const cdn = http.createServer((_req, res) => {
+    hits++;
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': served.length });
+    if (!kbps) return void res.end(served);
+    const body = served;
+    let off = 0;
+    const timer = setInterval(() => {
+      const n = Math.min(body.length - off, (kbps * 1024) / 10);
+      res.write(body.subarray(off, off + n));
+      off += n;
+      if (off >= body.length) { clearInterval(timer); res.end(); }
+    }, 100);
+    res.on('close', () => clearInterval(timer));
+  });
+  await new Promise<void>((r) => cdn.listen(0, '0.0.0.0', r));
+  const url = `http://10.0.2.2:${(cdn.address() as AddressInfo).port}/fw.bin`;
+
+  const artifactId = `fwart-e2e-${crypto.randomBytes(4).toString('hex')}`;
+  const before = (await db.query('SELECT hardware_revision, firmware_version, status FROM hardware_devices WHERE device_id = $1', [DEVICE_ID])).rows[0];
+  await db.query(`UPDATE hardware_devices SET hardware_revision = $2, firmware_version = '1.0.0', status = 'AKTİF' WHERE device_id = $1`, [DEVICE_ID, HW]);
+  await db.query(
+    `INSERT INTO firmware_artifacts (id, version, hardware_revision, artifact_url, sha256, signature, created_by) VALUES ($1,'0.0.0',$2,$3,$4,'-','e2e')`,
+    [artifactId, HW, url, '0'.repeat(64)]);
+  const rollouts: string[] = [];
+  /** Artefaktı yayınla ve gerçek dağıtımı başlat (komut MQTT ile gider; ACK/NACK beklenir). */
+  const roll = async (m: { version: string; sha256: string; signature: string }) => {
+    await db.query('UPDATE firmware_artifacts SET version = $2, sha256 = $3, signature = $4 WHERE id = $1', [artifactId, m.version, m.sha256, m.signature]);
+    const res = await api('POST', '/firmware-rollouts', { firmwareArtifactId: artifactId }, token);
+    const id = res.body?.data?.rollout?.id as string | undefined;
+    if (id) rollouts.push(id);
+    return { id, status: res.body?.data?.rollout?.status as string | undefined, raw: res };
+  };
+  const row = async (rolloutId?: string) =>
+    (await db.query('SELECT status, failure_reason FROM firmware_rollout_devices WHERE rollout_id = $1', [rolloutId])).rows[0];
+  const version = async () => (await db.query('SELECT firmware_version FROM hardware_devices WHERE device_id = $1', [DEVICE_ID])).rows[0].firmware_version;
+
+  try {
+    await dev.idle(60000);
+    await dev.seen(/MQTT bağlandı/, 30000);
+    await dev.seen(/yuva ota_0, sürüm 1\.0\.0, donanım rev-1, güncelleme açık/, 5000);
+
+    // G1 — geçersiz imza (başka anahtarla imzalı).
+    const good = image('1.1.0');
+    served = good;
+    const bad = await roll(signImage(attackerPem, good, HW));
+    await dev.waitFor(/güncelleme REDDEDİLDİ \(BAD_SIGNATURE\)/, 20000);
+    await dev.waitFor(/sonuç sunucuya bildirildi: FAILED/, 30000);
+    const badRow = await row(bad.id);
+    check('G1: FW-1311 AC — geçersiz imzalı güncelleme reddedildi: tek bayt indirilmedi, dağıtım durdu, sebep sunucuda',
+      hits === 0 && bad.status === 'DURDURULDU' && badRow?.status === 'BAŞARISIZ' && badRow.failure_reason === 'BAD_SIGNATURE',
+      `istek=${hits}, dağıtım=${bad.status}, satır=${JSON.stringify(badRow)}`);
+
+    // G2 — imza geçerli, sunulan baytlar değiştirilmiş (CDN'e sızılmış).
+    const tampered = Buffer.from(good);
+    tampered[Math.floor(tampered.length / 2)] ^= 0x01;
+    served = tampered;
+    const tam = await roll(signImage(pem, good, HW));
+    await dev.waitFor(/güncelleme kabul edildi: 1\.0\.0 → 1\.1\.0/, 20000);
+    await dev.waitFor(/SHA-256 imzalı özetle tutmuyor/, 90000);
+    await dev.waitFor(/sonuç sunucuya bildirildi: FAILED/, 30000);
+    const tamRow = await row(tam.id);
+    check('G2: Baytları değiştirilmiş imaj kurulmadı (ACK edilmiş olsa da satır BAŞARISIZ)',
+      tamRow?.status === 'BAŞARISIZ' && tamRow.failure_reason === 'HASH_MISMATCH', JSON.stringify(tamRow));
+
+    // G3 — indirme sürerken kart: ikmal öncelikli.
+    served = good;
+    kbps = 40; // ~20 sn
+    const inst = await roll(signImage(pem, good, HW));
+    await dev.waitFor(/indiriliyor: 1\.1\.0/, 60000);
+    await new Promise((r) => setTimeout(r, 3000));
+    const cardAt = Date.now();
+    dev.send(`kart ${CARD}`);
+    await dev.waitFor(/indirme bırakılıyor: ikmal önceliği/, 5000);
+    const auth = await dev.waitFor(/yetki verildi: oturum (\S+),/, 20000);
+    const waited = Date.now() - cardAt;
+    keys.push(`${DEVICE_ID}:${auth[1]}`);
+    dev.send('akis 6 120');
+    const saved = await dev.waitFor(/ikmal kaydedildi: oturum (\S+), ([\d.]+) L, (\S+)/, 60000);
+    check('G3: FW-1311 AC/not — indirme sırasında kart okundu: indirme bırakıldı, ikmal yapıldı ve kaydedildi',
+      saved[1] === auth[1] && Number(saved[2]) === 6 && waited < 10000, `yetki ${waited} ms'de, ${saved[2]} L, ${saved[3]}`);
+
+    // G4 — ikmalden sonra kendiliğinden yeniden denenir, kurulur, denetimi geçer, kalıcı olur.
+    kbps = 0;
+    await dev.waitFor(/indiriliyor: 1\.1\.0/, 120000);
+    await dev.waitFor(/indirme: doğrulandı/, 60000);
+    await dev.waitFor(/yeni sürümle yeniden başlatılıyor: 1\.1\.0 \(ota_1\)/, 60000);
+    const tot = await dev.waitFor(/K-faktörü [\d.]+ pals\/L, totalizatör ([\d.]+) L/, 30000);
+    await dev.waitFor(/yuva ota_1, sürüm 1\.1\.0/, 10000);
+    await dev.waitFor(/yeni imaj DENETİMDE/, 5000);
+    await dev.waitFor(/yeni sürüm doğrulandı ve KALICI: 1\.1\.0/, 60000);
+    await dev.waitFor(/sonuç sunucuya bildirildi: INSTALLED/, 30000);
+    const instRow = await row(inst.id);
+    check('G4: İmzalı imaj kuruldu, sağlık denetimini geçti, kalıcı oldu; sayaç korundu; sunucuda BAŞARILI ve sürüm 1.1.0',
+      instRow?.status === 'BAŞARILI' && (await version()) === '1.1.0' && Number(tot[1]) > 0, `${JSON.stringify(instRow)}, totalizatör=${tot[1]}`);
+
+    await dev.powerCut();
+    dev = new Device('G');
+    replaced(dev);
+    const persisted = await dev.waitFor(/yuva (\S+), sürüm (\S+), /, 30000);
+    check('G5: Güç kesilip açılınca yeni sürümle devam (onaylanmış imaj geri alınmaz)', persisted[1] === 'ota_1' && persisted[2] === '1.1.0',
+      `${persisted[1]} ${persisted[2]}`);
+    await dev.seen(/MQTT bağlandı/, 60000);
+    await dev.seen(/çevrimdışı listeler/, 60000); // ilk imzalı yanıt: saat eşit
+
+    // G6 — eski (geçerli imzalı) sürüme döndürme girişimi.
+    const sha = crypto.createHash('sha256').update(good).digest('hex');
+    const down = await roll({ version: '1.0.5', sha256: sha, signature: signManifest(pem, { version: '1.0.5', hardwareRevision: HW, sha256: sha }) });
+    await dev.waitFor(/güncelleme REDDEDİLDİ \(DOWNGRADE\)/, 20000);
+    await dev.waitFor(/sonuç sunucuya bildirildi: FAILED/, 30000);
+    check('G6: Eski sürüm geçerli imzayla bile kurulmaz', (await row(down.id))?.failure_reason === 'DOWNGRADE', JSON.stringify(await row(down.id)));
+
+    // G7 — açılışta çöken imaj: bootloader eski yuvaya döner.
+    served = image('1.2.0');
+    const crash = await roll(signImage(pem, served, HW));
+    await dev.waitFor(/yeni sürümle yeniden başlatılıyor: 1\.2\.0/, 120000);
+    await dev.skipTo(/GERİ ALINDI: 1\.2\.0 çalışmadı \(BOOT_FAILED\)/, 60000);
+    await dev.waitFor(/sonuç sunucuya bildirildi: ROLLED_BACK/, 60000);
+    const crashRow = await row(crash.id);
+    check('G7: FW-1311 AC — çöken imaj kendiliğinden geri alındı, eski sürüm çalışıyor, sunucuda GERİ_ALINDI',
+      crashRow?.status === 'GERİ_ALINDI' && crashRow.failure_reason === 'BOOT_FAILED' && (await version()) === '1.1.0', JSON.stringify(crashRow));
+
+    // G8 — imaj çalışıyor ama sunucuya ulaşamıyor: süre dolunca geri alınır.
+    await dev.seen(/çevrimdışı listeler/, 60000);
+    served = image('1.3.0');
+    const mute = await roll(signImage(pem, served, HW));
+    await dev.waitFor(/yeni sürümle yeniden başlatılıyor: 1\.3\.0/, 120000);
+    dev.setLink(false);
+    await dev.waitFor(/sürüm 1\.3\.0/, 30000);
+    await dev.waitFor(/sağlık denetimi geçilemedi \(SERVER_UNREACHABLE\) — GERİ ALINIYOR/, 90000);
+    await dev.waitFor(/GERİ ALINDI: 1\.3\.0 çalışmadı \(SERVER_UNREACHABLE\)/, 30000);
+    dev.setLink(true);
+    await dev.waitFor(/sonuç sunucuya bildirildi: ROLLED_BACK/, 90000);
+    const muteRow = await row(mute.id);
+    check('G8: FW-1311 AC — sunucuya ulaşamayan imaj geri alındı; ağ gelince sonucu bildirildi',
+      muteRow?.status === 'GERİ_ALINDI' && muteRow.failure_reason === 'SERVER_UNREACHABLE' && (await version()) === '1.1.0', JSON.stringify(muteRow));
+
+    // G9 — geri dönen cihaz ikmale hazır.
+    dev.send(`kart ${CARD}`);
+    const again = await dev.waitFor(/yetki verildi: oturum (\S+),/, 60000);
+    keys.push(`${DEVICE_ID}:${again[1]}`);
+    dev.send('akis 4 120');
+    const savedAgain = await dev.waitFor(/ikmal kaydedildi: oturum (\S+), ([\d.]+) L, (\S+)/, 60000);
+    check('G9: Geri alma sonrası ikmal olağan sürüyor', Number(savedAgain[2]) === 4 && savedAgain[3] === 'DOĞRULANDI', `${savedAgain[2]} L, ${savedAgain[3]}`);
+  } finally {
+    cdn.closeAllConnections();
+    cdn.close();
+    await db.query('DELETE FROM firmware_rollouts WHERE id = ANY($1)', [rollouts]);
+    await db.query('DELETE FROM firmware_artifacts WHERE id = $1', [artifactId]);
+    await db.query('UPDATE hardware_devices SET hardware_revision = $2, firmware_version = $3, status = $4 WHERE device_id = $1',
+      [DEVICE_ID, before.hardware_revision, before.firmware_version, before.status]);
+  }
 }
 
 async function mqttScenarios(dev: Device, db: Client, check: Check, keys: string[], calibrationIds: string[]): Promise<Device> {

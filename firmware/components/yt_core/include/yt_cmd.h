@@ -31,6 +31,7 @@ typedef enum {
     YT_CMD_FORCE_CUTOFF,
     YT_CMD_TIME_SYNC,
     YT_CMD_SET_K_FACTOR,
+    YT_CMD_OTA_UPDATE,     /* ayrıntılar: yt_ota_parse (FW-1311) */
 } yt_cmd_type_t;
 
 typedef struct {
@@ -56,10 +57,13 @@ yt_cmd_type_t yt_cmd_parse(const char *json, size_t len, yt_cmd_t *out);
  *  - TIME_SYNC: YT_CMD_TIME_SYNC_MAX_AGE_MS'den eskiyse ya da cihaz saati henüz güvenilir
  *    değilse yok sayılır (o durumda ilk HTTP yanıtının Date başlığı eşitler).
  *  - SET_K_FACTOR: sunucunun 5 dk'lık penceresi geçtiyse yok sayılır (zaten ZAMAN_ASIMI).
+ *  - OTA_UPDATE: YT_CMD_OTA_MAX_AGE_MS'den eskiyse (sunucu ~30 sn'de yanıtsız deyip dağıtımı
+ *    durdurmuş olabilir) ya da saat güvenilmezse yok sayılır.
  * now_ms = 0 → saat güvenilir değil (yaş hesaplanamaz).
  */
 #define YT_CMD_CUTOFF_MAX_AGE_MS (2 * 60 * 1000)
 #define YT_CMD_TIME_SYNC_MAX_AGE_MS (60 * 1000)
+#define YT_CMD_OTA_MAX_AGE_MS (60 * 1000)
 
 typedef enum {
     YT_CMD_APPLY = 0,

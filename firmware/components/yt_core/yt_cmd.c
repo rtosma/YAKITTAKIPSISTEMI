@@ -74,6 +74,8 @@ yt_cmd_type_t yt_cmd_parse(const char *json, size_t len, yt_cmd_t *out)
         }
         /* Kimliksiz kalibrasyon yanıtlanamaz → geçersiz. Değer aralığını uygulayan karar verir (NACK). */
         out->type = out->command_id[0] ? YT_CMD_SET_K_FACTOR : YT_CMD_INVALID;
+    } else if (strcmp(out->name, "OTA_UPDATE") == 0) {
+        out->type = out->command_id[0] ? YT_CMD_OTA_UPDATE : YT_CMD_INVALID;
     } else {
         out->type = YT_CMD_UNKNOWN;
     }
@@ -99,6 +101,9 @@ yt_cmd_verdict_t yt_cmd_freshness(const yt_cmd_t *c, const char *active_session_
     case YT_CMD_TIME_SYNC:
         if (now_ms <= 0) return YT_CMD_IGNORE_CLOCK_UNTRUSTED;
         return older_than(c, now_ms, YT_CMD_TIME_SYNC_MAX_AGE_MS) ? YT_CMD_IGNORE_STALE : YT_CMD_APPLY;
+    case YT_CMD_OTA_UPDATE:
+        if (now_ms <= 0) return YT_CMD_IGNORE_CLOCK_UNTRUSTED;
+        return older_than(c, now_ms, YT_CMD_OTA_MAX_AGE_MS) ? YT_CMD_IGNORE_STALE : YT_CMD_APPLY;
     case YT_CMD_SET_K_FACTOR:
         return older_than(c, now_ms, YT_CALIBRATION_WINDOW_MS) ? YT_CMD_IGNORE_STALE : YT_CMD_APPLY;
     default:

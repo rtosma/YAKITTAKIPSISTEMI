@@ -28,3 +28,4 @@ void test_lists(void);
 void test_list_api(void);
 void test_ui(void);
 void test_fault(void);
+void test_ota(void);

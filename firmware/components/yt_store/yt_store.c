@@ -217,17 +217,37 @@ esp_err_t yt_store_save_policy(const yt_failopen_policy_t *p)
     return commit(s_main, nvs_set_blob(s_main, "fo_policy", p, sizeof *p));
 }
 
-esp_err_t yt_store_load_faults(void *buf, size_t size)
+static esp_err_t load_exact(const char *key, void *buf, size_t size)
 {
     if (!s_ready) return ESP_ERR_INVALID_STATE;
     size_t len = size;
-    esp_err_t err = nvs_get_blob(s_main, "faults", buf, &len);
+    esp_err_t err = nvs_get_blob(s_main, key, buf, &len);
     if (err == ESP_OK && len != size) err = ESP_ERR_INVALID_SIZE;
     return err;
 }
 
-esp_err_t yt_store_save_faults(const void *buf, size_t size)
+static esp_err_t save_blob(const char *key, const void *buf, size_t size)
 {
     if (!s_ready) return ESP_ERR_INVALID_STATE;
-    return commit(s_main, nvs_set_blob(s_main, "faults", buf, size));
+    return commit(s_main, nvs_set_blob(s_main, key, buf, size));
+}
+
+esp_err_t yt_store_load_faults(void *buf, size_t size)
+{
+    return load_exact("faults", buf, size);
+}
+
+esp_err_t yt_store_save_faults(const void *buf, size_t size)
+{
+    return save_blob("faults", buf, size);
+}
+
+esp_err_t yt_store_load_ota(void *buf, size_t size)
+{
+    return load_exact("ota", buf, size);
+}
+
+esp_err_t yt_store_save_ota(const void *buf, size_t size)
+{
+    return save_blob("ota", buf, size);
 }
