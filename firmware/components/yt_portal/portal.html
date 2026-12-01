@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cihaz kurulumu</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c2430;--soft:#5c6675;--line:#d5dae1;--go:#0b6b4f;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e8ecf1;--soft:#9aa5b4;--line:#333d4a;--go:#2fae86;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:30rem;margin:0 auto;padding:1rem}
+h1{font-size:1.25rem;margin:.25rem 0}
+p{margin:.25rem 0 1rem;color:var(--soft)}
+form,section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem}
+label{display:block;margin:.9rem 0 .25rem;font-weight:600}
+label:first-child{margin-top:0}
+small{display:block;color:var(--soft);font-weight:400}
+input,select,button{width:100%;font:inherit;padding:.7rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus,button:focus,summary:focus{outline:3px solid var(--go);outline-offset:1px}
+input.bad{border-color:var(--bad)}
+button{margin-top:1.2rem;background:var(--go);border-color:var(--go);color:#fff;font-weight:700}
+button[disabled]{opacity:.5}
+button.plain{margin:.4rem 0 0;background:none;color:var(--go);font-weight:600}
+details{margin-top:1.1rem;border-top:1px solid var(--line);padding-top:.8rem}
+summary{font-weight:600;cursor:pointer}
+.err{color:var(--bad);font-weight:600;min-height:1.4em;margin-top:.8rem}
+.row{display:flex;gap:.5rem;align-items:center;font-weight:400}
+.row input{width:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Cihaz kurulumu</h1>
+<p id="info">Yükleniyor…</p>
+<form id="f" autocomplete="off">
+<label for="nets">WiFi ağı</label>
+<select id="nets"><option value="">Ağlar aranıyor…</option></select>
+<button type="button" class="plain" id="rescan">Yeniden ara</button>
+<label for="ssid">Ağ adı <small>Listede yoksa elle yazın.</small></label>
+<input id="ssid" name="ssid" maxlength="32" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="pass">WiFi parolası</label>
+<input id="pass" name="pass" type="password" maxlength="64" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label class="row"><input type="checkbox" id="show"> Parolayı göster</label>
+<label for="server">Sunucu adresi <small>Örnek: yakit.example.com</small></label>
+<input id="server" name="server" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="claim">Eşleştirme kodu <small id="claimhint">Panelde "Yeni Cihaz Eşleştir" ile üretilir, 15 dakika geçerlidir.</small></label>
+<input id="claim" name="claim" maxlength="20" autocapitalize="characters" autocorrect="off" spellcheck="false">
+<label for="tank">Tank adı <small>Kodu üretirken tank seçildiyse boş bırakın.</small></label>
+<input id="tank" name="tank" maxlength="63">
+<details>
+<summary>Gelişmiş</summary>
+<label for="device">Cihaz kimliği <small>Etikettekiyle aynı olmalı.</small></label>
+<input id="device" name="device" maxlength="63" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="mqtt">MQTT adresi <small>Örnek: mqtts://yakit.example.com:8883</small></label>
+<input id="mqtt" name="mqtt" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="mqtt_user">MQTT kullanıcısı</label>
+<input id="mqtt_user" name="mqtt_user" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="mqtt_pass">MQTT parolası</label>
+<input id="mqtt_pass" name="mqtt_pass" type="password">
+</details>
+<div class="err" id="err" role="alert"></div>
+<button id="go">Kur</button>
+</form>
+<section id="done" hidden><h1>Kurulum tamam</h1><p>Cihaz yeniden başlıyor. Ekranda HAZIR yazısını bekleyin; bu ağ kapanacak.</p></section>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)},first=true,busy=false,lost=0;
+function scan(){
+  $('rescan').disabled=true;
+  fetch('/api/scan').then(function(r){return r.json()}).then(function(l){
+    var s=$('nets');s.textContent='';
+    var o=document.createElement('option');o.value='';o.textContent=l.length?'Ağ seçin':'Ağ bulunamadı';s.appendChild(o);
+    l.forEach(function(n){var o=document.createElement('option');o.value=n.ssid;o.textContent=n.ssid+(n.open?' (açık)':'')+' · '+(n.rssi>-60?'güçlü':n.rssi>-75?'orta':'zayıf');s.appendChild(o)});
+  }).catch(function(){}).then(function(){$('rescan').disabled=false});
+}
+function fail(text,field){
+  $('err').textContent=text||'';
+  ['ssid','pass','server','claim','device','tank','mqtt'].forEach(function(i){$(i).className=i===field?'bad':''});
+  if(field&&$(field)){var d=$(field).closest('details');if(d)d.open=true;$(field).focus()}
+}
+function setBusy(b){busy=b;$('go').disabled=b;$('go').textContent=b?'Bağlanılıyor, bekleyin…':'Kur'}
+function poll(){
+  fetch('/api/state').then(function(r){return r.json()}).then(function(s){
+    lost=0;
+    if(first){
+      first=false;
+      $('server').value=s.server||'';$('device').value=s.deviceId||'';$('tank').value=s.tank||'';$('mqtt').value=s.mqtt||'';
+      if(s.ssid)$('ssid').value=s.ssid;
+    }
+    if(s.claimed)$('claimhint').textContent='Cihaz eşleştirilmiş. Yalnızca ağ ayarını değiştirecekseniz boş bırakın.';
+    $('info').textContent=s.deviceId+' · sürüm '+s.version+' · portal '+Math.ceil(s.left/60)+' dk içinde kapanır';
+    if(s.phase==='done'){$('f').hidden=true;$('done').hidden=false;return}
+    if(s.phase==='busy')setBusy(true);
+    else{if(busy){setBusy(false);fail(s.error,s.field)}}
+    setTimeout(poll,1500);
+  }).catch(function(){
+    lost++;
+    if(lost>4)$('info').textContent='Cihazla bağlantı koptu. Telefonun hâlâ kurulum ağında olduğunu kontrol edin; kurulum bittiyse bu olağandır.';
+    setTimeout(poll,2000);
+  });
+}
+$('nets').onchange=function(){if(this.value)$('ssid').value=this.value};
+$('rescan').onclick=scan;
+$('show').onchange=function(){$('pass').type=this.checked?'text':'password'};
+$('f').onsubmit=function(e){
+  e.preventDefault();fail('');setBusy(true);
+  fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-YT-Setup':'1'},body:new URLSearchParams(new FormData($('f')))})
+  .then(function(r){return r.json().then(function(j){if(r.status!==202){setBusy(false);fail(j.error,j.field)}})})
+  .catch(function(){});
+};
+scan();poll();
+</script>
+</body>
+</html>

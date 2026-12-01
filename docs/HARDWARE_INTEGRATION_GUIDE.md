@@ -414,15 +414,30 @@ Geri alma: operatör `POST /devices/{deviceId}/calibration/rollback` ile bir
 
 | Uç | Kimlik | Gövde | Yanıt |
 |---|---|---|---|
-| `POST /devices/claim-codes` | JWT (operatör) | `{ siteName, deviceName, expiresInMinutes? }` | `{ code, expiresAt, ... }` |
-| `POST /devices/claim` | **yok** (kod = kimlik) | `{ code, deviceId, serialNumber?, macAddress?, model?, hardwareRevision? }` | `{ deviceId, name, siteName, secret }` |
+| `POST /devices/claim-codes` | JWT (operatör) | `{ siteName, deviceName, tankName?, expiresInMinutes? }` | `{ code, expiresAt, ... }` |
+| `POST /devices/claim` | **yok** (kod = kimlik) | `{ code, deviceId, serialNumber?, macAddress?, model?, hardwareRevision? }` | `{ deviceId, name, siteName, tenantId, tankName, secret }` |
 
 - `deviceId`: `^[A-Za-z0-9_-]{3,64}$`, global benzersiz, `X-Device-ID` ile birebir
   aynı olacak.
 - `secret` **yalnızca claim yanıtında** döner, tekrar alınamaz. Kaybolursa
   operatör `POST /hardware-devices/{deviceId}/rotate-secret` ile yenisini üretir.
 - Claim kodu: yüksek entropili, **tek kullanımlık**, süreli (varsayılan 15 dk).
-  Süresi dolmuş/kullanılmış kod `410`/`409` döner.
+  Geçersiz / süresi dolmuş kod `403` (`CLAIM_CODE_INVALID` / `CLAIM_CODE_EXPIRED`), kullanılmış kod
+  `409` (`CLAIM_CODE_ALREADY_USED`), kayıtlı kimlik `409` (`DEVICE_ID_TAKEN`) döner.
+- **Yanıt yolda kaybolursa** aynı cihaz (aynı `deviceId` **ve** aynı `macAddress`) kodun süresi içinde
+  aynı isteği yineler; yeni secret alır, önceki geçersizdir. `macAddress` bu yüzden gönderilmelidir.
+- `tankName`: kod üretilirken seçilen tank. Cihaz kaydına yazılır ve cihaza döner, sahada elle yazılmaz.
+- **MQTT kimliği bu yanıtta verilmez.** Broker kimliği bugün bütün cihazlarda ortaktır (§3.1); kod
+  üretebilen bir müşteri onu alıp başka firmaların cihazlarına komut gönderebilirdi. Cihaz başına MQTT
+  kimliği gelene kadar teknisyen portalda elle girer (girilmezse cihaz MQTT'siz çalışır).
+
+### 6.1 Kurulum portalı (FW-1317)
+
+Referans firmware'de servis düğmesine 5 sn basınca cihaz **kurulum kipiyle** yeniden başlar: kendi WPA2
+ağını (`YAKIT-XXXXXX`) açar, parola her seferinde rastgeledir ve yalnızca cihaz ekranındadır. Teknisyen
+telefonla bağlanır, açılan sayfaya WiFi, sunucu adresi ve eşleştirme kodunu yazar. Cihaz ağa katılır,
+`POST /devices/claim` çağırır, ancak başarılıysa ayarları yazar ve yeniden başlar. Portal kurulum bitince
+ya da 10 dk sonra kapanır; enerji kesilirse de kapanır. Bu kipte ikmal yapılmaz.
 
 ---
 
@@ -756,7 +771,7 @@ Firmware bu dosyayı **derleme zamanında gömer**; [Operatör El Kitabı](OPERA
 
 ## 11. Firmware kontrol listesi
 
-- [ ] Claim akışı: kod al → `POST /devices/claim` → secret'ı güvenli sakla
+- [ ] Claim akışı: kod al → `POST /devices/claim` (`macAddress` ile) → secret'ı güvenli sakla; kurulum portalı kalıcı açık kalmaz (§6.1)
 - [ ] Her HTTP isteğinde 4 HMAC başlığı; her istekte **yeni nonce**
 - [ ] RTC/NTP senkronu — zaman damgası ±30 sn içinde kalmalı
 - [ ] Gövdesiz istekte `{}` imzala

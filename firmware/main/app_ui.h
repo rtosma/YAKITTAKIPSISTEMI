@@ -10,6 +10,7 @@
 
 #include "driver/i2c_master.h"
 #include "yt_session.h"
+#include "yt_ui.h"
 
 /** bus NULL ise ekran yok (yalnız buzzer ve log). */
 void app_ui_start(i2c_master_bus_handle_t bus);
@@ -30,6 +31,10 @@ typedef struct {
     bool leak;
     bool no_flow_warning;
     bool net_up;
+    bool setup_required;
+    yt_ui_setup_t setup;
+    const char *setup_ssid;
+    const char *setup_pass;
 } app_ui_state_t;
 
 /** Denetim döngüsünden her turda. */

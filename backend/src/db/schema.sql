@@ -499,6 +499,8 @@ CREATE TABLE IF NOT EXISTS device_claim_codes (
     redeemed_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+-- FW-1317: cihazın bağlanacağı tank; claim yanıtıyla cihaza da gider (sahada elle yazılmaz).
+ALTER TABLE device_claim_codes ADD COLUMN IF NOT EXISTS tank_name VARCHAR(128);
 
 -- ==============================================================================
 -- [FUEL-404.1] K-Factor Uzaktan Kalibrasyon — Komut, Ack, Geri Alma, Geçmiş

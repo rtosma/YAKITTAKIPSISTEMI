@@ -10,7 +10,9 @@
     "plaka": "34 ABC 1234",
     "litre": "9999.9",
     "debi": "99.9",
-    "kod": "ABCDEFGHIJK"
+    "kod": "ABCDEFGHIJK",
+    "ag": "YAKIT-A1B2C3",
+    "parola": "abcdefgh23"
   },
   "screens": [
     "BEKLEME",
@@ -20,7 +22,8 @@
     "AKIS",
     "TAMAMLANDI",
     "HATA",
-    "CEVRIMDISI"
+    "CEVRIMDISI",
+    "KURULUM"
   ],
   "buzzer": {
     "KABUL": {
@@ -915,6 +918,87 @@
       "buzzer": "HATA",
       "meaning": "Sayaç olamayacak kadar yüksek debi gösterdi; ölçüm güvenilmez olduğu için pompa kapatıldı.",
       "action": "İkmal yapmayın, şefe ve teknik servise haber verin."
+    },
+    {
+      "id": "SETUP_REQUIRED",
+      "screen": "KURULUM",
+      "source": {
+        "type": "device",
+        "code": "SETUP_REQUIRED"
+      },
+      "lines": [
+        "Kurulum gerekli",
+        "Servis düğmesine",
+        "5 sn basın"
+      ],
+      "buzzer": "YOK",
+      "meaning": "Cihaz henüz kurulmamış ya da ayarı eksik; ikmal yapılamaz.",
+      "action": "Pompayı kullanmayın. Kurulumu yetkili teknisyen yapar: servis düğmesine 5 saniye basılır."
+    },
+    {
+      "id": "SETUP_MODE",
+      "screen": "KURULUM",
+      "source": {
+        "type": "device",
+        "code": "SETUP_MODE"
+      },
+      "lines": [
+        "KURULUM MODU",
+        "Ağ: {ag}",
+        "Parola:",
+        "{parola}"
+      ],
+      "buzzer": "KISA",
+      "meaning": "Cihaz kurulum için kendi WiFi ağını açtı; 10 dakika sonra kendiliğinden kapanır. Bu sırada ikmal yapılmaz.",
+      "action": "Teknisyen telefonuyla ekrandaki ağa bağlanır, açılan sayfayı doldurur. Parolayı kimseyle paylaşmayın."
+    },
+    {
+      "id": "SETUP_CONNECTING",
+      "screen": "KURULUM",
+      "source": {
+        "type": "device",
+        "code": "SETUP_CONNECTING"
+      },
+      "lines": [
+        "Kurulum",
+        "Bağlanılıyor...",
+        "Bekleyin"
+      ],
+      "buzzer": "YOK",
+      "meaning": "Cihaz girilen ağa bağlanıp sunucuya kaydoluyor.",
+      "action": "Bekleyin; bir dakikadan kısa sürer. Cihazın enerjisini kesmeyin."
+    },
+    {
+      "id": "SETUP_FAILED",
+      "screen": "KURULUM",
+      "source": {
+        "type": "device",
+        "code": "SETUP_FAILED"
+      },
+      "lines": [
+        "Kurulamadı",
+        "Telefondaki",
+        "açıklamaya bakın"
+      ],
+      "buzzer": "HATA",
+      "meaning": "Girilen bilgilerle kurulum yapılamadı.",
+      "action": "Teknisyen telefondaki açıklamaya göre bilgiyi düzeltip yeniden dener."
+    },
+    {
+      "id": "SETUP_DONE",
+      "screen": "KURULUM",
+      "source": {
+        "type": "device",
+        "code": "SETUP_DONE"
+      },
+      "lines": [
+        "Kurulum tamam",
+        "Cihaz yeniden",
+        "başlıyor"
+      ],
+      "buzzer": "KABUL",
+      "meaning": "Kurulum bitti; cihaz birkaç saniye içinde olağan çalışmaya geçer.",
+      "action": "Ekranda HAZIR yazısını bekleyin."
     }
   ]
 }

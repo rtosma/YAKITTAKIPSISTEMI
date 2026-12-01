@@ -167,6 +167,51 @@ async function run() {
       `status=${dupClaim.status}, body=${JSON.stringify(dupClaim.body)}`
     );
 
+    // === FW-1317: yanıt yolda kayboldu → aynı cihaz (aynı MAC) aynı kodla yeniden dener ===
+    const tankCode = await call('POST', '/devices/claim-codes', {
+      token: camsaToken,
+      body: { siteName: 'Gebze Ana Şantiye', deviceName: 'Portal Cihazı', tankName: 'Gebze Ana Tank (T-1)' }
+    });
+    const badTank = await call('POST', '/devices/claim-codes', {
+      token: camsaToken,
+      body: { siteName: 'Orman Şantiyesi', deviceName: 'Yanlış Tank', tankName: 'Gebze Ana Tank (T-1)' }
+    });
+    const pCode: string = tankCode.body?.data?.code;
+    const pId = `${deviceId}-portal`;
+    const mac = '24:6F:28:00:11:22';
+    const p1 = await call('POST', '/devices/claim', { body: { code: pCode, deviceId: pId, macAddress: mac, hardwareRevision: 'rev-portal-test' } });
+    check(
+      'Test 8b: FW-1317 — tanklı kodla claim: yanıtta tankName ve tenantId; başka şantiyenin tankıyla kod üretilemez',
+      tankCode.status === 200 && badTank.status === 400 && p1.status === 200 && p1.body?.data?.tankName === 'Gebze Ana Tank (T-1)' &&
+        p1.body.data.tenantId === 'comp-camsa',
+      `kod=${tankCode.status}, yanlış tank=${badTank.status}, yanıt=${JSON.stringify({ ...p1.body?.data, secret: '…' })}`
+    );
+    const otherMac = await call('POST', '/devices/claim', { body: { code: pCode, deviceId: pId, macAddress: '24:6F:28:FF:FF:FF' } });
+    const noMac = await call('POST', '/devices/claim', { body: { code: pCode, deviceId: pId } });
+    const p2 = await call('POST', '/devices/claim', { body: { code: pCode, deviceId: pId, macAddress: mac } });
+    const ping = async (s: string) => {
+      const body = JSON.stringify({ ping: true });
+      const t = Date.now().toString();
+      const n = crypto.randomBytes(16).toString('hex');
+      const signature = crypto.createHmac('sha256', s).update(`${t}.${n}.${body}`).digest('hex');
+      return (await fetch(`${API_URL}/telemetry/hardware-data`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Device-ID': pId, 'X-Timestamp': t, 'X-Nonce': n, 'X-Hardware-Signature': signature },
+        body
+      })).status;
+    };
+    const oldWorks = await ping(p1.body?.data?.secret);
+    const newWorks = await ping(p2.body?.data?.secret);
+    check(
+      'Test 8c: FW-1317 — aynı cihaz + aynı MAC süresi içinde yeniden alır (yeni secret geçerli, eskisi değil); başka MAC / MAC\'siz 409',
+      p2.status === 200 && p2.body?.data?.secret !== p1.body?.data?.secret && newWorks === 200 && oldWorks === 401 &&
+        otherMac.status === 409 && noMac.status === 409,
+      `yeniden=${p2.status}, yeni secret=${newWorks}, eski secret=${oldWorks}, başka MAC=${otherMac.status}, MAC yok=${noMac.status}`
+    );
+    await db.query(`UPDATE device_claim_codes SET expires_at = NOW() - INTERVAL '1 minute' WHERE code = $1`, [pCode]);
+    const late = await call('POST', '/devices/claim', { body: { code: pCode, deviceId: pId, macAddress: mac } });
+    check('Test 8d: FW-1317 — süresi dolan kodla yeniden alınamaz', late.status === 409 && (await ping(p2.body?.data?.secret)) === 200, `${late.status}`);
+
     // === Test 9: Cihaz nakli — site_name güncellenir ===
     const relocate = await call('POST', `/hardware-devices/${deviceId}/relocate`, {
       token: camsaToken,
@@ -196,6 +241,8 @@ async function run() {
       `status=${unclaimedRes.status}, body=${JSON.stringify(unclaimedBody)}`
     );
   } finally {
+    // Kayıtlı kalan cihazlar, aynı veritabanındaki sonraki testlerin (ör. firmware dağıtımı) hedefi olmasın.
+    await db.query('DELETE FROM hardware_devices WHERE device_id LIKE $1', [`${deviceId}%`]);
     await resetIpLoginRateLimit();
     redis.disconnect();
     await db.end();

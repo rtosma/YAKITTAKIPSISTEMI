@@ -22,6 +22,7 @@ export interface HardwareDeviceRecord {
   serial_number: string | null;
   mac_address: string | null;
   model: string | null;
+  tank_name: string | null;
   hardware_revision: string | null;
 }
 
@@ -132,6 +133,10 @@ const LEGACY_DEVICE_TENANT_ID = 'comp-camsa';
  * redemption denemesi (örn. bir teknisyenin isteği zaman aşımına uğrayıp
  * tekrar denemesi) İKİSİNİN DE "hâlâ BEKLIYOR" görüp iki cihaz yaratmasını
  * önler — biri kazanır, diğeri CLAIM_CODE_ALREADY_USED alır.
+ *
+ * FW-1317: yanıt yolda kaybolursa (sahada zayıf sinyal) secret da kaybolurdu. Kodun süresi
+ * dolmadan AYNI cihaz (aynı deviceId ve aynı MAC) yeniden denerse yeni secret üretilir;
+ * öncekini kimse almamıştır ya da alan cihaz zaten bu cihazdır.
  */
 export async function redeemDeviceClaimCode(input: {
   code: string;
@@ -150,10 +155,23 @@ export async function redeemDeviceClaimCode(input: {
       throw new ForbiddenError('Geçersiz claim kodu.', { error: 'CLAIM_CODE_INVALID' });
     }
     const claim = claimRes.rows[0];
+    const expired = new Date(claim.expires_at).getTime() < Date.now();
+    if (claim.status === 'KULLANILDI' && !expired && input.macAddress && claim.redeemed_device_id === input.deviceId) {
+      const secret = generateDeviceSecret();
+      const reissued = await client.query(
+        `UPDATE hardware_devices SET encrypted_secret = $1, encrypted_secret_previous = NULL, previous_secret_expires_at = NULL
+          WHERE device_id = $2 AND tenant_id = $3 AND mac_address = $4 AND status = 'AKTİF' RETURNING *`,
+        [encryptDeviceSecret(secret), input.deviceId, claim.tenant_id, input.macAddress]
+      );
+      if (reissued.rows.length > 0) {
+        await client.query('COMMIT');
+        return { device: reissued.rows[0], secret };
+      }
+    }
     if (claim.status !== 'BEKLIYOR') {
       throw new ConflictError('Bu claim kodu daha önce kullanılmış.', { error: 'CLAIM_CODE_ALREADY_USED' });
     }
-    if (new Date(claim.expires_at).getTime() < Date.now()) {
+    if (expired) {
       throw new ForbiddenError('Claim kodunun süresi dolmuş.', { error: 'CLAIM_CODE_EXPIRED' });
     }
 
@@ -165,11 +183,11 @@ export async function redeemDeviceClaimCode(input: {
     const id = generateId('hwdev');
     const secret = generateDeviceSecret();
     const deviceResult = await client.query(
-      `INSERT INTO hardware_devices (id, tenant_id, device_id, name, site_name, encrypted_secret, serial_number, mac_address, model, hardware_revision)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      `INSERT INTO hardware_devices (id, tenant_id, device_id, name, site_name, encrypted_secret, serial_number, mac_address, model, hardware_revision, tank_name)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
       [
         id, claim.tenant_id, input.deviceId, claim.device_name, claim.site_name, encryptDeviceSecret(secret),
-        input.serialNumber ?? null, input.macAddress ?? null, input.model ?? null, input.hardwareRevision ?? null
+        input.serialNumber ?? null, input.macAddress ?? null, input.model ?? null, input.hardwareRevision ?? null, claim.tank_name
       ]
     );
 

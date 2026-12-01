@@ -144,7 +144,7 @@ export interface AppContextType {
   fetchTenantHardwareDevices: () => Promise<void>;
   assignDeviceTank: (deviceId: string, tankName: string | null) => Promise<boolean>;
   deviceClaimCodes: DeviceClaimCode[];
-  generateDeviceClaimCode: (siteName: string, deviceName: string, expiresInMinutes?: number) => Promise<DeviceClaimCode | null>;
+  generateDeviceClaimCode: (siteName: string, deviceName: string, tankName?: string) => Promise<DeviceClaimCode | null>;
   // FE-809 AC: "Strapping table yüklemesi hata raporuyla birlikte
   // çalışmalıdır." Başarılıysa BOŞ dizi döner; satır bazlı hatalar varsa dolu.
   uploadTankStrappingTable: (tankId: string, csvContent: string) => Promise<StrappingUploadError[]>;

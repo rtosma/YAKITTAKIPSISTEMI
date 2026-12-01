@@ -102,6 +102,22 @@ static bool ensure_time(void)
     return yt_time_trusted();
 }
 
+void yt_http_unsigned(const char *base_url, const char *path, const char *body, yt_http_resp_t *resp)
+{
+    resp->status = YT_HTTP_NOT_SENT;
+    resp->body[0] = '\0';
+    char url[YT_NET_URL_MAX + 64];
+    snprintf(url, sizeof url, "%s%s", base_url, path);
+    if (!url_allowed(url)) {
+        resp->status = YT_HTTP_INSECURE;
+        return;
+    }
+    if (!yt_net_is_up()) return;
+    ctx_t ctx = { .resp = resp };
+    resp->status = perform(url, body, NULL, &ctx);
+    adopt_date(&ctx);
+}
+
 void yt_http_signed(const char *path, const char *body, yt_http_resp_t *resp)
 {
     resp->status = YT_HTTP_NOT_SENT;

@@ -224,6 +224,28 @@ static void test_idle(void)
     fresh();
     for (int64_t t = 0; t < 60000; t += 500) CHECK(yt_ui_select(&in, t) == YT_MSG_BEKLEME);
 
+    /* FW-1317: kurulum kipi arızanın önünde, acil durdurmanın arkasında; kurulmamış cihaz arıza göstermez */
+    in.setup_required = true;
+    CHECK(yt_ui_select(&in, 0) == YT_MSG_SETUP_REQUIRED);
+    in.fault = true;
+    CHECK(yt_ui_select(&in, 0) == YT_MSG_DEVICE_FAULT);
+    static const yt_msg_id_t by_setup[] = { YT_MSG_DEVICE_FAULT, YT_MSG_SETUP_MODE, YT_MSG_SETUP_CONNECTING, YT_MSG_SETUP_FAILED, YT_MSG_SETUP_DONE };
+    for (int s = YT_UI_SETUP_OFF; s <= YT_UI_SETUP_DONE; s++) {
+        in.setup = (yt_ui_setup_t)s;
+        CHECK(yt_ui_select(&in, 0) == by_setup[s]);
+    }
+    in.setup_ssid = "YAKIT-A1B2C3";
+    in.setup_pass = "abcdefgh23";
+    line_at(YT_MSG_SETUP_MODE, 1, "Ağ: YAKIT-A1B2C3");
+    line_at(YT_MSG_SETUP_MODE, 2, "Parola:");
+    line_at(YT_MSG_SETUP_MODE, 3, "abcdefgh23");
+    in.setup_ssid = "COK-UZUN-BIR-AG-ADI";
+    line_at(YT_MSG_SETUP_MODE, 1, "Ağ: COK-UZUN-BIR"); /* ekrandan taşmaz */
+    in.estop = true;
+    CHECK(yt_ui_select(&in, 0) == YT_MSG_EMERGENCY_STOP);
+    in.estop = in.fault = in.setup_required = false;
+    in.setup = YT_UI_SETUP_OFF;
+
     /* çevrimdışı + dolu kuyruk: "HAZIR" kaybolmadan hepsi sırayla görünür */
     in.net_up = false;
     in.queue_fill = YT_UI_QUEUE_WARN_PERCENT;

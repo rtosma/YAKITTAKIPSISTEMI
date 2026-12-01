@@ -86,13 +86,15 @@ void app_ota_init(void (*before_restart)(void))
     bool have = yt_store_load_ota(&s_saved, sizeof s_saved) == ESP_OK;
     yt_ota_init(&s_ota, have ? &s_saved : NULL);
     s_ota.health_timeout_ms = CONFIG_YT_OTA_HEALTH_TIMEOUT_S * 1000;
-    if (yt_store_get_secret("ota_pub", s_pub, sizeof s_pub) != ESP_OK) s_pub[0] = '\0';
+    /* İmajdaki anahtar öncelikli: NVS'e yazabilen biri güncelleme anahtarını değiştiremesin. */
+    if (CONFIG_YT_OTA_PUBLIC_KEY[0]) strlcpy(s_pub, CONFIG_YT_OTA_PUBLIC_KEY, sizeof s_pub);
+    else if (yt_store_get_secret("ota_pub", s_pub, sizeof s_pub) != ESP_OK) s_pub[0] = '\0';
 
     bool pending = pending_verify();
     yt_ota_on_boot(&s_ota, running_version(), pending);
     const esp_partition_t *run = esp_ota_get_running_partition();
     ESP_LOGI(TAG, "yuva %s, sürüm %s, donanım %s, güncelleme %s", run ? run->label : "?", running_version(),
-             CONFIG_YT_HW_REVISION, s_pub[0] ? "açık" : "KAPALI (ota_pub yazılmamış)");
+             CONFIG_YT_HW_REVISION, s_pub[0] ? "açık" : "KAPALI (açık anahtar yok)");
     if (pending) {
         ESP_LOGW(TAG, "yeni imaj DENETİMDE: %d sn içinde sunucu ve sensörler doğrulanmazsa geri alınacak",
                  CONFIG_YT_OTA_HEALTH_TIMEOUT_S);

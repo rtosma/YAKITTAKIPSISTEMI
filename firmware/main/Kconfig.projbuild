@@ -19,6 +19,31 @@ menu "Yakıt Takip pompa ünitesi"
             Yeni imaj bu sürede sunucuya imzalı bir istekle ulaşamaz ya da sensörleri
             çalıştıramazsa eski sürüme dönülür (FW-1311).
 
+    config YT_OTA_PUBLIC_KEY
+        string "Güncelleme imzasının açık anahtarı (130 hex)"
+        default ""
+        help
+            firmware/tools/ota-sign.mjs pubkey çıktısı. Boşsa NVS'teki yt_sec/ota_pub kullanılır;
+            ikisi de yoksa cihaz uzaktan güncellenemez (FW-1311).
+
+    config YT_PIN_SETUP_BUTTON
+        int "Servis (kurulum) düğmesi GPIO — GND'ye basılır"
+        default 0
+        range 0 39
+        help
+            5 sn basılınca kurulum kipi (FW-1317). Varsayılan, geliştirme kartlarının BOOT
+            düğmesidir; kabinde kapak içine erişimi kısıtlı bir düğme bağlayın. GPIO 34-39'da
+            dahili pull-up yoktur, harici direnç gerekir.
+
+    config YT_SETUP_TIMEOUT_S
+        int "Kurulum portalının açık kalma süresi (sn)"
+        default 600
+        range 30 1800
+
+    config YT_DEFAULT_SERVER
+        string "Kurulum sayfasında hazır gelen sunucu adresi"
+        default ""
+
     config YT_PIN_RELAY
         int "Röle (pompa/solenoid) GPIO"
         default 13

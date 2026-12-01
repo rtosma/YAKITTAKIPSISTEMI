@@ -15,7 +15,7 @@ CORE="$HERE/../../components/yt_core"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-NVS_OFFSET=0x9000 # partitions.csv ile aynı
+NVS_OFFSET=0xE000 # partitions.csv ile aynı
 NVS_SIZE=0x6000
 
 gcc -std=c11 -I"$CORE/include" -o "$WORK/mkmarker" "$HERE/mkmarker.c" "$CORE/yt_persist.c" "$CORE/yt_session.c" -lm

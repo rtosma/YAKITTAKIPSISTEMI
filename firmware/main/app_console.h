@@ -21,3 +21,6 @@ uint32_t app_console_sim_pulses(double k_factor, bool relay_on);
 
 /** "durum" komutu istendi mi (bir kez true döner). */
 bool app_console_status_requested(void);
+
+/** "kurulum": servis düğmesine uzun basıldı (FW-1317). */
+bool app_console_setup_requested(void);

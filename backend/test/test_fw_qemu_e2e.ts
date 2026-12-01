@@ -35,9 +35,14 @@ import { Client } from 'pg';
  *      → sahte imza: tek bayt indirilmeden ret; bozuk bayt: kurulmaz; indirme sırasında kart: indirme
  *      bırakılır, ikmal yürür, sonra yeniden denenir; sağlam imaj kurulur ve kalıcı olur; eski sürüm ret;
  *      açılışta çöken ve sunucuya ulaşamayan imajlar geri alınır — hepsinin sonucu sunucuda
+ *   H) Kurulum portalı (FW-1317; FW_E2E_BLANK verilmişse): fabrikadan çıkmış cihaz → servis düğmesi →
+ *      portal (sayfa, yönlendirme, durum) → hatalı form / WiFi parolası / eşleştirme kodu → süre dolunca
+ *      kapanır → doğru kodla eşleştirme → yeniden açılıp gerçek ikmal → yalnızca ağ ayarı; parola ve
+ *      secret hiçbir log satırında yok
  *
  * Girdiler (ortam):
  *   FW_E2E_FLASH  QEMU'nun göreceği flash imajı yolu (make_e2e_image.sh çıktısı)
+ *   FW_E2E_BLANK  kurulmamış cihazın flash imajı (E2E_BLANK=1)
  *   FW_QEMU_CMD   qemu-system-xtensa çağrısı (ör. CI'da `docker run -i --rm --network host …`)
  *   FW_E2E_MQTT_URL  broker (test sürecinden görüldüğü haliyle, ör. mqtt://localhost:1883);
  *                    kimlik MQTT_USERNAME / MQTT_PASSWORD
@@ -51,6 +56,8 @@ const CARD = 'CARD-881201';
 const LOST_CARD = 'CARD-KAYIP-E2E';
 const MQTT_URL = process.env.FW_E2E_MQTT_URL;
 const OTA_DIR = process.env.FW_E2E_OTA_DIR;
+const BLANK = process.env.FW_E2E_BLANK;
+const PORTAL_PORT = 18080;
 const API_URL = 'http://localhost:5000/api/v1';
 
 // eslint-disable-next-line no-control-regex
@@ -62,8 +69,8 @@ class Device {
   private cursor = 0;
   private exited = false;
 
-  constructor(label: string) {
-    const args = `-nographic -machine esp32 -m 4M -drive file=${FLASH},if=mtd,format=raw -nic user,model=open_eth,id=n0`;
+  constructor(label: string, flash = FLASH, nic = '') {
+    const args = `-nographic -machine esp32 -m 4M -drive file=${flash},if=mtd,format=raw -nic user,model=open_eth,id=n0${nic}`;
     this.proc = spawn('bash', ['-c', `${QEMU_CMD} ${args}`], { stdio: ['pipe', 'pipe', 'pipe'] });
     // Çok baytlı UTF-8 karakterler (ğ, ş, ı…) parçalar arasında bölünebilir: akış çözücü şart.
     const decoder = new StringDecoder('utf8');
@@ -75,7 +82,7 @@ class Device {
         const line = buf.slice(0, i).replace(ANSI, '').replace(/\r$/, '');
         buf = buf.slice(i + 1);
         this.lines.push(line);
-        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
+        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
     this.proc.stdout.on('data', onData);
@@ -148,6 +155,11 @@ class Device {
       await new Promise((r) => setTimeout(r, 500));
     }
     throw new Error(`${timeoutMs / 1000} sn içinde boşa dönmedi`);
+  }
+
+  /** Şimdiye kadarki herhangi bir satırda geçiyor mu (sızıntı denetimi). */
+  logged(text: string): boolean {
+    return this.lines.some((l) => l.includes(text));
   }
 
   send(line: string): void {
@@ -410,6 +422,15 @@ async function run() {
     check('F6: Ağ ve güç kesilse de iz kaybolmadı: açılışta bildirildi, sunucuda CRITICAL alarm',
       pend[1] === 'UNEXPECTED_FLOW' && leakAlarm?.severity === 'CRITICAL' && leakAlarm.category === 'UNAUTHORIZED_FLOW', JSON.stringify(leakAlarm));
 
+    if (BLANK) {
+      await dev.powerCut();
+      dev = null;
+      await setupScenarios(db, check, keys, (d) => { dev = d; });
+      if (dev) await (dev as Device).powerCut();
+      dev = new Device('F2');
+      await dev.waitFor(/ağ hazır, IP/, 30000);
+    }
+
     if (MQTT_URL && OTA_DIR) {
       await otaScenarios(dev, db, check, keys, (d) => { dev = d; });
     }
@@ -452,6 +473,140 @@ async function ownerToken(): Promise<string> {
   redis.disconnect();
   const login = await api('POST', '/auth/login', { username: 'camsa', password: '123456' });
   return login.body.accessToken as string;
+}
+
+async function setupScenarios(db: Client, check: Check, keys: string[], replaced: (d: Device) => void): Promise<void> {
+  const WIFI_PASS = 'saha-parolasi-42';
+  const portal = `http://127.0.0.1:${PORTAL_PORT}`;
+  const token = await ownerToken();
+  const deviceIds: string[] = [];
+  const codes: string[] = [];
+  const dev = new Device('H', BLANK, `,hostfwd=tcp:127.0.0.1:${PORTAL_PORT}-:80`);
+  replaced(dev);
+
+  const get = (path: string) => fetch(`${portal}${path}`, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+  const state = async () => (await (await get('/api/state')).json()) as { phase: string; error: string; field: string; deviceId: string; claimed: boolean; tank: string; left: number };
+  const post = async (form: Record<string, string>, header = true) => {
+    const res = await fetch(`${portal}/api/setup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(header ? { 'X-YT-Setup': '1' } : {}) },
+      body: new URLSearchParams(form).toString(),
+      signal: AbortSignal.timeout(10000)
+    });
+    return { status: res.status, body: (await res.json().catch(() => ({}))) as { error?: string; field?: string } };
+  };
+  const settled = async () => {
+    for (let i = 0; i < 60; i++) {
+      const s = await state().catch(() => null);
+      if (s && s.phase !== 'busy') return s;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw new Error('kurulum işi 30 sn içinde bitmedi');
+  };
+  const open = async () => {
+    dev.send('kurulum');
+    await dev.waitFor(/kurulum kipine geçiliyor/, 10000);
+    await dev.waitFor(/KURULUM KİPİ: ağ "YAKIT-[0-9A-F]{6}"/, 30000);
+    await dev.waitFor(/ağ hazır, IP/, 30000);
+  };
+  const newCode = async () => {
+    const r = await api('POST', '/devices/claim-codes', { siteName: 'Gebze Ana Şantiye', deviceName: 'E2E Pompa', tankName: 'Gebze Ana Tank (T-1)' }, token);
+    codes.push(r.body?.data?.code);
+    return r.body?.data?.code as string;
+  };
+  const server = '10.0.2.2:5000';
+  const base = { ssid: 'Saha Ağı', pass: WIFI_PASS, server: `http://${server}` };
+
+  try {
+    // H1 — kurulmamış cihaz ikmal yapmaz, ne yapılacağını söyler.
+    await dev.waitFor(/Yapılandırma eksik/, 30000);
+    const required = await dev.screen(/SETUP_REQUIRED: Kurulum gerekli \| Servis düğmesine \| 5 sn basın/);
+    dev.send(`kart ${CARD}`);
+    await dev.waitFor(/kart yok sayıldı: cihaz ikmale hazır değil/, 10000);
+    check('H1: Kurulmamış cihaz kartı yok sayar, ekranda "Kurulum gerekli"', !!required, required?.replace(/^.*ekran: /, '') ?? 'YOK');
+
+    // H2 — portal.
+    await open();
+    const html = await get('/');
+    const text = await html.text();
+    const captive = await get('/generate_204');
+    const st = await state();
+    const scan = (await (await get('/api/scan')).json()) as { ssid: string }[];
+    const noHeader = await post({ ...base, claim: 'ABCDE23456' }, false);
+    check('H2: FW-1317 AC — portal açıldı: gömülü sayfa, "oturum aç" yönlendirmesi, ağ listesi; başka sayfadan gönderim reddedilir',
+      html.status === 200 && text.includes('Cihaz kurulumu') && !/https?:\/\/(?!www\.w3)/.test(text) && captive.status === 302 &&
+        st.phase === 'open' && st.claimed === false && /^ESP32-[0-9A-F]{12}$/.test(st.deviceId) && scan[0]?.ssid === 'QEMU "ağ"' && noHeader.status === 403,
+      `sayfa=${html.status} (${text.length} bayt), yönlendirme=${captive.status}, kimlik=${st.deviceId}, başlıksız=${noHeader.status}`);
+
+    // H3 — hatalar: hiçbiri ayar yazmaz.
+    const badPass = await post({ ...base, pass: 'kisa', claim: 'ABCDE23456' });
+    const badUrl = await post({ ...base, server: 'ftp://x', claim: 'ABCDE23456' });
+    const noCode = await post(base);
+    await post({ ...base, pass: 'yanlis-parola', claim: 'ABCDE23456' });
+    const wifi = await settled();
+    await post({ ...base, claim: 'ABCDE23456' });
+    const code = await settled();
+    check('H3: Hatalı alan, WiFi parolası ve eşleştirme kodu ayrı ayrı açıklanır',
+      badPass.status === 400 && badPass.body.field === 'pass' && badUrl.body.field === 'server' && noCode.body.field === 'claim' &&
+        wifi.phase === 'failed' && wifi.field === 'pass' && code.phase === 'failed' && code.field === 'claim' && /geçersiz/.test(code.error) && !code.claimed,
+      `${badPass.body.error} / ${wifi.error} / ${code.error}`);
+
+    // H4 — süre dolunca kapanır, yarım ayar kalmaz.
+    await dev.waitFor(/süre doldu — olağan kipe dönülüyor/, 60000);
+    await dev.waitFor(/Yapılandırma eksik/, 30000);
+    const closed = await get('/').then(() => 'açık', () => 'kapalı');
+    check('H4: FW-1317 AC — portal süre dolunca kapandı; başarısız denemelerden ayar kalmadı', closed === 'kapalı', `portal ${closed}`);
+
+    // H5 — kurulum.
+    await open();
+    const started = Date.now();
+    const claimCode = await newCode();
+    const accepted = await post({ ...base, claim: `${claimCode.slice(0, 5).toLowerCase()}-${claimCode.slice(5)}` });
+    const doneState = await settled();
+    const secs = (Date.now() - started) / 1000;
+    const id = doneState.deviceId;
+    deviceIds.push(id);
+    await dev.waitFor(/kurulum bitti — olağan kipe dönülüyor/, 30000);
+    const normal = await dev.waitFor(/Cihaz (\S+), tank "(.+?)", sunucu (\S+)/, 30000);
+    const row = (await db.query('SELECT tenant_id, site_name, tank_name, mac_address, hardware_revision FROM hardware_devices WHERE device_id = $1', [id])).rows[0];
+    check('H5: FW-1317 AC — kodla kurulum: cihaz kendi kimliğiyle kaydoldu, tank koddan geldi, olağan kipte açıldı',
+      accepted.status === 202 && doneState.phase === 'done' && normal[1] === id && normal[2] === 'Gebze Ana Tank (T-1)' &&
+        normal[3] === `http://${server}/api/v1` && row?.tenant_id === 'comp-camsa' && row.tank_name === 'Gebze Ana Tank (T-1)' &&
+        /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(row.mac_address) && row.hardware_revision === 'rev-1',
+      `${secs.toFixed(1)} sn, ${JSON.stringify(row)}`);
+
+    // H6 — kurulan cihazla gerçek ikmal.
+    await dev.waitFor(/ağ hazır, IP/, 30000);
+    await dev.idle(60000);
+    dev.send(`kart ${CARD}`);
+    const auth = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
+    keys.push(`${id}:${auth[1]}`);
+    dev.send('akis 5 120');
+    const saved = await dev.waitFor(/ikmal kaydedildi: oturum (\S+), ([\d.]+) L, (\S+)/, 60000);
+    check('H6: Yeni kurulan cihaz ilk ikmali yaptı, sunucu kaydetti', saved[1] === auth[1] && Number(saved[2]) === 5 && saved[3] === 'DOĞRULANDI',
+      `${saved[2]} L, ${saved[3]}`);
+    await dev.idle(60000);
+
+    // H7 — yalnızca ağ ayarı: kod istenmez, kimlik ve tank aynı kalır.
+    await open();
+    const before = await state();
+    await post({ ssid: 'Yeni Modem', pass: 'baska-parola-9', server: `http://${server}` });
+    const netOnly = await settled();
+    await dev.waitFor(/kurulum bitti/, 30000);
+    const same = await dev.waitFor(/Cihaz (\S+), tank "(.+?)",/, 30000);
+    check('H7: Eşleştirilmiş cihazda yalnızca ağ ayarı değişti (kodsuz); kimlik ve tank aynı',
+      before.claimed && netOnly.phase === 'done' && same[1] === id && same[2] === 'Gebze Ana Tank (T-1)', `${same[1]}, ${same[2]}`);
+
+    // H8 — hiçbir gizli değer seri log'a yazılmadı.
+    const leaks = [WIFI_PASS, 'yanlis-parola', 'baska-parola-9', claimCode].filter((v) => dev.logged(v));
+    const longHex = dev.logged('"secret"');
+    check('H8: FW-1317 — WiFi parolası, eşleştirme kodu ve secret hiçbir log satırında yok', leaks.length === 0 && !longHex, leaks.join(',') || 'yok');
+  } finally {
+    if (deviceIds.length) {
+      await db.query('DELETE FROM hardware_devices WHERE device_id = ANY($1)', [deviceIds]).catch(() => undefined);
+    }
+    await db.query('DELETE FROM device_claim_codes WHERE code = ANY($1)', [codes]).catch(() => undefined);
+  }
 }
 
 async function otaScenarios(dev: Device, db: Client, check: Check, keys: string[], replaced: (d: Device) => void): Promise<void> {

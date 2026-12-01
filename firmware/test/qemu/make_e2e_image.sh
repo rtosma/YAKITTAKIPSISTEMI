@@ -15,7 +15,7 @@ set -euo pipefail
 
 BUILD=${1:?kullanım: make_e2e_image.sh <qemu build dizini> <çıktı.bin>}
 OUT=${2:?çıktı dosyası}
-: "${E2E_DEVICE_ID:?}" "${E2E_DEVICE_SECRET:?}" "${E2E_SERVER_URL:?}" "${E2E_TANK_NAME:?}"
+[ -n "${E2E_BLANK:-}" ] || : "${E2E_DEVICE_ID:?}" "${E2E_DEVICE_SECRET:?}" "${E2E_SERVER_URL:?}" "${E2E_TANK_NAME:?}"
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -24,6 +24,13 @@ grep -q '^CONFIG_YT_DEV_CONSOLE=y' "$BUILD/sdkconfig" || {
   echo "Bu derleme sdkconfig.qemu ile yapılmamış (geliştirme konsolu kapalı)" >&2
   exit 1
 }
+
+# E2E_BLANK=1: fabrikadan çıkmış, kurulmamış cihaz (NVS boş) — kurulum portalı testi (FW-1317).
+if [ -n "${E2E_BLANK:-}" ]; then
+  (cd "$BUILD" && python -m esptool --chip esp32 merge_bin --fill-flash-size 4MB -o "$OUT" @flash_args > /dev/null)
+  echo "boş imaj hazır: $OUT"
+  exit 0
+fi
 
 csv_field() { # virgül/tırnak içeren değerleri CSV için kaçır
   printf '"%s"' "${1//\"/\"\"}"
@@ -50,5 +57,5 @@ csv_field() { # virgül/tırnak içeren değerleri CSV için kaçır
 python "$IDF_PATH/components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py" \
   generate "$WORK/nvs.csv" "$WORK/nvs.bin" 0x6000 > /dev/null
 (cd "$BUILD" && python -m esptool --chip esp32 merge_bin --fill-flash-size 4MB -o "$OUT" @flash_args > /dev/null)
-dd if="$WORK/nvs.bin" of="$OUT" bs=1 seek=$((0x9000)) conv=notrunc status=none
+dd if="$WORK/nvs.bin" of="$OUT" bs=1 seek=$((0xE000)) conv=notrunc status=none
 echo "uçtan uca imaj hazır: $OUT"

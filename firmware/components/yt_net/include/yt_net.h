@@ -50,6 +50,37 @@ bool yt_net_is_up(void);
 /** WiFi sinyal gücü (dBm). Bilinmiyorsa / Ethernet'te 0. */
 int yt_net_rssi(void);
 
+/* ---------- kurulum kipi (FW-1317) ---------- */
+
+/**
+ * Cihazın kendi ağını (WPA2) açar; istenince bir saha ağına da katılır (AP + istasyon). Olağan
+ * kiple (yt_net_start) aynı açılışta kullanılmaz. QEMU'da emüle Ethernet'tir (ağ açılmaz).
+ */
+esp_err_t yt_net_setup_start(const char *ap_ssid, const char *ap_pass);
+
+/** Kendi ağı var mı (QEMU'da yok). */
+bool yt_net_setup_has_ap(void);
+
+/** Portalın adresi (yönlendirme için). */
+const char *yt_net_setup_portal_url(void);
+
+/** Bağlantı cihazın kendi ağından mı (katılınan saha ağından gelenler reddedilir). */
+bool yt_net_setup_is_own_client(int sock);
+
+typedef struct {
+    char ssid[33];
+    int8_t rssi;
+    bool open;
+} yt_net_ap_t;
+
+/** Çevredeki ağlar (yinelenenler tek, güçlüden zayıfa). Birkaç saniye bekletir. */
+int yt_net_setup_scan(yt_net_ap_t *out, int max);
+
+typedef enum { YT_JOIN_OK = 0, YT_JOIN_NO_AP, YT_JOIN_AUTH, YT_JOIN_TIMEOUT } yt_net_join_t;
+
+/** Ağa katılıp IP bekler (en çok timeout_ms). */
+yt_net_join_t yt_net_setup_join(const char *ssid, const char *pass, uint32_t timeout_ms);
+
 /* ---------- saat ---------- */
 
 /** Saat SNTP veya güvenilir sunucu yanıtıyla eşitlendi mi. */
@@ -76,6 +107,9 @@ typedef struct {
  * Saat güvenilir değilse önce eşitlemeyi dener; olmazsa status = -1.
  */
 void yt_http_signed(const char *path, const char *body, yt_http_resp_t *resp);
+
+/** FW-1317: imzasız istek (claim ve ulaşılabilirlik denetimi). base_url yt_net_start'tan bağımsızdır. */
+void yt_http_unsigned(const char *base_url, const char *path, const char *body, yt_http_resp_t *resp);
 
 #ifdef __cplusplus
 }

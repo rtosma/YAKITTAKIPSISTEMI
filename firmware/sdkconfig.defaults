@@ -2,6 +2,8 @@
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# Üretimde (sdkconfig.prod) önyükleyici 28 KB'ı aşar; düzen her derlemede aynı olsun.
+CONFIG_PARTITION_TABLE_OFFSET=0xD000
 
 # FW-1311: yeni imaj kendini doğrulamazsa bir önceki yuvaya geri dön.
 CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
@@ -18,3 +20,6 @@ CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 
 # Denetim döngüsü ana görevde koşar (JSON, kuyruk, liste işlemleri): varsayılan 3,5 KB yetmez.
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# FW-1317: telefon tarayıcılarının başlıkları 512 baytı aşar (kurulum portalı).
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048

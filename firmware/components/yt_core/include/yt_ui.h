@@ -34,6 +34,14 @@ typedef struct {
     uint8_t n;
 } yt_buzz_pattern_t;
 
+typedef enum {
+    YT_UI_SETUP_OFF = 0,
+    YT_UI_SETUP_OPEN,
+    YT_UI_SETUP_BUSY,
+    YT_UI_SETUP_FAILED,
+    YT_UI_SETUP_DONE,
+} yt_ui_setup_t;
+
 typedef struct {
     const yt_session_t *session;
     double liters;            /* bu ikmalde akan */
@@ -44,6 +52,10 @@ typedef struct {
     bool estop;
     bool leak;                /* FW-1315: pompa kapalıyken akış */
     bool no_flow_warning;     /* FW-1315: röle açık, akış başlamadı */
+    bool setup_required;      /* FW-1317: kimlik ya da ayar eksik */
+    yt_ui_setup_t setup;      /* FW-1317: kurulum kipi */
+    const char *setup_ssid;
+    const char *setup_pass;
     bool net_up;
     bool offline_allowed;     /* politika çevrimdışı ikmale izin veriyor */
     double offline_limit;     /* araç başı litre */

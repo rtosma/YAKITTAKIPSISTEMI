@@ -56,6 +56,7 @@ add_executable(yt_core_tests
   test_ui.c
   test_fault.c
   test_ota.c
+  test_setup.c
   ${CORE}/yt_hmac.c
   ${CORE}/yt_flow.c
   ${CORE}/yt_session.c
@@ -72,6 +73,7 @@ add_executable(yt_core_tests
   ${CORE}/yt_ui.c
   ${CORE}/yt_fault.c
   ${CORE}/yt_ota.c
+  ${CORE}/yt_setup.c
   ${YT_MSG_OUT}/yt_messages_ids.h
 )
 target_include_directories(yt_core_tests PRIVATE ${CORE}/include ${YT_MSG_OUT})

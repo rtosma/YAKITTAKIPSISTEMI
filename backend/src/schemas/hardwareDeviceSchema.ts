@@ -23,6 +23,8 @@ export const relocateHardwareDeviceSchema = z.object({
 export const createDeviceClaimCodeSchema = z.object({
   siteName: z.string({ message: 'siteName zorunludur.' }).min(1, 'siteName boş olamaz.'),
   deviceName: z.string({ message: 'deviceName zorunludur.' }).min(1, 'deviceName boş olamaz.'),
+  // FW-1317: verilirse cihaz bu tanka bağlanır ve tank adını claim yanıtından öğrenir.
+  tankName: z.string().min(1).max(128).optional(),
   expiresInMinutes: z.coerce.number().int().positive().max(1440, 'Claim kodu en fazla 24 saat geçerli olabilir.').optional()
 });
 
