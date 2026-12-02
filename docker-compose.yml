@@ -87,7 +87,9 @@ services:
     ports:
       - "1883:1883"     # MQTT/TCP
       - "8083:8083"     # MQTT/WebSocket
-      - "18083:18083"   # Dashboard
+      # Yönetim paneli yalnızca sunucunun kendisinden: buradan her konuya yayın yapılabilir, cihaz
+      # başına yetki anlamsızlaşırdı (uzaktan erişim için SSH tüneli).
+      - "127.0.0.1:18083:18083"   # Dashboard
     environment:
       # Sabit düğüm adı: verilmezse imaj adı container IP'sinden türetir
       # (emqx@172.18.0.X) ve dahili veritabanını (data/mnesia/<düğüm adı>) o
@@ -101,20 +103,12 @@ services:
       EMQX_NODE__NAME: emqx@127.0.0.1
       EMQX_DASHBOARD__DEFAULT_USERNAME: ${EMQX_DASHBOARD_USER:-admin}
       EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASS:-public}
-      # Anonymous MQTT access is intentionally NOT allowed: without it, anyone
-      # on the network could publish fake pump/tank telemetry or subscribe to
-      # every tenant's live data with zero credentials. Instead, a single
-      # username/password is seeded from .env by docker/emqx/entrypoint.sh —
-      # see that file for why. The backend connects with these same values
-      # (MQTT_USERNAME/MQTT_PASSWORD, wired into mqttClient.ts).
+      # Anonim erişim yok, varsayılan karar "reddet". MQTT_USERNAME/MQTT_PASSWORD yalnızca backend'in
+      # kimliğidir (mqttClient.ts); cihazlar kendi kimlikleriyle bağlanır ve EMQX onları backend'e
+      # sorar. Bütün kimlik/yetki ayarı docker/emqx/entrypoint.sh'ta kurulur.
       MQTT_USERNAME: ${MQTT_USERNAME:?MQTT_USERNAME .env dosyasında tanımlanmalıdır}
       MQTT_PASSWORD: ${MQTT_PASSWORD:?MQTT_PASSWORD .env dosyasında tanımlanmalıdır}
-      EMQX_AUTHENTICATION__1__MECHANISM: password_based
-      EMQX_AUTHENTICATION__1__BACKEND: built_in_database
-      EMQX_AUTHENTICATION__1__USER_ID_TYPE: username
-      EMQX_AUTHENTICATION__1__PASSWORD_HASH_ALGORITHM__NAME: plain
-      EMQX_AUTHENTICATION__1__BOOTSTRAP_FILE: /opt/emqx/data/authn_bootstrap.csv
-      EMQX_AUTHENTICATION__1__BOOTSTRAP_TYPE: plain
+      MQTT_AUTH_URL: http://backend:5000/api/v1/internal/mqtt/auth
     healthcheck:
       test: ["CMD", "/opt/emqx/bin/emqx", "ctl", "status"]
       interval: 10s
@@ -168,6 +162,8 @@ services:
       MQTT_URL: mqtt://emqx:1883
       MQTT_USERNAME: ${MQTT_USERNAME:?MQTT_USERNAME .env dosyasında tanımlanmalıdır}
       MQTT_PASSWORD: ${MQTT_PASSWORD:?MQTT_PASSWORD .env dosyasında tanımlanmalıdır}
+      # Cihazlara claim yanıtıyla verilen broker adresi (boş = verilmez).
+      DEVICE_MQTT_URL: ${DEVICE_MQTT_URL:-}
       # OPS-1105: önceden hardwareAuthMiddleware.ts'te düz metin sabit kodluydu.
       HW_SECRET_ESP32_PUMP_01: ${HW_SECRET_ESP32_PUMP_01:?HW_SECRET_ESP32_PUMP_01 .env dosyasında tanımlanmalıdır}
       HW_SECRET_ESP32_TANK_01: ${HW_SECRET_ESP32_TANK_01:?HW_SECRET_ESP32_TANK_01 .env dosyasında tanımlanmalıdır}

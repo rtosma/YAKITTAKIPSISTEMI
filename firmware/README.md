@@ -107,8 +107,7 @@ Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`
 | `yt_cfg` / `srv_url` | Sunucu, ör. `https://yakit.example.com/api/v1`. **`https://` zorunlu**: düz `http://` yalnızca geliştirme yapılandırmasında kabul edilir |
 | `yt_cfg` / `tank_name` | Bu pompanın bağlı olduğu tank (sunucudaki adıyla) |
 | `yt_cfg` / `wifi_ssid`, `wifi_pass` | WiFi |
-| `yt_cfg` / `mqtt_url` | Broker, ör. `mqtts://yakit.example.com:8883`. **`mqtts://` zorunlu**: `mqtt://` yalnızca geliştirmede. Yoksa cihaz MQTT'siz çalışır; komutlar yalnızca heartbeat yanıtıyla gelir |
-| `yt_cfg` / `mqtt_user`, `yt_sec` / `mqtt_pass` | Broker kimliği (rehber §3.1: bugün ortak kimlik) |
+| `yt_cfg` / `mqtt_url` | Broker, ör. `mqtts://yakit.example.com:8883`; claim yanıtından gelir. **`mqtts://` zorunlu**: `mqtt://` yalnızca geliştirmede. Yoksa cihaz MQTT'siz çalışır; komutlar yalnızca heartbeat yanıtıyla gelir. Kimlik ayrıca saklanmaz: secret'tan türetilir (rehber §3.1) |
 | `yt_cfg` / `tenant_id`, `site_id` | Topic'teki kiracı ve şantiye (`telemetry/v1/{tenant}/{site}/pump/{cihaz}/status`). Kiracı, cihazın sunucudaki kaydıyla **aynı** olmalı, yoksa sunucu paketleri düşürür |
 
 Bu değerleri sahada **kurulum portalı** yazar (aşağıda). Test için hazır NVS imajı: `test/qemu/make_e2e_image.sh` (0xE000). Yapılandırma eksikse cihaz sunucuya bağlanmaz, kart kabul etmez ve ekranda "Kurulum gerekli" yazar.

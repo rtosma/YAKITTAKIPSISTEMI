@@ -61,3 +61,21 @@ int yt_hmac_sign(const char *secret, const char *timestamp, const char *nonce_he
     memset(mac, 0, sizeof mac);
     return 0;
 }
+
+int yt_mqtt_password(const char *secret, const char *device_id, char *out_hex)
+{
+    if (!secret || !secret[0] || !device_id || !device_id[0] || !out_hex) return -1;
+    static const char prefix[] = "YT-MQTT-1:";
+    uint8_t mac[32];
+    mbedtls_md_context_t ctx;
+    mbedtls_md_init(&ctx);
+    int rc = mbedtls_md_setup(&ctx, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 1);
+    if (rc == 0) rc = mbedtls_md_hmac_starts(&ctx, (const unsigned char *)secret, strlen(secret));
+    if (rc == 0) rc = mbedtls_md_hmac_update(&ctx, (const unsigned char *)prefix, sizeof prefix - 1);
+    if (rc == 0) rc = mbedtls_md_hmac_update(&ctx, (const unsigned char *)device_id, strlen(device_id));
+    if (rc == 0) rc = mbedtls_md_hmac_finish(&ctx, mac);
+    mbedtls_md_free(&ctx);
+    if (rc != 0) return -2;
+    yt_to_hex(mac, sizeof mac, out_hex);
+    return 0;
+}

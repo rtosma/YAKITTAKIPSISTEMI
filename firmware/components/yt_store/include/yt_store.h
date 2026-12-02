@@ -2,8 +2,8 @@
  * FW-1314 / FW-1304 / FW-1308 — Kalıcı cihaz durumu (NVS).
  *
  * Ad alanı "yt":     tot_ml (u64, totalizatör mL), k_factor (double), sess (oturum kaydı)
- * Ad alanı "yt_sec": dev_id, secret (claim ile gelen HMAC secret'ı), mqtt_pass, ota_pub (FW-1311 açık anahtar)
- * Ad alanı "yt_cfg": srv_url, tank_name, wifi_ssid, wifi_pass, mqtt_url, mqtt_user, tenant_id, site_id
+ * Ad alanı "yt_sec": dev_id, secret (claim ile gelen HMAC secret'ı), ota_pub (FW-1311 açık anahtar)
+ * Ad alanı "yt_cfg": srv_url, tank_name, wifi_ssid, wifi_pass, mqtt_url, tenant_id, site_id
  *
  * NVS AÇILAMAZSA OTOMATİK SİLİNMEZ. ESP-IDF örneklerindeki "hata → nvs_flash_erase()"
  * kalıbı burada yanlış olur: totalizatör, K-faktörü ve secret sessizce sıfırlanır,
@@ -56,9 +56,8 @@ esp_err_t yt_store_get_config(const char *key, char *buf, size_t cap);
 
 /** FW-1317 kurulum portalı. */
 esp_err_t yt_store_set_config(const char *key, const char *value);
-esp_err_t yt_store_set_secret(const char *key, const char *value);
 
-/** "yt_sec" ad alanından gizli metin (ör. mqtt_pass). */
+/** "yt_sec" ad alanından gizli metin (ör. ota_pub). */
 esp_err_t yt_store_get_secret(const char *key, char *buf, size_t cap);
 
 /** Claim (IOT-304) sonrası cihaz kimliği ve HMAC secret'ı. */

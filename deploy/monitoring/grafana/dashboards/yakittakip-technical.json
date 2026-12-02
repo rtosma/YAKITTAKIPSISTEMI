@@ -961,7 +961,7 @@
       "gridPos": {
         "x": 0,
         "y": 41,
-        "w": 12,
+        "w": 8,
         "h": 8
       },
       "targets": [
@@ -1008,9 +1008,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
+        "x": 8,
         "y": 41,
-        "w": 12,
+        "w": 8,
         "h": 8
       },
       "targets": [
@@ -1058,6 +1058,55 @@
     },
     {
       "id": 23,
+      "type": "timeseries",
+      "title": "Cihaz bağlantı kararları",
+      "description": "EMQX her cihaz bağlantısında backend'e sorar. allowed dışındakiler ret: sürekli bad_password = yanlış/çalıntı kimlik denemesi.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 41,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (status) (rate(yakit_mqtt_device_auth_total[5m]))",
+          "legendFormat": "{{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 24,
       "type": "row",
       "title": "Altyapı (host)",
       "collapsed": false,
@@ -1070,7 +1119,7 @@
       "panels": []
     },
     {
-      "id": 24,
+      "id": 25,
       "type": "timeseries",
       "title": "CPU kullanımı",
       "description": "",
@@ -1120,7 +1169,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 26,
       "type": "timeseries",
       "title": "Bellek kullanımı",
       "description": "",
@@ -1170,7 +1219,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "type": "timeseries",
       "title": "Disk doluluk (bağlama noktası)",
       "description": "",
@@ -1220,7 +1269,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "type": "timeseries",
       "title": "Ağ (alınan / gönderilen)",
       "description": "",
@@ -1278,7 +1327,7 @@
       }
     },
     {
-      "id": 28,
+      "id": 29,
       "type": "row",
       "title": "Loglar (Loki) — merkezi, aranabilir",
       "collapsed": false,
@@ -1291,7 +1340,7 @@
       "panels": []
     },
     {
-      "id": 29,
+      "id": 30,
       "type": "timeseries",
       "title": "Log hacmi (seviye)",
       "description": "Etiketler: service, container, level. traceId/tenantId structured metadata (aranabilir, indekslenmez).",
@@ -1341,7 +1390,7 @@
       }
     },
     {
-      "id": 30,
+      "id": 31,
       "type": "logs",
       "title": "Hata logları (error/fatal)",
       "datasource": {
@@ -1374,7 +1423,7 @@
       }
     },
     {
-      "id": 31,
+      "id": 32,
       "type": "logs",
       "title": "Log arama ($search)",
       "datasource": {

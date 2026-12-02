@@ -22,7 +22,7 @@ referansı ayrıca Swagger UI'da: **`/api-docs`** (dev) — bu belge o referans�
 |---|---|
 | REST taban yolu | `/api/v1` |
 | MQTT broker | EMQX, MQTT **v5**, `mqtt://<host>:1883` (WS: `:8083`) |
-| MQTT kimlik | `MQTT_USERNAME` / `MQTT_PASSWORD` (ortak kimlik — bkz. §3.1) |
+| MQTT kimlik | Kullanıcı = istemci = `deviceId`, parola secret'tan türetilir (§3.1) |
 | Cihaz kimlik doğrulaması (HTTP) | HMAC-SHA256, 4 başlık (§2) |
 | Cihaz secret'ı nereden | Tek seferlik **claim** akışı (§6) |
 | Zaman damgası toleransı | ±30 saniye |
@@ -194,10 +194,25 @@ sorun secret'ta değil, **birleştirme sırasında veya body serileştirmesinded
 ### 3.1 Bağlantı
 
 - Broker: EMQX, **MQTT v5**, `mqtt://<host>:1883` (WebSocket `ws://<host>:8083`).
-- Kimlik: `MQTT_USERNAME` / `MQTT_PASSWORD`. **Şu an tüm cihazlar ve backend
-  tek bir ortak MQTT kimliği kullanır** (anonim bağlantı KAPALI). Cihaz-başına
-  MQTT kimlik/ACL ileride gelecek; bugün cihazın gerçek kimlik sınırı §2'deki
-  HMAC (HTTP) ve §6'daki claim kaydıdır.
+- Kimlik **cihaz başınadır**; ayrıca dağıtılan bir MQTT parolası yoktur:
+
+  ```
+  kullanıcı adı = istemci kimliği (client id) = deviceId
+  parola        = hex( HMAC_SHA256( "YT-MQTT-1:" + deviceId, deviceSecret ) )     küçük harf, 64 karakter
+  ```
+
+  Test vektörü: secret `ornek_test_gizli_anahtar_12345`, cihaz `ESP32-PUMP-01` →
+  `8a82acb42dc1f14670b7319fafe5cecc394c793b610940b6894bfeb23be0de8d`.
+  Secret'ın kendisi broker'a gitmez. Secret rotasyonunda (§2.4) geçiş penceresi boyunca iki secret'tan
+  türeyen parola da geçerlidir.
+- Broker her bağlantıda backend'e sorar ve cihazı **yalnızca** §3.2'deki kendi konularına sınırlar: başka
+  cihazın/firmanın konusuna abone olamaz, yayın yapamaz, hiçbir cihaza komut gönderemez, `retain`
+  kullanamaz. Kayıtsız ve bloke cihaz bağlanamaz. Reddedilen işlem MQTT v5'te `0x87 Not authorized`
+  döner; v3.1.1'de yayın sessizce düşer, abonelik `0x80` alır.
+- Backend yeniden başlarken yeni bağlantılar kısa süre (en çok ~15 sn) reddedilebilir; cihaz birkaç
+  saniyede bir yeniden denemelidir. Açık bağlantılar etkilenmez.
+- `MQTT_USERNAME` / `MQTT_PASSWORD` yalnızca backend'in kimliğidir ve bütün konulara yetkilidir:
+  **cihaza ya da üçüncü tarafa verilmez.**
 - `clean session = false`, QoS 1 önerilir (paket kaybını önlemek için).
 
 ### 3.2 Topic düzeni
@@ -415,7 +430,7 @@ Geri alma: operatör `POST /devices/{deviceId}/calibration/rollback` ile bir
 | Uç | Kimlik | Gövde | Yanıt |
 |---|---|---|---|
 | `POST /devices/claim-codes` | JWT (operatör) | `{ siteName, deviceName, tankName?, expiresInMinutes? }` | `{ code, expiresAt, ... }` |
-| `POST /devices/claim` | **yok** (kod = kimlik) | `{ code, deviceId, serialNumber?, macAddress?, model?, hardwareRevision? }` | `{ deviceId, name, siteName, tenantId, tankName, secret }` |
+| `POST /devices/claim` | **yok** (kod = kimlik) | `{ code, deviceId, serialNumber?, macAddress?, model?, hardwareRevision? }` | `{ deviceId, name, siteName, tenantId, tankName, mqttUrl, secret }` |
 
 - `deviceId`: `^[A-Za-z0-9_-]{3,64}$`, global benzersiz, `X-Device-ID` ile birebir
   aynı olacak.
@@ -427,9 +442,8 @@ Geri alma: operatör `POST /devices/{deviceId}/calibration/rollback` ile bir
 - **Yanıt yolda kaybolursa** aynı cihaz (aynı `deviceId` **ve** aynı `macAddress`) kodun süresi içinde
   aynı isteği yineler; yeni secret alır, önceki geçersizdir. `macAddress` bu yüzden gönderilmelidir.
 - `tankName`: kod üretilirken seçilen tank. Cihaz kaydına yazılır ve cihaza döner, sahada elle yazılmaz.
-- **MQTT kimliği bu yanıtta verilmez.** Broker kimliği bugün bütün cihazlarda ortaktır (§3.1); kod
-  üretebilen bir müşteri onu alıp başka firmaların cihazlarına komut gönderebilirdi. Cihaz başına MQTT
-  kimliği gelene kadar teknisyen portalda elle girer (girilmezse cihaz MQTT'siz çalışır).
+- `mqttUrl`: sunucuda `DEVICE_MQTT_URL` tanımlıysa broker adresi (gizli değildir). MQTT kimliği yanıtta
+  yoktur: cihaz onu `secret`'tan türetir (§3.1).
 
 ### 6.1 Kurulum portalı (FW-1317)
 
@@ -776,7 +790,7 @@ Firmware bu dosyayı **derleme zamanında gömer**; [Operatör El Kitabı](OPERA
 - [ ] RTC/NTP senkronu — zaman damgası ±30 sn içinde kalmalı
 - [ ] Gövdesiz istekte `{}` imzala
 - [ ] `429`/HMAC hatalarında exponential backoff
-- [ ] MQTT: `clean=false`, QoS 1, LWT → `.../status` = `OFFLINE`
+- [ ] MQTT: kimlik §3.1 (secret'tan türetilmiş parola), `clean=false`, QoS 1, LWT → `.../status` = `OFFLINE`
 - [ ] Presence için ~8-10 sn'de bir `/data` veya `/status:ONLINE`
 - [ ] `command/v1/{deviceId}`'a abone; `FORCE_CUTOFF` → solenoidi anında kes
 - [ ] LoRaWAN: 15 baytlık düzen, big-endian sensör + LE float batarya, monotonik `uplinkCounter`

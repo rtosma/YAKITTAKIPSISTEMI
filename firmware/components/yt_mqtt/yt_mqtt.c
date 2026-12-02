@@ -102,9 +102,11 @@ esp_err_t yt_mqtt_start(const yt_mqtt_config_t *cfg, yt_mqtt_command_cb cb)
     esp_mqtt_client_config_t mc = {
         .broker.address.uri = s_cfg.url,
         .broker.verification.crt_bundle_attach = strncmp(s_cfg.url, "mqtts://", 8) == 0 ? esp_crt_bundle_attach : NULL,
-        .credentials.username = s_cfg.user[0] ? s_cfg.user : NULL,
-        .credentials.authentication.password = s_cfg.pass[0] ? s_cfg.pass : NULL,
-        .credentials.client_id = s_cfg.device_id, /* kalıcı oturum için sabit */
+        /* Broker kullanıcı adının ve istemci kimliğinin deviceId olmasını ister; yalnızca bu cihazın
+         * konularına izin verir. Sabit kimlik kalıcı oturum için de gerekli. */
+        .credentials.username = s_cfg.device_id,
+        .credentials.authentication.password = s_cfg.pass,
+        .credentials.client_id = s_cfg.device_id,
         .session.disable_clean_session = true,
         .session.keepalive = 30,
         .session.last_will = { .topic = s_status_topic, .msg = "OFFLINE", .msg_len = 7, .qos = 1, .retain = 0 },

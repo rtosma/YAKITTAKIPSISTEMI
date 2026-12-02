@@ -315,13 +315,15 @@ static void mqtt_init(void)
 {
     yt_mqtt_config_t mc = { 0 };
     yt_store_get_config("mqtt_url", mc.url, sizeof mc.url);
-    yt_store_get_config("mqtt_user", mc.user, sizeof mc.user);
-    yt_store_get_secret("mqtt_pass", mc.pass, sizeof mc.pass);
     yt_store_get_config("tenant_id", mc.tenant_id, sizeof mc.tenant_id);
     yt_store_get_config("site_id", mc.site_id, sizeof mc.site_id);
     strlcpy(mc.device_id, s_net.device_id, sizeof mc.device_id);
     if (!mc.url[0]) {
         ESP_LOGW(TAG, "MQTT yapılandırılmamış — sunucu komutları yalnızca heartbeat yanıtıyla gelir");
+        return;
+    }
+    if (yt_mqtt_password(s_net.secret, s_net.device_id, mc.pass) != 0) {
+        ESP_LOGE(TAG, "MQTT parolası üretilemedi");
         return;
     }
     s_cmd_q = xQueueCreate(4, sizeof(cmd_msg_t));

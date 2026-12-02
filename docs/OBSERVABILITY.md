@@ -41,6 +41,7 @@ Bir metriğe **yeni etiket eklemeden önce**: değer kümesi sınırlı mı (enu
 | `yakit_db_pool_connections` | gauge | `state` = total \| idle \| waiting | Uygulamanın pg havuzu (max 10); `waiting`>0 sürekli = doygunluk |
 | `yakit_mqtt_messages_total` | counter | `kind` = telemetry_data \| telemetry_status \| command_ack \| other | MQTT mesaj hızı |
 | `yakit_mqtt_rejected_total` | counter | `reason` = unregistered_device \| blocked_device \| tenant_mismatch | IOT-304 uygulama-seviyesi ret |
+| `yakit_mqtt_device_auth_total` | counter | `status` = allowed \| unknown_device \| blocked_device \| bad_password \| client_id_mismatch \| invalid_id | Broker'ın sorduğu cihaz bağlantı kararları |
 | `yakit_mqtt_processing_errors_total` | counter | — | MQTT işleme hatası |
 | `yakit_dispense_completed_total` | counter | `source` = api \| device \| offline_sync | Tamamlanan ikmal sayısı |
 | `nodejs_eventloop_lag_*`, `process_cpu_seconds_total`, `process_resident_memory_bytes`, `nodejs_heap_*`, `nodejs_gc_*` … | (prom-client varsayılanları) | runtime enum'ları | **Event loop gecikmesi**, CPU, bellek, GC |

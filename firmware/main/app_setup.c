@@ -83,11 +83,7 @@ static bool save_network(void)
     if (e == ESP_OK) e = yt_store_set_config("wifi_pass", s_form.pass);
     if (e == ESP_OK) e = yt_store_set_config("srv_url", s_form.srv_url);
     if (e == ESP_OK && s_form.tank[0]) e = yt_store_set_config("tank_name", s_form.tank);
-    if (e == ESP_OK && s_form.mqtt_url[0]) {
-        e = yt_store_set_config("mqtt_url", s_form.mqtt_url);
-        if (e == ESP_OK) e = yt_store_set_config("mqtt_user", s_form.mqtt_user);
-        if (e == ESP_OK) e = yt_store_set_secret("mqtt_pass", s_form.mqtt_pass);
-    }
+    if (e == ESP_OK && s_form.mqtt_url[0]) e = yt_store_set_config("mqtt_url", s_form.mqtt_url);
     if (e != ESP_OK) ESP_LOGE(TAG, "ayar yazılamadı: %s", esp_err_to_name(e));
     return e == ESP_OK;
 }
@@ -131,6 +127,7 @@ static bool claim(yt_http_resp_t *resp)
     s_claimed = true;
     strlcpy(s_device_id, c.device_id, sizeof s_device_id);
     if (c.tank[0]) strlcpy(s_form.tank, c.tank, sizeof s_form.tank);
+    if (!s_form.mqtt_url[0] && c.mqtt_url[0]) strlcpy(s_form.mqtt_url, c.mqtt_url, sizeof s_form.mqtt_url);
     ESP_LOGI(TAG, "eşleştirildi: %s", c.device_id);
     return true;
 }

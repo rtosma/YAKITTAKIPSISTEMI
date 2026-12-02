@@ -29,6 +29,7 @@ Bitince (başarı, hata, Ctrl-C) hepsi silinir. Sonunda aşama ve dosya süreler
 |---|---|
 | `e2e_fuel_cycle.ts` (10) | Cihaz MQTT ile ONLINE (Redis presence + WebSocket) · yetkisiz kart/yanlış HMAC reddi · tam döngü (AUTHORIZED → PUMPING → finalize, 60 L, DOĞRULANDI) · **stok düşümü** (10000 → 9940 L) · **WebSocket** canlı olaylar (`dispense:session`, `dispense:completed` + taze tank) · **hırsızlık motoru**: tutarlı ikmalde alarm yok, pompa kapalıyken 10 L düşüşte `STATIC_THEFT_DETECTED` · idempotent yeniden finalize · **e-İrsaliye** kuyruk → süpürme → `SENT` (XML'de plaka + miktar) · rep-711 raporu |
 | `e2e_tenant_isolation.ts` (7) | İki tenant **eşzamanlı** tam döngü: stok, kayıt, API listeleri (RLS), WebSocket olayları, cihaz sırrı/kart sınırı ve raporlar birbirine sızmaz |
+| `e2e_mqtt_identity.ts` (13) | Cihaz başına MQTT kimliği: secret'tan türeyen parola, yanlış/çalıntı kimlik ve anonim ret, yalnızca kendi konuları (başka cihaza/firmaya abone olma, yayın, komut, retain kapalı), bloke, secret rotasyonu, iç uç belirteci |
 
 Sentetik cihaz istemcisi firmware'in yaptığını yapar: HMAC imzalı HTTP (`X-Hardware-Signature`) + MQTT v5 telemetri (`telemetry/v1/{tenant}/{site}/{tip}/{cihaz}/data|status`); panel tarafı gerçek `socket.io` istemcisidir. Tüm beklenen değerler el ile hesaplanmıştır (test başlıklarında).
 

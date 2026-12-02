@@ -23,8 +23,7 @@ extern "C" {
 
 typedef struct {
     char url[128];        /* mqtts://broker:8883 */
-    char user[64];
-    char pass[96];
+    char pass[65];        /* yt_mqtt_password; kullanıcı adı = device_id */
     char tenant_id[48];
     char site_id[48];
     char device_id[64];

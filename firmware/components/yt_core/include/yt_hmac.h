@@ -35,6 +35,13 @@ typedef void (*yt_rng_fn)(void *buf, size_t len);
 int yt_hmac_sign(const char *secret, const char *timestamp, const char *nonce_hex,
                  const char *body, size_t body_len, char *out_hex);
 
+/**
+ * MQTT parolası: hex(HMAC_SHA256("YT-MQTT-1:" + deviceId, secret)). Kullanıcı adı ve istemci kimliği
+ * deviceId'dir; secret'ın kendisi broker'a hiç gitmez (sunucu: backend/src/iot/mqttIdentity.ts).
+ * out en az YT_HMAC_HEX_LEN + 1 bayt. Başarıda 0.
+ */
+int yt_mqtt_password(const char *secret, const char *device_id, char *out_hex);
+
 /** 16 rastgele bayttan 32 karakterlik küçük harf hex nonce üretir (out en az 33 bayt). */
 void yt_nonce_hex(yt_rng_fn rng, char *out);
 
