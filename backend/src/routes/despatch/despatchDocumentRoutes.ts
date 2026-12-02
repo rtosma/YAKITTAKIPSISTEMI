@@ -64,7 +64,7 @@ router.get(
       });
       return;
     }
-    const xml = generateDespatchAdviceXml(prep);
+    const xml = await generateDespatchAdviceXml(prep);
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="e-irsaliye-${prep.documentNumber}.xml"`);
     res.setHeader('X-Despatch-Advice-Number', prep.documentNumber);

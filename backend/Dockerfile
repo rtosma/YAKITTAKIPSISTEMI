@@ -50,8 +50,10 @@ ENV PORT=5000
 COPY package.json package-lock.json* ./
 
 # Aynı gerekçeyle (tek katman) native derlemenin artıkları da burada silinir:
-# libxmljs2'nin node-gyp derlemesi Node başlık dosyalarını /root/.cache/node-gyp
-# altına indiriyor (~54MB) ve imajda kalıyordu; `apk update` indeksi de öyle.
+# bir native modül (argon2) önceden derlenmiş ikilisini bulamayıp node-gyp'e
+# düşerse Node başlık dosyaları /root/.cache/node-gyp altına iner (~54MB) ve
+# imajda kalırdı; `apk update` indeksi de öyle. (XSD doğrulayıcı artık WASM:
+# libxml2-wasm — derleme gerektirmez.)
 # node_modules içindeki kaynak haritaları (*.map, ~7MB) çalışma zamanında
 # kullanılmıyor (Sentry'ye giden yalnızca bizim bundle'ımızın haritası).
 # TypeScript tip bildirimleri (*.d.ts, ~22MB) de yalnızca derlemede okunur.

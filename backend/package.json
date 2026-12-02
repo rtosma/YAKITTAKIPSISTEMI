@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/bootstrap.ts",
     "start": "node dist/server.cjs",
-    "build": "esbuild src/bootstrap.ts --bundle --platform=node --target=node20 --format=cjs --external:argon2 --external:pg-native --external:swagger-ui-express --external:swagger-jsdoc --external:libxmljs2 --external:pdfkit --external:esbuild --outfile=dist/server.cjs && esbuild src/iot/payloadValidationWorker.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/payloadValidationWorker.cjs",
+    "build": "esbuild src/bootstrap.ts --bundle --platform=node --target=node20 --format=cjs --external:argon2 --external:pg-native --external:swagger-ui-express --external:swagger-jsdoc --external:libxml2-wasm --external:pdfkit --external:esbuild --outfile=dist/server.cjs && esbuild src/iot/payloadValidationWorker.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/payloadValidationWorker.cjs",
     "seed": "tsx src/db/seed.ts",
     "lint": "tsc --noEmit",
     "typecheck:unit": "tsc --noEmit -p tsconfig.unit.json",
@@ -28,7 +28,7 @@
     "express-rate-limit": "^8.7.0",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
-    "libxmljs2": "^0.37.0",
+    "libxml2-wasm": "^0.7.2",
     "mqtt": "^5.15.2",
     "nodemailer": "^10.0.10",
     "pdfkit": "^0.20.2",
@@ -64,5 +64,14 @@
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "ws@>=8.0.0 <8.23.0": "^8.23.1",
+    "swagger-jsdoc": {
+      "glob": "^14.0.7"
+    },
+    "archiver-utils@^5": {
+      "glob": "^14.0.7"
+    }
   }
 }
