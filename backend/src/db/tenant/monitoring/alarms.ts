@@ -18,6 +18,8 @@ export type AlarmCategory =
   | 'UNAUTHORIZED_FLOW'
   // FW-1315: cihaz akışmetre arızası bildirdi (akış yok / imkânsız debi).
   | 'FLOW_METER_FAULT'
+  // FW-1312: cihazın harici pilli saati (RTC) arızalı / pili bitmiş / kaymış.
+  | 'DEVICE_CLOCK_FAULT'
   // IOT-306: başarısızlık eşiği aşıldı, firmware dağıtımı kendiliğinden durdu.
   | 'FIRMWARE_ROLLOUT_HALTED'
   // FLEET-1406: araç bazlı yakıt limiti 'WARN' modunda dolduğunda.

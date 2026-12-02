@@ -907,9 +907,12 @@ jobs:
       # backend'e gerçek HMAC istekleriyle bağlanır: kart → yetki → akış → finalize, ikmal
       # ortasında güç kesintisi → açılışta kurtarma; MQTT üzerinden presence, uzaktan
       # kalibrasyon (ACK/NACK) ve FORCE_CUTOFF. QEMU kullanıcı ağında 10.0.2.2 = runner.
+      # FW-1312: QEMU'da DS3231 yok; düzenek her açılıştan önce taklit RTC kaydını imaja yazar (FW_E2E_FW_DIR = /fw'nin
+      # runner'daki yolu). İmajları konteyner root olarak yazar → runner kullanıcısı yazabilsin diye chmod.
       - name: FW-1307/FW-1314 Firmware (QEMU) ↔ Backend Uçtan Uca Testi (HTTP + MQTT)
         env:
           FW_E2E_FLASH: /fw/fw-e2e.bin
+          FW_E2E_FW_DIR: /tmp/fw-e2e
           FW_QEMU_CMD: docker run -i --rm --network host -v /tmp/fw-e2e:/fw espressif/idf:v5.3.2 qemu-system-xtensa
           FW_E2E_MQTT_URL: mqtt://localhost:1883
           FW_E2E_OTA_DIR: /tmp/fw-e2e
@@ -934,7 +937,8 @@ jobs:
               E2E_BLANK=1 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-blank.bin
               E2E_MQTT_URL=mqtts://10.0.2.2:8883 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-tls.bin
               E2E_MQTT_URL=mqtts://10.0.2.2:18887 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-tls-evil.bin
-              bash test/qemu/make_ota_images.sh /tmp/bq /fw'
+              bash test/qemu/make_ota_images.sh /tmp/bq /fw
+              chmod a+rw /fw/*.bin'
           cd backend && npx tsx test/test_fw_qemu_e2e.ts
 
       - name: Dump Backend Log on Failure

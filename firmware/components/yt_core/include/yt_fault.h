@@ -27,6 +27,11 @@ typedef enum {
     YT_FAULT_NO_FLOW,          /* röle açık, süre doldu, hiç pals yok */
     YT_FAULT_UNEXPECTED_FLOW,  /* röle kapalı, pals var */
     YT_FAULT_OVER_RATE,        /* imkânsız debi */
+    /* FW-1312: harici RTC (app_clock bildirir; bu durum makinesi üretmez) */
+    YT_FAULT_RTC_NO_DEVICE,    /* I2C'de yanıt yok */
+    YT_FAULT_RTC_LOST_POWER,   /* osilatör durmuş: pil bitmiş/çıkarılmış */
+    YT_FAULT_RTC_INVALID,      /* bozuk ya da akla aykırı değer */
+    YT_FAULT_RTC_DRIFT,        /* ağ saatine göre kristal toleransından fazla kaymış */
     YT_FAULT__COUNT
 } yt_fault_type_t;
 

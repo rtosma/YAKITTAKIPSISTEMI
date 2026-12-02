@@ -669,7 +669,7 @@ tükendiğinde de tetiklenir (INV-1501) — ham `current_level_liters` sıfırı
 
 ---
 
-## 9.4 Akışmetre arızası / müdahale bildirimi (FW-1315)
+## 9.4 Akışmetre ve saat arızası / müdahale bildirimi (FW-1315, FW-1312)
 
 `POST /telemetry/device-fault` (HMAC). Cihaz olayı **hemen** bildirir; bildiremezse kalıcı
 bellekte saklayıp ağ gelince gönderir.
@@ -689,6 +689,10 @@ bellekte saklayıp ağ gelince gönderir.
 | `NO_FLOW` | Röle açık, süre doldu, sayaçtan hiç pals yok | Keser | `FLOW_METER_FAULT`, WARNING |
 | `UNEXPECTED_FLOW` | Röle kapalıyken akış | Yerel sesli alarm | `UNAUTHORIZED_FLOW`, CRITICAL (§3'teki oturumsuz akışla aynı alarm) |
 | `FLOW_RATE_IMPLAUSIBLE` | Fiziksel olarak imkânsız debi | Keser | `FLOW_METER_FAULT`, CRITICAL |
+| `RTC_LOST_POWER` | Harici RTC'nin osilatörü durmuş (pil bitmiş/çıkarılmış) | Saat ağ gelene kadar güvenilmez; çevrimdışı yetki yok | `DEVICE_CLOCK_FAULT`, WARNING |
+| `RTC_INVALID_TIME` | RTC bozuk ya da akla aykırı zaman gösterdi | Aynı | `DEVICE_CLOCK_FAULT`, WARNING |
+| `RTC_NOT_RESPONDING` | RTC I2C'de yanıt vermiyor | Saat yalnızca ağdan | `DEVICE_CLOCK_FAULT`, WARNING |
+| `RTC_DRIFT` | RTC ağ saatine göre kristal toleransından fazla kaymış (FW-1312) | Saati ve RTC'yi ağdan düzeltir | `DEVICE_CLOCK_FAULT`, WARNING; `clockDriftMs` (RTC − ağ, + = RTC ileride) olay ayrıntısında |
 
 - `faultId` tekrar gönderimde **aynı** kalır; ikinci gönderim `DUPLICATE` döner ve sayılmaz.
 - `occurredAt` yalnızca cihaz saati güvenilirse gönderilir. `count`: bildirilemeden biriken olay.

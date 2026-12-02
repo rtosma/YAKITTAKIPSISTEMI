@@ -89,8 +89,22 @@ yt_net_join_t yt_net_setup_join(const char *ssid, const char *pass, uint32_t tim
 
 /* ---------- saat ---------- */
 
-/** Saat SNTP veya güvenilir sunucu yanıtıyla eşitlendi mi. */
+typedef enum {
+    YT_TIME_NONE = 0,  /* bilinmiyor: imzalı istek ve çevrimdışı ikmal için saat yok */
+    YT_TIME_RTC,       /* açılışta pilli harici RTC'den (FW-1312); ağ gelince doğrulanır */
+    YT_TIME_NETWORK,   /* SNTP ya da imzalı sunucu yanıtı */
+} yt_time_source_t;
+
+/** Saat güvenilir mi: ağ (SNTP / sunucu) ya da geçerliliği denetlenmiş RTC. */
 bool yt_time_trusted(void);
+
+yt_time_source_t yt_time_source(void);
+
+/** Ağ saati (SNTP ya da sunucu) sistem saatini her doğruladığında/düzelttiğinde artar. */
+uint32_t yt_time_network_seq(void);
+
+/** Açılışta RTC'den okunan saat (geçerliliği çağıranca denetlenmiş). Ağ saati varsa yok sayılır. */
+void yt_time_set_from_rtc(int64_t epoch_ms);
 
 /** Epoch ms (saat güvenilir değilse 0). */
 int64_t yt_time_now_ms(void);

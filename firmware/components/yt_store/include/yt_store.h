@@ -81,6 +81,10 @@ esp_err_t yt_store_save_policy(const yt_failopen_policy_t *p);
 esp_err_t yt_store_load_faults(void *buf, size_t size);
 esp_err_t yt_store_save_faults(const void *buf, size_t size);
 
+/** FW-1312: harici RTC işaretleri (ağın son doğruladığı zaman, RTC'nin son ayarlandığı an). Boyut tutmuyorsa hata. */
+esp_err_t yt_store_load_clock(void *buf, size_t size);
+esp_err_t yt_store_save_clock(const void *buf, size_t size);
+
 /** FW-1311: süren güncelleme ve bildirilmemiş sonucu. Boyut tutmuyorsa hata. */
 esp_err_t yt_store_load_ota(void *buf, size_t size);
 esp_err_t yt_store_save_ota(const void *buf, size_t size);

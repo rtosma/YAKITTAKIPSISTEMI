@@ -120,6 +120,12 @@ static void test_over_rate(void)
     CHECK_STR(yt_fault_name(YT_FAULT_OVER_RATE), "FLOW_RATE_IMPLAUSIBLE");
     CHECK_STR(yt_fault_name(YT_FAULT_NO_FLOW), "NO_FLOW");
     CHECK_STR(yt_fault_name(YT_FAULT_UNEXPECTED_FLOW), "UNEXPECTED_FLOW");
+    /* FW-1312: sunucu şemasındaki adlar */
+    CHECK_STR(yt_fault_name(YT_FAULT_RTC_NO_DEVICE), "RTC_NOT_RESPONDING");
+    CHECK_STR(yt_fault_name(YT_FAULT_RTC_LOST_POWER), "RTC_LOST_POWER");
+    CHECK_STR(yt_fault_name(YT_FAULT_RTC_INVALID), "RTC_INVALID_TIME");
+    CHECK_STR(yt_fault_name(YT_FAULT_RTC_DRIFT), "RTC_DRIFT");
+    for (int i = 1; i < YT_FAULT__COUNT; i++) CHECK(strcmp(yt_fault_name((yt_fault_type_t)i), "NONE") != 0);
 }
 
 static void test_session_cut(void)
@@ -163,6 +169,13 @@ static void test_report(void)
     CHECK_STR(b, "{\"faultId\":\"f-1a2b\",\"type\":\"UNEXPECTED_FLOW\",\"sessionId\":\"S-9\",\"liters\":0.000,"
                  "\"flowRateLpm\":0.0,\"count\":1}");
     CHECK(yt_api_body_device_fault(b, 20, &f) == 0);
+
+    /* FW-1312: RTC kayması ölçülen farkla gider (negatif: RTC geride). */
+    yt_api_fault_t d = { .id = "f-rtc", .type = "RTC_DRIFT", .occurred_ms = 1764500000000LL, .count = 1,
+                         .has_drift = true, .drift_ms = -42500 };
+    CHECK(yt_api_body_device_fault(b, sizeof b, &d) > 0);
+    CHECK_STR(b, "{\"faultId\":\"f-rtc\",\"type\":\"RTC_DRIFT\",\"occurredAt\":\"2025-11-30T10:53:20.000Z\","
+                 "\"liters\":0.000,\"flowRateLpm\":0.0,\"count\":1,\"clockDriftMs\":-42500}");
     f.id[0] = '\0';
     CHECK(yt_api_body_device_fault(b, sizeof b, &f) == 0);
 

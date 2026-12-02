@@ -33,6 +33,8 @@ static const char *TAG = "yt_net";
 static yt_net_config_t s_cfg;
 static volatile bool s_up;
 static volatile bool s_time_trusted;
+static volatile yt_time_source_t s_time_source;
+static volatile uint32_t s_time_net_seq; /* ağ saati her doğruladığında artar (FW-1312) */
 
 #if YT_TLS_CUSTOM_CA
 extern const char yt_tls_ca_pem_start[] asm("_binary_yt_tls_ca_pem_start");
@@ -71,30 +73,61 @@ bool yt_time_trusted(void)
     return s_time_trusted;
 }
 
+yt_time_source_t yt_time_source(void)
+{
+    return s_time_source;
+}
+
+uint32_t yt_time_network_seq(void)
+{
+    return s_time_net_seq;
+}
+
 int64_t yt_time_now_ms(void)
 {
     return s_time_trusted ? raw_now_ms() : 0;
+}
+
+static void network_confirmed(void)
+{
+    s_time_source = YT_TIME_NETWORK;
+    s_time_trusted = true;
+    s_time_net_seq++;
+}
+
+void yt_time_set_from_rtc(int64_t epoch_ms)
+{
+    if (epoch_ms <= 0 || s_time_source == YT_TIME_NETWORK) return; /* ağ saati her zaman üstündür */
+    struct timeval tv = { .tv_sec = epoch_ms / 1000, .tv_usec = (epoch_ms % 1000) * 1000 };
+    settimeofday(&tv, NULL);
+    s_time_source = YT_TIME_RTC;
+    s_time_trusted = true;
 }
 
 void yt_time_observe_server(int64_t server_ms)
 {
     if (server_ms <= 0) return;
     int64_t drift = raw_now_ms() - server_ms;
-    if (s_time_trusted && llabs(drift) <= 2000) return;
+    if (s_time_trusted && llabs(drift) <= 2000) {
+        network_confirmed(); /* RTC'den gelen saat de böylece ağca doğrulanmış olur */
+        return;
+    }
     struct timeval tv = { .tv_sec = server_ms / 1000, .tv_usec = (server_ms % 1000) * 1000 };
     settimeofday(&tv, NULL);
     if (s_time_trusted) {
-        ESP_LOGW(TAG, "saat sunucuya göre %lld ms kaymıştı, düzeltildi", (long long)drift);
+        ESP_LOGW(TAG, "saat sunucuya göre %lld ms kaymıştı, düzeltildi (kaynak: %s)", (long long)drift,
+                 s_time_source == YT_TIME_RTC ? "RTC" : "ağ");
     } else {
         ESP_LOGI(TAG, "saat sunucuyla eşitlendi");
     }
-    s_time_trusted = true;
+    network_confirmed();
 }
 
 static void on_sntp(struct timeval *tv)
 {
     if (!s_time_trusted) ESP_LOGI(TAG, "saat SNTP ile eşitlendi");
-    s_time_trusted = true;
+    else if (s_time_source == YT_TIME_RTC) ESP_LOGI(TAG, "saat SNTP ile doğrulandı (RTC'den açılmıştı)");
+    network_confirmed();
 }
 
 /* ---------- bağlantı ---------- */

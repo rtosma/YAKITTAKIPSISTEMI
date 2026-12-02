@@ -208,6 +208,12 @@ size_t yt_api_body_device_fault(char *buf, size_t cap, const yt_api_fault_t *f)
     snprintf(num, sizeof num, "%" PRIu32, f->count ? f->count : 1);
     put(&w, ",\"count\":");
     put(&w, num);
+    if (f->has_drift) {
+        char drift[24];
+        snprintf(drift, sizeof drift, "%" PRId64, f->drift_ms);
+        put(&w, ",\"clockDriftMs\":");
+        put(&w, drift);
+    }
     put(&w, "}");
     return finish(&w);
 }
