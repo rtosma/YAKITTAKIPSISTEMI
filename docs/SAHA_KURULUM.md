@@ -36,7 +36,7 @@
 
 | Gereksinim | Değer |
 |---|---|
-| Çıkış (giden) bağlantı | Sunucuya HTTPS (üretimde TLS terminasyonlu; yığının nginx'i `/api/v1`'i sunar) ve **MQTT `1883`** (EMQX; WebSocket `8083` cihaz için gerekmez) |
+| Çıkış (giden) bağlantı | Sunucuya HTTPS (üretimde TLS terminasyonlu; yığının nginx'i `/api/v1`'i sunar) ve **MQTT TLS `8883`** (EMQX; WebSocket `8083` cihaz için gerekmez) |
 | Gelen bağlantı / port yönlendirme | **Gerekmez** (cihaz her zaman dışarı bağlanır) |
 | DNS | Sunucu alan adı çözülebilmeli |
 | Saat | NTP (UDP 123) erişimi **veya** RTC; sapma ≤ ±30 sn (HMAC toleransı) |

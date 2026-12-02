@@ -122,15 +122,34 @@ const mqttAuth = new client.Counter({
   labelNames: ['status'] as const,
   registers: [registry]
 });
+// FW-1307: cihazların bağlandığı broker'ın TLS sertifikası (iot/brokerTlsMonitor.ts). -1 = ölçülmedi.
+const tlsExpiry = new client.Gauge({
+  name: 'yakit_tls_cert_expiry_seconds',
+  help: 'Broker TLS zincirinde en erken biten sertifikanın kalan süresi (sn; kind: mqtt). -1 = ölçülmedi/bağlanılamadı.',
+  labelNames: ['kind'] as const,
+  registers: [registry]
+});
+const tlsValid = new client.Gauge({
+  name: 'yakit_tls_cert_valid',
+  help: 'Broker TLS zinciri ve adı doğrulandı mı (1/0; kind: mqtt). -1 = ölçülmedi (DEVICE_MQTT_URL mqtts değil).',
+  labelNames: ['kind'] as const,
+  registers: [registry]
+});
 const mqttErrors = new client.Counter({ name: 'yakit_mqtt_processing_errors_total', help: 'MQTT mesaj işleme hatası.', registers: [registry] });
 // Sınırlı (enum) etiketli sayaçlar 0 ile ÖNCEDEN oluşturulur: aksi halde ilk olay gelene kadar seri hiç görünmez, dashboard "No data" gösterir
 // ve rate() ilk artışı kaçırır. (HTTP route/status kombinasyonları enum değildir — istekle oluşur.)
 for (const kind of MQTT_KINDS) mqttMessages.inc({ kind }, 0);
 for (const reason of MQTT_REJECT_REASONS) mqttRejected.inc({ reason }, 0);
 for (const status of MQTT_AUTH_RESULTS) mqttAuth.inc({ status }, 0);
+tlsExpiry.set({ kind: 'mqtt' }, -1);
+tlsValid.set({ kind: 'mqtt' }, -1);
 export const recordMqttMessage = (kind: (typeof MQTT_KINDS)[number]): void => mqttMessages.inc({ kind });
 export const recordMqttRejected = (reason: (typeof MQTT_REJECT_REASONS)[number]): void => mqttRejected.inc({ reason });
 export const recordMqttAuth = (status: (typeof MQTT_AUTH_RESULTS)[number]): void => mqttAuth.inc({ status });
+export const setBrokerTlsStatus = (kind: 'mqtt', remainingSeconds: number | null, valid: boolean): void => {
+  tlsExpiry.set({ kind }, remainingSeconds ?? -1);
+  tlsValid.set({ kind }, valid ? 1 : 0);
+};
 export const recordMqttError = (): void => mqttErrors.inc();
 
 // ── İkmal sayacı ────────────────────────────────────────────────────────────

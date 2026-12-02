@@ -44,6 +44,12 @@ typedef struct {
 /** Ağ arayüzünü ve SNTP'yi başlatır. Bağlantı arka planda kurulur. */
 esp_err_t yt_net_start(const yt_net_config_t *cfg);
 
+/**
+ * Sertifika doğrulamasının kökü (FW-1307): derlemede gömülen kurum içi CA (PEM, NUL sonlu) ya da NULL —
+ * NULL ise ESP-IDF kök paketi kullanılır. Doğrulama hiçbir koşulda kapatılmaz.
+ */
+const char *yt_net_tls_ca(void);
+
 /** IP alındı mı. */
 bool yt_net_is_up(void);
 

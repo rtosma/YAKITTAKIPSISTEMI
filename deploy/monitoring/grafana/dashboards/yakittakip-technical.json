@@ -1107,19 +1107,117 @@
     },
     {
       "id": 24,
+      "type": "timeseries",
+      "title": "Broker TLS sertifikası (gün)",
+      "description": "30 günün altında uyarı, 7 günün altında kritik (BrokerTlsCertExpiring). -1 = ölçülmüyor (DEVICE_MQTT_URL mqtts değil).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "yakit_tls_cert_expiry_seconds{kind=\"mqtt\"} / 86400",
+          "legendFormat": "kalan gün"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "Broker TLS doğrulaması",
+      "description": "0: cihazlar bağlanamaz (BrokerTlsCertInvalid).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 49,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "yakit_tls_cert_valid{kind=\"mqtt\"}",
+          "legendFormat": "1 = geçerli"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 26,
       "type": "row",
       "title": "Altyapı (host)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 49,
+        "y": 57,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 25,
+      "id": 27,
       "type": "timeseries",
       "title": "CPU kullanımı",
       "description": "",
@@ -1129,7 +1227,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 50,
+        "y": 58,
         "w": 6,
         "h": 8
       },
@@ -1169,7 +1267,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 28,
       "type": "timeseries",
       "title": "Bellek kullanımı",
       "description": "",
@@ -1179,7 +1277,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 50,
+        "y": 58,
         "w": 6,
         "h": 8
       },
@@ -1219,7 +1317,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 29,
       "type": "timeseries",
       "title": "Disk doluluk (bağlama noktası)",
       "description": "",
@@ -1229,7 +1327,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 50,
+        "y": 58,
         "w": 6,
         "h": 8
       },
@@ -1269,7 +1367,7 @@
       }
     },
     {
-      "id": 28,
+      "id": 30,
       "type": "timeseries",
       "title": "Ağ (alınan / gönderilen)",
       "description": "",
@@ -1279,7 +1377,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 50,
+        "y": 58,
         "w": 6,
         "h": 8
       },
@@ -1327,20 +1425,20 @@
       }
     },
     {
-      "id": 29,
+      "id": 31,
       "type": "row",
       "title": "Loglar (Loki) — merkezi, aranabilir",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 58,
+        "y": 66,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 30,
+      "id": 32,
       "type": "timeseries",
       "title": "Log hacmi (seviye)",
       "description": "Etiketler: service, container, level. traceId/tenantId structured metadata (aranabilir, indekslenmez).",
@@ -1350,7 +1448,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 67,
         "w": 24,
         "h": 6
       },
@@ -1390,7 +1488,7 @@
       }
     },
     {
-      "id": 31,
+      "id": 33,
       "type": "logs",
       "title": "Hata logları (error/fatal)",
       "datasource": {
@@ -1399,7 +1497,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 65,
+        "y": 73,
         "w": 24,
         "h": 9
       },
@@ -1423,7 +1521,7 @@
       }
     },
     {
-      "id": 32,
+      "id": 34,
       "type": "logs",
       "title": "Log arama ($search)",
       "datasource": {
@@ -1432,7 +1530,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 74,
+        "y": 82,
         "w": 24,
         "h": 10
       },

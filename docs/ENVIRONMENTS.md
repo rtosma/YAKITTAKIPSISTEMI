@@ -124,3 +124,26 @@ git fetch origin --tags && git checkout vX.Y.(Z-1) -- frontend nginx && docker c
 
 Şema expand-only olduğundan önceki uygulama sürümü yeni şemayla çalışır; **iki sürüm arasında bir *contract* adımı varsa `rollback.sh` reddeder** (yalnızca uygulama geri alınamaz) — o durumda ileri düzeltme
 veya yedekten geri yükleme gerekir ([DEPLOY_ROLLBACK.md §5](DEPLOY_ROLLBACK.md), [BACKUP_RESTORE.md](BACKUP_RESTORE.md)).
+
+## 10. MQTT TLS (FW-1307)
+
+Üretim firmware'i broker'a yalnızca **`mqtts://`** ile bağlanır ve sertifikayı doğrular (atlama seçeneği yoktur). Düz `1883`
+ve WebSocket `8083` yalnızca sunucunun kendisinden açıktır.
+
+1. **Sertifika:** broker adına (ör. `mqtt.example.com`) bir sertifika alın. Let's Encrypt:
+   `certbot certonly --standalone -d mqtt.example.com` (80 açık olmalı) ya da DNS doğrulaması.
+2. **Yerleştirme:** `MQTT_TLS_DIR` (varsayılan `docker/emqx/tls`) içine `cert.pem` = `fullchain.pem`, `key.pem` = `privkey.pem`.
+   EMQX `emqx` kullanıcısıyla (uid 1000) okur:
+   `install -m 0600 -o 1000 -g 1000 /etc/letsencrypt/live/mqtt.example.com/{fullchain,privkey}.pem …` (dosya adlarını değiştirerek).
+   `docker compose up -d emqx` → günlükte `TLS: 8883 açık`. Görünmüyorsa dosya okunamıyordur (`UYARI: … TLS KAPALI`).
+3. **Cihazlara adres:** `.env`'de `DEVICE_MQTT_URL=mqtts://mqtt.example.com:8883` — eşleştirmede cihaza gider; backend
+   saatlik olarak bu adrese cihaz gibi bağlanıp sertifikayı denetler.
+4. **Yenileme:** certbot'un `--deploy-hook`'u dosyaları 2. adımdaki gibi kopyalar ve
+   `docker compose exec emqx emqx ctl listeners restart ssl:default` çalıştırır (bağlı cihazlar birkaç saniyede yeniden bağlanır).
+5. **İzleme:** `BrokerTlsCertExpiring` (30 gün uyarı / 7 gün kritik) ve `BrokerTlsCertInvalid` (zincir/ad doğrulanamadı) —
+   [runbook](runbooks/field.md#brokertlscertexpiring). Panel: teknik dashboard "Broker TLS sertifikası (gün)".
+
+**Kök sertifika:** cihazlar ESP-IDF'in gömülü kök paketini (Mozilla) kullanır; herkese açık bir CA (ör. Let's Encrypt) yeterlidir.
+Özel (kurum içi) CA kullanılacaksa CA firmware'e derlemede gömülür (`idf.py -D YT_TLS_CA_FILE=/yol/ca.pem build`, firmware/README)
+ve backend'e `NODE_EXTRA_CA_CERTS` verilir (yoksa denetim sürekli "geçersiz" der). Gömülü özel CA'nın süresi dolarsa cihazlar
+**yalnızca USB ile** kurtarılır: CA'yı uzun ömürlü (≥ 10 yıl) seçin.

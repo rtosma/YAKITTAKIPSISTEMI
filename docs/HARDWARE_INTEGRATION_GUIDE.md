@@ -21,7 +21,7 @@ referansı ayrıca Swagger UI'da: **`/api-docs`** (dev) — bu belge o referans�
 | Ne | Değer |
 |---|---|
 | REST taban yolu | `/api/v1` |
-| MQTT broker | EMQX, MQTT **v5**, `mqtt://<host>:1883` (WS: `:8083`) |
+| MQTT broker | EMQX, MQTT **v5**, **`mqtts://<host>:8883`** (TLS, sertifika doğrulanır; §3.1) |
 | MQTT kimlik | Kullanıcı = istemci = `deviceId`, parola secret'tan türetilir (§3.1) |
 | Cihaz kimlik doğrulaması (HTTP) | HMAC-SHA256, 4 başlık (§2) |
 | Cihaz secret'ı nereden | Tek seferlik **claim** akışı (§6) |
@@ -193,7 +193,10 @@ sorun secret'ta değil, **birleştirme sırasında veya body serileştirmesinded
 
 ### 3.1 Bağlantı
 
-- Broker: EMQX, **MQTT v5**, `mqtt://<host>:1883` (WebSocket `ws://<host>:8083`).
+- Broker: EMQX, **MQTT v5**, **`mqtts://<host>:8883`**. Sertifika zinciri ve ad (CN/SAN) **her zaman**
+  doğrulanır; "sertifikayı atla" seçeneği yoktur. Kök: herkese açık CA'lar (ESP-IDF kök paketi) ya da
+  derlemede gömülen kurum CA'sı. Doğrulanamayan broker'a bağlantı kurulmaz, kimlik bilgisi gönderilmez.
+  Düz `1883` ve WebSocket `8083` yalnızca sunucunun kendi içindir (backend, araçlar).
 - Kimlik **cihaz başınadır**; ayrıca dağıtılan bir MQTT parolası yoktur:
 
   ```

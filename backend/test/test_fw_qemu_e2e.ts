@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import crypto from 'crypto';
 import fs from 'fs';
 import http from 'http';
+import tls from 'tls';
 import type { AddressInfo } from 'net';
 import path from 'path';
 import { StringDecoder } from 'string_decoder';
@@ -35,6 +36,8 @@ import { Client } from 'pg';
  *      → sahte imza: tek bayt indirilmeden ret; bozuk bayt: kurulmaz; indirme sırasında kart: indirme
  *      bırakılır, ikmal yürür, sonra yeniden denenir; sağlam imaj kurulur ve kalıcı olur; eski sürüm ret;
  *      açılışta çöken ve sunucuya ulaşamayan imajlar geri alınır — hepsinin sonucu sunucuda
+ *   I) MQTT TLS (FW-1307; FW_E2E_TLS_FLASH verilmişse): cihaz gerçek EMQX'e mqtts:// ile bağlanır ve kendi kimliğiyle
+ *      ONLINE olur; sertifikası doğrulanmayan sahte broker'a hiçbir MQTT baytı göndermez
  *   H) Kurulum portalı (FW-1317; FW_E2E_BLANK verilmişse): fabrikadan çıkmış cihaz → servis düğmesi →
  *      portal (sayfa, yönlendirme, durum) → hatalı form / WiFi parolası / eşleştirme kodu → süre dolunca
  *      kapanır → doğru kodla eşleştirme → yeniden açılıp gerçek ikmal → yalnızca ağ ayarı; parola ve
@@ -42,6 +45,8 @@ import { Client } from 'pg';
  *
  * Girdiler (ortam):
  *   FW_E2E_FLASH  QEMU'nun göreceği flash imajı yolu (make_e2e_image.sh çıktısı)
+ *   FW_E2E_TLS_FLASH / FW_E2E_TLS_EVIL_FLASH  broker adresi mqtts://10.0.2.2:<port> olan imajlar (imaj gömülü test CA'sıyla derlenir);
+ *                 FW_E2E_TLS_EVIL_PORT + FW_E2E_TLS_DIR/evil/{cert,key}.pem: sahte broker
  *   FW_E2E_BLANK  kurulmamış cihazın flash imajı (E2E_BLANK=1)
  *   FW_QEMU_CMD   qemu-system-xtensa çağrısı (ör. CI'da `docker run -i --rm --network host …`)
  *   FW_E2E_MQTT_URL  broker (test sürecinden görüldüğü haliyle, ör. mqtt://localhost:1883);
@@ -57,6 +62,7 @@ const LOST_CARD = 'CARD-KAYIP-E2E';
 const MQTT_URL = process.env.FW_E2E_MQTT_URL;
 const OTA_DIR = process.env.FW_E2E_OTA_DIR;
 const BLANK = process.env.FW_E2E_BLANK;
+const TLS_FLASH = process.env.FW_E2E_TLS_FLASH;
 const PORTAL_PORT = 18080;
 const API_URL = 'http://localhost:5000/api/v1';
 
@@ -82,7 +88,7 @@ class Device {
         const line = buf.slice(0, i).replace(ANSI, '').replace(/\r$/, '');
         buf = buf.slice(i + 1);
         this.lines.push(line);
-        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
+        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|yt_mqtt|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
     this.proc.stdout.on('data', onData);
@@ -422,6 +428,15 @@ async function run() {
     check('F6: Ağ ve güç kesilse de iz kaybolmadı: açılışta bildirildi, sunucuda CRITICAL alarm',
       pend[1] === 'UNEXPECTED_FLOW' && leakAlarm?.severity === 'CRITICAL' && leakAlarm.category === 'UNAUTHORIZED_FLOW', JSON.stringify(leakAlarm));
 
+    if (TLS_FLASH) {
+      await dev.powerCut();
+      dev = null;
+      await tlsScenarios(check, (d) => { dev = d; });
+      if (dev) await (dev as Device).powerCut();
+      dev = new Device('F1');
+      await dev.waitFor(/ağ hazır, IP/, 30000);
+    }
+
     if (BLANK) {
       await dev.powerCut();
       dev = null;
@@ -473,6 +488,47 @@ async function ownerToken(): Promise<string> {
   redis.disconnect();
   const login = await api('POST', '/auth/login', { username: 'camsa', password: '123456' });
   return login.body.accessToken as string;
+}
+
+async function tlsScenarios(check: Check, replaced: (d: Device) => void): Promise<void> {
+  const redis = new Redis({ host: process.env.REDIS_HOST || 'localhost', port: parseInt(process.env.REDIS_PORT || '6379', 10) });
+  // Sahte broker: aynı adla (10.0.2.2) ama cihazın tanımadığı CA'yla imzalı sertifika. El sıkışma bitip bayt gelirse cihaz kandırılmıştır.
+  const evilDir = path.join(process.env.FW_E2E_TLS_DIR as string, 'evil');
+  let handshakes = 0;
+  let bytes = 0;
+  const evil = tls.createServer({ key: fs.readFileSync(path.join(evilDir, 'key.pem')), cert: fs.readFileSync(path.join(evilDir, 'cert.pem')) }, (s) => {
+    handshakes++;
+    s.on('data', (d) => { bytes += d.length; });
+    s.on('error', () => undefined);
+  });
+  evil.on('tlsClientError', () => undefined);
+  await new Promise<void>((r) => evil.listen(Number(process.env.FW_E2E_TLS_EVIL_PORT), '0.0.0.0', r));
+  try {
+    await redis.del(`device:${DEVICE_ID}:state`);
+    let dev = new Device('I', TLS_FLASH);
+    replaced(dev);
+    await dev.waitFor(/TLS kökü: gömülü kurum CA'sı/, 30000);
+    await dev.seen(/MQTT bağlandı/, 90000);
+    let state: string | null = null;
+    for (let i = 0; i < 40 && state !== 'ONLINE'; i++) {
+      state = await redis.get(`device:${DEVICE_ID}:state`);
+      if (state !== 'ONLINE') await new Promise((r) => setTimeout(r, 500));
+    }
+    check('I1: FW-1307 — cihaz broker\'a TLS ile (sertifika ve ad doğrulanarak) bağlandı, kendi kimliğiyle ONLINE', state === 'ONLINE', `durum=${state}`);
+
+    await dev.powerCut();
+    dev = new Device('I2', process.env.FW_E2E_TLS_EVIL_FLASH);
+    replaced(dev);
+    const refused = await dev.seen(/broker sertifikası DOĞRULANAMADI/, 60000).then(() => true, () => false);
+    await new Promise((r) => setTimeout(r, 5000));
+    const connected = dev.logged('MQTT bağlandı');
+    check('I2: FW-1307 AC — sertifikası doğrulanmayan sahte broker\'a bağlanılmadı: tek MQTT baytı (kimlik dahil) gitmedi',
+      refused && !connected && handshakes === 0 && bytes === 0, `ret=${refused}, bağlandı=${connected}, el sıkışma=${handshakes}, bayt=${bytes}`);
+    await dev.powerCut();
+  } finally {
+    evil.close();
+    redis.disconnect();
+  }
 }
 
 async function setupScenarios(db: Client, check: Check, keys: string[], replaced: (d: Device) => void): Promise<void> {
