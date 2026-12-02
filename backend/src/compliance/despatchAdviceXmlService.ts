@@ -1,5 +1,5 @@
 import { create } from 'xmlbuilder2';
-import { parseXml, type Document as XmlDocument } from 'libxmljs2';
+import type { XmlInputProvider, XsdValidator } from 'libxml2-wasm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { resolveGtip } from './gtip';
@@ -33,7 +33,7 @@ import { resolveGtip } from './gtip';
  * ElementTree yalnızca gerçek eleman/öznitelik ADLARINDA kullanılan
  * namespace'leri yeniden yazar, bu QName DEĞERLERİNİ fark etmez ve kök
  * elemandaki "kullanılmayan" xmlns bildirimlerini SESSİZCE düşürür — sonuç
- * yapısal olarak bozuk bir şema (libxmljs2 "Invalid XSD schema" ile
+ * yapısal olarak bozuk bir şema (libxml2 "Invalid XSD schema" ile
  * reddetti). Regex tabanlı çıkarma orijinal metni (namespace bildirimleri
  * dahil) olduğu gibi bıraktığı için bu sorunu yaşamıyor.
  */
@@ -53,18 +53,103 @@ const NS = {
   cbc: 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2'
 };
 
-// TEST-1006: GTIP eşlemesi saf bir modüle (./gtip.ts) taşındı — birim testler libxmljs2 (native) yüklemeden koşsun. Davranış aynı; geriye dönük
+// TEST-1006: GTIP eşlemesi saf bir modüle (./gtip.ts) taşındı — birim testler XML doğrulayıcıyı (libxml2) yüklemeden koşsun. Davranış aynı; geriye dönük
 // uyumluluk için burada yeniden dışa aktarılır (test_comp601 buradan import eder).
 export { resolveGtip };
 
-// XSD dosyaları process ömrü boyunca değişmez — her istekte diskten
-// okuyup yeniden derlemek yerine bir kez yükleyip önbelleğe alınır.
-let cachedXsdDoc: XmlDocument | undefined;
-function loadXsd(): XmlDocument {
-  if (!cachedXsdDoc) {
-    cachedXsdDoc = parseXml(fs.readFileSync(XSD_PATH, 'utf-8'), { baseUrl: XSD_PATH });
+const UBL_XSD_DIR = path.dirname(path.dirname(XSD_PATH));
+
+/*
+ * Doğrulayıcı: libxml2-wasm — libxml2'nin WebAssembly derlemesi (aynı C
+ * kütüphanesi, aynı XSD motoru; önceki libxmljs2 native binding'iyle aynı
+ * kararları ve aynı hata metinlerini üretir). Native binding terk edildi:
+ * kurulumda node-gyp derleme zinciri (→ tar) gerektiriyordu ve o zincir
+ * düzeltmesi olmayan HIGH zafiyetler taşıyordu (bkz.
+ * scripts/checks/check-dependency-audit.mjs). WASM: derleyici yok, Node
+ * sürümüne/libc'ye bağlı ikili yok.
+ *
+ * Paket yalnızca ESM ve top-level await kullanıyor → CJS bundle'dan (esbuild
+ * --format=cjs, paket --external) ancak dinamik import() ile yüklenebilir; bu
+ * yüzden doğrulama async.
+ *
+ * Şema zinciri (maindoc → common/*.xsd, göreli schemaLocation) libxml2'ye
+ * KISITLI bir okuyucuyla verilir: yalnızca ubl-xsd altındaki .xsd dosyaları,
+ * açılışta belleğe okunmuş hâliyle. Paketin genel fs okuyucusu
+ * (xmlRegisterFsInputProviders) BİLEREK kullanılmıyor — o, süreçteki HER
+ * libxml2 ayrıştırmasına dosya sisteminin tamamını açardı.
+ */
+type Libxml = typeof import('libxml2-wasm');
+interface XsdEngine { lib: Libxml; validator: XsdValidator }
+
+function loadSchemaFiles(): Map<string, Buffer> {
+  const files = new Map<string, Buffer>();
+  for (const sub of fs.readdirSync(UBL_XSD_DIR, { withFileTypes: true })) {
+    if (!sub.isDirectory()) continue;
+    const dir = path.join(UBL_XSD_DIR, sub.name);
+    for (const f of fs.readdirSync(dir)) {
+      if (f.endsWith('.xsd')) files.set(path.join(dir, f), fs.readFileSync(path.join(dir, f)));
+    }
   }
-  return cachedXsdDoc;
+  if (!files.has(XSD_PATH)) throw new Error(`UBL XSD bulunamadı: ${XSD_PATH}`);
+  return files;
+}
+
+function schemaInputProvider(files: Map<string, Buffer>): XmlInputProvider {
+  const toPath = (name: string): string | undefined => {
+    let p = name;
+    if (p.startsWith('file:')) {
+      try { p = decodeURIComponent(new URL(p).pathname); } catch { return undefined; }
+    }
+    if (!path.isAbsolute(p)) return undefined;
+    p = path.resolve(p);
+    if (files.has(p)) return p;
+    // libxml2 URI çözümlemesi yoldaki boşluk/ASCII dışı karakterleri %-kodlayabilir.
+    try { p = path.resolve(decodeURIComponent(p)); } catch { return undefined; }
+    return files.has(p) ? p : undefined;
+  };
+  const open = new Map<number, { data: Buffer; pos: number }>();
+  let nextFd = 1;
+  return {
+    match: (name) => toPath(name) !== undefined,
+    open: (name) => {
+      const p = toPath(name);
+      if (p === undefined) return undefined;
+      const fd = nextFd++;
+      open.set(fd, { data: files.get(p)!, pos: 0 });
+      return fd;
+    },
+    read: (fd, buf) => {
+      const f = open.get(fd);
+      if (!f) return -1;
+      const n = f.data.copy(buf, 0, f.pos, Math.min(f.data.length, f.pos + buf.byteLength));
+      f.pos += n;
+      return n;
+    },
+    close: (fd) => open.delete(fd)
+  };
+}
+
+// XSD dosyaları process ömrü boyunca değişmez — her istekte yeniden derlemek
+// yerine bir kez derlenip önbelleğe alınır (şema belgesi doğrulayıcı
+// yaşadıkça yaşamalı; ikisi de süreç ömrü boyunca tutulur). Yükleme hata
+// verirse önbellek temizlenir → sonraki çağrı yeniden dener (eski davranış).
+let enginePromise: Promise<XsdEngine> | undefined;
+let providerRegistered = false;
+function loadEngine(): Promise<XsdEngine> {
+  enginePromise ??= (async () => {
+    const lib: Libxml = await import('libxml2-wasm');
+    const files = loadSchemaFiles();
+    if (!providerRegistered) {
+      if (!lib.xmlRegisterInputProvider(schemaInputProvider(files))) throw new Error('libxml2 şema okuyucusu kaydedilemedi');
+      providerRegistered = true;
+    }
+    const xsdDoc = lib.XmlDocument.fromBuffer(files.get(XSD_PATH)!, { url: XSD_PATH });
+    return { lib, validator: lib.XsdValidator.fromDoc(xsdDoc) };
+  })().catch((err: unknown) => {
+    enginePromise = undefined;
+    throw err;
+  });
+  return enginePromise;
 }
 
 export interface DespatchAdviceInput {
@@ -173,13 +258,25 @@ export interface XsdValidationResult {
 
 /**
  * AC: "XSD şema doğrulamasından %100 hatasız geçmelidir." Gerçek libxml2
- * (native binding) ile, gerçek OASIS UBL 2.1 DespatchAdvice şema zincirine
+ * (WASM derlemesi, bkz. loadEngine) ile, gerçek OASIS UBL 2.1 DespatchAdvice şema zincirine
  * karşı doğrular — sahte/basitleştirilmiş bir şema DEĞİL.
  */
-export function validateDespatchAdviceXml(xmlString: string): XsdValidationResult {
-  const xmlDoc = parseXml(xmlString);
-  const valid = xmlDoc.validate(loadXsd());
-  return { valid, errors: xmlDoc.validationErrors.map((e) => e.message.trim()) };
+export async function validateDespatchAdviceXml(xmlString: string): Promise<XsdValidationResult> {
+  const { lib, validator } = await loadEngine();
+  // Biçimce bozuk XML'de XmlParseError fırlar (libxmljs2'deki parseXml ile aynı).
+  const xmlDoc = lib.XmlDocument.fromString(xmlString);
+  try {
+    validator.validate(xmlDoc);
+    return { valid: true, errors: [] };
+  } catch (err) {
+    if (err instanceof lib.XmlValidateError) {
+      return { valid: false, errors: err.details.map((d) => d.message.trim()) };
+    }
+    throw err;
+  } finally {
+    // WASM belleği GC'ye bağlı değil — belge açıkça serbest bırakılmalı.
+    xmlDoc.dispose();
+  }
 }
 
 /**
@@ -189,9 +286,9 @@ export function validateDespatchAdviceXml(xmlString: string): XsdValidationResul
  * ihtimaline karşı bir güvenlik ağı) sessizce geçersiz bir dosya döndürmek
  * yerine erken ve gürültülü şekilde patlar.
  */
-export function generateDespatchAdviceXml(input: DespatchAdviceInput): string {
+export async function generateDespatchAdviceXml(input: DespatchAdviceInput): Promise<string> {
   const xml = buildDespatchAdviceXml(input);
-  const { valid, errors } = validateDespatchAdviceXml(xml);
+  const { valid, errors } = await validateDespatchAdviceXml(xml);
   if (!valid) {
     throw new Error(`Üretilen UBL XML, UBL 2.1 DespatchAdvice şemasına uymuyor: ${errors.join('; ')}`);
   }
