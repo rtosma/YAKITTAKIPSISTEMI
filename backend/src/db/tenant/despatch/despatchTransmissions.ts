@@ -107,7 +107,7 @@ export async function enqueueDespatchAdviceTransmission(
       return mapDespatchTransmissionRow(existing.rows[0]);
     }
 
-    const xml = generateDespatchAdviceXml(prep);
+    const xml = await generateDespatchAdviceXml(prep);
     const id = generateId('dtx');
     const inserted = await client.query(
       `INSERT INTO despatch_advice_transmissions

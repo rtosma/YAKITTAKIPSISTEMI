@@ -69,7 +69,7 @@ const mustBeEngines = [...listTs('backend/src/fuel'), ...listTs('backend/src/fle
 const dodging = mustBeEngines.filter((f) => !engineFiles.includes(f));
 check(`Hesap motorları eşikten KAÇAMAZ: backend/src/fuel ve fleet altındaki HER dosya (${mustBeEngines.length}) ENGINE_FILES'ta; yeni bir motor eklenip test edilmezse coverage kırar`, dodging.length === 0 && engineFiles.length >= 6, `kaçan=[${dodging}] motor=${engineFiles.length}`);
 const missingFiles = [...engineFiles, ...otherFiles].filter((f) => !existsSync(path.join(ROOT, 'backend', f)));
-check(`Kapsam listesindeki ${engineFiles.length + otherFiles.length} dosyanın hepsi mevcut; DB/ağ/native bağımlılığı olan modül (tenantDb, routes, libxmljs2) kapsamda YOK — birim testler saf kalır`, missingFiles.length === 0 && ![...engineFiles, ...otherFiles].some((f) => /tenantDb|routes|despatchAdviceXml|withTenant/.test(f)), `eksik=[${missingFiles}]`);
+check(`Kapsam listesindeki ${engineFiles.length + otherFiles.length} dosyanın hepsi mevcut; DB/ağ/WASM bağımlılığı olan modül (tenantDb, routes, despatchAdviceXml) kapsamda YOK — birim testler saf kalır`, missingFiles.length === 0 && ![...engineFiles, ...otherFiles].some((f) => /tenantDb|routes|despatchAdviceXml|withTenant/.test(f)), `eksik=[${missingFiles}]`);
 
 const unitTests = (function walk(d) { return readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith('.test.ts') ? [`${d}/${e.name}`] : [])); })('backend/unit');
 const unitText = unitTests.map((f) => read(f)).join('\n');

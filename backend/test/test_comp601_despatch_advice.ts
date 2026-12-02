@@ -9,7 +9,7 @@ import { buildDespatchAdviceXml, validateDespatchAdviceXml, resolveGtip } from '
  * "XSD şema doğrulamasından %100 hatasız geçmelidir" AC'si SAHTE bir şemaya
  * karşı değil — gerçek, kamuya açık OASIS UBL 2.1 DespatchAdvice şema
  * zincirine (bkz. src/compliance/ubl-xsd/, docs.oasis-open.org'dan vendored)
- * karşı, gerçek bir native libxml2 binding'i (libxmljs2) ile doğrulanıyor.
+ * karşı, gerçek libxml2 ile (WASM derlemesi: libxml2-wasm) doğrulanıyor.
  */
 
 const API_URL = 'http://localhost:5000/api/v1';
@@ -97,7 +97,7 @@ async function run() {
 
   // --- Test 1 (saf fonksiyon): geçerli girdi → gerçek OASIS UBL 2.1 XSD ---
   const sample = buildDespatchAdviceXml(BASE_INPUT);
-  const v1 = validateDespatchAdviceXml(sample);
+  const v1 = await validateDespatchAdviceXml(sample);
   check(
     'Test 1: geçerli girdi gerçek UBL 2.1 DespatchAdvice XSD şemasına karşı %100 doğrulanıyor',
     v1.valid && v1.errors.length === 0,
@@ -134,7 +134,7 @@ async function run() {
 
   // --- Test 4: XML özel karakter kaçırma ---
   const withSpecial = buildDespatchAdviceXml({ ...BASE_INPUT, transactionId: 'TX & <TEST>', supplierName: 'A & B <Ltd>' });
-  const v4 = validateDespatchAdviceXml(withSpecial);
+  const v4 = await validateDespatchAdviceXml(withSpecial);
   check(
     'Test 4: özel karakterler (& <) kaçırılıp yine de şemaya uygun XML üretiliyor',
     withSpecial.includes('TX &amp; &lt;TEST&gt;') && withSpecial.includes('A &amp; B &lt;Ltd&gt;') && v4.valid,
@@ -143,7 +143,7 @@ async function run() {
 
   // --- Test 5: eksik zorunlu alan → XSD GERÇEKTEN reddediyor ---
   const broken = sample.replace(/<cbc:IssueDate>.*?<\/cbc:IssueDate>/, '');
-  const v5 = validateDespatchAdviceXml(broken);
+  const v5 = await validateDespatchAdviceXml(broken);
   check(
     'Test 5: zorunlu alan (IssueDate) eksikken XSD doğrulaması BAŞARISIZ (her zaman true dönmüyor)',
     !v5.valid && v5.errors.length > 0,
@@ -164,7 +164,7 @@ async function run() {
   const r7 = await getXml(`/transactions/${txId}/e-irsaliye`, camsaToken);
   const num7 = r7.headers.get('x-despatch-advice-number') ?? '';
   const ettn7 = r7.headers.get('x-despatch-advice-ettn') ?? '';
-  const v7 = r7.status === 200 ? validateDespatchAdviceXml(r7.text) : { valid: false, errors: ['HTTP ' + r7.status] };
+  const v7 = r7.status === 200 ? await validateDespatchAdviceXml(r7.text) : { valid: false, errors: ['HTTP ' + r7.status] };
   check(
     'Test 7: kayıtlı sürücülü ikmal için e-İrsaliye üretiliyor, indirilen XML gerçek XSD\'den geçiyor',
     r7.status === 200 &&

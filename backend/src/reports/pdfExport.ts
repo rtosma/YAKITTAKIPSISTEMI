@@ -1,7 +1,7 @@
 // pdfkit saf JS'tir (native binding yok) ama standart font verilerini (.afm)
 // paket dizinine göre RELATİF `fs.readFileSync` ile okur — esbuild ile
 // bundle edilirse bu yol kırılır. backend/package.json'daki build script'i
-// bu yüzden diğer "asset okuyan" paketlerle (swagger-jsdoc, libxmljs2) AYNI
+// bu yüzden diğer harici tutulan paketlerle (swagger-jsdoc, libxml2-wasm) AYNI
 // desende `--external:pdfkit` ile işaretlendi (bkz. o script'teki yorum).
 import PDFDocument from 'pdfkit';
 import fs from 'fs';
