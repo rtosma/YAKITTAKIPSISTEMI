@@ -1,6 +1,6 @@
 # Donanımdan bağımsız çekirdek (yalnızca mbedTLS). Bilgisayarda test: firmware/test/host
 idf_component_register(
-  SRCS "yt_hmac.c" "yt_flow.c" "yt_session.c" "yt_failopen.c" "yt_persist.c" "yt_api.c" "yt_cmd.c" "yt_pn532.c" "yt_rfid.c" "yt_queue.c" "yt_lists.c" "yt_fb.c" "yt_font8x16.c" "yt_ui.c" "yt_fault.c" "yt_ota.c" "yt_setup.c"
+  SRCS "yt_hmac.c" "yt_flow.c" "yt_session.c" "yt_failopen.c" "yt_persist.c" "yt_api.c" "yt_cmd.c" "yt_pn532.c" "yt_rfid.c" "yt_queue.c" "yt_lists.c" "yt_fb.c" "yt_font8x16.c" "yt_ui.c" "yt_fault.c" "yt_ota.c" "yt_setup.c" "yt_rtc.c"
   INCLUDE_DIRS "include"
   REQUIRES mbedtls json
 )

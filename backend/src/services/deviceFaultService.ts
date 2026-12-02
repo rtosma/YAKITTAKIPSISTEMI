@@ -6,6 +6,7 @@ import { logger } from '../utils/logger';
 /**
  * FW-1315 — Cihazın bildirdiği akışmetre arızası / müdahale olayı → birleşik alarm (AI-507).
  * AI-501'in (sunucu tarafı seviye↔debi korelasyonu) cihaz seviyesindeki tamamlayıcısıdır.
+ * FW-1312 — aynı uçtan harici RTC arızaları (DEVICE_CLOCK_FAULT).
  */
 const FAULT_ALARMS: Record<
   DeviceFaultDTO['type'],
@@ -29,6 +30,32 @@ const FAULT_ALARMS: Record<
     severity: 'WARNING',
     key: 'FLOW_METER_FAULT:NO_FLOW',
     title: 'Pompa açık, sayaçtan akış yok — kesildi'
+  },
+  // FW-1312: harici pilli RTC. İkmali kesmez; ama saat ağ gelene kadar güvenilmez olduğundan cihaz
+  // güç kesintisinden sonra çevrimdışı yetki veremez (ya da RTC_DRIFT'te zaman damgaları şüphelidir).
+  RTC_LOST_POWER: {
+    category: 'DEVICE_CLOCK_FAULT',
+    severity: 'WARNING',
+    key: 'DEVICE_CLOCK_FAULT:LOST_POWER',
+    title: 'Cihaz saat pili bitmiş/çıkarılmış (RTC durmuş) — pil değiştirilmeli'
+  },
+  RTC_NOT_RESPONDING: {
+    category: 'DEVICE_CLOCK_FAULT',
+    severity: 'WARNING',
+    key: 'DEVICE_CLOCK_FAULT:NOT_RESPONDING',
+    title: 'Cihaz saat modülü (RTC) yanıt vermiyor'
+  },
+  RTC_INVALID_TIME: {
+    category: 'DEVICE_CLOCK_FAULT',
+    severity: 'WARNING',
+    key: 'DEVICE_CLOCK_FAULT:INVALID',
+    title: 'Cihaz saat modülü (RTC) geçersiz zaman gösterdi'
+  },
+  RTC_DRIFT: {
+    category: 'DEVICE_CLOCK_FAULT',
+    severity: 'WARNING',
+    key: 'DEVICE_CLOCK_FAULT:DRIFT',
+    title: 'Cihaz saati (RTC) tolerans dışında kaymış — çevrimdışı kayıt saatleri şüpheli'
   }
 };
 
@@ -67,7 +94,8 @@ export async function reportDeviceFault(
         sessionId: fault.sessionId ?? null,
         liters: fault.liters ?? null,
         flowRateLpm: fault.flowRateLpm ?? null,
-        count: fault.count ?? 1
+        count: fault.count ?? 1,
+        clockDriftMs: fault.clockDriftMs ?? null
       }
     });
   } catch (err) {

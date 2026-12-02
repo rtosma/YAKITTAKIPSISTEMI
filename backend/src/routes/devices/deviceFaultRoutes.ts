@@ -13,12 +13,16 @@ const router = Router();
  * @swagger
  * /telemetry/device-fault:
  *   post:
- *     summary: Cihazın Akışmetre Arızası/Müdahale Bildirimi (FW-1315)
+ *     summary: Cihazın Akışmetre / Saat (RTC) Arızası Bildirimi (FW-1315, FW-1312)
  *     description: >
  *       HMAC-doğrulamalı cihaz; röle açıkken akış olmamasını (NO_FLOW), röle
  *       kapalıyken akışı (UNEXPECTED_FLOW) ya da imkânsız debiyi
- *       (FLOW_RATE_IMPLAUSIBLE) bildirir ve alarma dönüşür. Aynı faultId ikinci
- *       kez gelirse DUPLICATE döner, alarm sayacı artmaz.
+ *       (FLOW_RATE_IMPLAUSIBLE) bildirir ve alarma dönüşür. FW-1312: harici
+ *       pilli saatin yanıt vermemesi (RTC_NOT_RESPONDING), pilinin bitmesi
+ *       (RTC_LOST_POWER), geçersiz zaman (RTC_INVALID_TIME) ya da ağ saatine
+ *       göre tolerans dışı kayması (RTC_DRIFT, clockDriftMs ile) DEVICE_CLOCK_FAULT
+ *       alarmına dönüşür. Aynı faultId ikinci kez gelirse DUPLICATE döner, alarm
+ *       sayacı artmaz.
  *     security: []
  *     responses:
  *       200:

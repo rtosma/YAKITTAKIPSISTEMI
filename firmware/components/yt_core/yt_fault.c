@@ -94,6 +94,10 @@ const char *yt_fault_name(yt_fault_type_t t)
     case YT_FAULT_NO_FLOW: return "NO_FLOW";
     case YT_FAULT_UNEXPECTED_FLOW: return "UNEXPECTED_FLOW";
     case YT_FAULT_OVER_RATE: return "FLOW_RATE_IMPLAUSIBLE";
+    case YT_FAULT_RTC_NO_DEVICE: return "RTC_NOT_RESPONDING";
+    case YT_FAULT_RTC_LOST_POWER: return "RTC_LOST_POWER";
+    case YT_FAULT_RTC_INVALID: return "RTC_INVALID_TIME";
+    case YT_FAULT_RTC_DRIFT: return "RTC_DRIFT";
     default: return "NONE";
     }
 }

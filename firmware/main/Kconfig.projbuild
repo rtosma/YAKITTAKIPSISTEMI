@@ -126,12 +126,29 @@ menu "Yakıt Takip pompa ünitesi"
             Okuyucunun tabancaya göre konumuna göre sahada karar verilir (FW-1302).
 
     config YT_PIN_I2C_SDA
-        int "I2C SDA (RFID okuyucu ve ekran)"
+        int "I2C SDA (RFID okuyucu, ekran ve RTC)"
         default 21
 
     config YT_PIN_I2C_SCL
-        int "I2C SCL (RFID okuyucu ve ekran)"
+        int "I2C SCL (RFID okuyucu, ekran ve RTC)"
         default 22
+
+    config YT_RTC_ENABLE
+        bool "Harici pilli RTC (DS3231, I2C 0x68)"
+        default y
+        help
+            FW-1312: güç kesildiğinde ESP32'nin saati sıfırlanır; çevrimdışı ikmal yetkisi ve
+            kayıt zaman damgası güvenilir saat ister. RTC ile cihaz ağ olmadan da doğru saatle
+            açılır. RTC yanıt vermez, pili bitmiş (OSF) ya da değeri akla aykırıysa saat ağ
+            gelene kadar güvenilmez sayılır ve arıza sunucuya bildirilir.
+
+    config YT_RTC_SIM
+        bool "GELİŞTİRME: RTC'yi flash'taki bir kayıtla taklit et (QEMU)"
+        depends on YT_RTC_ENABLE && YT_DEV_CONSOLE
+        default n
+        help
+            QEMU'da DS3231 yoktur. Kayıt bölüm tablosu dışındaki 0x1F000'de durur; test düzeneği
+            her açılıştan önce "pilli RTC'nin" değerini oraya yazar. Üretimde kullanılmaz.
 
     config YT_DISPLAY_ENABLE
         bool "Operatör ekranı (128x64 OLED, I2C)"

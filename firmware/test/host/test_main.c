@@ -22,6 +22,7 @@ int main(void)
         { "akışmetre arızası (FW-1315)", test_fault },
         { "OTA (FW-1311)", test_ota },
         { "kurulum portalı (FW-1317)", test_setup },
+        { "harici RTC (FW-1312)", test_rtc },
     };
     for (size_t i = 0; i < sizeof suites / sizeof suites[0]; i++) {
         int before = yt_test_failures;
