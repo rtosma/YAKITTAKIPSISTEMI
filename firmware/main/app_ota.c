@@ -231,7 +231,8 @@ static yt_ota_dl_t download(void)
         .timeout_ms = CONNECT_TIMEOUT_MS,
         .buffer_size = 2048,
         .disable_auto_redirect = true,
-        .crt_bundle_attach = strncmp(s_job.url, "https://", 8) == 0 ? esp_crt_bundle_attach : NULL,
+        .cert_pem = strncmp(s_job.url, "https://", 8) == 0 ? yt_net_tls_ca() : NULL,
+        .crt_bundle_attach = strncmp(s_job.url, "https://", 8) == 0 && !yt_net_tls_ca() ? esp_crt_bundle_attach : NULL,
     };
     esp_http_client_handle_t h = esp_http_client_init(&hc);
     uint8_t *buf = malloc(CHUNK);

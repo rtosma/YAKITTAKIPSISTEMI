@@ -34,6 +34,19 @@ static yt_net_config_t s_cfg;
 static volatile bool s_up;
 static volatile bool s_time_trusted;
 
+#if YT_TLS_CUSTOM_CA
+extern const char yt_tls_ca_pem_start[] asm("_binary_yt_tls_ca_pem_start");
+const char *yt_net_tls_ca(void)
+{
+    return yt_tls_ca_pem_start;
+}
+#else
+const char *yt_net_tls_ca(void)
+{
+    return NULL;
+}
+#endif
+
 const yt_net_config_t *yt_net_cfg(void)
 {
     return &s_cfg;
@@ -370,6 +383,7 @@ yt_net_join_t yt_net_setup_join(const char *ssid, const char *pass, uint32_t tim
 esp_err_t yt_net_start(const yt_net_config_t *cfg)
 {
     s_cfg = *cfg;
+    ESP_LOGI(TAG, "TLS kökü: %s", yt_net_tls_ca() ? "gömülü kurum CA'sı" : "ESP-IDF kök paketi");
     ESP_ERROR_CHECK(esp_netif_init());
     esp_err_t err = esp_event_loop_create_default();
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) return err;

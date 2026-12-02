@@ -8,6 +8,7 @@
 #include "mqtt_client.h"
 #include "sdkconfig.h"
 #include "yt_cmd.h"
+#include "yt_net.h"
 
 static const char *TAG = "yt_mqtt";
 
@@ -65,9 +66,18 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
             s_cb(e->data, (size_t)e->data_len);
         }
         break;
-    case MQTT_EVENT_ERROR:
-        ESP_LOGW(TAG, "MQTT hatası (tip %d)", e->error_handle ? (int)e->error_handle->error_type : -1);
+    case MQTT_EVENT_ERROR: {
+        const esp_mqtt_error_codes_t *er = e->error_handle;
+        if (er && er->error_type == MQTT_ERROR_TYPE_TCP_TRANSPORT && er->esp_tls_cert_verify_flags) {
+            /* FW-1307 AC: doğrulanmayan broker'a bağlanılmaz (kimlik ve komut gönderilmeden kesilir). */
+            ESP_LOGE(TAG, "broker sertifikası DOĞRULANAMADI (bayraklar 0x%x) — bağlanılmadı", (unsigned)er->esp_tls_cert_verify_flags);
+        } else if (er && er->error_type == MQTT_ERROR_TYPE_CONNECTION_REFUSED) {
+            ESP_LOGW(TAG, "broker bağlantıyı reddetti (kod %d) — kimlik/yetki", (int)er->connect_return_code);
+        } else {
+            ESP_LOGW(TAG, "MQTT hatası (tip %d, TLS 0x%x)", er ? (int)er->error_type : -1, er ? (unsigned)er->esp_tls_last_esp_err : 0u);
+        }
         break;
+    }
     default:
         break;
     }
@@ -99,9 +109,14 @@ esp_err_t yt_mqtt_start(const yt_mqtt_config_t *cfg, yt_mqtt_command_cb cb)
         return ESP_ERR_INVALID_ARG;
     }
 
+    const bool tls = strncmp(s_cfg.url, "mqtts://", 8) == 0;
+    const char *ca = yt_net_tls_ca();
     esp_mqtt_client_config_t mc = {
         .broker.address.uri = s_cfg.url,
-        .broker.verification.crt_bundle_attach = strncmp(s_cfg.url, "mqtts://", 8) == 0 ? esp_crt_bundle_attach : NULL,
+        /* FW-1307: sertifika ve ad (CN/SAN) her zaman doğrulanır; kök ya gömülü kurum CA'sı ya IDF paketi. */
+        .broker.verification.crt_bundle_attach = tls && !ca ? esp_crt_bundle_attach : NULL,
+        .broker.verification.certificate = tls ? ca : NULL,
+        .broker.verification.certificate_len = tls && ca ? strlen(ca) + 1 : 0,
         /* Broker kullanıcı adının ve istemci kimliğinin deviceId olmasını ister; yalnızca bu cihazın
          * konularına izin verir. Sabit kimlik kalıcı oturum için de gerekli. */
         .credentials.username = s_cfg.device_id,

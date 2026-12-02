@@ -14,7 +14,7 @@ ESP-IDF v5.3, hedef **ESP32** (4 MB flash, ör. ESP32-WROOM-32). Sunucuyla sözl
 | FW-1313 watchdog | ✅ ana döngü TWDT'ye bağlı (5 sn → panik → reset) |
 | FUEL-401 cihaz akışı (kart → yetki → heartbeat → finalize) | ✅ QEMU'da gerçek backend'e karşı uçtan uca test ediliyor |
 | FW-1307 HMAC imzalı HTTPS istemcisi (CA paketiyle sertifika doğrulama) | ✅ |
-| FW-1307 MQTT: komut kanalı (`FORCE_CUTOFF`, `SET_K_FACTOR`, `TIME_SYNC`), presence + LWT, IOT-305 ack | ✅ QEMU'da gerçek backend + broker ile uçtan uca. Sertifika süre uyarısı sonraki adım |
+| FW-1307 MQTT: komut kanalı (`FORCE_CUTOFF`, `SET_K_FACTOR`, `TIME_SYNC`), presence + LWT, IOT-305 ack, TLS | ✅ QEMU'da gerçek backend + EMQX ile uçtan uca, `mqtts://` (gömülü test CA'sı) ve sahte broker reddi; sertifika süre uyarısı sunucuda. Gerçek kartta ve herkese açık CA'lı sunucuda denenecek |
 | FW-1306 WiFi istasyon + yeniden bağlanma (≤ 30 sn) | ✅ — GSM/PPPoS sonraki adım |
 | FW-1312 saat: SNTP + sunucu `Date`/`serverTime` | ✅ — DS3231 RTC sonraki adım |
 | FW-1309 çevrimdışı kuyruk + sync-batch | ✅ QEMU'da gerçek backend ile uçtan uca (güç kesintisi dahil); %90 dolulukta ekran + buzzer uyarısı |
@@ -111,6 +111,14 @@ Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`
 | `yt_cfg` / `tenant_id`, `site_id` | Topic'teki kiracı ve şantiye (`telemetry/v1/{tenant}/{site}/pump/{cihaz}/status`). Kiracı, cihazın sunucudaki kaydıyla **aynı** olmalı, yoksa sunucu paketleri düşürür |
 
 Bu değerleri sahada **kurulum portalı** yazar (aşağıda). Test için hazır NVS imajı: `test/qemu/make_e2e_image.sh` (0xE000). Yapılandırma eksikse cihaz sunucuya bağlanmaz, kart kabul etmez ve ekranda "Kurulum gerekli" yazar.
+
+## TLS (FW-1307)
+
+- Sunucu (`https://`), broker (`mqtts://`) ve OTA indirmesi sertifika zinciri **ve adı** doğrulanarak yapılır; kapatma seçeneği yoktur. Düz adresler yalnızca `CONFIG_YT_DEV_ALLOW_PLAINTEXT` ile (QEMU/geliştirme).
+- **Kök:** varsayılan ESP-IDF kök paketi (herkese açık CA'lar, ör. Let's Encrypt). Kurum içi CA kullanılacaksa derlemede gömülür: `idf.py -D YT_TLS_CA_FILE=/yol/ca.pem build`. O zaman **yalnızca** bu CA'ya güvenilir (OTA imajları da bu CA'lı sunucudan indirilmeli). Değer CMake önbelleğinde kalır: kaldırmak için `-D YT_TLS_CA_FILE=`. Açılış log'u hangisinin kullanıldığını yazar (`TLS kökü: …`).
+- Doğrulanamayan broker: `broker sertifikası DOĞRULANAMADI (bayraklar 0x…) — bağlanılmadı`; MQTT kimliği gönderilmez. Cihaz 5 sn'de bir yeniden dener.
+- **Süre:** sunucu tarafı broker sertifikasını saatlik denetler ve 30/7 gün kala uyarır (docs/ENVIRONMENTS.md §10). Gömülü kurum CA'sının süresi dolarsa cihazlar yalnızca USB ile kurtarılır: CA'yı uzun ömürlü seçin.
+- TLS el sıkışması belleği nedeniyle HTTPS istekleri sıralıdır; MQTT bağlantısı sürekli açıktır, OTA indirmesi sırasında başka HTTPS isteği açılmaz.
 
 ## Kurulum portalı (FW-1317)
 
