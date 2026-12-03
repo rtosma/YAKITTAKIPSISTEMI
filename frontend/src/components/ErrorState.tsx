@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { classifyError } from '../utils/errorMessages';
 
 /**
@@ -14,6 +15,7 @@ interface ErrorStateProps {
 }
 
 export const ErrorState: React.FC<ErrorStateProps> = ({ error, onRetry, testId }) => {
+  const { t } = useTranslation();
   const classified = classifyError(error);
   return (
     <div data-testid={testId ?? 'error-state'} className="border border-[#ffb4ab]/40 bg-[#ffb4ab]/5 rounded-2xl p-6 flex flex-col items-center text-center gap-3">
@@ -23,7 +25,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({ error, onRetry, testId }
         <p className="text-xs text-[#d5c4ab]">{classified.message}</p>
         {classified.traceId && (
           <p className="text-[10px] font-mono text-[#8a8580] mt-1">
-            Destek kodu: <span data-testid="error-state-trace-id">{classified.traceId}</span>
+            {t('components.errorState.supportCode')} <span data-testid="error-state-trace-id">{classified.traceId}</span>
           </p>
         )}
       </div>
@@ -34,7 +36,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({ error, onRetry, testId }
           data-testid={`${testId ?? 'error-state'}-retry`}
           className="px-4 py-2 bg-[#20201f] text-[#e5e2e1] rounded-xl text-xs font-bold hover:bg-[#282726]"
         >
-          Tekrar Dene
+          {t('components.errorState.retry')}
         </button>
       )}
     </div>

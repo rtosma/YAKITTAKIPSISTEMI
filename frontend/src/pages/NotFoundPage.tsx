@@ -1,8 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Trans, useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 
 export const NotFoundPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated } = useApp();
 
@@ -17,13 +19,19 @@ export const NotFoundPage: React.FC = () => {
 
         <div className="space-y-2">
           <span className="text-xs font-mono font-bold text-[#ffb4ab] uppercase tracking-widest bg-[#20201f] px-3 py-1 rounded-full border border-[#353535]">
-            404 NOT FOUND
+            {t('errors.notFoundPage.badge')}
           </span>
           <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-wider">
-            Sayfa Bulunamadı
+            {t('errors.notFoundPage.title')}
           </h1>
           <p className="text-xs text-[#d5c4ab] font-medium leading-relaxed">
-            Aradığınız adres (<code className="text-[#ffdca1] font-mono bg-[#20201f] px-1.5 py-0.5 rounded">{window.location.pathname}</code>) mevcut değil veya taşınmış olabilir.
+            <Trans
+              i18nKey="errors.notFoundPage.description"
+              values={{ path: window.location.pathname }}
+              components={{
+                code: <code className="text-[#ffdca1] font-mono bg-[#20201f] px-1.5 py-0.5 rounded" />
+              }}
+            />
           </p>
         </div>
 
@@ -35,7 +43,7 @@ export const NotFoundPage: React.FC = () => {
           <span className="material-symbols-outlined text-lg">
             {isAuthenticated ? 'dashboard' : 'arrow_back'}
           </span>
-          <span>{isAuthenticated ? 'Yönetim Paneline Dön' : 'Giriş Sayfasına Dön'}</span>
+          <span>{isAuthenticated ? t('errors.backToPanel') : t('errors.backToLogin')}</span>
         </button>
 
       </div>

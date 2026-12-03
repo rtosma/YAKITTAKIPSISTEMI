@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { TankGauge } from '../../components/TankGauge';
@@ -7,6 +8,7 @@ import { useEscapeToClose } from '../../hooks/useEscapeToClose';
 import { formatNumber, formatLiters } from '../../utils/format';
 
 export const OverviewPage: React.FC = () => {
+  const { t } = useTranslation();
   const { 
     currentCompany, 
     selectedSiteFilter, 
@@ -38,16 +40,16 @@ export const OverviewPage: React.FC = () => {
   // Filter transactions by site filter
   const filteredTransactions = selectedSiteFilter === 'TÜMÜ'
     ? transactions
-    : transactions.filter(t => t.siteName === selectedSiteFilter);
+    : transactions.filter(tx => tx.siteName === selectedSiteFilter);
 
   // Filter tanks by site filter
   const filteredTanks = selectedSiteFilter === 'TÜMÜ'
     ? tanks
-    : tanks.filter(t => t.siteName === selectedSiteFilter);
+    : tanks.filter(tank => tank.siteName === selectedSiteFilter);
 
   // Metrics
-  const totalTankCapacity = filteredTanks.reduce((acc, t) => acc + t.capacityLiters, 0);
-  const currentTankTotal = filteredTanks.reduce((acc, t) => acc + t.currentLevelLiters, 0);
+  const totalTankCapacity = filteredTanks.reduce((acc, tank) => acc + tank.capacityLiters, 0);
+  const currentTankTotal = filteredTanks.reduce((acc, tank) => acc + tank.currentLevelLiters, 0);
   const tankPercentage = totalTankCapacity > 0 ? Math.round((currentTankTotal / totalTankCapacity) * 100) : 0;
 
   // Saatlik tüketim grafiği: mock veri yerine gerçek işlem kayıtlarından 2 saatlik
@@ -70,7 +72,7 @@ export const OverviewPage: React.FC = () => {
     return buckets;
   }, [filteredTransactions]);
 
-  const todayOutputLiters = filteredTransactions.reduce((acc, t) => acc + t.amountLiters, 0);
+  const todayOutputLiters = filteredTransactions.reduce((acc, tx) => acc + tx.amountLiters, 0);
   const activeVehiclesCount = selectedSiteFilter === 'TÜMÜ'
     ? vehicles.length
     : vehicles.filter(v => v.siteName === selectedSiteFilter).length;
@@ -92,7 +94,7 @@ export const OverviewPage: React.FC = () => {
         tankName: refuelTank,
         amountLiters: Number(refuelLiters),
         flowRateLpm: 52.0,
-        pumpStatus: 'TAMAMLANTI',
+        pumpStatus: 'TAMAMLANDI',
         type: 'Otomatik',
         rfidAuth: true
       });
@@ -113,13 +115,15 @@ export const OverviewPage: React.FC = () => {
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-[#1c1b1b] border border-[#353535] p-6 rounded-2xl">
         <div>
           <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
-            SİSTEM ÖZETİ
+            {t('customer.overview.eyebrow')}
           </span>
           <h2 className="text-xl font-extrabold text-[#e5e2e1] uppercase tracking-tight mt-0.5">
-            {selectedSiteFilter === 'TÜMÜ' ? 'Tüm Şantiyeler Yakıt Genel Durumu' : `${selectedSiteFilter} Yakıt Raporu`}
+            {selectedSiteFilter === 'TÜMÜ'
+              ? t('customer.overview.titleAllSites')
+              : t('customer.overview.titleSite', { site: selectedSiteFilter })}
           </h2>
           <p className="text-xs text-[#d5c4ab] mt-1">
-            Anlık debimetre akış verileri, tank sensör seviyeleri ve araç ikmal geçmişi
+            {t('customer.overview.subtitle')}
           </p>
         </div>
 
@@ -128,7 +132,7 @@ export const OverviewPage: React.FC = () => {
           className="bg-[#ffdca1] hover:bg-[#ffe5b9] text-[#412d00] font-black px-4 py-2.5 rounded-xl text-xs flex items-center space-x-2 transition-all cursor-pointer shadow"
         >
           <span className="material-symbols-outlined text-lg">local_gas_station</span>
-          <span>Hızlı İkmal Kaydı Gir</span>
+          <span>{t('customer.overview.quickRefuelButton')}</span>
         </button>
       </div>
 
@@ -138,13 +142,13 @@ export const OverviewPage: React.FC = () => {
         {/* Metric 1: Tank Doluluk Oranı */}
         <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">Tank Doluluk Oranı</span>
+            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">{t('customer.overview.metrics.tankFillRate')}</span>
             <div className="w-8 h-8 rounded-lg bg-[#20201f] border border-[#353535] text-[#ffdca1] flex items-center justify-center">
               <span className="material-symbols-outlined text-lg">oil_barrel</span>
             </div>
           </div>
           <div className="flex items-baseline space-x-2">
-            <span className="text-3xl font-extrabold font-mono text-[#e5e2e1]">%{tankPercentage}</span>
+            <span className="text-3xl font-extrabold font-mono text-[#e5e2e1]">{t('customer.overview.metrics.percentage', { value: tankPercentage })}</span>
             <span className="text-xs text-[#d5c4ab] font-mono">
               ({formatNumber(currentTankTotal, { digits: 0 })} / {formatLiters(totalTankCapacity, 0)})
             </span>
@@ -162,7 +166,7 @@ export const OverviewPage: React.FC = () => {
         {/* Metric 2: Bugünkü Pompa Çıkışı */}
         <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">Bugünkü Pompa Çıkışı</span>
+            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">{t('customer.overview.metrics.todayPumpOutput')}</span>
             <div className="w-8 h-8 rounded-lg bg-[#20201f] border border-[#353535] text-[#ffb77f] flex items-center justify-center">
               <span className="material-symbols-outlined text-lg">water_drop</span>
             </div>
@@ -174,22 +178,22 @@ export const OverviewPage: React.FC = () => {
           </div>
           <p className="text-[11px] text-[#a1e8a2] font-mono flex items-center space-x-1">
             <span className="material-symbols-outlined text-sm">trending_up</span>
-            <span>Düne göre %4.2 optimum tüketim bandında</span>
+            <span>{t('customer.overview.metrics.consumptionTrend')}</span>
           </p>
         </div>
 
         {/* Metric 3: Aktif Çalışan Araç */}
         <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">Aktif Saheadaki Araç</span>
+            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">{t('customer.overview.metrics.activeFieldVehicles')}</span>
             <div className="w-8 h-8 rounded-lg bg-[#20201f] border border-[#353535] text-[#a1e8a2] flex items-center justify-center">
               <span className="material-symbols-outlined text-lg">local_shipping</span>
             </div>
           </div>
           <div className="flex items-baseline space-x-2">
-            <span className="text-3xl font-extrabold font-mono text-[#e5e2e1]">{activeVehiclesCount} Araç</span>
+            <span className="text-3xl font-extrabold font-mono text-[#e5e2e1]">{t('customer.overview.metrics.vehicleCount', { count: activeVehiclesCount })}</span>
           </div>
-          <p className="text-[11px] text-[#d5c4ab]">RFID aktif doğrulama ile sahada çalışıyor</p>
+          <p className="text-[11px] text-[#d5c4ab]">{t('customer.overview.metrics.rfidActiveSubtitle')}</p>
         </div>
 
       </div>
@@ -205,14 +209,14 @@ export const OverviewPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
-                SAATLİK TÜKETİM TRENDİ
+                {t('customer.overview.chart.eyebrow')}
               </span>
               <h3 className="text-sm font-extrabold text-[#e5e2e1] uppercase mt-0.5">
-                Pompa Çıkış Debi Grafiği (Litre)
+                {t('customer.overview.chart.title')}
               </h3>
             </div>
             <span className="text-xs font-mono text-[#d5c4ab] bg-[#20201f] px-2.5 py-1 rounded border border-[#353535]">
-              Canlı Akış
+              {t('customer.overview.chart.liveStream')}
             </span>
           </div>
 
@@ -242,18 +246,18 @@ export const OverviewPage: React.FC = () => {
         <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-4 flex flex-col justify-between">
           <div>
             <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
-              SAHA DEPO STOKLARI
+              {t('customer.overview.tanks.eyebrow')}
             </span>
             <h3 className="text-sm font-extrabold text-[#e5e2e1] uppercase mt-0.5">
-              Depo Rezerv Durumları
+              {t('customer.overview.tanks.title')}
             </h3>
           </div>
 
           <div className="grid grid-cols-3 gap-3 my-auto pt-2">
-            {filteredTanks.map((t, idx) => (
+            {filteredTanks.map((tank, idx) => (
               <TankGauge
-                key={`${t.id}-${selectedSiteFilter}`}
-                tank={t}
+                key={`${tank.id}-${selectedSiteFilter}`}
+                tank={tank}
                 index={idx}
                 variant="compact"
                 siteFilter={selectedSiteFilter}
@@ -262,7 +266,7 @@ export const OverviewPage: React.FC = () => {
           </div>
 
           <div className="text-[10px] text-[#d5c4ab] font-mono text-center pt-2 border-t border-[#353535]">
-            Ultrasonik Seviye Sensörleri Aktif
+            {t('customer.overview.tanks.sensorsActive')}
           </div>
         </div>
 
@@ -273,14 +277,14 @@ export const OverviewPage: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
-              CANLI İKMAL AKIŞI
+              {t('customer.overview.table.eyebrow')}
             </span>
             <h3 className="text-base font-extrabold text-[#e5e2e1] uppercase mt-0.5">
-              Son Yakıt Hareketleri
+              {t('customer.overview.table.title')}
             </h3>
           </div>
           <span className="text-xs font-mono text-[#d5c4ab]">
-            Görüntülenen: {filteredTransactions.length} Kayıt
+            {t('customer.overview.table.displayedRecords', { count: filteredTransactions.length })}
           </span>
         </div>
 
@@ -288,12 +292,12 @@ export const OverviewPage: React.FC = () => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#131313] border-b border-[#353535] text-[#d5c4ab] uppercase text-[10px] tracking-wider font-mono sticky top-0">
-                <th className="py-3.5 px-4">Tarih & Saat</th>
-                <th className="py-3.5 px-4">Şantiye</th>
-                <th className="py-3.5 px-4">Plaka</th>
-                <th className="py-3.5 px-4">Şoför</th>
-                <th className="py-3.5 px-4">Pompa Durumu</th>
-                <th className="py-3.5 px-4 text-right">Alınan Litre</th>
+                <th className="py-3.5 px-4">{t('customer.overview.table.columns.dateTime')}</th>
+                <th className="py-3.5 px-4">{t('customer.overview.table.columns.site')}</th>
+                <th className="py-3.5 px-4">{t('customer.overview.table.columns.plate')}</th>
+                <th className="py-3.5 px-4">{t('customer.overview.table.columns.driver')}</th>
+                <th className="py-3.5 px-4">{t('customer.overview.table.columns.pumpStatus')}</th>
+                <th className="py-3.5 px-4 text-right">{t('customer.overview.table.columns.amountLiters')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#353535] font-mono">
@@ -306,11 +310,11 @@ export const OverviewPage: React.FC = () => {
                   <td className="py-3.5 px-4">
                     <span className="inline-flex items-center space-x-1 text-[10px] px-2 py-0.5 rounded bg-[#a1e8a2]/10 text-[#a1e8a2] font-bold">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#a1e8a2]"></span>
-                      <span>{tx.pumpStatus}</span>
+                      <span>{t(`customer.overview.pumpStatus.${tx.pumpStatus}`, { defaultValue: tx.pumpStatus })}</span>
                     </span>
                   </td>
                   <td className="py-3.5 px-4 text-right font-black text-[#e5e2e1]">
-                    {tx.amountLiters} L
+                    {t('customer.overview.table.litersValue', { value: tx.amountLiters })}
                   </td>
                 </tr>
               ))}
@@ -331,12 +335,12 @@ export const OverviewPage: React.FC = () => {
             <div className="flex items-center justify-between border-b border-[#353535] pb-4">
               <h3 id="refuel-modal-title" className="text-base font-extrabold text-[#e5e2e1] uppercase tracking-wider flex items-center space-x-2">
                 <span className="material-symbols-outlined text-[#ffdca1]">local_gas_station</span>
-                <span>Hızlı İkmal Kaydı</span>
+                <span>{t('customer.overview.modal.title')}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setIsRefuelModalOpen(false)}
-                aria-label="Kapat"
+                aria-label={t('customer.overview.modal.closeAriaLabel')}
                 className="text-[#d5c4ab] hover:text-[#e5e2e1] p-2.5 -m-2.5"
               >
                 <span className="material-symbols-outlined" aria-hidden="true">close</span>
@@ -345,7 +349,7 @@ export const OverviewPage: React.FC = () => {
 
             <form onSubmit={handleCreateRefuel} className="space-y-4">
               <div>
-                <label htmlFor="refuel-site" className="text-xs font-mono text-[#d5c4ab] block mb-1">Şantiye</label>
+                <label htmlFor="refuel-site" className="text-xs font-mono text-[#d5c4ab] block mb-1">{t('customer.overview.modal.siteLabel')}</label>
                 {isManagerMode ? (
                   <select
                     id="refuel-site"
@@ -366,7 +370,7 @@ export const OverviewPage: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="refuel-plate" className="text-xs font-mono text-[#d5c4ab] block mb-1">Araç Plakası</label>
+                <label htmlFor="refuel-plate" className="text-xs font-mono text-[#d5c4ab] block mb-1">{t('customer.overview.modal.plateLabel')}</label>
                 <select
                   id="refuel-plate"
                   value={refuelPlate}
@@ -382,7 +386,7 @@ export const OverviewPage: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="refuel-driver" className="text-xs font-mono text-[#d5c4ab] block mb-1">Şoför Adı</label>
+                <label htmlFor="refuel-driver" className="text-xs font-mono text-[#d5c4ab] block mb-1">{t('customer.overview.modal.driverLabel')}</label>
                 <input
                   id="refuel-driver"
                   type="text"
@@ -394,7 +398,7 @@ export const OverviewPage: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="refuel-liters" className="text-xs font-mono text-[#d5c4ab] block mb-1">Verilen Yakıt Miktarı (Litre)</label>
+                <label htmlFor="refuel-liters" className="text-xs font-mono text-[#d5c4ab] block mb-1">{t('customer.overview.modal.amountLabel')}</label>
                 <input
                   id="refuel-liters"
                   type="number"
@@ -413,7 +417,7 @@ export const OverviewPage: React.FC = () => {
                   onClick={() => setIsRefuelModalOpen(false)}
                   className="px-4 py-3.5 bg-[#20201f] text-[#d5c4ab] rounded-xl text-xs font-bold hover:text-[#e5e2e1]"
                 >
-                  İptal
+                  {t('customer.overview.modal.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -421,7 +425,7 @@ export const OverviewPage: React.FC = () => {
                   aria-busy={isSubmittingRefuel}
                   className="px-5 py-3.5 bg-[#ffdca1] text-[#412d00] rounded-xl text-xs font-black hover:bg-[#ffe5b9] disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {isSubmittingRefuel ? 'Kaydediliyor…' : 'İkmalı Kaydet'}
+                  {isSubmittingRefuel ? t('customer.overview.modal.saving') : t('customer.overview.modal.submit')}
                 </button>
               </div>
             </form>

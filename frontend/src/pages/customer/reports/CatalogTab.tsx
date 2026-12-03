@@ -1,13 +1,15 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ErrorState } from '../../../components/ErrorState';
 import { ListSkeleton } from '../../../components/ListSkeleton';
+import { t as i18nT } from '../../../i18n';
 import { formatDateTime, formatNumber } from '../../../utils/format';
 import { UseReportRunnerState } from './useReportRunner';
 
 export function formatCell(value: unknown): string {
   if (value === null || value === undefined) return '—';
   if (typeof value === 'number') return formatNumber(value);
-  if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır';
+  if (typeof value === 'boolean') return value ? i18nT('customer.reports.catalog.boolYes') : i18nT('customer.reports.catalog.boolNo');
   const s = String(value);
   if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})/.test(s)) {
     const formatted = formatDateTime(s); // UTC zaman damgası → İstanbul
@@ -50,6 +52,8 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
   handleSortClick,
   handlePageChange
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" data-testid="catalog-panel">
       <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-4 space-y-3 h-fit">
@@ -57,7 +61,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
           type="text"
           value={catalogSearch}
           onChange={(e) => setCatalogSearch(e.target.value)}
-          placeholder="Rapor ara…"
+          placeholder={t('customer.reports.catalog.searchPlaceholder')}
           data-testid="catalog-search"
           className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
         />
@@ -79,7 +83,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                 <div className="text-[10px] text-[#d5c4ab] mt-0.5 line-clamp-2">{r.description}</div>
               </button>
             ))}
-            {filteredCatalog.length === 0 && <p className="text-xs text-[#d5c4ab]">Yetkili olduğunuz rapor bulunamadı.</p>}
+            {filteredCatalog.length === 0 && <p className="text-xs text-[#d5c4ab]">{t('customer.reports.catalog.emptyCatalog')}</p>}
           </div>
         )}
       </div>
@@ -87,7 +91,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
       <div className="lg:col-span-2 space-y-4">
         {!selectedReport && (
           <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-10 text-center text-xs text-[#d5c4ab]">
-            Soldan bir rapor seçin.
+            {t('customer.reports.catalog.selectPrompt')}
           </div>
         )}
 
@@ -104,14 +108,14 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                       data-testid={`report-filter-${f.key}`}
                       value={filterValues[f.key] ?? ''}
                       onChange={(e) => setFilterValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                      placeholder={f.type === 'in' ? 'virgülle ayırın' : f.type === 'ilike' ? 'içerir…' : undefined}
+                      placeholder={f.type === 'in' ? t('customer.reports.catalog.filterPlaceholderIn') : f.type === 'ilike' ? t('customer.reports.catalog.filterPlaceholderContains') : undefined}
                       className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-lg p-2 focus:outline-none focus:border-[#ffdca1]"
                     />
                   </div>
                 ))}
                 <div className="flex items-end">
                   <button type="submit" data-testid="report-filter-apply" disabled={isRunning} className="px-4 py-2 bg-[#ffdca1] text-[#412d00] rounded-xl text-xs font-black disabled:opacity-60">
-                    {isRunning ? 'Yükleniyor…' : 'Filtrele'}
+                    {isRunning ? t('customer.reports.catalog.loadingEllipsis') : t('customer.reports.catalog.filterButton')}
                   </button>
                 </div>
               </form>
@@ -125,7 +129,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                     disabled={exportingFormat !== null}
                     className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-xl text-xs font-bold hover:text-[#e5e2e1] disabled:opacity-60"
                   >
-                    {exportingFormat === fmt ? 'İndiriliyor…' : `${fmt.toUpperCase()} İndir`}
+                    {exportingFormat === fmt ? t('customer.reports.catalog.downloading') : t('customer.reports.catalog.downloadFormat', { format: fmt.toUpperCase() })}
                   </button>
                 ))}
               </div>
@@ -168,17 +172,17 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                         </tr>
                       ))}
                       {runResult.data.length === 0 && (
-                        <tr><td colSpan={selectedReport.columns.length} className="py-6 text-center text-[#d5c4ab]">Kayıt bulunamadı.</td></tr>
+                        <tr><td colSpan={selectedReport.columns.length} className="py-6 text-center text-[#d5c4ab]">{t('customer.reports.catalog.noRecords')}</td></tr>
                       )}
                     </tbody>
                   </table>
                 </div>
                 <div className="flex items-center justify-between text-xs text-[#d5c4ab]">
-                  <span>Toplam {runResult.pagination.totalCount} kayıt</span>
+                  <span>{t('customer.reports.catalog.totalRecords', { count: runResult.pagination.totalCount })}</span>
                   <div className="flex items-center gap-2">
-                    <button data-testid="report-page-prev" disabled={page <= 1} onClick={() => handlePageChange(page - 1)} className="px-3 py-1.5 bg-[#20201f] rounded-lg disabled:opacity-40">Önceki</button>
-                    <span>Sayfa {runResult.pagination.page} / {Math.max(1, runResult.pagination.totalPages)}</span>
-                    <button data-testid="report-page-next" disabled={page >= runResult.pagination.totalPages} onClick={() => handlePageChange(page + 1)} className="px-3 py-1.5 bg-[#20201f] rounded-lg disabled:opacity-40">Sonraki</button>
+                    <button data-testid="report-page-prev" disabled={page <= 1} onClick={() => handlePageChange(page - 1)} className="px-3 py-1.5 bg-[#20201f] rounded-lg disabled:opacity-40">{t('customer.reports.catalog.previous')}</button>
+                    <span>{t('customer.reports.catalog.pageInfo', { page: runResult.pagination.page, totalPages: Math.max(1, runResult.pagination.totalPages) })}</span>
+                    <button data-testid="report-page-next" disabled={page >= runResult.pagination.totalPages} onClick={() => handlePageChange(page + 1)} className="px-3 py-1.5 bg-[#20201f] rounded-lg disabled:opacity-40">{t('customer.reports.catalog.next')}</button>
                   </div>
                 </div>
               </div>

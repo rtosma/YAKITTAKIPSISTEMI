@@ -1,49 +1,71 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
 
 export const ModulesPage: React.FC = () => {
+  const { t } = useTranslation();
   const { currentCompany } = useApp();
 
   const moduleList = [
     {
       key: 'aiAnomaly',
-      name: 'AI Hırsızlık Tespiti',
+      name: t('customer.modules.items.aiAnomaly.name'),
       icon: 'psychology',
       active: currentCompany.modules.aiAnomaly,
-      desc: 'Anormal pompa çıkışı, gece saatlerinde beklenmeyen hareket tespiti ve debimetre-tank farkı analiz motoru.',
-      features: ['Otomatik SMS & E-Posta Uyarısı', 'Gece İkmal Blokajı', 'Debimetre Sensör Doğrulama']
+      desc: t('customer.modules.items.aiAnomaly.desc'),
+      features: [
+        t('customer.modules.items.aiAnomaly.feature1'),
+        t('customer.modules.items.aiAnomaly.feature2'),
+        t('customer.modules.items.aiAnomaly.feature3')
+      ]
     },
     {
       key: 'eInvoice',
-      name: 'e-İrsaliye Entegrasyonu',
+      name: t('customer.modules.items.eInvoice.name'),
       icon: 'receipt_long',
       active: currentCompany.modules.eInvoice,
-      desc: 'Saha teslimatı anında GİB UBL-TR uyumlu e-İrsaliye otomatik oluşturulması ve entegratöre iletilmesi.',
-      features: ['GİB UBL-TR 1.2 Formatı', 'Dijital İrsaliye PDF Oluşturucu', 'Otomatik ERP Senkronizasyonu']
+      desc: t('customer.modules.items.eInvoice.desc'),
+      features: [
+        t('customer.modules.items.eInvoice.feature1'),
+        t('customer.modules.items.eInvoice.feature2'),
+        t('customer.modules.items.eInvoice.feature3')
+      ]
     },
     {
       key: 'smartWarehouse',
-      name: 'Akıllı Ambar & Depo',
+      name: t('customer.modules.items.smartWarehouse.name'),
       icon: 'inventory_2',
       active: currentCompany.modules.smartWarehouse,
-      desc: 'Saha yedek parça, madeni yağ, filtre ve şantiye ekipman stok takibi.',
-      features: ['Barkod/QR Stok Girişi', 'Kritik Stok Uyarısı', 'Şantiye Zimmet Takibi']
+      desc: t('customer.modules.items.smartWarehouse.desc'),
+      features: [
+        t('customer.modules.items.smartWarehouse.feature1'),
+        t('customer.modules.items.smartWarehouse.feature2'),
+        t('customer.modules.items.smartWarehouse.feature3')
+      ]
     },
     {
       key: 'maintenanceTrack',
-      name: 'Bakım & Arıza Takibi',
+      name: t('customer.modules.items.maintenanceTrack.name'),
       icon: 'build',
       active: currentCompany.modules.maintenanceTrack,
-      desc: 'Çalışma saati ve kilometre bazlı periyodik araç bakım hatırlatıcıları.',
-      features: ['Çalışma Saati Sayacı', 'Yedek Parça Aşınma Raporu', 'Servis Geçmişi Logları']
+      desc: t('customer.modules.items.maintenanceTrack.desc'),
+      features: [
+        t('customer.modules.items.maintenanceTrack.feature1'),
+        t('customer.modules.items.maintenanceTrack.feature2'),
+        t('customer.modules.items.maintenanceTrack.feature3')
+      ]
     },
     {
       key: 'driverScore',
-      name: 'Şoför Performans Skoru',
+      name: t('customer.modules.items.driverScore.name'),
       icon: 'military_tech',
       active: currentCompany.modules.driverScore,
-      desc: 'Yakıt tüketim verimliliği ve rölatanti süresi analizine göre şoför sıralaması.',
-      features: ['Rölanti İsraf Tespiti', 'Aylık Liderlik Tablosu', 'Tasarruf Teşvik Skorlaması']
+      desc: t('customer.modules.items.driverScore.desc'),
+      features: [
+        t('customer.modules.items.driverScore.feature1'),
+        t('customer.modules.items.driverScore.feature2'),
+        t('customer.modules.items.driverScore.feature3')
+      ]
     }
   ];
 
@@ -54,18 +76,18 @@ export const ModulesPage: React.FC = () => {
       <div className="bg-[#1c1b1b] border border-[#353535] p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
-            FİRMA LİSANSLI PAKETLER
+            {t('customer.modules.eyebrow')}
           </span>
           <h2 className="text-xl font-extrabold text-[#e5e2e1] uppercase mt-0.5">
-            Satın Alınan Ek Modüller
+            {t('customer.modules.title')}
           </h2>
           <p className="text-xs text-[#d5c4ab] mt-1">
-            {currentCompany.name} firmasına tanımlı aktif B2B SaaS yetkinlikleri
+            {t('customer.modules.subtitle', { company: currentCompany.name })}
           </p>
         </div>
 
         <div className="text-xs font-mono font-bold text-[#ffdca1] bg-[#20201f] border border-[#353535] px-4 py-2 rounded-xl">
-          Lisans Bitiş: {currentCompany.licenseExpiry}
+          {t('customer.modules.licenseExpiry', { date: currentCompany.licenseExpiry })}
         </div>
       </div>
 
@@ -83,7 +105,7 @@ export const ModulesPage: React.FC = () => {
                     ? 'bg-[#a1e8a2]/10 text-[#a1e8a2] border border-[#a1e8a2]/30'
                     : 'bg-[#ffb4ab]/10 text-[#ffb4ab] border border-[#ffb4ab]/30'
                 }`}>
-                  {m.active ? 'PAKET AKTİF' : 'PASİF (SÜPER ADMİN YETKİSİ GEREKLİ)'}
+                  {m.active ? t('customer.modules.statusActive') : t('customer.modules.statusPassive')}
                 </span>
               </div>
 
@@ -94,7 +116,7 @@ export const ModulesPage: React.FC = () => {
 
               <div className="pt-3 border-t border-[#353535] space-y-1">
                 <span className="text-[10px] font-mono text-[#ffdca1] font-bold block uppercase">
-                  Modül Özellikleri:
+                  {t('customer.modules.featuresHeading')}
                 </span>
                 <ul className="space-y-1">
                   {m.features.map((f, idx) => (
@@ -108,7 +130,7 @@ export const ModulesPage: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-[#353535] text-[11px] font-mono text-[#d5c4ab]">
-              {m.active ? 'Sisteminizle tam senkronize çalışıyor.' : 'Aktivasyon için geliştirici ekibiyle iletişime geçin.'}
+              {m.active ? t('customer.modules.footerActive') : t('customer.modules.footerPassive')}
             </div>
           </div>
         ))}

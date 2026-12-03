@@ -1,5 +1,7 @@
 
 
+import { t } from '../../../i18n';
+
 export const SEVERITY_STYLES: Record<string, string> = {
   INFO: 'bg-[#20201f] text-[#d5c4ab] border border-[#514532]/30',
   WARNING: 'bg-[#ffb800]/10 text-[#ffdca1]',
@@ -16,9 +18,9 @@ export const STATUS_STYLES: Record<string, string> = {
 
 export function formatDuration(iso: string): string {
   const diffMin = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-  if (diffMin < 1) return 'az önce';
-  if (diffMin < 60) return `${diffMin} dk önce`;
+  if (diffMin < 1) return t('customer.notifications.duration.justNow');
+  if (diffMin < 60) return t('customer.notifications.duration.minutesAgo', { count: diffMin });
   const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour} sa önce`;
-  return `${Math.floor(diffHour / 24)} gün önce`;
+  if (diffHour < 24) return t('customer.notifications.duration.hoursAgo', { count: diffHour });
+  return t('customer.notifications.duration.daysAgo', { count: Math.floor(diffHour / 24) });
 }

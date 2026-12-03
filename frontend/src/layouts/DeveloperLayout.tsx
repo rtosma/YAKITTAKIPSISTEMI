@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import { ROLE_GROUPS, roleAllowed } from '../utils/permissions';
 
 export const DeveloperLayout: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { simulatedLatencyMs, setSimulatedLatencyMs, isLogStreamActive, setIsLogStreamActive, hardwareDevices, isAuthenticated, currentUser, logoutCompany } = useApp();
@@ -26,12 +28,12 @@ export const DeveloperLayout: React.FC = () => {
   }
 
   const navItems = [
-    { label: 'Sistem Genel Bakış', path: '/admin', icon: 'dashboard' },
-    { label: 'Tüm Firmalar', path: '/admin/tenants', icon: 'domain' },
-    { label: 'Lisanslar & Modüller', path: '/admin/modules', icon: 'extension' },
-    { label: 'ESP32 Cihaz Yönetimi', path: '/admin/devices', icon: 'developer_board' },
-    { label: 'Canlı Sistem Logları', path: '/admin/logs', icon: 'terminal' },
-    { label: 'Sistem Sağlığı', path: '/admin/health', icon: 'monitor_heart' },
+    { labelKey: 'layout.developer.nav.overview', path: '/admin', icon: 'dashboard' },
+    { labelKey: 'layout.developer.nav.tenants', path: '/admin/tenants', icon: 'domain' },
+    { labelKey: 'layout.developer.nav.modules', path: '/admin/modules', icon: 'extension' },
+    { labelKey: 'layout.developer.nav.devices', path: '/admin/devices', icon: 'developer_board' },
+    { labelKey: 'layout.developer.nav.logs', path: '/admin/logs', icon: 'terminal' },
+    { labelKey: 'layout.developer.nav.health', path: '/admin/health', icon: 'monitor_heart' },
   ];
 
   const currentPath = location.pathname;
@@ -60,9 +62,9 @@ export const DeveloperLayout: React.FC = () => {
             </div>
             <div className="min-w-0">
               <h1 className="font-extrabold text-[#e5e2e1] text-xs uppercase tracking-wider truncate">
-                GELİŞTİRİCİ MERKEZİ
+                {t('layout.developer.centerTitle')}
               </h1>
-              <p className="text-[10px] text-[#ffb77f] font-mono font-bold truncate">SÜPER ADMİN PANELİ</p>
+              <p className="text-[10px] text-[#ffb77f] font-mono font-bold truncate">{t('layout.developer.superAdminSubtitle')}</p>
             </div>
           </div>
 
@@ -84,7 +86,7 @@ export const DeveloperLayout: React.FC = () => {
                   }`}
                 >
                   <span className="material-symbols-outlined text-lg shrink-0">{item.icon}</span>
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{t(item.labelKey)}</span>
                 </button>
               );
             })}
@@ -96,10 +98,10 @@ export const DeveloperLayout: React.FC = () => {
         <div className="pt-4 mt-6 border-t border-[#353535] space-y-3 shrink-0">
           <div className="bg-[#20201f] p-3 rounded-xl border border-[#353535] text-xs font-mono space-y-1">
             <div className="flex items-center justify-between text-[#d5c4ab] font-bold">
-              <span>MQTT BROKER</span>
-              <span className="text-[#a1e8a2]">ONLINE</span>
+              <span>{t('layout.developer.mqttBroker')}</span>
+              <span className="text-[#a1e8a2]">{t('layout.developer.mqttOnline')}</span>
             </div>
-            <p className="text-[10px] text-[#d5c4ab]/70">{hardwareDevices.length} Cihaz Bağlı | Port: 1883</p>
+            <p className="text-[10px] text-[#d5c4ab]/70">{t('common.counts.deviceConnected', { count: hardwareDevices.length })} | {t('layout.developer.mqttPort', { port: 1883 })}</p>
           </div>
 
           {/* Önceki "Rol Seçimine Dön" `/`'a gidiyordu; giriş sayfası oturum
@@ -113,7 +115,7 @@ export const DeveloperLayout: React.FC = () => {
             className="w-full flex items-center justify-center space-x-2 bg-[#ffb4ab]/10 hover:bg-[#ffb4ab]/20 border border-[#ffb4ab]/30 text-[#ffb4ab] py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-base">logout</span>
-            <span>Çıkış Yap</span>
+            <span>{t('common.logout')}</span>
           </button>
         </div>
       </aside>
@@ -135,13 +137,13 @@ export const DeveloperLayout: React.FC = () => {
             {/* SUPER ADMIN BRAND TITLE */}
             <div className="flex items-center space-x-2.5">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#ffb800] to-[#ff8a00] text-[#412d00] font-black flex items-center justify-center text-xs shadow-sm">
-                AŞ
+                {t('layout.developer.brandInitials')}
               </div>
               <div className="hidden sm:block">
                 <h2 className="text-xs font-black uppercase text-[#e5e2e1] tracking-wider leading-tight">
-                  AKILLI ŞANTİYE — TEKTONİK PANOPTIKON
+                  {t('layout.developer.headerTitle')}
                 </h2>
-                <span className="text-[10px] font-mono text-[#ffb77f] font-bold">GELİŞTİRİCİ ADMİN PANELİ</span>
+                <span className="text-[10px] font-mono text-[#ffb77f] font-bold">{t('layout.developer.headerSubtitle')}</span>
               </div>
             </div>
           </div>
@@ -151,16 +153,16 @@ export const DeveloperLayout: React.FC = () => {
             
             {/* Simüle Gecikme Dropdown */}
             <div className="hidden lg:flex items-center space-x-2 bg-[#1c1b1b] border border-[#353535] px-3 py-1 rounded-xl text-xs font-mono">
-              <span className="text-[#d5c4ab]">Gecikme:</span>
+              <span className="text-[#d5c4ab]">{t('layout.developer.latencyLabel')}</span>
               <select
                 value={simulatedLatencyMs}
                 onChange={(e) => setSimulatedLatencyMs(Number(e.target.value))}
                 className="bg-transparent text-[#a1e8a2] font-bold focus:outline-none cursor-pointer"
               >
-                <option value={50} className="bg-[#1c1b1b]">50 ms</option>
-                <option value={200} className="bg-[#1c1b1b]">200 ms</option>
-                <option value={500} className="bg-[#1c1b1b]">500 ms</option>
-                <option value={1200} className="bg-[#1c1b1b]">1200 ms</option>
+                <option value={50} className="bg-[#1c1b1b]">{t('layout.developer.latencyMs', { value: 50 })}</option>
+                <option value={200} className="bg-[#1c1b1b]">{t('layout.developer.latencyMs', { value: 200 })}</option>
+                <option value={500} className="bg-[#1c1b1b]">{t('layout.developer.latencyMs', { value: 500 })}</option>
+                <option value={1200} className="bg-[#1c1b1b]">{t('layout.developer.latencyMs', { value: 1200 })}</option>
               </select>
             </div>
 
@@ -174,7 +176,7 @@ export const DeveloperLayout: React.FC = () => {
               }`}
             >
               <span className={`w-2 h-2 rounded-full ${isLogStreamActive ? 'bg-[#a1e8a2] animate-pulse' : 'bg-[#d5c4ab]'}`} />
-              <span>{isLogStreamActive ? 'Log Akışı AÇIK' : 'Log Akışı KAPALI'}</span>
+              <span>{isLogStreamActive ? t('layout.developer.logStreamOn') : t('layout.developer.logStreamOff')}</span>
             </button>
 
             {/* "Müşteri Paneline Geç" Primary Button */}
@@ -183,7 +185,7 @@ export const DeveloperLayout: React.FC = () => {
               className="px-4 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] hover:from-[#ffdca1] hover:to-[#ffb77f] text-[#412d00] font-black rounded-xl text-xs flex items-center space-x-2 transition-all cursor-pointer shadow-sm"
             >
               <span className="material-symbols-outlined text-base">dashboard</span>
-              <span>Müşteri Paneline Geç</span>
+              <span>{t('layout.developer.switchToCustomer')}</span>
             </button>
 
           </div>

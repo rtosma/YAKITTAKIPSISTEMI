@@ -8,6 +8,7 @@ import {
   fetchReportSchedules,
   updateReportSchedule
 } from '../../../hooks/useReports';
+import { t } from '../../../i18n';
 import { ReportDelivery, ReportSchedule, ReportSchedulePeriod, TenantUser } from '../../../types';
 import { ReportTab } from './reportTabs';
 
@@ -38,7 +39,7 @@ export function useReportSchedules({ showToast, activeTab }: UseReportSchedulesD
     setIsLoadingSchedules(true);
     fetchReportSchedules()
       .then(setSchedules)
-      .catch((err) => showToast(err.message || 'Zamanlamalar yüklenemedi.', 'error'))
+      .catch((err) => showToast(err.message || t('customer.reports.schedules.toasts.loadError'), 'error'))
       .finally(() => setIsLoadingSchedules(false));
   }, []);
 
@@ -57,7 +58,7 @@ export function useReportSchedules({ showToast, activeTab }: UseReportSchedulesD
   const handleCreateSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newScheduleReportId || newScheduleRecipients.length === 0) {
-      showToast('Rapor ve en az bir alıcı seçmelisiniz.', 'warning');
+      showToast(t('customer.reports.schedules.toasts.missingFields'), 'warning');
       return;
     }
     setIsSavingSchedule(true);
@@ -71,12 +72,12 @@ export function useReportSchedules({ showToast, activeTab }: UseReportSchedulesD
         recipientUserIds: newScheduleRecipients,
         skipIfEmpty: newScheduleSkipIfEmpty
       });
-      showToast('Zamanlanmış rapor oluşturuldu.', 'success');
+      showToast(t('customer.reports.schedules.toasts.created'), 'success');
       setNewScheduleReportId('');
       setNewScheduleRecipients([]);
       loadSchedules();
     } catch (err: any) {
-      showToast(err.message || 'Zamanlama oluşturulamadı.', 'error');
+      showToast(err.message || t('customer.reports.schedules.toasts.createError'), 'error');
     } finally {
       setIsSavingSchedule(false);
     }
@@ -87,18 +88,18 @@ export function useReportSchedules({ showToast, activeTab }: UseReportSchedulesD
       await updateReportSchedule(schedule.id, { enabled: !schedule.enabled });
       loadSchedules();
     } catch (err: any) {
-      showToast(err.message || 'Zamanlama güncellenemedi.', 'error');
+      showToast(err.message || t('customer.reports.schedules.toasts.updateError'), 'error');
     }
   };
 
   const handleDeleteSchedule = async (id: string) => {
-    if (!window.confirm('Bu zamanlanmış raporu silmek istediğinize emin misiniz?')) return;
+    if (!window.confirm(t('customer.reports.schedules.toasts.deleteConfirm'))) return;
     try {
       await deleteReportSchedule(id);
-      showToast('Zamanlama silindi.', 'success');
+      showToast(t('customer.reports.schedules.toasts.deleted'), 'success');
       loadSchedules();
     } catch (err: any) {
-      showToast(err.message || 'Zamanlama silinemedi.', 'error');
+      showToast(err.message || t('customer.reports.schedules.toasts.deleteError'), 'error');
     }
   };
 
@@ -108,7 +109,7 @@ export function useReportSchedules({ showToast, activeTab }: UseReportSchedulesD
     if (!deliveriesByScheduleId[scheduleId]) {
       fetchReportDeliveries(scheduleId)
         .then((rows) => setDeliveriesByScheduleId((prev) => ({ ...prev, [scheduleId]: rows })))
-        .catch((err) => showToast(err.message || 'Gönderim geçmişi yüklenemedi.', 'error'));
+        .catch((err) => showToast(err.message || t('customer.reports.schedules.toasts.deliveriesError'), 'error'));
     }
   };
 

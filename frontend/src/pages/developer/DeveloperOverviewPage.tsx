@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
 import { TenantDetailModal } from '../../components/TenantDetailModal';
 
 export const DeveloperOverviewPage: React.FC = () => {
+  const { t } = useTranslation();
   const { 
     companies, 
     hardwareDevices, 
@@ -61,37 +63,37 @@ export const DeveloperOverviewPage: React.FC = () => {
         {/* Metric 1: Aktif Firma Sayısı */}
         <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">Aktif Firma (Tenant)</span>
+            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">{t('developer.overview.metrics.activeTenantsTitle')}</span>
             <span className="material-symbols-outlined text-xl text-[#ffdca1]">domain</span>
           </div>
           <div className="text-3xl font-extrabold font-mono text-[#e5e2e1]">
-            {companies.length} Firma
+            {t('developer.overview.metrics.companyCount', { count: companies.length })}
           </div>
-          <p className="text-[11px] text-[#d5c4ab]">Multi-tenant B2B SaaS platformunda aktif</p>
+          <p className="text-[11px] text-[#d5c4ab]">{t('developer.overview.metrics.activeTenantsSubtitle')}</p>
         </div>
 
         {/* Metric 2: Yayındaki Cihaz Sayısı */}
         <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">Yayındaki Cihaz Sayısı</span>
+            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">{t('developer.overview.metrics.onlineDevicesTitle')}</span>
             <span className="material-symbols-outlined text-xl text-[#ffb77f]">developer_board</span>
           </div>
           <div className="text-3xl font-extrabold font-mono text-[#e5e2e1]">
-            {hardwareDevices.length} ESP32 IoT
+            {t('developer.overview.metrics.deviceCount', { count: hardwareDevices.length })}
           </div>
-          <p className="text-[11px] text-[#d5c4ab]">Debimetre, RFID & Ultrasonik Modüller</p>
+          <p className="text-[11px] text-[#d5c4ab]">{t('developer.overview.metrics.onlineDevicesSubtitle')}</p>
         </div>
 
         {/* Metric 3: Anlık Ağ Gecikmesi */}
         <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">Anlık Ağ Gecikmesi</span>
+            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">{t('developer.overview.metrics.latencyTitle')}</span>
             <span className="material-symbols-outlined text-xl text-[#a1e8a2]">speed</span>
           </div>
           <div className="text-3xl font-extrabold font-mono text-[#a1e8a2]">
-            {simulatedLatencyMs} ms
+            {t('developer.overview.metrics.latencyValue', { ms: simulatedLatencyMs })}
           </div>
-          <p className="text-[11px] text-[#d5c4ab]">MQTT SSL Telemetri yanıt süresi mükemmel</p>
+          <p className="text-[11px] text-[#d5c4ab]">{t('developer.overview.metrics.latencySubtitle')}</p>
         </div>
 
       </div>
@@ -105,7 +107,7 @@ export const DeveloperOverviewPage: React.FC = () => {
             <span className="w-3 h-3 rounded-full bg-[#ffbd2e]"></span>
             <span className="w-3 h-3 rounded-full bg-[#27c93f]"></span>
             <span className="font-bold text-xs text-[#a1e8a2] uppercase tracking-wider ml-2">
-              IoT Canlı Telemetri Log Terminali (ESP32 C++ Stream)
+              {t('developer.overview.terminal.title')}
             </span>
           </div>
 
@@ -116,13 +118,13 @@ export const DeveloperOverviewPage: React.FC = () => {
                 isLogStreamActive ? 'bg-[#a1e8a2]/20 text-[#a1e8a2] border border-[#a1e8a2]/40' : 'bg-[#20201f] text-[#d5c4ab]'
               }`}
             >
-              {isLogStreamActive ? 'AKISI DURDUR' : 'AKISI BAŞLAT'}
+              {isLogStreamActive ? t('developer.overview.terminal.stopStream') : t('developer.overview.terminal.startStream')}
             </button>
             <button
               onClick={clearHardwareLogs}
               className="px-3 py-1 bg-[#20201f] hover:bg-[#282726] text-[#d5c4ab] rounded border border-[#353535] cursor-pointer"
             >
-              Temizle
+              {t('developer.overview.terminal.clear')}
             </button>
           </div>
         </div>
@@ -130,7 +132,7 @@ export const DeveloperOverviewPage: React.FC = () => {
         {/* Log Box Stream */}
         <div className="h-60 overflow-y-auto space-y-1.5 custom-scrollbar pr-2 text-[11px] leading-relaxed">
           {hardwareLogs.length === 0 ? (
-            <p className="text-[#d5c4ab]/50 italic">Log akışı bekleniyor...</p>
+            <p className="text-[#d5c4ab]/50 italic">{t('developer.overview.terminal.waitingLogs')}</p>
           ) : (
             hardwareLogs.map((log) => (
               <div key={log.id} className="flex items-start space-x-2 font-mono hover:bg-[#1a1a1a] py-0.5 px-1 rounded">
@@ -150,14 +152,14 @@ export const DeveloperOverviewPage: React.FC = () => {
             type="text"
             value={terminalInput}
             onChange={(e) => setTerminalInput(e.target.value)}
-            placeholder="ESP32 CLI komutu girin (ping, status, clear)..."
+            placeholder={t('developer.overview.terminal.cliPlaceholder')}
             className="flex-1 bg-transparent border-none text-[#a1e8a2] font-mono text-xs focus:outline-none placeholder-[#d5c4ab]/40"
           />
           <button
             type="submit"
             className="px-4 py-1.5 bg-[#a1e8a2]/20 text-[#a1e8a2] border border-[#a1e8a2]/40 rounded font-bold hover:bg-[#a1e8a2]/30 cursor-pointer"
           >
-            ÇALIŞTIR
+            {t('developer.overview.terminal.runButton')}
           </button>
         </form>
 
@@ -187,7 +189,9 @@ export const DeveloperOverviewPage: React.FC = () => {
                   </span>
                 </div>
                 <h3 className="font-extrabold text-sm text-[#e5e2e1] truncate">{c.name}</h3>
-                <p className="text-xs text-[#d5c4ab] mt-1">{c.sites.length} Şantiye / {c.activeVehiclesCount} Araç</p>
+                <p className="text-xs text-[#d5c4ab] mt-1">
+                  {t('developer.overview.tenantCard.siteCount', { count: c.sites.length })} / {t('developer.overview.tenantCard.vehicleCount', { count: c.activeVehiclesCount })}
+                </p>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -195,7 +199,7 @@ export const DeveloperOverviewPage: React.FC = () => {
                   }}
                   className="mt-3 text-[11px] font-bold text-[#ffb77f] hover:underline flex items-center space-x-1"
                 >
-                  <span>Firma Detayını Aç</span>
+                  <span>{t('developer.overview.tenantCard.openDetail')}</span>
                   <span className="material-symbols-outlined text-sm">open_in_new</span>
                 </button>
               </div>
@@ -208,17 +212,17 @@ export const DeveloperOverviewPage: React.FC = () => {
           <div className="pb-4 border-b border-[#353535] flex items-center justify-between">
             <div>
               <span className="text-[10px] font-mono text-[#ffb77f] font-bold uppercase tracking-widest">
-                SEÇİLİ FİRMA MODÜL YÖNETİMİ
+                {t('developer.overview.modules.eyebrow')}
               </span>
               <h2 className="text-lg font-black text-[#e5e2e1] uppercase mt-1">
                 {activeCompany.name} ({activeCompany.code})
               </h2>
               <p className="text-xs text-[#d5c4ab] mt-0.5">
-                Firmaya tanımlı B2B SaaS yetkilerini anlık olarak açıp kapatın
+                {t('developer.overview.modules.subtitle')}
               </p>
             </div>
             <span className="text-xs font-mono font-bold text-[#a1e8a2] bg-[#20201f] border border-[#353535] px-3 py-1.5 rounded-xl">
-              Lisans: {activeCompany.licenseExpiry}
+              {t('developer.overview.modules.licenseExpiry', { date: activeCompany.licenseExpiry })}
             </span>
           </div>
 
@@ -228,8 +232,8 @@ export const DeveloperOverviewPage: React.FC = () => {
             {/* Toggle: e-İrsaliye */}
             <div className="bg-[#20201f] border border-[#353535] p-4 rounded-xl flex items-center justify-between">
               <div>
-                <h4 className="font-bold text-xs text-[#e5e2e1]">e-İrsaliye Entegrasyonu</h4>
-                <p className="text-[11px] text-[#d5c4ab]">GİB UBL-TR e-İrsaliye bildirimi</p>
+                <h4 className="font-bold text-xs text-[#e5e2e1]">{t('developer.overview.modules.items.eInvoice.title')}</h4>
+                <p className="text-[11px] text-[#d5c4ab]">{t('developer.overview.modules.items.eInvoice.description')}</p>
               </div>
               <button
                 onClick={() => toggleCompanyModule(activeCompany.id, 'eInvoice')}
@@ -239,15 +243,15 @@ export const DeveloperOverviewPage: React.FC = () => {
                     : 'bg-[#131313] text-[#d5c4ab] border border-[#353535]'
                 }`}
               >
-                {activeCompany.modules.eInvoice ? 'AÇIK' : 'KAPALI'}
+                {activeCompany.modules.eInvoice ? t('developer.overview.modules.enabled') : t('developer.overview.modules.disabled')}
               </button>
             </div>
 
             {/* Toggle: AI Anomali Motoru */}
             <div className="bg-[#20201f] border border-[#353535] p-4 rounded-xl flex items-center justify-between">
               <div>
-                <h4 className="font-bold text-xs text-[#e5e2e1]">AI Hırsızlık & Anomali</h4>
-                <p className="text-[11px] text-[#d5c4ab]">Debimetre vs tank kaçak tespiti</p>
+                <h4 className="font-bold text-xs text-[#e5e2e1]">{t('developer.overview.modules.items.aiAnomaly.title')}</h4>
+                <p className="text-[11px] text-[#d5c4ab]">{t('developer.overview.modules.items.aiAnomaly.description')}</p>
               </div>
               <button
                 onClick={() => toggleCompanyModule(activeCompany.id, 'aiAnomaly')}
@@ -257,15 +261,15 @@ export const DeveloperOverviewPage: React.FC = () => {
                     : 'bg-[#131313] text-[#d5c4ab] border border-[#353535]'
                 }`}
               >
-                {activeCompany.modules.aiAnomaly ? 'AÇIK' : 'KAPALI'}
+                {activeCompany.modules.aiAnomaly ? t('developer.overview.modules.enabled') : t('developer.overview.modules.disabled')}
               </button>
             </div>
 
             {/* Toggle: Akıllı Ambar */}
             <div className="bg-[#20201f] border border-[#353535] p-4 rounded-xl flex items-center justify-between">
               <div>
-                <h4 className="font-bold text-xs text-[#e5e2e1]">Akıllı Ambar & Depo</h4>
-                <p className="text-[11px] text-[#d5c4ab]">Maden & şantiye stok yönetimi</p>
+                <h4 className="font-bold text-xs text-[#e5e2e1]">{t('developer.overview.modules.items.smartWarehouse.title')}</h4>
+                <p className="text-[11px] text-[#d5c4ab]">{t('developer.overview.modules.items.smartWarehouse.description')}</p>
               </div>
               <button
                 onClick={() => toggleCompanyModule(activeCompany.id, 'smartWarehouse')}
@@ -275,15 +279,15 @@ export const DeveloperOverviewPage: React.FC = () => {
                     : 'bg-[#131313] text-[#d5c4ab] border border-[#353535]'
                 }`}
               >
-                {activeCompany.modules.smartWarehouse ? 'AÇIK' : 'KAPALI'}
+                {activeCompany.modules.smartWarehouse ? t('developer.overview.modules.enabled') : t('developer.overview.modules.disabled')}
               </button>
             </div>
 
             {/* Toggle: Bakım & Arıza Takibi */}
             <div className="bg-[#20201f] border border-[#353535] p-4 rounded-xl flex items-center justify-between">
               <div>
-                <h4 className="font-bold text-xs text-[#e5e2e1]">Bakım & Arıza Takibi</h4>
-                <p className="text-[11px] text-[#d5c4ab]">Km & çalışma saati servis uyarısı</p>
+                <h4 className="font-bold text-xs text-[#e5e2e1]">{t('developer.overview.modules.items.maintenanceTrack.title')}</h4>
+                <p className="text-[11px] text-[#d5c4ab]">{t('developer.overview.modules.items.maintenanceTrack.description')}</p>
               </div>
               <button
                 onClick={() => toggleCompanyModule(activeCompany.id, 'maintenanceTrack')}
@@ -293,15 +297,15 @@ export const DeveloperOverviewPage: React.FC = () => {
                     : 'bg-[#131313] text-[#d5c4ab] border border-[#353535]'
                 }`}
               >
-                {activeCompany.modules.maintenanceTrack ? 'AÇIK' : 'KAPALI'}
+                {activeCompany.modules.maintenanceTrack ? t('developer.overview.modules.enabled') : t('developer.overview.modules.disabled')}
               </button>
             </div>
 
             {/* Toggle: Şoför Performans Skoru */}
             <div className="bg-[#20201f] border border-[#353535] p-4 rounded-xl flex items-center justify-between">
               <div>
-                <h4 className="font-bold text-xs text-[#e5e2e1]">Şoför Performans Skoru</h4>
-                <p className="text-[11px] text-[#d5c4ab]">Sürüş verimliliği & rölanti</p>
+                <h4 className="font-bold text-xs text-[#e5e2e1]">{t('developer.overview.modules.items.driverScore.title')}</h4>
+                <p className="text-[11px] text-[#d5c4ab]">{t('developer.overview.modules.items.driverScore.description')}</p>
               </div>
               <button
                 onClick={() => toggleCompanyModule(activeCompany.id, 'driverScore')}
@@ -311,15 +315,15 @@ export const DeveloperOverviewPage: React.FC = () => {
                     : 'bg-[#131313] text-[#d5c4ab] border border-[#353535]'
                 }`}
               >
-                {activeCompany.modules.driverScore ? 'AÇIK' : 'KAPALI'}
+                {activeCompany.modules.driverScore ? t('developer.overview.modules.enabled') : t('developer.overview.modules.disabled')}
               </button>
             </div>
 
             {/* Toggle: Çapraz Şantiye */}
             <div className="bg-[#20201f] border border-[#353535] p-4 rounded-xl flex items-center justify-between">
               <div>
-                <h4 className="font-bold text-xs text-[#e5e2e1]">Çapraz Şantiye İkmal</h4>
-                <p className="text-[11px] text-[#d5c4ab]">Farklı şantiyelerden ikmal yetkisi</p>
+                <h4 className="font-bold text-xs text-[#e5e2e1]">{t('developer.overview.modules.items.crossSiteAuth.title')}</h4>
+                <p className="text-[11px] text-[#d5c4ab]">{t('developer.overview.modules.items.crossSiteAuth.description')}</p>
               </div>
               <button
                 onClick={() => toggleCompanyModule(activeCompany.id, 'crossSiteAuth')}
@@ -329,7 +333,7 @@ export const DeveloperOverviewPage: React.FC = () => {
                     : 'bg-[#131313] text-[#d5c4ab] border border-[#353535]'
                 }`}
               >
-                {activeCompany.modules.crossSiteAuth ? 'AÇIK' : 'KAPALI'}
+                {activeCompany.modules.crossSiteAuth ? t('developer.overview.modules.enabled') : t('developer.overview.modules.disabled')}
               </button>
             </div>
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
 import { useTransactionsQuery } from '../../hooks/useTransactionsQuery';
 import { TransactionFiltersBar } from './transactions/TransactionFiltersBar';
@@ -9,6 +10,7 @@ import { useTransactionExports } from './transactions/useTransactionExports';
 import { useTransactionFilters } from './transactions/useTransactionFilters';
 
 export const TransactionsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { selectedSiteFilter, currentCompany, drivers, tanks, isManagerMode, currentUser, showToast, fetchTransactionDespatchStatus } = useApp();
 
   const filterState = useTransactionFilters({ selectedSiteFilter, isManagerMode, currentUser });
@@ -55,7 +57,7 @@ export const TransactionsPage: React.FC = () => {
 
   useEffect(() => {
     if (isError) {
-      showToast(`İkmal geçmişi getirilirken hata: ${error?.message}`, 'error');
+      showToast(t('customer.transactions.fetchError', { message: error?.message }), 'error');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isError]);

@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { X } from 'lucide-react';
 import { TenantHardwareDevice, CalibrationCommand } from '../types';
 import { fetchCalibrationHistory, approveCalibration, rollbackCalibration, requestCalibration, CALIBRATION_STATUS_LABELS } from '../hooks/useCalibration';
 import { useApp } from '../context/AppContext';
@@ -37,6 +39,7 @@ const POLL_INTERVAL_MS = 4000;
  * aşımı için EK OLARAK soket dinleniyor (anlık, pollingi beklemeden).
  */
 export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => {
+  const { t } = useTranslation();
   const { showToast, fetchTenantHardwareDevices } = useApp();
   const [history, setHistory] = useState<CalibrationCommand[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -65,7 +68,7 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
       setHistory(rows);
       if (transitioned) await fetchTenantHardwareDevices();
     } catch (err: any) {
-      showToast(`Kalibrasyon geçmişi getirilirken hata: ${err.message}`, 'error');
+      showToast(t('components.deviceCalibration.toast.historyError', { message: err.message }), 'error');
     } finally {
       setIsLoading(false);
     }
@@ -101,10 +104,10 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
     setIsApprovingId(commandId);
     try {
       await approveCalibration(device.deviceId, commandId);
-      showToast('İkinci onay verildi, komut cihaza gönderildi.');
+      showToast(t('components.deviceCalibration.toast.secondApprovalSent'));
       await load();
     } catch (err: any) {
-      showToast(`Onay verilirken hata: ${err.message}`, 'error');
+      showToast(t('components.deviceCalibration.toast.approveError', { message: err.message }), 'error');
     } finally {
       setIsApprovingId(null);
     }
@@ -114,10 +117,10 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
     setIsRollingBack(true);
     try {
       await rollbackCalibration(device.deviceId);
-      showToast('Bir önceki onaylı kalibrasyona geri alma komutu gönderildi.');
+      showToast(t('components.deviceCalibration.toast.rollbackSent'));
       await load();
     } catch (err: any) {
-      showToast(`Geri alma sırasında hata: ${err.message}`, 'error');
+      showToast(t('components.deviceCalibration.toast.rollbackError', { message: err.message }), 'error');
     } finally {
       setIsRollingBack(false);
     }
@@ -129,12 +132,12 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
     setIsSavingBaseline(true);
     try {
       await requestCalibration(device.deviceId, { newKFactor: value, reason: baselineReason.trim() });
-      showToast('İlk kalibrasyon isteği cihaza gönderildi, ack bekleniyor.');
+      showToast(t('components.deviceCalibration.toast.baselineSent'));
       setBaselineKFactor('');
       setBaselineReason('');
       await load();
     } catch (err: any) {
-      showToast(`İlk kalibrasyon gönderilirken hata: ${err.message}`, 'error');
+      showToast(t('components.deviceCalibration.toast.baselineError', { message: err.message }), 'error');
     } finally {
       setIsSavingBaseline(false);
     }
@@ -154,20 +157,20 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
         <div data-testid="calibration-modal" className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-2xl w-full space-y-5 max-h-[85vh] overflow-y-auto">
           <div className="flex items-center justify-between border-b border-[#514532]/20 pb-4">
             <div>
-              <span className="text-[10px] font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">KALİBRASYON</span>
+              <span className="text-[10px] font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">{t('components.deviceCalibration.eyebrow')}</span>
               <h3 className="text-base font-bold text-[#e5e2e1] uppercase">{device.name} ({device.deviceId})</h3>
             </div>
-            <button data-testid="calibration-modal-close" onClick={onClose} className="text-[#d5c4ab] hover:text-[#e5e2e1] cursor-pointer">
-              <span className="material-symbols-outlined text-lg">close</span>
+            <button data-testid="calibration-modal-close" onClick={onClose} aria-label={t('components.deviceCalibration.close')} className="text-[#d5c4ab] hover:text-[#e5e2e1] cursor-pointer">
+              <X className="w-5 h-5" />
             </button>
           </div>
 
           <div className="bg-[#0e0e0e] border border-[#514532]/30 rounded-md p-4 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-mono text-[#d5c4ab] block">GÜNCEL K-FACTOR</span>
+                <span className="text-[10px] font-mono text-[#d5c4ab] block">{t('components.deviceCalibration.currentKFactorLabel')}</span>
                 <span data-testid="current-k-factor" className="text-xl font-black text-[#ffdca1] font-mono">
-                  {currentKFactor !== null ? formatNumber(currentKFactor, { digits: 4 }) : 'Henüz kalibre edilmedi'}
+                  {currentKFactor !== null ? formatNumber(currentKFactor, { digits: 4 }) : t('components.deviceCalibration.notCalibratedYet')}
                 </span>
               </div>
               {currentKFactor !== null && (
@@ -178,7 +181,7 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
                       onClick={() => { setVerifyingCommand(lastApplied!); setIsWizardOpen(true); }}
                       className="px-3 py-2 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-[11px] font-bold cursor-pointer"
                     >
-                      Doğrulama Alımı
+                      {t('components.deviceCalibration.verificationIntake')}
                     </button>
                   )}
                   {lastApplied?.previousKFactor !== null && lastApplied !== undefined && (
@@ -188,7 +191,7 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
                       disabled={isRollingBack}
                       className="px-3 py-2 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-[11px] font-bold cursor-pointer disabled:opacity-40"
                     >
-                      {isRollingBack ? 'Gönderiliyor...' : 'Geri Al'}
+                      {isRollingBack ? t('components.deviceCalibration.sending') : t('components.deviceCalibration.rollback')}
                     </button>
                   )}
                   <button
@@ -196,7 +199,7 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
                     onClick={() => { setVerifyingCommand(null); setIsWizardOpen(true); }}
                     className="px-4 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-[11px] font-black cursor-pointer"
                   >
-                    Test Alım Sihirbazı
+                    {t('components.deviceCalibration.testIntakeWizard')}
                   </button>
                 </div>
               )}
@@ -210,7 +213,7 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
               {currentKFactor === null && !hasAnyCommand && (
               <div className="space-y-3 pt-3 border-t border-[#514532]/20" data-testid="baseline-form">
                 <p className="text-[11px] text-[#d5c4ab]">
-                  Bu cihaz için henüz bir k_factor tanımlı değil — test alım sihirbazını kullanabilmek için önce bir ilk (taban) değer gönderin (örn. pompanın etiketindeki nominal değer).
+                  {t('components.deviceCalibration.baselineHint')}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
                   <input
@@ -218,7 +221,7 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
                     data-testid="baseline-k-factor-input"
                     value={baselineKFactor}
                     onChange={(e) => setBaselineKFactor(e.target.value)}
-                    placeholder="örn. 100.0000"
+                    placeholder={t('components.deviceCalibration.baselineKFactorPlaceholder')}
                     className="bg-[#131313] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-2.5 focus:outline-none focus:border-[#ffdca1]"
                   />
                   <input
@@ -226,7 +229,7 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
                     data-testid="baseline-reason-input"
                     value={baselineReason}
                     onChange={(e) => setBaselineReason(e.target.value)}
-                    placeholder="Gerekçe"
+                    placeholder={t('components.deviceCalibration.baselineReasonPlaceholder')}
                     className="bg-[#131313] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2.5 focus:outline-none focus:border-[#ffdca1]"
                   />
                   <button
@@ -235,7 +238,7 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
                     disabled={!baselineKFactor || !baselineReason.trim() || isSavingBaseline}
                     className="px-4 py-2.5 bg-[#ffdca1] text-[#412d00] rounded-md text-[11px] font-black cursor-pointer disabled:opacity-40"
                   >
-                    {isSavingBaseline ? 'Gönderiliyor...' : 'Taban Değeri Gönder'}
+                    {isSavingBaseline ? t('components.deviceCalibration.sending') : t('components.deviceCalibration.sendBaseline')}
                   </button>
                 </div>
               </div>
@@ -243,21 +246,21 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
           </div>
 
           <div>
-            <h4 className="text-xs font-extrabold text-[#e5e2e1] uppercase tracking-wider mb-3">Kalibrasyon Geçmişi</h4>
+            <h4 className="text-xs font-extrabold text-[#e5e2e1] uppercase tracking-wider mb-3">{t('components.deviceCalibration.historyTitle')}</h4>
             {isLoading ? (
-              <p className="text-xs text-[#d5c4ab] text-center py-6">Yükleniyor...</p>
+              <p className="text-xs text-[#d5c4ab] text-center py-6">{t('components.deviceCalibration.loading')}</p>
             ) : history.length === 0 ? (
-              <p className="text-xs text-[#d5c4ab] text-center py-6">Bu cihaz için henüz bir kalibrasyon kaydı yok.</p>
+              <p className="text-xs text-[#d5c4ab] text-center py-6">{t('components.deviceCalibration.emptyHistory')}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-[#514532]/20 text-[#d5c4ab] uppercase text-[10px] tracking-wider font-mono">
-                      <th className="py-2 px-3">Tarih</th>
-                      <th className="py-2 px-3">Eski → Yeni</th>
-                      <th className="py-2 px-3">Gerekçe</th>
-                      <th className="py-2 px-3">Durum</th>
-                      <th className="py-2 px-3 text-right">İşlem</th>
+                      <th className="py-2 px-3">{t('components.deviceCalibration.table.date')}</th>
+                      <th className="py-2 px-3">{t('components.deviceCalibration.table.oldToNew')}</th>
+                      <th className="py-2 px-3">{t('components.deviceCalibration.table.reason')}</th>
+                      <th className="py-2 px-3">{t('components.deviceCalibration.table.status')}</th>
+                      <th className="py-2 px-3 text-right">{t('components.deviceCalibration.table.action')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#514532]/15 font-mono">
@@ -266,12 +269,12 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
                         <td className="py-2.5 px-3 text-[#d5c4ab]">{formatDateTime(h.createdAt)}</td>
                         <td className="py-2.5 px-3 text-[#e5e2e1]">
                           {formatNumber(h.previousKFactor, { digits: 4 })} → {formatNumber(h.newKFactor, { digits: 4 })}
-                          {h.isRollback && <span className="ml-1 text-[10px] text-[#d5c4ab]">(geri alma)</span>}
+                          {h.isRollback && <span className="ml-1 text-[10px] text-[#d5c4ab]">{t('components.deviceCalibration.rollbackTag')}</span>}
                         </td>
                         <td className="py-2.5 px-3 text-[#d5c4ab] max-w-[160px] truncate" title={h.reason}>{h.reason}</td>
                         <td className="py-2.5 px-3">
                           <span data-testid="calibration-status-badge" className={`text-[10px] font-bold px-2 py-0.5 rounded ${STATUS_STYLES[h.status]}`}>
-                            {CALIBRATION_STATUS_LABELS[h.status] || h.status}
+                            {t(`components.deviceCalibration.statuses.${h.status}`, { defaultValue: CALIBRATION_STATUS_LABELS[h.status] || h.status })}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-right">
@@ -282,7 +285,7 @@ export const DeviceCalibrationModal: React.FC<Props> = ({ device, onClose }) => 
                               disabled={isApprovingId === h.id}
                               className="px-3 py-1 bg-[#ffdca1] text-[#412d00] rounded-md text-[11px] font-bold cursor-pointer disabled:opacity-40"
                             >
-                              {isApprovingId === h.id ? 'Onaylanıyor...' : 'Onayla'}
+                              {isApprovingId === h.id ? t('components.deviceCalibration.approving') : t('components.deviceCalibration.approve')}
                             </button>
                           )}
                         </td>

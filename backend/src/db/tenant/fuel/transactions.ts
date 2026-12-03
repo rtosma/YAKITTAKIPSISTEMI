@@ -466,7 +466,7 @@ async function createTransactionCore(
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
       [
         id, tenantId, data.site_name, data.vehicle_plate, data.driver_name ?? null, data.tank_name ?? null,
-        data.amount_liters, data.flow_rate_lpm ?? null, data.pump_status || 'TAMAMLANTI', data.type || 'Manuel',
+        data.amount_liters, data.flow_rate_lpm ?? null, data.pump_status || 'TAMAMLANDI', data.type || 'Manuel',
         data.rfid_auth ?? true, txFuelType, cost?.unitCostLiters ?? null, cost?.totalCost ?? null
       ]
     );

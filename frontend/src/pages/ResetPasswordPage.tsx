@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { apiFetch } from '../utils/api';
 
@@ -19,6 +20,7 @@ const TOKEN_REGEX = /^[0-9a-fA-F]{64}$/;
  * onay mesajı gösterilir).
  */
 export const ResetPasswordPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { token } = useParams<{ token: string }>();
 
@@ -35,19 +37,19 @@ export const ResetPasswordPage: React.FC = () => {
     setErrorMessage(null);
 
     if (!tokenValid) {
-      setErrorMessage('Sıfırlama bağlantısı geçersiz. Lütfen yeni bir talep oluşturun.');
+      setErrorMessage(t('auth.resetPassword.errors.invalidToken'));
       return;
     }
     if (newPassword.length < 8) {
-      setErrorMessage('Yeni parola en az 8 karakter olmalıdır.');
+      setErrorMessage(t('auth.passwordValidation.minLength'));
       return;
     }
     if (newPassword.length > 128) {
-      setErrorMessage('Yeni parola en fazla 128 karakter olabilir.');
+      setErrorMessage(t('auth.passwordValidation.maxLength'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setErrorMessage('Yeni parola ile tekrarı eşleşmiyor.');
+      setErrorMessage(t('auth.passwordValidation.mismatch'));
       return;
     }
 
@@ -61,7 +63,7 @@ export const ResetPasswordPage: React.FC = () => {
     } catch (err: any) {
       // Backend geçersiz/kullanılmış/süresi dolmuş token için jenerik bir
       // 400 döner (hangisi olduğunu sızdırmaz) — mesaj olduğu gibi gösterilir.
-      setErrorMessage(err.message || 'Parola sıfırlanırken bir hata oluştu. Lütfen tekrar deneyin.');
+      setErrorMessage(err.message || t('auth.resetPassword.errors.submitFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -75,8 +77,8 @@ export const ResetPasswordPage: React.FC = () => {
             <span className="material-symbols-outlined text-2xl font-bold">local_gas_station</span>
           </div>
           <div>
-            <h1 className="font-extrabold text-[#e5e2e1] text-base tracking-widest uppercase">AKILLI ŞANTİYE</h1>
-            <p className="text-xs text-[#d5c4ab] font-medium">IoT Yakıt Takip & Şantiye Otomasyon Platformu</p>
+            <h1 className="font-extrabold text-[#e5e2e1] text-base tracking-widest uppercase">{t('layout.brand.name')}</h1>
+            <p className="text-xs text-[#d5c4ab] font-medium">{t('auth.brandTagline')}</p>
           </div>
         </div>
       </header>
@@ -94,9 +96,9 @@ export const ResetPasswordPage: React.FC = () => {
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#ffdca1]/10 border border-[#ffdca1]/30 text-[#ffdca1] mb-2">
               <span className="material-symbols-outlined text-3xl">lock_reset</span>
             </div>
-            <span className="block text-[10px] font-mono font-bold uppercase tracking-widest text-[#ffdca1]">PAROLA SIFIRLAMA</span>
-            <h2 className="text-2xl font-extrabold text-[#e5e2e1] tracking-tight">Yeni Parola Belirle</h2>
-            <p className="text-xs text-[#d5c4ab]">Hesabınız için yeni bir parola belirleyin.</p>
+            <span className="block text-[10px] font-mono font-bold uppercase tracking-widest text-[#ffdca1]">{t('auth.passwordResetEyebrow')}</span>
+            <h2 className="text-2xl font-extrabold text-[#e5e2e1] tracking-tight">{t('auth.resetPassword.title')}</h2>
+            <p className="text-xs text-[#d5c4ab]">{t('auth.resetPassword.description')}</p>
           </div>
 
           {!tokenValid && (
@@ -106,7 +108,7 @@ export const ResetPasswordPage: React.FC = () => {
               className="bg-[#ffb4ab]/10 border border-[#ffb4ab]/30 p-3.5 rounded-xl flex items-start space-x-3 text-xs text-[#ffb4ab]"
             >
               <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">error</span>
-              <span>Sıfırlama bağlantısı geçersiz veya eksik. Lütfen "Parolamı Unuttum" ekranından yeni bir talep oluşturun.</span>
+              <span>{t('auth.resetPassword.invalidTokenBanner')}</span>
             </motion.div>
           )}
 
@@ -125,26 +127,26 @@ export const ResetPasswordPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-[#d5c4ab]">Yeni Parola</label>
+                  <label className="text-xs font-bold text-[#d5c4ab]">{t('auth.newPasswordLabel')}</label>
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="text-[11px] font-mono text-[#ffdca1] hover:underline cursor-pointer"
                   >
-                    {showPassword ? 'Gizle' : 'Göster'}
+                    {showPassword ? t('auth.passwordToggle.hide') : t('auth.passwordToggle.show')}
                   </button>
                 </div>
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="En az 8 karakter"
+                  placeholder={t('auth.newPasswordPlaceholder')}
                   className="w-full px-4 py-3 bg-[#20201f] border border-[#353535] focus:border-[#ffdca1] focus:ring-1 focus:ring-[#ffdca1] rounded-xl text-xs font-semibold text-[#e5e2e1] placeholder-[#d5c4ab]/40 outline-none transition-all"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#d5c4ab] block">Yeni Parola (Tekrar)</label>
+                <label className="text-xs font-bold text-[#d5c4ab] block">{t('auth.confirmPasswordLabel')}</label>
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={confirmPassword}
@@ -162,11 +164,11 @@ export const ResetPasswordPage: React.FC = () => {
                 {isLoading ? (
                   <>
                     <span className="w-4 h-4 border-2 border-[#412d00] border-t-transparent rounded-full animate-spin"></span>
-                    <span>Güncelleniyor...</span>
+                    <span>{t('auth.updating')}</span>
                   </>
                 ) : (
                   <>
-                    <span>Parolayı Güncelle</span>
+                    <span>{t('auth.resetPassword.submit')}</span>
                     <span className="material-symbols-outlined text-base">arrow_forward</span>
                   </>
                 )}
@@ -180,14 +182,14 @@ export const ResetPasswordPage: React.FC = () => {
               onClick={() => navigate('/parola-unuttum')}
               className="text-xs font-semibold text-[#ffdca1] hover:underline cursor-pointer"
             >
-              Yeni bir sıfırlama bağlantısı iste
+              {t('auth.resetPassword.requestNewLink')}
             </button>
           </div>
         </motion.div>
       </main>
 
       <footer className="text-center text-xs text-[#d5c4ab]/60 font-mono max-w-6xl w-full mx-auto pt-6 border-t border-[#353535] select-none">
-        Akıllı Şantiye IoT Otomasyon Sistemleri © 2026 — Endüstriyel B2B Yakıt Takip Mimarisi
+        {t('auth.footer')}
       </footer>
     </div>
   );

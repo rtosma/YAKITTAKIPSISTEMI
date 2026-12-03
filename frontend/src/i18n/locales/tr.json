@@ -1,0 +1,1856 @@
+{
+  "common": {
+    "cancel": "İptal",
+    "save": "Kaydet",
+    "close": "Kapat",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "add": "Ekle",
+    "back": "← Geri",
+    "next": "İleri →",
+    "retry": "Tekrar Dene",
+    "refresh": "Yenile",
+    "loading": "Yükleniyor...",
+    "processing": "İşleniyor...",
+    "saving": "Kaydediliyor...",
+    "copy": "Kopyala",
+    "print": "Yazdır",
+    "all": "TÜMÜ",
+    "allLabel": "Tümü",
+    "none": "Yok",
+    "unknown": "Bilinmiyor",
+    "logout": "Çıkış Yap",
+    "hidePassword": "Şifreyi gizle",
+    "showPassword": "Şifreyi göster",
+    "systemOnline": "SİSTEM ÇEVRİMİÇİ",
+    "platformOnline": "PLATFORM ÇEVRİMİÇİ",
+    "supportCode": "Destek kodu:",
+    "previous": "Önceki",
+    "nextPage": "Sonraki",
+    "counts": {
+      "transaction_one": "{{count}} işlem gerçekleştirildi",
+      "transaction_other": "{{count}} işlem gerçekleştirildi",
+      "record_one": "{{count}} Kayıt",
+      "record_other": "{{count}} Kayıt",
+      "vehicle_one": "{{count}} Araç",
+      "vehicle_other": "{{count}} Araç",
+      "driverRegistered_one": "{{count}} Şoför Kayıtlı",
+      "driverRegistered_other": "{{count}} Şoför Kayıtlı",
+      "vehicleRegistered_one": "{{count}} Araç Kayıtlı",
+      "vehicleRegistered_other": "{{count}} Araç Kayıtlı",
+      "siteFacility_one": "{{count}} Tesis",
+      "siteFacility_other": "{{count}} Tesis",
+      "tankUnit_one": "{{count}} Adet",
+      "tankUnit_other": "{{count}} Adet",
+      "deviceBlocked_one": "{{count}} cihaz bloke.",
+      "deviceBlocked_other": "{{count}} cihaz bloke.",
+      "deviceConnected_one": "{{count}} Cihaz Bağlı",
+      "deviceConnected_other": "{{count}} Cihaz Bağlı",
+      "day_one": "{{count}} gün",
+      "day_other": "{{count}} gün",
+      "minute_one": "{{count}} dakika",
+      "minute_other": "{{count}} dakika",
+      "refuel_one": "{{count}} ikmal",
+      "refuel_other": "{{count}} ikmal",
+      "openAlarm_one": "{{count}} açık alarm",
+      "openAlarm_other": "{{count}} açık alarm",
+      "overdue_one": "{{count}} GECİKMİŞ",
+      "overdue_other": "{{count}} GECİKMİŞ",
+      "upcoming_one": "{{count}} YAKLAŞAN",
+      "upcoming_other": "{{count}} YAKLAŞAN"
+    }
+  },
+  "errors": {
+    "unknown": "Bilinmeyen bir hata oluştu.",
+    "networkTitle": "Bağlantı Hatası",
+    "networkMessage": "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+    "unauthorizedTitle": "Oturum Sona Erdi",
+    "unauthorizedMessage": "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.",
+    "forbiddenTitle": "Yetkiniz Yok",
+    "forbiddenMessage": "Bu işlemi gerçekleştirmek için yetkiniz bulunmuyor.",
+    "serverTitle": "Sunucu Hatası",
+    "serverMessage": "Sunucuda beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+    "failedTitle": "İşlem Başarısız",
+    "boundaryTitle": "Beklenmeyen bir hata oluştu",
+    "boundaryDescription": "Sayfa beklenmeyen bir durumla karşılaştı. Aşağıdaki butonla tekrar deneyebilir veya sorun sürerse destek ekibine şu kodu iletebilirsiniz:",
+    "boundaryReload": "Sayfayı Yenile",
+    "noSupportCode": "yok",
+    "e2eRenderError": "FE-817 E2E test tetikleyicisi: kasıtlı render hatası.",
+    "backToPanel": "Yönetim Paneline Dön",
+    "backToLogin": "Giriş Sayfasına Dön",
+    "forbiddenPage": {
+      "badge": "403 FORBIDDEN",
+      "title": "Erişim Reddedildi",
+      "description": "Bu sayfayı görüntülemek için gerekli yetkiye sahip değilsiniz. Hesabınızın rolü bu işlem için yeterli değil."
+    },
+    "notFoundPage": {
+      "badge": "404 NOT FOUND",
+      "title": "Sayfa Bulunamadı",
+      "description": "Aradığınız adres (<code>{{path}}</code>) mevcut değil veya taşınmış olabilir."
+    }
+  },
+  "layout": {
+    "brand": {
+      "name": "AKILLI ŞANTİYE",
+      "subtitle": "YAKIT TAKİP SİSTEMİ"
+    },
+    "menu": {
+      "open": "Menüyü aç",
+      "close": "Menüyü kapat"
+    },
+    "nav": {
+      "overview": "Genel Bakış",
+      "sites": "Şantiye Yönetimi",
+      "vehicles": "Araç Yönetimi",
+      "meterReadings": "Km/Motor-Saat Girişi",
+      "drivers": "Şoför Yönetimi",
+      "transactions": "Yakıt Hareketleri",
+      "tanks": "Tank Durumu",
+      "devices": "Cihaz Yönetimi",
+      "archive": "Veri Arşivleme",
+      "reports": "Rapor Merkezi",
+      "notifications": "Bildirimler",
+      "settings": "Sistem Ayarları",
+      "crossSite": "Yetkilendirme (Çapraz)",
+      "modules": "Modüllerim"
+    },
+    "customer": {
+      "companyLabel": "MÜŞTERİ FİRMASI",
+      "loadingCompany": "Yükleniyor…",
+      "managerModeUpper": "YÖNETİCİ MODU",
+      "siteModeUpper": "ŞANTİYE MODU",
+      "siteFieldModeUpper": "ŞANTİYE SAHA MODU",
+      "menuCount_one": "{{count}} Menü",
+      "menuCount_other": "{{count}} Menü",
+      "siteFilterLabel": "Şantiye:",
+      "allSites_one": "Tüm Şantiyeler ({{count}})",
+      "allSites_other": "Tüm Şantiyeler ({{count}})",
+      "siteSessionLocked": "Şantiye Oturumu Kilitlidir",
+      "activeSiteLabel": "Aktif Şantiye:",
+      "defaultAvatarInitials": "FY",
+      "defaultUserName": "Firma Yetkilisi",
+      "managerModeRole": "Yönetici Modu",
+      "siteOperatorRole": "Şantiye Saha Operatörü"
+    },
+    "developer": {
+      "centerTitle": "GELİŞTİRİCİ MERKEZİ",
+      "superAdminSubtitle": "SÜPER ADMİN PANELİ",
+      "brandInitials": "AŞ",
+      "headerTitle": "AKILLI ŞANTİYE — TEKTONİK PANOPTIKON",
+      "headerSubtitle": "GELİŞTİRİCİ ADMİN PANELİ",
+      "mqttBroker": "MQTT BROKER",
+      "mqttOnline": "ONLINE",
+      "mqttPort": "Port: {{port}}",
+      "latencyLabel": "Gecikme:",
+      "latencyMs": "{{value}} ms",
+      "logStreamOn": "Log Akışı AÇIK",
+      "logStreamOff": "Log Akışı KAPALI",
+      "switchToCustomer": "Müşteri Paneline Geç",
+      "nav": {
+        "overview": "Sistem Genel Bakış",
+        "tenants": "Tüm Firmalar",
+        "modules": "Lisanslar & Modüller",
+        "devices": "ESP32 Cihaz Yönetimi",
+        "logs": "Canlı Sistem Logları",
+        "health": "Sistem Sağlığı"
+      }
+    }
+  },
+  "auth": {
+    "brandTagline": "IoT Yakıt Takip & Şantiye Otomasyon Platformu",
+    "systemOnlineVersion": "SİSTEM ÇEVRİMİÇİ (v2.4)",
+    "footer": "Akıllı Şantiye IoT Otomasyon Sistemleri © 2026 — Endüstriyel B2B Yakıt Takip Mimarisi",
+    "passwordToggle": {
+      "show": "Göster",
+      "hide": "Gizle"
+    },
+    "forgotPasswordLink": "Parolamı Unuttum",
+    "passwordResetEyebrow": "PAROLA SIFIRLAMA",
+    "newPasswordLabel": "Yeni Parola",
+    "newPasswordPlaceholder": "En az 8 karakter",
+    "confirmPasswordLabel": "Yeni Parola (Tekrar)",
+    "updating": "Güncelleniyor...",
+    "errors": {
+      "systemError": "Sistem hatası oluştu. Lütfen tekrar deneyin."
+    },
+    "passwordValidation": {
+      "minLength": "Yeni parola en az 8 karakter olmalıdır.",
+      "maxLength": "Yeni parola en fazla 128 karakter olabilir.",
+      "mismatch": "Yeni parola ile tekrarı eşleşmiyor."
+    },
+    "welcome": {
+      "eyebrow": "KURUMSAL B2B PLATFORMU",
+      "title": "Giriş Yapmak İstediğiniz Paneli Seçin",
+      "description": "Müşteri firmalar kendi şantiyelerini ve araç ikmallerini yönetirken; geliştirici ekibi tüm sistemi ve IoT donanım loglarını denetler.",
+      "customerBadge": "FİRMA PORTALI",
+      "customerTitle": "Müşteri Paneli",
+      "customerDemoCompany": "ÇamSA Pelet & Enerji A.Ş.",
+      "customerDescription": "Şantiye bazlı tank doluluk seviyelerini, araç ikmal kayıtlarını, debimetre hareketlerini ve çapraz şantiye yetkilendirmelerini inceleyin.",
+      "customerCta": "Müşteri Paneline Giriş Yap",
+      "developerBadge": "SÜPER ADMİN",
+      "developerTitle": "Geliştirici Paneli",
+      "developerSubtitle": "Sistem Yönetimi & Donanım Telemetrisi",
+      "developerDescription": "Tüm kiracı (tenant) firmaları yönetin, e-İrsaliye / AI modül lisanslarını açıp kapatın ve ESP32 IoT cihazlarından gelen canlı MQTT loglarını izleyin.",
+      "developerCta": "Geliştirici Paneline Giriş Yap"
+    },
+    "login": {
+      "eyebrow": "KURUMSAL FİRMA PORTALI",
+      "title": "Firma Girişi",
+      "description": "Şantiye ve ikmal verilerinize erişmek için firma bilgilerinizi girin.",
+      "resetSuccess": "Parolanız güncellendi. Lütfen yeni parolanızla giriş yapın.",
+      "usernameLabel": "Firma Kullanıcı Adı / Kod",
+      "usernamePlaceholder": "Firma Adı",
+      "passwordLabel": "Şifre",
+      "submitting": "Giriş Yapılıyor...",
+      "submit": "Firma Paneline Giriş Yap",
+      "siteLoginTitle": "Şantiye Saha Girişi",
+      "siteLoginSubtitle": "Saha İkmal & Pompa Operatörü Girişi",
+      "developerPanelCta": "Geliştirici (Süper Admin) Paneline Geçiş Yap",
+      "errors": {
+        "usernameRequired": "Lütfen firma kullanıcı adını giriniz.",
+        "passwordRequired": "Lütfen şifrenizi giriniz.",
+        "loginFailed": "Giriş yapılırken bir hata oluştu."
+      }
+    },
+    "siteLogin": {
+      "brandTagline": "Saha Operatörü & Pompa İkmal Girişi",
+      "statusBadge": "SAHA MODU (ONLINE)",
+      "eyebrow": "SAHA PERSONELİ GİRİŞİ",
+      "title": "Şantiye Saha Girişi",
+      "description": "Firmanızın şantiyeniz için tanımladığı saha kullanıcı adı ve şifresini girin.",
+      "usernameLabel": "Şantiye Kullanıcı Adı / Kod",
+      "usernamePlaceholder": "Şantiye Adı",
+      "passwordLabel": "Şantiye Şifresi",
+      "submitting": "Şantiye Paneline Bağlanılıyor...",
+      "submit": "Şantiye Saha Paneline Giriş Yap",
+      "backToCompanyLogin": "Firma Kurumsal Girişine Dön",
+      "errors": {
+        "usernameRequired": "Lütfen şantiye kullanıcı adını giriniz.",
+        "passwordRequired": "Lütfen şantiye şifresini giriniz.",
+        "loginFailed": "Şantiye girişi yapılırken bir hata oluştu."
+      }
+    },
+    "forgotPassword": {
+      "title": "Parolamı Unuttum",
+      "description": "Kullanıcı adınızı girin, sıfırlama talimatlarını ilgili kanaldan ileteceğiz.",
+      "submittedMessage": "Eğer bu kullanıcı adı sistemde kayıtlıysa, şifre sıfırlama talimatları ilgili kanaldan iletildi. 30 dakika içinde işlemi tamamlamanız gerekiyor.",
+      "devModeLabel": "Geliştirme Modu (e-posta/SMS entegrasyonu henüz yok)",
+      "devResetLinkCta": "Sıfırlama Bağlantısına Git (Test)",
+      "backToLoginButton": "Giriş Ekranına Dön",
+      "usernameLabel": "Kullanıcı Adı",
+      "usernamePlaceholder": "Kullanıcı Adı",
+      "submitting": "Gönderiliyor...",
+      "submit": "Sıfırlama Talebi Gönder",
+      "backToLoginLink": "Giriş ekranına dön",
+      "errors": {
+        "usernameRequired": "Lütfen kullanıcı adınızı giriniz.",
+        "submitFailed": "İstek gönderilirken bir hata oluştu. Lütfen tekrar deneyin."
+      }
+    },
+    "resetPassword": {
+      "title": "Yeni Parola Belirle",
+      "description": "Hesabınız için yeni bir parola belirleyin.",
+      "invalidTokenBanner": "Sıfırlama bağlantısı geçersiz veya eksik. Lütfen \"Parolamı Unuttum\" ekranından yeni bir talep oluşturun.",
+      "submit": "Parolayı Güncelle",
+      "requestNewLink": "Yeni bir sıfırlama bağlantısı iste",
+      "errors": {
+        "invalidToken": "Sıfırlama bağlantısı geçersiz. Lütfen yeni bir talep oluşturun.",
+        "submitFailed": "Parola sıfırlanırken bir hata oluştu. Lütfen tekrar deneyin."
+      }
+    },
+    "forcedPasswordChange": {
+      "eyebrow": "İLK GİRİŞ — ZORUNLU PAROLA DEĞİŞTİRME",
+      "title": "Yeni Parolanızı Belirleyin",
+      "description": "Hesabınız geçici bir parolayla oluşturuldu. Devam etmeden önce kendi parolanızı belirlemeniz zorunludur.",
+      "currentPasswordLabel": "Geçici Parola",
+      "submit": "Parolayı Güncelle ve Devam Et",
+      "logout": "Oturumu kapat",
+      "errors": {
+        "currentRequired": "Geçici parolanızı girin.",
+        "sameAsCurrent": "Yeni parola, geçici parolanızla aynı olamaz.",
+        "submitFailed": "Parola değiştirilirken bir hata oluştu."
+      }
+    }
+  },
+  "components": {
+    "calibrationWizard": {
+      "toast": {
+        "intakeError": "Test alımı kaydedilirken hata: {{message}}",
+        "calibrationError": "Kalibrasyon isteği gönderilirken hata: {{message}}"
+      },
+      "modeVerification": "DOĞRULAMA ALIMI",
+      "modeTestIntake": "TEST ALIM SİHİRBAZI",
+      "stepHeader": "{{mode}} — ADIM {{step}}/{{total}}",
+      "close": "Kapat",
+      "step1Instruction": "<strong>1. Adım:</strong> Kalibre edilmiş bir referans kap kullanın. Kabın hacmini ve ikmali hangi tanktan çektiğinizi girin.",
+      "tankLabel": "Tank",
+      "selectPlaceholder": "Seçiniz...",
+      "referenceVolumeLabel": "Referans Kap Hacmi (Litre)",
+      "referenceVolumePlaceholder": "örn. 200",
+      "ambientTempLabel": "Ortam Sıcaklığı °C (opsiyonel)",
+      "next": "İleri",
+      "back": "Geri",
+      "step2Instruction": "<strong>2. Adım — Test Alımı:</strong> Pompayı ({{deviceName}}) başlatıp referans kabınıza tam olarak <vol>{{volume}} L</vol> hedefleyerek ikmal yapın. Pompa durduğunda kaptaki GERÇEK hacmi ölçmeye hazır olun.",
+      "drainCompletedNext": "İkmal Tamamlandı, İleri",
+      "step3Instruction": "<strong>3. Adım:</strong> Referans kaptaki ölçülen GERÇEK hacmi girin (pompanın gösterdiği/kaydettiği değeri DEĞİL, kabı okuyarak ölçtüğünüz değeri).",
+      "measuredVolumeLabel": "Ölçülen Hacim (Litre)",
+      "measuredVolumePlaceholder": "örn. 204.5",
+      "calculating": "Hesaplanıyor...",
+      "calculateDeviation": "Sapmayı Hesapla",
+      "step4Instruction": "<strong>4. Adım — Sapma:</strong> Referans ile ölçülen arasındaki fark ve önerilen K-factor:",
+      "reference": "Referans",
+      "measured": "Ölçülen",
+      "deviation": "Sapma",
+      "litersValue": "{{value}} L",
+      "percentValue": "%{{value}}",
+      "currentKFactor": "Şu anki K-factor",
+      "recommendedKFactor": "Önerilen K-factor",
+      "singleMeasurementWarning": "Bu öneri tek ölçüme dayanıyor — güvenilir bir ortalama için en az bir test alımı daha yapılması önerilir.",
+      "step5Instruction": "<strong>5. Adım — Onay:</strong> Önerilen K-factor otomatik uygulanmaz — değeri gözden geçirin, isterseniz elle düzenleyin ve bir gerekçe yazıp gönderin.",
+      "newKFactorLabel": "Yeni K-factor",
+      "reasonLabel": "Gerekçe",
+      "reasonPlaceholder": "örn. Test alımı sapması %4,2 — K-factor güncelleniyor",
+      "sending": "Gönderiliyor...",
+      "acceptAndSend": "Kabul Et ve Gönder",
+      "doneMessage": "Kalibrasyon isteği cihaza gönderildi. Komutun durumu (beklemede/uygulandı/ulaşmadı) ana ekrandaki geçmiş tablosunda takip edilebilir."
+    },
+    "deviceCalibration": {
+      "toast": {
+        "historyError": "Kalibrasyon geçmişi getirilirken hata: {{message}}",
+        "secondApprovalSent": "İkinci onay verildi, komut cihaza gönderildi.",
+        "approveError": "Onay verilirken hata: {{message}}",
+        "rollbackSent": "Bir önceki onaylı kalibrasyona geri alma komutu gönderildi.",
+        "rollbackError": "Geri alma sırasında hata: {{message}}",
+        "baselineSent": "İlk kalibrasyon isteği cihaza gönderildi, ack bekleniyor.",
+        "baselineError": "İlk kalibrasyon gönderilirken hata: {{message}}"
+      },
+      "eyebrow": "KALİBRASYON",
+      "close": "Kapat",
+      "currentKFactorLabel": "GÜNCEL K-FACTOR",
+      "notCalibratedYet": "Henüz kalibre edilmedi",
+      "verificationIntake": "Doğrulama Alımı",
+      "sending": "Gönderiliyor...",
+      "rollback": "Geri Al",
+      "testIntakeWizard": "Test Alım Sihirbazı",
+      "baselineHint": "Bu cihaz için henüz bir k_factor tanımlı değil — test alım sihirbazını kullanabilmek için önce bir ilk (taban) değer gönderin (örn. pompanın etiketindeki nominal değer).",
+      "baselineKFactorPlaceholder": "örn. 100.0000",
+      "baselineReasonPlaceholder": "Gerekçe",
+      "sendBaseline": "Taban Değeri Gönder",
+      "historyTitle": "Kalibrasyon Geçmişi",
+      "loading": "Yükleniyor...",
+      "emptyHistory": "Bu cihaz için henüz bir kalibrasyon kaydı yok.",
+      "table": {
+        "date": "Tarih",
+        "oldToNew": "Eski → Yeni",
+        "reason": "Gerekçe",
+        "status": "Durum",
+        "action": "İşlem"
+      },
+      "rollbackTag": "(geri alma)",
+      "statuses": {
+        "IKINCI_ONAY_BEKLIYOR": "İkinci Onay Bekliyor",
+        "BEKLIYOR": "Gönderildi, Onay Bekliyor",
+        "ONAYLANDI": "Uygulandı",
+        "REDDEDILDI": "Cihaz Reddetti",
+        "ZAMAN_ASIMI": "Cihaza Ulaşmadı"
+      },
+      "approving": "Onaylanıyor...",
+      "approve": "Onayla"
+    },
+    "errorState": {
+      "supportCode": "Destek kodu:",
+      "retry": "Tekrar Dene"
+    },
+    "fleetCompliance": {
+      "title": "Filo Uygunluk Durumu",
+      "overdueCount_one": "{{count}} GECİKMİŞ",
+      "overdueCount_other": "{{count}} GECİKMİŞ",
+      "allCompliant": "Yaklaşan veya geciken bir yükümlülük yok — filo uygun."
+    },
+    "moduleDisabled": {
+      "title": "\"{{moduleLabel}}\" modülü etkin değil",
+      "description": "Bu özellik firmanızın paketinde yer almıyor. Paketinizi yükseltmek için platform yöneticinizle iletişime geçin.",
+      "goToModules": "Modüllerime Git"
+    },
+    "quotaExhausted": {
+      "title": "Çapraz Şantiye Kotası Tükendi",
+      "unknownSite": "Bilinmeyen",
+      "usageSummary": "{{used}} / {{allowed}} L — {{time}}"
+    },
+    "rfidCardStatus": {
+      "title": "RFID Kart Durumu",
+      "linkedTo": "Bağlı:",
+      "cardUid": "Kart UID:",
+      "statusLost": "KAYIP",
+      "statusBlocked": "BLOKE",
+      "markedStatus": "Bu kart şu anda {{status}} olarak işaretli.",
+      "reasonDisplay": "Gerekçe: {{reason}}",
+      "reportLostOrStolen": "Kayıp / Çalıntı Bildir",
+      "processing": "İşleniyor...",
+      "unblockCard": "Blokeyi Kaldır (Kart Bulundu)",
+      "replaceCard": "Kartı Değiştir",
+      "lostOption": "Kayıp",
+      "stolenBlockedOption": "Çalıntı / Bloke",
+      "reasonPlaceholder": "Gerekçe (opsiyonel)",
+      "back": "← Geri",
+      "reportSubmit": "Bildir",
+      "replaceNotice": "Eski kart (yukarıdaki UID) otomatik olarak iptal edilir (REPLACED); geçmiş ikmal kayıtları korunur.",
+      "newUidPlaceholder": "Yeni kart UID",
+      "replaceSubmit": "Değiştir"
+    },
+    "rfidUnmatched": {
+      "title": "Tanımsız RFID Kartı",
+      "quickAssign": "Hızlı Tanımla",
+      "modalTitle": "RFID Kartını Tanımla",
+      "assignToVehicle": "Araca Ata",
+      "assignToDriver": "Şoföre Ata",
+      "selectPlaceholder": "Seçiniz...",
+      "cancel": "İptal",
+      "assigning": "Atanıyor...",
+      "assign": "Ata"
+    },
+    "tankGauge": {
+      "statusCritical": "Kritik",
+      "statusWarning": "Uyarı",
+      "statusNormal": "Normal",
+      "percentValue": "%{{value}}",
+      "temperatureValue": "{{value}}°C",
+      "uploadStrappingTitle": "Daldırma Cetveli (Strapping Table) Yükle",
+      "editTankTitle": "Tank Detayları / Düzenle",
+      "deleteTankTitle": "Tankı Sil",
+      "currentAmount": "MEVCUT MİKTAR",
+      "lastRefill": "SON DOLUM",
+      "capacity": "KAPASİTE",
+      "status": "DURUM"
+    },
+    "tenantDetail": {
+      "modules": {
+        "eInvoice": {
+          "title": "e-İrsaliye Entegrasyonu",
+          "desc": "GİB UBL-TR e-İrsaliye otomatik bildirimi ve e-Fatura eşleme"
+        },
+        "aiAnomaly": {
+          "title": "AI Hırsızlık & Anomali Motoru",
+          "desc": "Debimetre vs ultrasonik seviye kaçak & hortum müdahale tespiti"
+        },
+        "smartWarehouse": {
+          "title": "Akıllı Ambar & Depo",
+          "desc": "Maden & şantiye ana stok, yedek parça ve malzeme takibi"
+        },
+        "maintenanceTrack": {
+          "title": "Bakım & Arıza Takibi",
+          "desc": "Çalışma saati / km bazlı periyodik servis ve filtre uyarıları"
+        },
+        "driverScore": {
+          "title": "Şoför Performans Skoru",
+          "desc": "Rolanti süresi, aşırı tüketim ve güvenli ikmal skorlaması"
+        },
+        "crossSiteAuth": {
+          "title": "Çapraz Şantiye İkmal Yetkisi",
+          "desc": "Konsorsiyum & partner şantiyelerden ortak akaryakıt alabilme"
+        }
+      },
+      "cityAndTaxNumber": "{{city}} / VKN: {{taxNumber}}",
+      "licenseStatusTitle": "Lisans & Abonelik Durumu",
+      "licenseExpiryLabel": "Bitiş:",
+      "licenseStatuses": {
+        "AKTİF": "AKTİF",
+        "ASKIDA": "ASKIDA",
+        "DENEME": "DENEME"
+      },
+      "modulePermissionsTitle": "Modül Yetkileri & Lisans İzinleri",
+      "instantToggleNote": "Anlık Aktif/Pasif Değişimi",
+      "moduleOn": "AÇIK",
+      "moduleOff": "KAPALI",
+      "registeredSitesTitle_one": "Kayıtlı Şantiyeler ({{count}})",
+      "registeredSitesTitle_other": "Kayıtlı Şantiyeler ({{count}})",
+      "siteVehiclesCount_one": "{{count}} Araç",
+      "siteVehiclesCount_other": "{{count}} Araç",
+      "siteTanksCount_one": "{{count}} Tank",
+      "siteTanksCount_other": "{{count}} Tank",
+      "fleetSizeLabel": "Filo Büyüklüğü",
+      "registeredVehiclesCount_one": "{{count}} Kayıtlı Araç",
+      "registeredVehiclesCount_other": "{{count}} Kayıtlı Araç",
+      "monthlyFuelVolumeLabel": "Aylık İkmal Hacmi",
+      "closePanel": "Detay Panelini Kapat",
+      "suspendWarningTitle": "FİRMAYI DONDURMA UYARISI",
+      "disableModuleWarningTitle": "MODÜL KAPATMA UYARISI",
+      "suspendWarningBody": "Bu firma <status>ASKIDA</status> durumuna alınacak. Firmanın TÜM kullanıcıları (COMPANY_OWNER, SITE_MANAGER, operatörler) oturum açamayacak ve API erişimi kesilecektir.",
+      "disableModuleWarningBody": "<title>{{title}}</title> modülü kapatılacak. Bu modüle bağlı ekranlar/menüler firmanın tüm kullanıcılarından ANINDA kaybolacak ve modülün ürettiği veriler artık görüntülenemeyecek.",
+      "cancelAction": "İptal / Vazgeç",
+      "confirmSuspend": "Evet, Dondur",
+      "confirmDisableModule": "Evet, Kapat"
+    },
+    "vehicleMaintenance": {
+      "types": {
+        "PERİYODİK_BAKIM": "Periyodik Bakım",
+        "LASTİK": "Lastik",
+        "YAĞ_DEĞİŞİMİ": "Yağ Değişimi",
+        "ARIZA_ONARIMI": "Arıza Onarımı",
+        "DİĞER": "Diğer"
+      },
+      "toast": {
+        "fetchError": "Bakım geçmişi getirilirken hata: {{message}}",
+        "created": "Bakım kaydı eklendi.",
+        "createError": "Bakım kaydı eklenirken hata: {{message}}"
+      },
+      "title": "Bakım Geçmişi",
+      "loading": "Yükleniyor...",
+      "empty": "Bu araç için kayıtlı bakım geçmişi yok.",
+      "costDisplay": "Maliyet: {{amount}}",
+      "meterDisplay": "Sayaç: {{value}}",
+      "nextDueDisplay": "Sonraki: {{date}}",
+      "form": {
+        "typeLabel": "Bakım Türü",
+        "dateLabel": "Tarih",
+        "operationsLabel": "Yapılan İşlemler",
+        "costLabel": "Maliyet (TL)",
+        "meterLabel": "Sayaç (opsiyonel)",
+        "nextDueDateLabel": "Sonraki Tarih (opsiyonel)",
+        "cancel": "İptal",
+        "saving": "Kaydediliyor...",
+        "save": "Kaydet"
+      },
+      "addNew": "Yeni Bakım Kaydı Ekle"
+    },
+    "confirmDialog": {
+      "cancel": "İptal"
+    },
+    "form": {
+      "cancel": "İptal"
+    }
+  },
+  "customer": {
+    "overview": {
+      "eyebrow": "SİSTEM ÖZETİ",
+      "titleAllSites": "Tüm Şantiyeler Yakıt Genel Durumu",
+      "titleSite": "{{site}} Yakıt Raporu",
+      "subtitle": "Anlık debimetre akış verileri, tank sensör seviyeleri ve araç ikmal geçmişi",
+      "quickRefuelButton": "Hızlı İkmal Kaydı Gir",
+      "metrics": {
+        "tankFillRate": "Tank Doluluk Oranı",
+        "percentage": "%{{value}}",
+        "todayPumpOutput": "Bugünkü Pompa Çıkışı",
+        "consumptionTrend": "Düne göre %4.2 optimum tüketim bandında",
+        "activeFieldVehicles": "Aktif Saheadaki Araç",
+        "vehicleCount_one": "{{count}} Araç",
+        "vehicleCount_other": "{{count}} Araç",
+        "rfidActiveSubtitle": "RFID aktif doğrulama ile sahada çalışıyor"
+      },
+      "chart": {
+        "eyebrow": "SAATLİK TÜKETİM TRENDİ",
+        "title": "Pompa Çıkış Debi Grafiği (Litre)",
+        "liveStream": "Canlı Akış"
+      },
+      "tanks": {
+        "eyebrow": "SAHA DEPO STOKLARI",
+        "title": "Depo Rezerv Durumları",
+        "sensorsActive": "Ultrasonik Seviye Sensörleri Aktif"
+      },
+      "table": {
+        "eyebrow": "CANLI İKMAL AKIŞI",
+        "title": "Son Yakıt Hareketleri",
+        "displayedRecords_one": "Görüntülenen: {{count}} Kayıt",
+        "displayedRecords_other": "Görüntülenen: {{count}} Kayıt",
+        "litersValue": "{{value}} L",
+        "columns": {
+          "dateTime": "Tarih & Saat",
+          "site": "Şantiye",
+          "plate": "Plaka",
+          "driver": "Şoför",
+          "pumpStatus": "Pompa Durumu",
+          "amountLiters": "Alınan Litre"
+        }
+      },
+      "pumpStatus": {
+        "TAMAMLANDI": "TAMAMLANDI",
+        "DEVAM EDİYOR": "DEVAM EDİYOR",
+        "İPTAL": "İPTAL",
+        "KESİLDİ": "KESİLDİ"
+      },
+      "modal": {
+        "title": "Hızlı İkmal Kaydı",
+        "closeAriaLabel": "Kapat",
+        "siteLabel": "Şantiye",
+        "plateLabel": "Araç Plakası",
+        "driverLabel": "Şoför Adı",
+        "amountLabel": "Verilen Yakıt Miktarı (Litre)",
+        "cancel": "İptal",
+        "saving": "Kaydediliyor…",
+        "submit": "İkmalı Kaydet"
+      }
+    },
+    "sites": {
+      "eyebrow": "SAHA ALTYAPISI",
+      "title": "ŞANTİYE YÖNETİMİ",
+      "subtitle": "{{company}} firmasına tanımlı aktif şantiyeler, lokasyonlar ve telemetri altyapısı.",
+      "totalActiveLabel": "TOPLAM AKTİF ŞANTİYE",
+      "facilityCount_one": "{{count}} Tesis",
+      "facilityCount_other": "{{count}} Tesis",
+      "addButton": "+ Yeni Şantiye Ekle",
+      "searchPlaceholder": "Şantiye adı veya lokasyon ara...",
+      "defaultLocation": "Türkiye",
+      "toast": {
+        "credentialsCopied": "Kimlik bilgileri panoya kopyalandı.",
+        "copyFailed": "Kopyalama başarısız — elle kopyalayın."
+      },
+      "card": {
+        "activeLocationBadge": "AKTİF LOKASYON",
+        "deleteTitle": "Şantiyeyi Sil",
+        "activeTanksLabel": "AKTİF TANKLAR",
+        "tankCount_one": "{{count}} Adet",
+        "tankCount_other": "{{count}} Adet",
+        "assignedVehiclesLabel": "ATANMIŞ ARAÇLAR",
+        "vehicleCount_one": "{{count}} Araç",
+        "vehicleCount_other": "{{count}} Araç",
+        "filterButton": "Bu Şantiyeyi Filtrele →"
+      },
+      "empty": {
+        "noSitesTitle": "Henüz şantiye eklenmedi.",
+        "noMatchesTitle": "Arama kriterlerine uygun şantiye bulunamadı.",
+        "noSitesDescription": "İlk şantiyenizi oluşturarak başlayın.",
+        "createFirstAction": "İlk Şantiyenizi Oluşturun"
+      },
+      "wizard": {
+        "titleAdd": "Yeni Şantiye / Tesis Ekle",
+        "titleCreated": "Şantiye Oluşturuldu",
+        "steps": {
+          "info": "Bilgiler",
+          "location": "Konum",
+          "summary": "Özet"
+        },
+        "nameLabel": "Şantiye / Tesis Adı",
+        "namePlaceholder": "Örn: Silivri Tesisleri, Ankara Şantiyesi",
+        "locationLabel": "Konum / Adres",
+        "locationPlaceholder": "Örn: Gebze OSB 4. Cadde, Kocaeli",
+        "locationHint": "Boş bırakılırsa varsayılan olarak \"Türkiye\" kaydedilir.",
+        "summaryNameLabel": "Şantiye Adı:",
+        "summaryLocationLabel": "Konum:",
+        "summaryNote": "Onaylarsanız şantiye VE onun şantiye yöneticisi kullanıcı hesabı tek işlemde oluşturulur; sonraki ekranda gösterilen geçici parola yalnızca BİR KEZ görüntülenebilir.",
+        "cancel": "İptal",
+        "back": "← Geri",
+        "next": "İleri →",
+        "creating": "Oluşturuluyor...",
+        "saveSite": "Şantiyeyi Kaydet"
+      },
+      "credentials": {
+        "warning": "⚠️ Bu parola yalnızca ŞİMDİ gösterilir, bir daha görüntülenemez. Kapatmadan önce kaydedin, kopyalayın veya yazdırın.",
+        "printHeading": "{{company}} — {{site}} Şantiye Yöneticisi Kimlik Bilgileri",
+        "usernameLabel": "Kullanıcı Adı",
+        "tempPasswordLabel": "Geçici Parola",
+        "validityNote": "Geçerlilik: {{expiresAt}}'e kadar — ilk girişte değiştirilmesi zorunludur.",
+        "copyText": "Kullanıcı adı: {{username}}\nGeçici parola: {{password}}",
+        "print": "Yazdır",
+        "copy": "Kopyala",
+        "done": "Kaydettim, Kapat"
+      },
+      "deleteModal": {
+        "title": "Şantiye Silme Onayı",
+        "description": "<strong>{{site}}</strong> şantiyesini veritabanından silmek istediğinize emin misiniz? Bu şantiyedeki araç ve tanklar \"Atanmadı\" durumuna getirilecektir.",
+        "cancel": "İptal",
+        "confirm": "Şantiyeyi Sil"
+      }
+    },
+    "vehicles": {
+      "eyebrow": "FİLO SİSTEMİ",
+      "title": "ARAÇ YÖNETİMİ",
+      "subtitle": "Şantiye araç tanımı, RFID pasif tag eşleşmeleri ve yakıt depo kapasiteleri.",
+      "addButton": "+ Yeni Araç Ekle",
+      "searchPlaceholder": "Plaka, marka veya şoför ara...",
+      "registeredCount_one": "{{count}} Araç Kayıtlı",
+      "registeredCount_other": "{{count}} Araç Kayıtlı",
+      "unassigned": "Atanmadı",
+      "cardBlockedBadge": "KART BLOKE",
+      "errors": {
+        "invalidPlate": "Geçersiz plaka/tanım kodu formatı! (Örn: 34 CTP 82 ya da plakasız iş makineleri için EKS-04)"
+      },
+      "table": {
+        "litersValue": "{{value}} Litre",
+        "columns": {
+          "plate": "Plaka",
+          "brandModel": "Marka & Model",
+          "type": "Tipi",
+          "site": "Bağlı Şantiye",
+          "driver": "Sorumlu Şoför",
+          "rfidTag": "RFID Tag",
+          "fuelCapacity": "Depo Hacmi",
+          "status": "Durum",
+          "actions": "İşlemler"
+        }
+      },
+      "types": {
+        "Kamyon": "Kamyon",
+        "Ekskavatör": "Ekskavatör",
+        "Dozer": "Dozer",
+        "Silindir": "Silindir",
+        "Beton Mikseri": "Beton Mikseri",
+        "Binek Hizmet": "Binek Hizmet"
+      },
+      "statuses": {
+        "AKTİF": "AKTİF",
+        "BAKIMDA": "BAKIMDA",
+        "PASİF": "PASİF",
+        "BLOKE": "BLOKE"
+      },
+      "actions": {
+        "maintenanceHistory": "Bakım Geçmişi",
+        "edit": "Düzenle",
+        "rfidStatus": "RFID Kart Durumu",
+        "deactivate": "Pasife Al"
+      },
+      "empty": {
+        "noVehiclesTitle": "Henüz araç eklenmedi.",
+        "noMatchesTitle": "Filtre kriterlerine uygun araç bulunamadı.",
+        "noVehiclesDescription": "İlk aracınızı ekleyerek başlayın.",
+        "addFirstAction": "İlk Aracınızı Ekleyin"
+      },
+      "form": {
+        "plateLabel": "Araç Plakası",
+        "platePlaceholder": "örn. 34 CTP 99 ya da EKS-04",
+        "brandModelLabel": "Marka & Model",
+        "brandModelPlaceholder": "örn. Volvo FMX 460 Damperli",
+        "typeLabel": "Araç Tipi",
+        "siteLabel": "Bağlı Şantiye",
+        "fuelCapacityLabel": "Depo Hacmi (Litre)",
+        "driverLabel": "Sorumlu Şoför",
+        "statusLabel": "Durum",
+        "statusBlockedOption": "BLOKE (yakıt alımı bloke)"
+      },
+      "addModal": {
+        "title": "Yeni Araç Tanımla",
+        "submit": "Aracı Kaydet"
+      },
+      "editModal": {
+        "title": "Araç Bilgilerini Düzenle",
+        "submit": "Güncelle"
+      },
+      "deactivateModal": {
+        "title": "Bu Aracı Pasife Almak İstediğinize Emin Misiniz?",
+        "confirm": "Pasife Al",
+        "description": "<vehicle>{{plate}} ({{brandModel}})</vehicle> artık yakıt alamayacak. Kayıt SİLİNMEZ — geçmiş ikmal/bakım/atama bilgileri korunur ve istendiğinde \"Düzenle\" ile tekrar aktif hale getirilebilir."
+      }
+    },
+    "drivers": {
+      "eyebrow": "PERSONEL KADROSU",
+      "title": "ŞOFÖR YÖNETİMİ",
+      "subtitle": "Şoför RFID kart atamaları, ehliyet sınıfları ve performans skor takibi.",
+      "addButton": "+ Yeni Şoför Ekle",
+      "searchPlaceholder": "Ad soyad, telefon veya plaka ara...",
+      "registeredCount_one": "{{count}} Şoför Kayıtlı",
+      "registeredCount_other": "{{count}} Şoför Kayıtlı",
+      "none": "Yok",
+      "cardBlockedBadge": "KART BLOKE",
+      "table": {
+        "scoreOutOf": "{{score}} / 100",
+        "columns": {
+          "fullName": "Ad Soyad",
+          "phone": "Telefon",
+          "site": "Bağlı Şantiye",
+          "assignedVehicle": "Atanmış Araç",
+          "licenseType": "Ehliyet Sınıfı",
+          "rfidCardId": "RFID Kart ID",
+          "performanceScore": "Performans Skoru",
+          "status": "Durum",
+          "actions": "İşlemler"
+        }
+      },
+      "statuses": {
+        "SAHADA": "SAHADA",
+        "AKTİF": "AKTİF",
+        "İZİNLİ": "İZİNLİ",
+        "PASİF": "PASİF"
+      },
+      "licenses": {
+        "ce": "CE Sınıfı Ağır Vasıta",
+        "c": "C Sınıfı Kamyon",
+        "gExcavator": "G Sınıfı (Ekskavatör)",
+        "gDozer": "G Sınıfı (Dozer)",
+        "b": "B Sınıfı Binek"
+      },
+      "actions": {
+        "edit": "Düzenle",
+        "rfidStatus": "RFID Kart Durumu",
+        "delete": "Sil"
+      },
+      "empty": {
+        "noDriversTitle": "Henüz şoför eklenmedi.",
+        "noMatchesTitle": "Filtre kriterlerine uygun şoför bulunamadı.",
+        "noDriversDescription": "İlk şoförünüzü ekleyerek başlayın.",
+        "addFirstAction": "İlk Şoförünüzü Ekleyin"
+      },
+      "form": {
+        "fullNameLabel": "Ad Soyad",
+        "fullNamePlaceholder": "örn. Mustafa Demir",
+        "phoneNumberLabel": "Telefon No",
+        "phoneLabel": "Telefon",
+        "phonePlaceholder": "0532 000 00 00",
+        "tcNoLabel": "TC Kimlik No",
+        "tcNoPlaceholder": "11 haneli TC",
+        "licenseTypeLabel": "Ehliyet Sınıfı",
+        "siteLabel": "Bağlı Şantiye",
+        "assignedVehiclePlateLabel": "Atanmış Araç Plakası",
+        "assignedVehicleLabel": "Atanmış Araç",
+        "noVehicleAssigned": "Yok / Atanmadı"
+      },
+      "addModal": {
+        "title": "Yeni Şoför Tanımla",
+        "submit": "Şoförü Kaydet"
+      },
+      "editModal": {
+        "title": "Şoför Bilgilerini Düzenle",
+        "submit": "Güncelle"
+      },
+      "deleteModal": {
+        "title": "Şoför Silinsin mi?",
+        "confirm": "Sil ve Kaldır",
+        "warning": "⚠️ Uyarı: Bu şoför <plate>{{plate}}</plate> plakalı araca tanımlıdır. Silindikten sonra araç şoförsüz kalacaktır.",
+        "description": "<name>{{name}}</name> kaydı silinecektir."
+      }
+    },
+    "tanks": {
+      "staleDataBanner": "Canlı bağlantı kesik — aşağıdaki tank seviyeleri ESKİ (doğrulanmamış) olabilir.",
+      "eyebrow": "TELEMETRİ & DEPO YÖNETİMİ",
+      "title": "TANK VE REZERV DURUMU",
+      "subtitle": "Depolama ünitelerinin anlık doluluk oranları ve rezerv takibi.",
+      "refreshButton": "Verileri Yenile",
+      "addButton": "+ Yeni Tank Ekle",
+      "empty": {
+        "noTanksTitle": "Henüz tank eklenmedi.",
+        "noMatchesTitle": "Bu şantiyeye kayıtlı tank bulunamadı.",
+        "noTanksDescription": "İlk tankınızı ekleyerek başlayın.",
+        "addFirstAction": "İlk Tankınızı Ekleyin"
+      },
+      "form": {
+        "tankNameLabel": "Tank Adı",
+        "tankNamePlaceholder": "örn. B Şantiyesi Tankı",
+        "siteLabel": "Bağlı Şantiye",
+        "capacityLabel": "Maksimum Kapasite (L)",
+        "currentLevelLabel": "Mevcut Seviye (L)",
+        "fuelTypeLabel": "Yakıt Türü"
+      },
+      "fuelTypes": {
+        "diesel": "Motorin (Euro Diesel)",
+        "gasoline": "Benzin (95)"
+      },
+      "addModal": {
+        "title": "Yeni Tank Ekle",
+        "submit": "Kaydet"
+      },
+      "editModal": {
+        "title": "Tank Düzenle",
+        "submit": "Güncelle"
+      },
+      "deleteModal": {
+        "title": "Tank Silinsin mi?",
+        "confirm": "Sil ve Kaldır",
+        "description": "<name>{{name}}</name> kaydı silinecektir. Bu işlem geri alınamaz."
+      },
+      "strappingModal": {
+        "title": "Daldırma Cetveli Yükle — {{name}}",
+        "successMessage": "Cetvel başarıyla kaydedildi.",
+        "close": "Kapat",
+        "formatHint": "Format: her satır \"mm,litre\" (veya \";\" ile) — mm KESİN ARTAN, litre AZALMAYAN olmalı. İlk satır başlık olabilir, \"#\" ile başlayan satırlar yorum sayılır.",
+        "csvPlaceholder": "mm,litre\n0,0\n500,1250\n1000,2600\n...",
+        "errorCount_one": "{{count}} satırda hata bulundu:",
+        "errorCount_other": "{{count}} satırda hata bulundu:",
+        "rowErrorPrefix": "Satır {{row}}: ",
+        "cancel": "İptal",
+        "uploading": "Yükleniyor...",
+        "upload": "Yükle"
+      }
+    },
+    "devices": {
+      "eyebrow": "SAHA DONANIMI",
+      "title": "CİHAZ YÖNETİMİ",
+      "subtitle": "Kayıtlı ESP32/debimetre cihazları, tank eşleştirmeleri ve yeni cihaz provisioning akışı.",
+      "pairButton": "Yeni Cihaz Eşleştir",
+      "neverSeen": "Hiç görülmedi",
+      "unknown": "Bilinmiyor",
+      "firmwareVersion": "v{{version}}",
+      "statuses": {
+        "AKTİF": "AKTİF",
+        "BLOKE": "BLOKE",
+        "PASİF": "PASİF",
+        "ÇEVRİMİÇİ": "ÇEVRİMİÇİ",
+        "ÇEVRİMDIŞI": "ÇEVRİMDIŞI"
+      },
+      "liveStatus": {
+        "ONLINE": "ONLINE",
+        "OFFLINE": "OFFLINE"
+      },
+      "table": {
+        "unassignedTank": "— Bağlı değil —",
+        "calibrateButton": "Kalibrasyon",
+        "empty": "Kayıtlı cihaz bulunamadı. \"Yeni Cihaz Eşleştir\" ile ilk cihazınızı provizyonlayın.",
+        "columns": {
+          "deviceId": "Cihaz ID",
+          "name": "Ad",
+          "site": "Şantiye",
+          "status": "Durum",
+          "lastSeen": "Son Görülme",
+          "firmware": "Firmware",
+          "connectedTank": "Bağlı Tank",
+          "kFactor": "K-Factor",
+          "action": "İşlem"
+        }
+      },
+      "claimCodes": {
+        "title": "Eşleştirme Kodları",
+        "empty": "Henüz üretilmiş bir eşleştirme kodu yok.",
+        "columns": {
+          "code": "Kod",
+          "site": "Şantiye",
+          "deviceName": "Cihaz Adı",
+          "status": "Durum",
+          "expiresAt": "Son Kullanma"
+        },
+        "statuses": {
+          "REDEEMED": "REDEEMED",
+          "EXPIRED": "EXPIRED",
+          "PENDING": "PENDING",
+          "ACTIVE": "ACTIVE"
+        }
+      },
+      "claimModal": {
+        "title": "Yeni Cihaz Eşleştir",
+        "siteLabel": "Şantiye",
+        "deviceNameLabel": "Cihaz Adı",
+        "deviceNamePlaceholder": "örn. Gebze Tank-1 Debimetresi",
+        "tankLabel": "Tank (pompa üniteleri için)",
+        "connectLaterOption": "Sonra bağlanacak",
+        "hint": "Kod 15 dakika geçerlidir ve tek kullanımlıktır. Sahadaki teknisyen bu kodu cihaza (veya eşleştirme uygulamasına) girer.",
+        "generating": "Üretiliyor...",
+        "generateButton": "Kod Üret",
+        "qrAlt": "Claim kodu QR: {{code}}",
+        "codeLabel": "Kod",
+        "expiresAtLabel": "Son kullanma: {{date}}",
+        "close": "Kapat"
+      }
+    },
+    "archive": {
+      "eyebrow": "DİJİTAL ARŞİV",
+      "title": "VERİ ARŞİVLEME & GEÇMİŞ RAPORLAR",
+      "subtitle": "Mali yıl bazlı ikmal verileri, geçmiş telemetri logları, e-İrsaliye dökümleri ve isteğe bağlı manuel yedekleme.",
+      "fiscalYearOption": "{{year}} Mali Yılı",
+      "initial": {
+        "arc1Name": "Ağustos 2026 İkmal & Sensör Otomatik Arşivi",
+        "arc1Records_one": "{{count}} Kayıt",
+        "arc1Records_other": "{{count}} Kayıt",
+        "arc2Name": "Temmuz 2026 E-İrsaliye Toplu Arşivi",
+        "arc2Records_one": "{{count}} Fatura",
+        "arc2Records_other": "{{count}} Fatura",
+        "arc3Name": "Haziran 2026 LoRa RAW Telemetri Logları",
+        "arc3Records": "1.2M Ham Sensör Verisi"
+      },
+      "progress": {
+        "scanning": "İkmal veritabanı kayıtları taranıyor...",
+        "packaging": "Telemetri sensör lojları ve e-irsaliyeler paketleniyor...",
+        "zipping": "Şifreli ZIP paketi oluşturuluyor ve indeksleniyor..."
+      },
+      "manualArchiveName": "Manuel Anlık Arşiv - {{date}} ({{time}})",
+      "manualArchiveRecords_one": "{{count}} İkmal + Telemetri Logu",
+      "manualArchiveRecords_other": "{{count}} İkmal + Telemetri Logu",
+      "toast": {
+        "manualCompleted": "Manuel veri arşivleme başarıyla tamamlandı ve pakete eklendi!",
+        "periodUpdated_one": "Otomatik arşiv periyodu {{count}} gün olarak güncellendi.",
+        "periodUpdated_other": "Otomatik arşiv periyodu {{count}} gün olarak güncellendi.",
+        "downloaded": "{{name}} indirildi"
+      },
+      "nextRun": {
+        "weekly": "Sonraki Otomatik Arşiv: 7 Gün Sonra (Haftalık Pazartesi 00:00)",
+        "biweekly": "Sonraki Otomatik Arşiv: 15 Gün Sonra (1. ve 15. Günler)",
+        "monthly": "Sonraki Otomatik Arşiv: 30 Gün Sonra (Her Ayın 1'i 00:00)",
+        "quarterly": "Sonraki Otomatik Arşiv: 90 Gün Sonra (Çeyreklik Dönem)",
+        "customDays_one": "{{count}} Günde Bir",
+        "customDays_other": "{{count}} Günde Bir"
+      },
+      "autoConfig": {
+        "title": "Otomatik Arşiv Sıklığı",
+        "description": "Sistem varsayılan olarak seçtiğiniz periyotta tüm ikmal kayıtlarını, pompa telemetrisini ve e-irsaliyeleri otomatik olarak arşiv paketine dönüştürür.",
+        "periodLabel": "Otomatik Arşiv Periyodu (Kaç Günde Bir?)",
+        "options": {
+          "weekly": "7 Günde Bir (Haftalık Arşivleme)",
+          "biweekly": "15 Günde Bir (Yarı Aylık Arşivleme)",
+          "monthly": "30 Günde Bir (Aylık Standart - Varsayılan)",
+          "quarterly": "90 Günde Bir (Çeyreklik Dönemlik)"
+        }
+      },
+      "manualSection": {
+        "title": "İsteğe Bağlı Anlık Manuel Arşivleme",
+        "badge": "ANINDA TETİKLEME",
+        "description": "Otomatik arşiv periyodunu beklemeden istediğiniz an tek tıkla mevcut tüm aktif sistem verilerini (ikmal hareketleri, pompa logları, şoför yetkileri ve irsaliyeler) paketleyip indirebilirsiniz.",
+        "triggerButton": "ŞİMDİ MANUEL ARŞİV OLUŞTUR",
+        "note": "* Oluşturulan arşiv paketleri aşağıdaki listede anında indirmeye hazır hale getirilir."
+      },
+      "packages": {
+        "title_one": "Mevcut Arşiv Paketleri ({{count}})",
+        "title_other": "Mevcut Arşiv Paketleri ({{count}})",
+        "fiscalYearLabel": "Mali Yıl: {{year}}",
+        "typeBadge": {
+          "MANUEL": "MANUEL ARŞİV",
+          "OTOMATİK": "OTOMATİK ARŞİV"
+        },
+        "downloadButton": "PAKETİ İNDİR (.{{format}})"
+      }
+    },
+    "modules": {
+      "eyebrow": "FİRMA LİSANSLI PAKETLER",
+      "title": "Satın Alınan Ek Modüller",
+      "subtitle": "{{company}} firmasına tanımlı aktif B2B SaaS yetkinlikleri",
+      "licenseExpiry": "Lisans Bitiş: {{date}}",
+      "statusActive": "PAKET AKTİF",
+      "statusPassive": "PASİF (SÜPER ADMİN YETKİSİ GEREKLİ)",
+      "featuresHeading": "Modül Özellikleri:",
+      "footerActive": "Sisteminizle tam senkronize çalışıyor.",
+      "footerPassive": "Aktivasyon için geliştirici ekibiyle iletişime geçin.",
+      "items": {
+        "aiAnomaly": {
+          "name": "AI Hırsızlık Tespiti",
+          "desc": "Anormal pompa çıkışı, gece saatlerinde beklenmeyen hareket tespiti ve debimetre-tank farkı analiz motoru.",
+          "feature1": "Otomatik SMS & E-Posta Uyarısı",
+          "feature2": "Gece İkmal Blokajı",
+          "feature3": "Debimetre Sensör Doğrulama"
+        },
+        "eInvoice": {
+          "name": "e-İrsaliye Entegrasyonu",
+          "desc": "Saha teslimatı anında GİB UBL-TR uyumlu e-İrsaliye otomatik oluşturulması ve entegratöre iletilmesi.",
+          "feature1": "GİB UBL-TR 1.2 Formatı",
+          "feature2": "Dijital İrsaliye PDF Oluşturucu",
+          "feature3": "Otomatik ERP Senkronizasyonu"
+        },
+        "smartWarehouse": {
+          "name": "Akıllı Ambar & Depo",
+          "desc": "Saha yedek parça, madeni yağ, filtre ve şantiye ekipman stok takibi.",
+          "feature1": "Barkod/QR Stok Girişi",
+          "feature2": "Kritik Stok Uyarısı",
+          "feature3": "Şantiye Zimmet Takibi"
+        },
+        "maintenanceTrack": {
+          "name": "Bakım & Arıza Takibi",
+          "desc": "Çalışma saati ve kilometre bazlı periyodik araç bakım hatırlatıcıları.",
+          "feature1": "Çalışma Saati Sayacı",
+          "feature2": "Yedek Parça Aşınma Raporu",
+          "feature3": "Servis Geçmişi Logları"
+        },
+        "driverScore": {
+          "name": "Şoför Performans Skoru",
+          "desc": "Yakıt tüketim verimliliği ve rölatanti süresi analizine göre şoför sıralaması.",
+          "feature1": "Rölanti İsraf Tespiti",
+          "feature2": "Aylık Liderlik Tablosu",
+          "feature3": "Tasarruf Teşvik Skorlaması"
+        }
+      }
+    },
+    "settings": {
+      "eyebrow": "FİRMA YAPILANDIRMASI & IOT DONANIM HASSASİYETİ",
+      "title": "SİSTEM VE KALİBRASYON AYARLARI",
+      "subtitle": "{{company}} firmasına özel donanım kalibrasyon modu (EEPROM saklama) ve alarm tercihleri.",
+      "eepromBadgeLabel": "EEPROM K-FAKTÖRÜ",
+      "eepromBadgeValue": "{{kFactor}} Pulse/L (x{{multiplier}})",
+      "toast": {
+        "calibrationStarted": "Kalibrasyon Modu Başlatıldı: Hardware Interrupt aktifleştirildi, puls_sayaci sıfırlandı.",
+        "flowStopped": "Akış durduruldu. Biriken Toplam Sinyal: {{pulses}} Puls.",
+        "invalidCalibrationInput": "Lütfen geçerli bir puls sayısı ve gerçek mazot litresi giriniz.",
+        "manualSaved": "Sistem kalibrasyon ayarları güncellendi (Çarpan: x{{multiplier}})"
+      },
+      "wizard": {
+        "interruptBadge": "HARDWARE INTERRUPT AKTİF (GPIO 18)",
+        "title": "Pompa Debimetre \"Kalibrasyon Modu\" (Saha Doğrulama)",
+        "description": "Akışmetreden gelen puls sinyallerini kaçırmamak için donanımsal <strong>Hardware Interrupt</strong> kullanılır. Aşağıdaki adımları takip ederek pompayı kalibre ediniz.",
+        "stepNumber": "ADIM {{num}}",
+        "pulsePerLiter": "{{value}} Pulse/L",
+        "multiplierValue": "x{{value}}",
+        "steps": {
+          "idle": "Test Başlangıcı",
+          "flowing": "Akış İşlemi",
+          "inputVolume": "Gerçek Veri Girişi",
+          "saved": "EEPROM Kaydı"
+        },
+        "step1": {
+          "title": "1. Test Başlangıcı Hazırlığı",
+          "description": "Hacmi kesin olarak bilinen bir kabı (örneğin tam 10 Litre) pompanın altına yerleştiriniz. Butona bastığınızda <code>puls_sayaci</code> sıfırlanacaktır.",
+          "startButton": "Kalibrasyonu Başlat (Puls Sayacını Sıfırla)"
+        },
+        "step2": {
+          "flowActiveBanner": "POMPA AKIŞI AKTİF (GPIO 18 INTERRUPT DİNLENİYOR)",
+          "missedPulses": "Puls Kaçırma: %0",
+          "accumulatedLabel": "Biriken Toplam Puls (puls_sayaci)",
+          "pulseUnitLower": "puls",
+          "addPulsesTestButton": "+100 Puls Ekle (Test)",
+          "pauseFlowButton": "Otomatik Akışı Duraklat",
+          "resumeFlowButton": "Otomatik Akışı Sürdür",
+          "hint": "Hacmi bilinen kaba (örneğin 10 Litre) mazot dolumu tamamlandığında pompayı durdurun ve aşağıdaki buton ile ölçümü sonlandırın.",
+          "stopButton": "Akışı Durdur & Ölçümü Tamamla"
+        },
+        "step3": {
+          "inputTitle": "3. Veri Girişi (Gerçek Hacim)",
+          "measuredPulsesLabel": "Ölçülen Toplam Puls:",
+          "pulsesValue": "{{pulses}} Puls",
+          "actualVolumeLabel": "Kaba dolan gerçek miktarı litre cinsinden giriniz:",
+          "literUnit": "Litre",
+          "actualVolumeHint": "Örn: Tam 10 Litrelik kalibrasyon kabı doldurulduysa \"10\" yazınız.",
+          "calculatedTitle": "4. Hesaplanan Yeni K-Faktörü",
+          "formulaLabel": "Formül:",
+          "formulaValue": "Toplam Puls / Gerçek Litre",
+          "currentKFactorLabel": "Mevcut K-Faktörü:",
+          "newKFactorLabel": "Yeni K-Faktörü:",
+          "calculatedMultiplierLabel": "Hesaplanan Çarpan:",
+          "saveEepromButton": "K-Faktörünü EEPROM/Flash Hafızaya Kaydet"
+        },
+        "step4": {
+          "title": "EEPROM / Flash Hafıza Kaydı Başarılı!",
+          "description": "Yeni <strong>K_Faktoru ({{kFactor}} Pulse/L)</strong> donanım kartındaki silinmez flash belleğe yazıldı. Cihaz elektrikten kesilse bile kalibrasyon korunacaktır.",
+          "newKFactorLabel": "YENİ K-FAKTÖRÜ",
+          "multiplierLabel": "LİTRE ÇARPANI",
+          "restartButton": "Yeni Kalibrasyon Testi Başlat"
+        }
+      },
+      "fieldModeLocked": {
+        "title": "Saha Modu Kısıtlaması: Pompa Kalibrasyonu Kilitli",
+        "description": "Pompa debimetre kalibrasyonu ve EEPROM K-Faktörü müdahaleleri güvenlik sebebiyle yalnızca <strong>Firma Yönetici Modunda</strong> yapılabilmektedir."
+      },
+      "manualSection": {
+        "title": "2. Manuel Çarpan İnce Ayarı",
+        "multiplierLabel": "Manuel Litre Kalibrasyon Çarpanı (x)",
+        "tipHeading": "💡 İpucu:",
+        "tipText": "Kalibrasyon sihirbazı otomatik olarak K-Faktörünü ve çarpanı hesaplayıp EEPROM'a yazar. Dilerseniz buradan elle doğrudan katsayı müdahalesi yapabilirsiniz.",
+        "saveButton": "Manuel Ayarları Kaydet"
+      },
+      "alertsSection": {
+        "title": "3. Otomatik Alarm & Bildirim Kanalları",
+        "smsLabel": "Kritik seviyede şantiye şeflerine SMS bildirimi gönder",
+        "emailLabel": "Günlük ve haftalık ikmal özet raporlarını E-Posta olarak gönder"
+      },
+      "confirmModal": {
+        "title": "KALİBRASYON MODU BAŞLATMA UYARISI",
+        "subtitle": "Donanım Sıfırlama & Interrupt Kurulumu",
+        "description": "Pompa debimetre kalibrasyon modu başlatılacaktır. Bu işlem <strong>puls_sayaci</strong> değişkenini sıfırlayacak ve donanımsal kesmeyi (<highlight>GPIO 18 Interrupt</highlight>) aktifleştirecektir.",
+        "warning": "⚠️ Hacmi kesin olarak bilinen test kabınızın (Örn: 10 Litre) hazır olduğundan emin misiniz?",
+        "cancel": "İptal / Vazgeç",
+        "confirm": "Evet, Kalibrasyonu Başlat"
+      }
+    },
+    "crossSite": {
+      "moduleLabel": "Çapraz Şantiye İkmal Yetkisi",
+      "eyebrow": "ŞANTİYELER ARASI GEÇİCİ İZİN",
+      "title": "Yetkilendirme (Çapraz Şantiye)",
+      "subtitle": "Farklı şantiyeye sevk edilen araç ve şoförlerin geçici yakıt alma yetki tanımları",
+      "addPermissionBtn": "Geçici İkmal İzni Tanımla",
+      "table": {
+        "vehiclePlate": "Araç Plakası",
+        "driver": "Şoför",
+        "homeSite": "Kendi Şantiyesi",
+        "targetSite": "İkmal Alacağı Şantiye",
+        "allowedLiters": "İzin Verilen Miktar",
+        "usedLiters": "Kullanılan Miktar",
+        "expiryDate": "Son Geçerlilik",
+        "status": "Durum",
+        "action": "İşlem",
+        "activate": "Aktifleştir"
+      },
+      "permissionModal": {
+        "title": "Çapraz Şantiye Yetkisi Ver",
+        "vehiclePlate": "Araç Plakası",
+        "targetSite": "İkmal Yapacağı Şantiye",
+        "allowedLiters": "İzin Verilen Miktar (Litre)",
+        "submit": "Yetkiyi Oluştur"
+      },
+      "quotas": {
+        "eyebrow": "DÖNEMSEL YAKIT KOTASI",
+        "title": "Kota Tanımları (FUEL-402.1)",
+        "subtitle": "Araç veya şantiye bazlı, dönemsel ve devredebilen yakıt limitleri — yukarıdaki çapraz şantiye izninden ayrı, genel bir kapsam sınırı.",
+        "addBtn": "Kota Tanımla",
+        "colScope": "Kapsam",
+        "colPeriod": "Dönem",
+        "colLimit": "Limit",
+        "colCarryover": "Devir Politikası",
+        "colUsage": "Kullanım (Kalan/Toplam)",
+        "colStatus": "Durum",
+        "colAction": "İşlem",
+        "empty": "Henüz tanımlı kota yok.",
+        "allFleet": "Tüm Filo",
+        "remainingOf": "{{remaining}} / {{total}} kaldı",
+        "deactivate": "Pasifleştir",
+        "activate": "Aktifleştir"
+      },
+      "quotaModal": {
+        "title": "Yakıt Kotası Tanımla",
+        "scope": "Kapsam",
+        "scopeVehicle": "Araç",
+        "scopeSite": "Şantiye",
+        "scopeAll": "Tüm Filo",
+        "vehiclePlate": "Araç Plakası",
+        "site": "Şantiye",
+        "period": "Dönem",
+        "carryoverPolicy": "Devir Politikası",
+        "limitLiters": "Limit (Litre)",
+        "validUntil": "Geçerlilik Sonu (opsiyonel)",
+        "submit": "Kotayı Tanımla"
+      },
+      "settlement": {
+        "eyebrow": "HIZLI ERİŞİM",
+        "title": "Şantiye Mahsuplaşma Özeti (REP-715)",
+        "empty": "Bu ay henüz çapraz şantiye hareketi yok.",
+        "colSitePair": "Şantiye Çifti",
+        "colMonth": "Ay",
+        "colMovements": "Hareket",
+        "colNetAmount": "Net Tutar",
+        "colDebtorCreditor": "Borçlu → Alacaklı"
+      }
+    },
+    "meterReadings": {
+      "eyebrow": "TÜKETİM HESABININ GİRDİSİ",
+      "title": "KM / MOTOR-SAAT GİRİŞİ",
+      "subtitle": "Dönem başı/sonu sayaç okumaları — L/100km ve L/motor-saat hesabının girdisi.",
+      "periodLabel": "Dönem",
+      "bulkPasteBtn": "Toplu Yapıştır",
+      "missingBanner_one": "{{period}} dönemi için <strong>{{count}}</strong> araçta sayaç girişi eksik.",
+      "missingBanner_other": "{{period}} dönemi için <strong>{{count}}</strong> araçta sayaç girişi eksik.",
+      "remindBtn": "Şantiyelere Hatırlat",
+      "table": {
+        "plate": "Plaka",
+        "vehicleType": "Araç Tipi",
+        "unit": "Birim",
+        "periodValue": "{{period}} Değeri",
+        "status": "Durum",
+        "action": "İşlem"
+      },
+      "unitKm": "Km",
+      "unitEngineHours": "Motor-Saat",
+      "placeholderKm": "km",
+      "placeholderHours": "saat",
+      "statusMissing": "EKSİK",
+      "statusEntered": "GİRİLDİ",
+      "historyBtn": "Geçmiş",
+      "suspiciousEntry": "Şüpheli giriş: {{reasons}}",
+      "overrideReasonPlaceholder": "Onay gerekçesi (en az 3 karakter)...",
+      "confirmAndSave": "Onayla ve Kaydet",
+      "toasts": {
+        "loadMissingError": "Eksik girişler getirilirken hata: {{message}}",
+        "invalidValue": "Geçerli bir sayaç değeri girin.",
+        "saved": "{{plate}} için sayaç kaydedildi.",
+        "saveError": "Sayaç kaydedilirken hata: {{message}}",
+        "remindedSites_one": "{{count}} şantiyeye hatırlatma gönderildi.",
+        "remindedSites_other": "{{count}} şantiyeye hatırlatma gönderildi.",
+        "remindError": "Hatırlatma gönderilirken hata: {{message}}"
+      },
+      "bulkModal": {
+        "title": "Toplu Sayaç Girişi",
+        "subtitle": "Excel'den kopyalayıp yapıştırın: her satır \"PLAKA[TAB/VİRGÜL]DEĞER\" (en fazla 50 araç).",
+        "placeholder": "34 ABC 123\t45000\n34 DEF 456\t12800",
+        "parsedRows_one": "{{count}} satır ayrıştırıldı",
+        "parsedRows_other": "{{count}} satır ayrıştırıldı",
+        "statusApprovedSuspicious": "ONAYLI (şüpheli)",
+        "statusOk": "OK",
+        "statusSuspiciousHint": "Şüpheli — tekil girişle onaylayın",
+        "saveAll_one": "Topluca Kaydet ({{count}})",
+        "saveAll_other": "Topluca Kaydet ({{count}})"
+      },
+      "historyModal": {
+        "title": "Sayaç Geçmişi — {{plate}}",
+        "empty": "Bu araç için henüz sayaç girişi yok.",
+        "suspiciousApproved": "Şüpheli ({{reasons}}) — onaylı: {{reason}}",
+        "correctsPrevious": "Bu kayıt önceki hatalı girişi düzeltiyor.",
+        "correctValuePlaceholder": "Doğru değer",
+        "suspiciousCorrection": "Şüpheli düzeltme: {{reasons}} — {{detail}}",
+        "overrideReasonPlaceholder": "Onay gerekçesi...",
+        "approveBtn": "Onayla",
+        "correctBtn": "Düzelt"
+      },
+      "bulk": {
+        "savedToast_one": "{{accepted}}/{{total}} kayıt başarıyla eklendi.",
+        "savedToast_other": "{{accepted}}/{{total}} kayıt başarıyla eklendi.",
+        "saveErrorToast": "Toplu giriş sırasında hata: {{message}}"
+      },
+      "history": {
+        "loadErrorToast": "Geçmiş getirilirken hata: {{message}}",
+        "correctionSavedToast": "Düzeltme kaydedildi — önceki kayıt geçmişte korunuyor.",
+        "correctionErrorToast": "Düzeltme kaydedilirken hata: {{message}}"
+      }
+    },
+    "notifications": {
+      "eyebrow": "ALARM/ANOMALİ MERKEZİ",
+      "title": "BİLDİRİMLER",
+      "headerSubtitle_one": "<strong>{{count}}</strong> açık alarm — hırsızlık/anomali/stok/bakım/mevzuat kaynaklı tüm uyarılar tek yerde.",
+      "headerSubtitle_other": "<strong>{{count}}</strong> açık alarm — hırsızlık/anomali/stok/bakım/mevzuat kaynaklı tüm uyarılar tek yerde.",
+      "enableSoundBtn": "Sesli Uyarıları Etkinleştir",
+      "toasts": {
+        "loadAlarmsError": "Alarmlar getirilirken hata: {{message}}",
+        "loadUsersError": "Kullanıcı listesi getirilirken hata: {{message}}",
+        "loadPreferencesError": "Bildirim tercihleri getirilirken hata: {{message}}",
+        "loadMutesError": "Sessize alınanlar getirilirken hata: {{message}}",
+        "loadDetailError": "Alarm detayı getirilirken hata: {{message}}",
+        "assigned": "Alarm atandı.",
+        "assignError": "Atama sırasında hata: {{message}}",
+        "resolutionNoteRequired": "Çözüm notu en az 3 karakter olmalıdır.",
+        "statusUpdated": "Alarm durumu güncellendi: {{status}}",
+        "statusUpdateError": "Durum güncellenirken hata: {{message}}",
+        "snoozed_one": "Alarm {{count}} dakika susturuldu.",
+        "snoozed_other": "Alarm {{count}} dakika susturuldu.",
+        "snoozeError": "Susturma sırasında hata: {{message}}",
+        "savePreferenceError": "Tercih kaydedilirken hata: {{message}}",
+        "mutedAll_one": "Tüm bildirimler {{count}} dakika sessize alındı.",
+        "mutedAll_other": "Tüm bildirimler {{count}} dakika sessize alındı.",
+        "muteError": "Sessize alma sırasında hata: {{message}}",
+        "soundEnabled": "Sesli uyarılar etkinleştirildi."
+      },
+      "filters": {
+        "severity": "Şiddet",
+        "severityCritical": "Kritik",
+        "severityWarning": "Uyarı",
+        "severityInfo": "Bilgi",
+        "status": "Durum",
+        "site": "Şantiye",
+        "includeResolved": "Çözülenleri de göster"
+      },
+      "table": {
+        "severity": "Şiddet",
+        "type": "Tip",
+        "title": "Başlık",
+        "site": "Şantiye",
+        "assignee": "Atanan",
+        "duration": "Süre",
+        "status": "Durum",
+        "empty": "Filtre kriterlerine uygun alarm yok.",
+        "snoozedBadge": "🔕 Susturuldu"
+      },
+      "detail": {
+        "noSite": "Şantiye belirtilmemiş",
+        "eventSummary_one": "{{count}} olay — ilk görülme: {{firstSeen}}",
+        "eventSummary_other": "{{count}} olay — ilk görülme: {{firstSeen}}",
+        "evidenceTitle": "Delil Paketi — Zaman Çizelgesi",
+        "noExtraDetail": "Ek ayrıntı yok.",
+        "assignLabel": "Ata",
+        "unassignedOption": "— Atanmadı —",
+        "assignBtn": "Ata",
+        "snoozeLabel": "Sustur",
+        "snoozeBtn": "dk Sustur",
+        "acknowledgeBtn": "Onayla",
+        "investigatingBtn": "İnceleniyor",
+        "resolutionNoteLabel": "Çözüm Notu (Kapatmak/Yanlış Pozitif İçin Zorunlu)",
+        "resolutionNotePlaceholder": "Kök neden ve alınan aksiyonu yazın...",
+        "falsePositiveBtn": "Yanlış Pozitif",
+        "resolveBtn": "Çöz ve Kapat"
+      },
+      "preferences": {
+        "title": "Bildirim Tercihleri — Kanal × Olay Tipi",
+        "colEventType": "Olay Tipi",
+        "colAll": "Hepsi",
+        "selectAll": "Tümünü Seç",
+        "disableAll": "Tümünü Kapat",
+        "muteTitle": "Sessize Alma",
+        "allNotifications": "Tüm bildirimler",
+        "mutedUntil": "{{target}} — {{until}}'e kadar",
+        "noActiveMutes": "Aktif sessize alma yok.",
+        "minutesUnit": "dk",
+        "muteAllBtn": "Tümünü Sessize Al"
+      },
+      "duration": {
+        "justNow": "az önce",
+        "minutesAgo_one": "{{count}} dk önce",
+        "minutesAgo_other": "{{count}} dk önce",
+        "hoursAgo_one": "{{count}} sa önce",
+        "hoursAgo_other": "{{count}} sa önce",
+        "daysAgo_one": "{{count}} gün önce",
+        "daysAgo_other": "{{count}} gün önce"
+      }
+    },
+    "reports": {
+      "header": {
+        "eyebrow": "RAPOR MERKEZİ",
+        "title": "13 Rapor, Tek Yerden Filtre ve İndirme",
+        "subtitle": "Yönetici özeti, tüm raporların kataloğu ve zamanlanmış gönderimler"
+      },
+      "tabs": {
+        "dashboard": "Yönetici Özeti",
+        "catalog": "Rapor Kataloğu",
+        "schedules": "Zamanlanmış Raporlar"
+      },
+      "catalog": {
+        "boolYes": "Evet",
+        "boolNo": "Hayır",
+        "searchPlaceholder": "Rapor ara…",
+        "emptyCatalog": "Yetkili olduğunuz rapor bulunamadı.",
+        "selectPrompt": "Soldan bir rapor seçin.",
+        "filterPlaceholderIn": "virgülle ayırın",
+        "filterPlaceholderContains": "içerir…",
+        "loadingEllipsis": "Yükleniyor…",
+        "filterButton": "Filtrele",
+        "downloading": "İndiriliyor…",
+        "downloadFormat": "{{format}} İndir",
+        "noRecords": "Kayıt bulunamadı.",
+        "totalRecords_one": "Toplam {{count}} kayıt",
+        "totalRecords_other": "Toplam {{count}} kayıt",
+        "previous": "Önceki",
+        "pageInfo": "Sayfa {{page}} / {{totalPages}}",
+        "next": "Sonraki"
+      },
+      "dashboard": {
+        "windowLabel": "Pencere:",
+        "daysCount_one": "{{count}} gün",
+        "daysCount_other": "{{count}} gün",
+        "consumptionStockTrendTitle": "Günlük Tüketim & Stok Trendi",
+        "seriesConsumption": "Tüketim",
+        "seriesStock": "Stok",
+        "dailyCostTitle": "Günlük Maliyet",
+        "seriesCost": "Maliyet",
+        "topVehiclesTitle": "İlk 10 Araç",
+        "refuelCount_one": "{{count}} ikmal",
+        "refuelCount_other": "{{count}} ikmal",
+        "tankFillSummaryTitle": "Tank Doluluk Özeti",
+        "fillPercent": "%{{value}}",
+        "csvDownloaded": "CSV indirildi.",
+        "downloadCsv": "CSV İndir",
+        "pdfDownloaded": "PDF indirildi.",
+        "downloadPdf": "PDF İndir"
+      },
+      "schedules": {
+        "newTitle": "Yeni Zamanlama",
+        "reportLabel": "Rapor",
+        "selectPlaceholder": "Seçin…",
+        "periodLabel": "Periyot",
+        "period": {
+          "daily": "Günlük",
+          "weekly": "Haftalık",
+          "monthly": "Aylık"
+        },
+        "hourLabel": "Saat (0-23, Europe/Istanbul)",
+        "dayOfWeekLabel": "Gün",
+        "days": {
+          "sun": "Pazar",
+          "mon": "Pazartesi",
+          "tue": "Salı",
+          "wed": "Çarşamba",
+          "thu": "Perşembe",
+          "fri": "Cuma",
+          "sat": "Cumartesi"
+        },
+        "dayOfMonthLabel": "Ayın Günü (1-28)",
+        "recipientsLabel": "Alıcılar",
+        "loadingUsers": "Kullanıcı listesi yükleniyor…",
+        "skipIfEmpty": "Boş raporda gönderim yapılmasın",
+        "creating": "Oluşturuluyor…",
+        "createButton": "Zamanlamayı Oluştur",
+        "existingTitle": "Mevcut Zamanlamalar",
+        "loading": "Yükleniyor…",
+        "hourAt": "Saat {{hour}}:00",
+        "dayOfMonthText": "Ayın {{day}}. günü",
+        "nextRun": "Sonraki: {{dateTime}}",
+        "enabled": "Etkin",
+        "disabled": "Devre Dışı",
+        "deliveriesButton": "Gönderimler",
+        "deleteButton": "Sil",
+        "deliveryStatus": {
+          "pending": "Bekliyor",
+          "sent": "Gönderildi",
+          "failed": "Başarısız (yeniden denenecek)",
+          "permanentFailed": "Kalıcı Başarısız",
+          "skippedEmpty": "Atlandı (Boş Rapor)"
+        },
+        "rowCount_one": "{{count}} satır",
+        "rowCount_other": "{{count}} satır",
+        "rowCountUnknown": "— satır",
+        "emptyDeliveries": "Henüz gönderim yok.",
+        "emptySchedules": "Henüz zamanlanmış rapor yok.",
+        "toasts": {
+          "loadError": "Zamanlamalar yüklenemedi.",
+          "missingFields": "Rapor ve en az bir alıcı seçmelisiniz.",
+          "created": "Zamanlanmış rapor oluşturuldu.",
+          "createError": "Zamanlama oluşturulamadı.",
+          "updateError": "Zamanlama güncellenemedi.",
+          "deleteConfirm": "Bu zamanlanmış raporu silmek istediğinize emin misiniz?",
+          "deleted": "Zamanlama silindi.",
+          "deleteError": "Zamanlama silinemedi.",
+          "deliveriesError": "Gönderim geçmişi yüklenemedi."
+        }
+      },
+      "runner": {
+        "exportSuccess": "{{format}} dosyası indirildi.",
+        "exportError": "Dosya indirilemedi."
+      }
+    },
+    "transactions": {
+      "fetchError": "İkmal geçmişi getirilirken hata: {{message}}",
+      "header": {
+        "eyebrow": "DEBİMETRE TELEMETRİ KAYITLARI",
+        "title": "YAKIT HAREKETLERİ & İKMAL LOGLARI",
+        "subtitle": "Pompalardan çekilen anlık yakıt litreleri, RFID kimlik doğrulamaları ve debimetre verileri.",
+        "filteredTotalVolume": "FİLTRELENEN TOPLAM HACMİ",
+        "preparing": "Hazırlanıyor...",
+        "exportExcel": "Excel",
+        "exportCsv": "CSV",
+        "exportPdf": "PDF"
+      },
+      "filters": {
+        "startDate": "Başlangıç Tarihi",
+        "endDate": "Bitiş Tarihi",
+        "siteLabel": "Şantiye Seçimi",
+        "allSites": "Tüm Şantiyeler",
+        "vehiclePlateLabel": "Araç Plakası",
+        "vehiclePlatePlaceholder": "Plaka...",
+        "driverLabel": "Şoför",
+        "allDrivers": "Tüm Şoförler",
+        "tankLabel": "Tank",
+        "allTanks": "Tüm Tanklar",
+        "pumpStatusLabel": "Pompa Durumu",
+        "all": "Tümü",
+        "pumpStatusCompleted": "Başarılı / Tamamlandı",
+        "pumpStatusStopped": "Durduruldu",
+        "pumpStatusAnomaly": "Anomali / Şüpheli",
+        "authTypeLabel": "Yetki Tipi",
+        "typeAuto": "Otomatik (RFID/Cihaz)",
+        "typeManual": "Manuel",
+        "typeCrossSite": "Çapraz Şantiye",
+        "typeOfflineSync": "Çevrimdışı Senkron",
+        "searchLabel": "Plaka / Arama",
+        "searchPlaceholder": "Plaka veya ara...",
+        "resultsFound_one": "{{count}} ikmal hareketi bulundu",
+        "resultsFound_other": "{{count}} ikmal hareketi bulundu",
+        "updating": "Güncelleniyor...",
+        "toggleDensityTitle": "Satır yüksekliğini değiştir",
+        "compactView": "Sıkı Görünüm",
+        "comfortableView": "Geniş Görünüm",
+        "clearFilters": "Filtreleri Temizle"
+      },
+      "table": {
+        "colDateTime": "Tarih & Saat",
+        "colSite": "Şantiye",
+        "colVehiclePlate": "Araç Plakası",
+        "colDriver": "Şoför",
+        "colTank": "Çekilen Tank",
+        "colFlowRate": "Debi Hızı",
+        "colType": "İkmal Tipi",
+        "colPumpStatus": "Pompa Durumu",
+        "colAmount": "Alınan Miktar",
+        "flowRateValue": "{{rate}} L/dk",
+        "despatchStatusTitle": "E-İrsaliye Durumu",
+        "loading": "Yükleniyor...",
+        "despatchForbidden": "Bu bilgiyi görüntüleme yetkiniz yok.",
+        "despatchNone": "Bu ikmal için henüz e-İrsaliye oluşturulmadı.",
+        "despatchRejectReason": "Red sebebi: {{reason}}",
+        "despatchCancelReason": "İptal sebebi: {{reason}}",
+        "telemetryChartTitle": "Telemetri Grafiği",
+        "telemetryUnavailable": "Bu ikmal için geçmişe dönük telemetri örneklemesi saklanmıyor (yalnızca anlık canlı veri yayınlanır, kalıcı değildir) — grafik gösterilemiyor.",
+        "emptyTitle": "Filtre kriterlerine uygun yakıt hareketi bulunamadı.",
+        "paginationSummary": "Sayfa {{currentPage}} / {{totalPages}} ({{total}})",
+        "totalRecords_one": "Toplam {{count}} Kayıt",
+        "totalRecords_other": "Toplam {{count}} Kayıt",
+        "previous": "Önceki",
+        "next": "Sonraki"
+      },
+      "export": {
+        "sheetName": "Yakıt Hareketleri",
+        "grandTotal": "GENEL TOPLAM",
+        "rfidSuccess": "Başarılı",
+        "rfidManual": "Manuel / Yok",
+        "excelError": "Excel dışa aktarımı sırasında hata: {{message}}",
+        "fileDownloaded": "{{format}} dosyası indirildi.",
+        "fileError": "{{format}} dışa aktarımı sırasında hata: {{message}}",
+        "cols": {
+          "date": "İkmal Tarihi",
+          "time": "Saat",
+          "site": "Şantiye Adı",
+          "plate": "Araç Plakası",
+          "driver": "Şoför Ad Soyad",
+          "tank": "Çekilen Tank",
+          "flowRate": "Debi Hızı (L/dk)",
+          "type": "İkmal Tipi",
+          "rfidAuth": "RFID Onayı",
+          "pumpStatus": "Pompa Durumu",
+          "amountLiters": "Alınan Miktar (Litre)"
+        }
+      }
+    }
+  },
+  "santiye": {
+    "header": {
+      "title": "ŞANTİYE SAHA OPERATÖR PANELİ",
+      "defaultInitials": "SO",
+      "defaultOperatorName": "Saha Operatörü",
+      "roleLabel": "Pompa Yetkilisi",
+      "logout": "Çıkış Yap"
+    },
+    "panel": {
+      "reportDownloadHttpError": "Rapor indirilemedi (HTTP {{status}}).",
+      "reportDownloadError": "Rapor indirilemedi.",
+      "connectionLostWarning": "Bağlantı yenileniyor — tank/pompa verileri ESKİ (doğrulanmamış) olabilir.",
+      "emergencyStoppedBanner_one": "ŞANTİYE ACİL DURDURULDU — {{count}} cihaz bloke.",
+      "emergencyStoppedBanner_other": "ŞANTİYE ACİL DURDURULDU — {{count}} cihaz bloke.",
+      "processing": "İşleniyor...",
+      "resume": "Devam Ettir",
+      "noticeTitle": "Saha İkmal & Pompa Yetkilisi Erişim Modu",
+      "noticeDescriptionPrefix": "Bu panel sadece",
+      "noticeDescriptionSuffix": "yakıt ikmalleri ve tank takibi içindir. Genel ayarlar için Firma Yetkilisi girişi gereklidir.",
+      "solenoidReady": "POMPA SOLENOİD: HAZIR",
+      "emergencyStopButton": "ACİL DURDUR",
+      "footer": "Akıllı Şantiye Saha İkmal Terminali © 2026 — Endüstriyel IoT Otomasyonu"
+    },
+    "emergencyStop": {
+      "title": "ACİL DURDURMA ONAYI",
+      "warningPrefix": "Bu şantiyedeki",
+      "warningEmphasis": "TÜM",
+      "warningSuffix": "pompa/debimetre cihazları ANINDA bloke edilecek — hiçbir araç yakıt alamayacak. Bu işlem kaydınızla (kullanıcı adınız) birlikte denetim izine (audit log) yazılır.",
+      "reasonLabel": "Durdurma Gerekçesi (zorunlu, en az 5 karakter)",
+      "reasonPlaceholder": "örn. Hortum sızıntısı tespit edildi",
+      "cancel": "İptal / Vazgeç",
+      "stopping": "Durduruluyor...",
+      "confirm": "Evet, Acil Durdur"
+    },
+    "tanks": {
+      "title_one": "Şantiye Tank Durumu ({{count}})",
+      "title_other": "Şantiye Tank Durumu ({{count}})",
+      "emptyTitle": "Bu şantiyeye kayıtlı tank yok.",
+      "emptyDescription": "Tank eklemek için firma yöneticinizle iletişime geçin.",
+      "filledPercent": "%{{percentage}} Dolu"
+    },
+    "quickRefuel": {
+      "title": "Saha Pompa İkmali Başlat",
+      "subtitle": "Manuel / Otomatik İkmal Kaydı",
+      "vehicleLabel": "İkmal Yapılacak Araç",
+      "noVehiclesHint": "Bu şantiyeye kayıtlı araç yok — ikmal kaydedilemez.",
+      "driverLabel": "İkmal Eden Şoför",
+      "noDriversHint": "Bu şantiyeye kayıtlı şoför yok — ikmal kaydedilemez.",
+      "amountLabel": "Verilecek Yakıt (Ham Litre / Pulse)",
+      "multiplier": "Çarpan: x{{multiplier}}",
+      "netOutputLabel": "Net Pompa Çıkışı:",
+      "netOutputValue_one": "{{count}} Litre",
+      "netOutputValue_other": "{{count}} Litre",
+      "pumpActive": "Pompa Akışı Aktif...",
+      "startButton": "Pompayı Başlat & İkmal Et",
+      "noPermission": "İkmal başlatma yetkiniz yok"
+    },
+    "recentTransactions": {
+      "title_one": "Son Saha İkmal Kayıtları ({{count}})",
+      "title_other": "Son Saha İkmal Kayıtları ({{count}})",
+      "siteLabel": "Şantiye: {{siteName}}",
+      "downloadCsv": "İkmal Raporunu İndir (CSV)",
+      "columns": {
+        "dateTime": "Tarih / Saat",
+        "plate": "Plaka",
+        "driver": "Şoför",
+        "amount": "Miktar (Litre)",
+        "flowRate": "Debi (L/dk)",
+        "status": "Durum"
+      },
+      "litersShort": "{{value}} L",
+      "emptyTitle": "Henüz ikmal kaydı yok.",
+      "emptyDescription": "Yukarıdaki formla ilk ikmalinizi başlatın."
+    },
+    "meterEntry": {
+      "title": "Km / Motor-Saat Girişi",
+      "vehicleAriaLabel": "Araç",
+      "unitKm": "Km",
+      "unitEngineHours": "Motor-Saat",
+      "valuePlaceholder": "Sayaç değeri",
+      "saving": "Kaydediliyor...",
+      "save": "Kaydet",
+      "suspiciousEntry": "Şüpheli giriş: {{reasons}} — {{detail}}",
+      "overrideReasonPlaceholder": "Onay gerekçesi (en az 3 karakter)...",
+      "overrideConfirm": "Onayla ve Kaydet"
+    }
+  },
+  "developer": {
+    "overview": {
+      "metrics": {
+        "activeTenantsTitle": "Aktif Firma (Tenant)",
+        "companyCount_one": "{{count}} Firma",
+        "companyCount_other": "{{count}} Firma",
+        "activeTenantsSubtitle": "Multi-tenant B2B SaaS platformunda aktif",
+        "onlineDevicesTitle": "Yayındaki Cihaz Sayısı",
+        "deviceCount_one": "{{count}} ESP32 IoT",
+        "deviceCount_other": "{{count}} ESP32 IoT",
+        "onlineDevicesSubtitle": "Debimetre, RFID & Ultrasonik Modüller",
+        "latencyTitle": "Anlık Ağ Gecikmesi",
+        "latencyValue": "{{ms}} ms",
+        "latencySubtitle": "MQTT SSL Telemetri yanıt süresi mükemmel"
+      },
+      "terminal": {
+        "title": "IoT Canlı Telemetri Log Terminali (ESP32 C++ Stream)",
+        "stopStream": "AKISI DURDUR",
+        "startStream": "AKISI BAŞLAT",
+        "clear": "Temizle",
+        "waitingLogs": "Log akışı bekleniyor...",
+        "cliPlaceholder": "ESP32 CLI komutu girin (ping, status, clear)...",
+        "runButton": "ÇALIŞTIR"
+      },
+      "tenantCard": {
+        "siteCount_one": "{{count}} Şantiye",
+        "siteCount_other": "{{count}} Şantiye",
+        "vehicleCount_one": "{{count}} Araç",
+        "vehicleCount_other": "{{count}} Araç",
+        "openDetail": "Firma Detayını Aç"
+      },
+      "modules": {
+        "eyebrow": "SEÇİLİ FİRMA MODÜL YÖNETİMİ",
+        "subtitle": "Firmaya tanımlı B2B SaaS yetkilerini anlık olarak açıp kapatın",
+        "licenseExpiry": "Lisans: {{date}}",
+        "enabled": "AÇIK",
+        "disabled": "KAPALI",
+        "items": {
+          "eInvoice": {
+            "title": "e-İrsaliye Entegrasyonu",
+            "description": "GİB UBL-TR e-İrsaliye bildirimi"
+          },
+          "aiAnomaly": {
+            "title": "AI Hırsızlık & Anomali",
+            "description": "Debimetre vs tank kaçak tespiti"
+          },
+          "smartWarehouse": {
+            "title": "Akıllı Ambar & Depo",
+            "description": "Maden & şantiye stok yönetimi"
+          },
+          "maintenanceTrack": {
+            "title": "Bakım & Arıza Takibi",
+            "description": "Km & çalışma saati servis uyarısı"
+          },
+          "driverScore": {
+            "title": "Şoför Performans Skoru",
+            "description": "Sürüş verimliliği & rölanti"
+          },
+          "crossSiteAuth": {
+            "title": "Çapraz Şantiye İkmal",
+            "description": "Farklı şantiyelerden ikmal yetkisi"
+          }
+        }
+      }
+    },
+    "devices": {
+      "neverSeen": "Hiç görülmedi",
+      "pingToast": "Test sinyali gönderildi: {{deviceCode}}",
+      "eyebrow": "SAHA IOT DONANIMLARI",
+      "title": "ESP32 & Debimetre Cihaz Yönetimi",
+      "subtitle": "MQTT SSL Protokolü ile bağlı saha akışmetreleri, RFID okuyucular ve ultrasonik seviye sensörleri",
+      "brokerStatus": "MQTT Broker Port: 1883 ONLINE",
+      "unknown": "Bilinmiyor",
+      "noData": "Veri yok",
+      "notCalculatedYet": "Henüz hesaplanmadı",
+      "pingButton": "Test Sinyali Gönder (Ping)",
+      "fields": {
+        "ipAddress": "IP Adresi:",
+        "signalRssi": "Sinyal (RSSI):",
+        "firmware": "Firmware:",
+        "lastHeartbeat": "Son Heartbeat:",
+        "healthScore": "Sağlık Skoru:"
+      }
+    },
+    "liveLogs": {
+      "eyebrow": "SİSTEM TELEMETRİSİ",
+      "title": "Tam Ekran Canlı IoT Log Akışı",
+      "subtitle": "MQTT Broker, RFID Okuyucu ve Debimetre PUMP akış eventlerinin milisaniye detaylı log kaydı",
+      "stopStream": "AKISI DURDUR",
+      "startStream": "AKISI BAŞLAT",
+      "clearTerminal": "Terminali Temizle",
+      "levelFilterLabel": "Seviye:",
+      "deviceFilterLabel": "Cihaz:",
+      "allOption": "HEPSİ",
+      "logCount": "LOG SAYISI: {{filtered}} / {{total}} (tampon sınırı: {{bufferLimit}})"
+    },
+    "systemHealth": {
+      "loading": "Sistem metrikleri yükleniyor...",
+      "eyebrow": "MONİTÖR & SUNUCU METRİKLERİ",
+      "title": "Sistem Sağlığı & Sunucu Durumu",
+      "subtitle": "OPS-1107 Prometheus registry'sinden gerçek zamanlı özet (istek üzerine)",
+      "refresh": "Yenile",
+      "mqtt": {
+        "title": "MQTT Mesaj Hızı",
+        "statusError": "HATA VAR",
+        "statusHealthy": "SAĞLIKLI",
+        "description": "Süreç başlangıcından bu yana toplam sayaç",
+        "totalMessages": "Mesaj (toplam):",
+        "rejected": "Reddedilen:",
+        "processingErrors": "İşleme hatası:"
+      },
+      "dbPool": {
+        "title": "Veritabanı Bağlantı Havuzu",
+        "statusLive": "CANLI",
+        "description": "pg havuzu — anlık (scrape anında okunur)",
+        "total": "Toplam:",
+        "idle": "Boşta:",
+        "waiting": "Bekleyen istek:"
+      },
+      "despatch": {
+        "title": "e-İrsaliye İletim Kuyruğu",
+        "statusCircuitOpen": "DEVRE AÇIK",
+        "statusReady": "HAZIR",
+        "description": "GİB Entegratör devre kesici (COMP-602.2)",
+        "queued": "Bekleyen (QUEUED):",
+        "failed": "Başarısız (FAILED):",
+        "oldestAgeSeconds": "En eski (sn):"
+      },
+      "devices": {
+        "title": "Cihaz Envanteri",
+        "description": "Kayıtlı cihazların anlık durum dağılımı",
+        "registered": "Kayıtlı:",
+        "activeLast10Min": "Aktif (son 10 dk):",
+        "offline": "Çevrimdışı:",
+        "blocked": "Bloke:"
+      },
+      "notifications": {
+        "title": "Bildirim Yeniden Deneme Kuyruğu",
+        "description": "En yakın \"DLQ\" eşdeğeri — klasik mesaj kuyruğu altyapısı yok",
+        "retryQueue": "Beklemede:",
+        "circuitOpenChannels": "Devresi açık kanal:"
+      },
+      "http": {
+        "title": "REST API Hata Oranı",
+        "statusHigh": "YÜKSEK",
+        "statusNormal": "NORMAL",
+        "description": "Süreç başlangıcından bu yana, tüm uçlar",
+        "totalRequests": "Toplam istek:",
+        "errorRequests": "5xx hata:",
+        "errorRate": "Hata oranı:",
+        "errorRateValue": "%{{pct}}"
+      }
+    },
+    "tenants": {
+      "neverRefueled": "Hiç ikmal yapılmadı",
+      "eyebrow": "KİRACI FİRMA YÖNETİMİ",
+      "title": "Tüm B2B SaaS Müşteri Firmaları",
+      "subtitle": "Platformda kayıtlı tüm firmaların şantiye, araç sayıları ve lisanslı modül durumları",
+      "addButton": "Yeni Firma Ekle",
+      "searchPlaceholder": "Firma adı, kodu veya şehir ara...",
+      "siteCount_one": "{{count}} Şantiye",
+      "siteCount_other": "{{count}} Şantiye",
+      "vehicleCount_one": "{{count}} Araç",
+      "vehicleCount_other": "{{count}} Araç",
+      "detailAndModules": "Detay & Modüller",
+      "noMatches": "Aramayla eşleşen firma bulunamadı.",
+      "columns": {
+        "code": "Firma Kodu",
+        "name": "Firma Ünvanı",
+        "cityTax": "Şehir / Vergi No",
+        "sites": "Şantiye",
+        "fleetSize": "Filo Büyüklüğü",
+        "monthlyConsumption": "Aylık Tüketim",
+        "lastActivity": "Son Aktivite",
+        "licenseStatus": "Lisans Durumu",
+        "actions": "İşlemler"
+      },
+      "modal": {
+        "createdTitle": "Firma Oluşturuldu",
+        "createTitle": "Yeni Kiracı Firma Kaydı"
+      },
+      "credentials": {
+        "clipboardText": "Kullanıcı adı: {{username}}\nGeçici parola: {{password}}",
+        "copySuccess": "Kimlik bilgileri panoya kopyalandı.",
+        "copyError": "Kopyalama başarısız — elle kopyalayın.",
+        "oneTimeWarning": "⚠️ Bu parola yalnızca ŞİMDİ gösterilir, bir daha görüntülenemez. Kapatmadan önce kaydedin veya kopyalayın.",
+        "usernameLabel": "Kullanıcı Adı",
+        "tempPasswordLabel": "Geçici Parola",
+        "validityNotice": "Geçerlilik: {{expiresAt}}'e kadar — ilk girişte değiştirilmesi zorunludur.",
+        "copyButton": "Kopyala",
+        "doneButton": "Kaydettim, Kapat"
+      },
+      "form": {
+        "nameLabel": "Firma Ünvanı",
+        "namePlaceholder": "örn. Yılmaz İnşaat A.Ş.",
+        "cityLabel": "Şehir",
+        "cityPlaceholder": "örn. Ankara",
+        "taxNumberLabel": "Vergi Numarası",
+        "taxNumberPlaceholder": "10 haneli VKN",
+        "cancel": "İptal",
+        "submit": "Firmayı Kaydet"
+      }
+    }
+  }
+}

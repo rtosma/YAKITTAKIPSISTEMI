@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 
 export const SiteLoginPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { loginSiteOperator, isAuthenticated } = useApp();
 
@@ -25,12 +27,12 @@ export const SiteLoginPage: React.FC = () => {
     setErrorMessage(null);
 
     if (!username.trim()) {
-      setErrorMessage('Lütfen şantiye kullanıcı adını giriniz.');
+      setErrorMessage(t('auth.siteLogin.errors.usernameRequired'));
       return;
     }
 
     if (!password.trim()) {
-      setErrorMessage('Lütfen şantiye şifresini giriniz.');
+      setErrorMessage(t('auth.siteLogin.errors.passwordRequired'));
       return;
     }
 
@@ -43,11 +45,11 @@ export const SiteLoginPage: React.FC = () => {
       if (result.success) {
         navigate('/santiye-panel');
       } else {
-        setErrorMessage(result.error || 'Şantiye girişi yapılırken bir hata oluştu.');
+        setErrorMessage(result.error || t('auth.siteLogin.errors.loginFailed'));
       }
     } catch (err: any) {
       setIsLoading(false);
-      setErrorMessage('Sistem hatası oluştu. Lütfen tekrar deneyin.');
+      setErrorMessage(t('auth.errors.systemError'));
     }
   };
 
@@ -62,15 +64,15 @@ export const SiteLoginPage: React.FC = () => {
           </div>
           <div>
             <h1 className="font-extrabold text-[#e5e2e1] text-base tracking-widest uppercase">
-              AKILLI ŞANTİYE
+              {t('layout.brand.name')}
             </h1>
-            <p className="text-xs text-[#d5c4ab] font-medium">Saha Operatörü & Pompa İkmal Girişi</p>
+            <p className="text-xs text-[#d5c4ab] font-medium">{t('auth.siteLogin.brandTagline')}</p>
           </div>
         </div>
 
         <div className="flex items-center space-x-2 text-xs font-mono text-[#a1e8a2] bg-[#1c1b1b] border border-[#353535] px-3.5 py-1.5 rounded-full">
           <span className="w-2 h-2 rounded-full bg-[#a1e8a2] animate-pulse"></span>
-          <span>SAHA MODU (ONLINE)</span>
+          <span>{t('auth.siteLogin.statusBadge')}</span>
         </div>
       </header>
 
@@ -91,13 +93,13 @@ export const SiteLoginPage: React.FC = () => {
               <span className="material-symbols-outlined text-3xl">local_gas_station</span>
             </div>
             <span className="block text-[10px] font-mono font-bold uppercase tracking-widest text-[#a1e8a2]">
-              SAHA PERSONELİ GİRİŞİ
+              {t('auth.siteLogin.eyebrow')}
             </span>
             <h2 className="text-2xl font-extrabold text-[#e5e2e1] tracking-tight">
-              Şantiye Saha Girişi
+              {t('auth.siteLogin.title')}
             </h2>
             <p className="text-xs text-[#d5c4ab]">
-              Firmanızın şantiyeniz için tanımladığı saha kullanıcı adı ve şifresini girin.
+              {t('auth.siteLogin.description')}
             </p>
           </div>
 
@@ -120,7 +122,7 @@ export const SiteLoginPage: React.FC = () => {
             {/* Username Input */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[#d5c4ab] block">
-                Şantiye Kullanıcı Adı / Kod
+                {t('auth.siteLogin.usernameLabel')}
               </label>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#d5c4ab] text-lg pointer-events-none">
@@ -131,7 +133,7 @@ export const SiteLoginPage: React.FC = () => {
                   data-testid="login-username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Şantiye Adı"
+                  placeholder={t('auth.siteLogin.usernamePlaceholder')}
                   className="w-full pl-11 pr-4 py-3 bg-[#20201f] border border-[#353535] focus:border-[#a1e8a2] focus:ring-1 focus:ring-[#a1e8a2] rounded-xl text-xs font-semibold text-[#e5e2e1] placeholder-[#d5c4ab]/40 outline-none transition-all"
                 />
               </div>
@@ -141,14 +143,14 @@ export const SiteLoginPage: React.FC = () => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-[#d5c4ab]">
-                  Şantiye Şifresi
+                  {t('auth.siteLogin.passwordLabel')}
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="text-[11px] font-mono text-[#a1e8a2] hover:underline cursor-pointer"
                 >
-                  {showPassword ? 'Gizle' : 'Göster'}
+                  {showPassword ? t('auth.passwordToggle.hide') : t('auth.passwordToggle.show')}
                 </button>
               </div>
               <div className="relative">
@@ -179,7 +181,7 @@ export const SiteLoginPage: React.FC = () => {
                   onClick={() => navigate('/parola-unuttum')}
                   className="text-[11px] font-semibold text-[#d5c4ab] hover:text-[#a1e8a2] hover:underline cursor-pointer"
                 >
-                  Parolamı Unuttum
+                  {t('auth.forgotPasswordLink')}
                 </button>
               </div>
             </div>
@@ -194,11 +196,11 @@ export const SiteLoginPage: React.FC = () => {
               {isLoading ? (
                 <>
                   <span className="w-4 h-4 border-2 border-[#0d3811] border-t-transparent rounded-full animate-spin"></span>
-                  <span>Şantiye Paneline Bağlanılıyor...</span>
+                  <span>{t('auth.siteLogin.submitting')}</span>
                 </>
               ) : (
                 <>
-                  <span>Şantiye Saha Paneline Giriş Yap</span>
+                  <span>{t('auth.siteLogin.submit')}</span>
                   <span className="material-symbols-outlined text-base">arrow_forward</span>
                 </>
               )}
@@ -214,7 +216,7 @@ export const SiteLoginPage: React.FC = () => {
               className="text-xs font-semibold text-[#ffdca1] hover:underline flex items-center justify-center space-x-1.5 cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">storefront</span>
-              <span>Firma Kurumsal Girişine Dön</span>
+              <span>{t('auth.siteLogin.backToCompanyLogin')}</span>
             </button>
           </div>
 
@@ -223,7 +225,7 @@ export const SiteLoginPage: React.FC = () => {
 
       {/* Footer */}
       <footer className="text-center text-xs text-[#d5c4ab]/60 font-mono max-w-6xl w-full mx-auto pt-6 border-t border-[#353535] select-none">
-        Akıllı Şantiye IoT Otomasyon Sistemleri © 2026 — Endüstriyel B2B Yakıt Takip Mimarisi
+        {t('auth.footer')}
       </footer>
 
     </div>

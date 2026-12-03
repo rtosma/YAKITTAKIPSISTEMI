@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { apiFetch } from '../utils/api';
 
@@ -16,6 +17,7 @@ import { apiFetch } from '../utils/api';
  * ekranına geçen bir kısayol gösterilir (manuel/E2E test kolaylığı).
  */
 export const ForgotPasswordPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState('');
@@ -29,7 +31,7 @@ export const ForgotPasswordPage: React.FC = () => {
     setErrorMessage(null);
 
     if (!username.trim()) {
-      setErrorMessage('Lütfen kullanıcı adınızı giriniz.');
+      setErrorMessage(t('auth.forgotPassword.errors.usernameRequired'));
       return;
     }
 
@@ -44,7 +46,7 @@ export const ForgotPasswordPage: React.FC = () => {
     } catch (err: any) {
       // Yalnızca rate limit (429) gibi gerçek bir HATA burada gösterilir —
       // "kullanıcı bulunamadı" mesajı backend'den ZATEN gelmiyor.
-      setErrorMessage(err.message || 'İstek gönderilirken bir hata oluştu. Lütfen tekrar deneyin.');
+      setErrorMessage(err.message || t('auth.forgotPassword.errors.submitFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -58,8 +60,8 @@ export const ForgotPasswordPage: React.FC = () => {
             <span className="material-symbols-outlined text-2xl font-bold">local_gas_station</span>
           </div>
           <div>
-            <h1 className="font-extrabold text-[#e5e2e1] text-base tracking-widest uppercase">AKILLI ŞANTİYE</h1>
-            <p className="text-xs text-[#d5c4ab] font-medium">IoT Yakıt Takip & Şantiye Otomasyon Platformu</p>
+            <h1 className="font-extrabold text-[#e5e2e1] text-base tracking-widest uppercase">{t('layout.brand.name')}</h1>
+            <p className="text-xs text-[#d5c4ab] font-medium">{t('auth.brandTagline')}</p>
           </div>
         </div>
       </header>
@@ -77,10 +79,10 @@ export const ForgotPasswordPage: React.FC = () => {
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#ffdca1]/10 border border-[#ffdca1]/30 text-[#ffdca1] mb-2">
               <span className="material-symbols-outlined text-3xl">mail_lock</span>
             </div>
-            <span className="block text-[10px] font-mono font-bold uppercase tracking-widest text-[#ffdca1]">PAROLA SIFIRLAMA</span>
-            <h2 className="text-2xl font-extrabold text-[#e5e2e1] tracking-tight">Parolamı Unuttum</h2>
+            <span className="block text-[10px] font-mono font-bold uppercase tracking-widest text-[#ffdca1]">{t('auth.passwordResetEyebrow')}</span>
+            <h2 className="text-2xl font-extrabold text-[#e5e2e1] tracking-tight">{t('auth.forgotPassword.title')}</h2>
             <p className="text-xs text-[#d5c4ab]">
-              Kullanıcı adınızı girin, sıfırlama talimatlarını ilgili kanaldan ileteceğiz.
+              {t('auth.forgotPassword.description')}
             </p>
           </div>
 
@@ -100,15 +102,14 @@ export const ForgotPasswordPage: React.FC = () => {
               <div className="bg-[#a1e8a2]/10 border border-[#a1e8a2]/30 p-4 rounded-xl flex items-start space-x-3 text-xs text-[#a1e8a2]">
                 <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">check_circle</span>
                 <span>
-                  Eğer bu kullanıcı adı sistemde kayıtlıysa, şifre sıfırlama talimatları ilgili kanaldan iletildi.
-                  30 dakika içinde işlemi tamamlamanız gerekiyor.
+                  {t('auth.forgotPassword.submittedMessage')}
                 </span>
               </div>
 
               {devResetToken && (
                 <div className="bg-[#20201f] border border-dashed border-[#ffb77f]/50 p-4 rounded-xl space-y-2">
                   <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#ffb77f]">
-                    Geliştirme Modu (e-posta/SMS entegrasyonu henüz yok)
+                    {t('auth.forgotPassword.devModeLabel')}
                   </p>
                   <button
                     type="button"
@@ -116,7 +117,7 @@ export const ForgotPasswordPage: React.FC = () => {
                     className="w-full py-3 px-4 bg-[#ffb77f]/10 hover:bg-[#ffb77f]/20 border border-[#ffb77f]/40 text-[#ffb77f] font-bold rounded-xl text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-base">key</span>
-                    <span>Sıfırlama Bağlantısına Git (Test)</span>
+                    <span>{t('auth.forgotPassword.devResetLinkCta')}</span>
                   </button>
                 </div>
               )}
@@ -126,13 +127,13 @@ export const ForgotPasswordPage: React.FC = () => {
                 onClick={() => navigate('/login')}
                 className="w-full py-3 px-4 bg-[#20201f] hover:bg-[#282726] border border-[#353535] text-[#e5e2e1] font-bold rounded-xl text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer"
               >
-                <span>Giriş Ekranına Dön</span>
+                <span>{t('auth.forgotPassword.backToLoginButton')}</span>
               </button>
             </motion.div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#d5c4ab] block">Kullanıcı Adı</label>
+                <label className="text-xs font-bold text-[#d5c4ab] block">{t('auth.forgotPassword.usernameLabel')}</label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#d5c4ab] text-lg pointer-events-none">
                     person
@@ -141,7 +142,7 @@ export const ForgotPasswordPage: React.FC = () => {
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Kullanıcı Adı"
+                    placeholder={t('auth.forgotPassword.usernamePlaceholder')}
                     className="w-full pl-11 pr-4 py-3 bg-[#20201f] border border-[#353535] focus:border-[#ffdca1] focus:ring-1 focus:ring-[#ffdca1] rounded-xl text-xs font-semibold text-[#e5e2e1] placeholder-[#d5c4ab]/40 outline-none transition-all"
                   />
                 </div>
@@ -155,11 +156,11 @@ export const ForgotPasswordPage: React.FC = () => {
                 {isLoading ? (
                   <>
                     <span className="w-4 h-4 border-2 border-[#412d00] border-t-transparent rounded-full animate-spin"></span>
-                    <span>Gönderiliyor...</span>
+                    <span>{t('auth.forgotPassword.submitting')}</span>
                   </>
                 ) : (
                   <>
-                    <span>Sıfırlama Talebi Gönder</span>
+                    <span>{t('auth.forgotPassword.submit')}</span>
                     <span className="material-symbols-outlined text-base">send</span>
                   </>
                 )}
@@ -174,7 +175,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 onClick={() => navigate('/login')}
                 className="text-xs font-semibold text-[#ffdca1] hover:underline cursor-pointer"
               >
-                Giriş ekranına dön
+                {t('auth.forgotPassword.backToLoginLink')}
               </button>
             </div>
           )}
@@ -182,7 +183,7 @@ export const ForgotPasswordPage: React.FC = () => {
       </main>
 
       <footer className="text-center text-xs text-[#d5c4ab]/60 font-mono max-w-6xl w-full mx-auto pt-6 border-t border-[#353535] select-none">
-        Akıllı Şantiye IoT Otomasyon Sistemleri © 2026 — Endüstriyel B2B Yakıt Takip Mimarisi
+        {t('auth.footer')}
       </footer>
     </div>
   );

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { EmptyState } from '../../components/EmptyState';
 import { Tank } from '../../types';
@@ -9,17 +10,19 @@ interface SiteTankCardsProps {
 }
 
 export const SiteTankCards: React.FC<SiteTankCardsProps> = ({ siteTanks }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="lg:col-span-2 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-extrabold text-[#e5e2e1] uppercase tracking-wider flex items-center space-x-2">
           <span className="material-symbols-outlined text-base text-[#a1e8a2]">oil_barrel</span>
-          <span>Şantiye Tank Durumu ({siteTanks.length})</span>
+          <span>{t('santiye.tanks.title', { count: siteTanks.length })}</span>
         </h2>
       </div>
 
       {siteTanks.length === 0 && (
-        <EmptyState icon="oil_barrel" title="Bu şantiyeye kayıtlı tank yok." description="Tank eklemek için firma yöneticinizle iletişime geçin." testId="site-tanks-empty" />
+        <EmptyState icon="oil_barrel" title={t('santiye.tanks.emptyTitle')} description={t('santiye.tanks.emptyDescription')} testId="site-tanks-empty" />
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {siteTanks.map((tank) => {
@@ -43,7 +46,7 @@ export const SiteTankCards: React.FC<SiteTankCardsProps> = ({ siteTanks }) => {
                   tank.status === 'UYARI' ? 'bg-[#ffdca1]/10 border-[#ffdca1]/40 text-[#ffdca1]' :
                   'bg-[#a1e8a2]/10 border-[#a1e8a2]/40 text-[#a1e8a2]'
                 }`}>
-                  %{percentage} Dolu
+                  {t('santiye.tanks.filledPercent', { percentage })}
                 </span>
               </div>
 

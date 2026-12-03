@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
 import { ALARM_STATUS_LABELS, fetchAlarm, fetchAlarms, fetchTenantUsers, snoozeAlarm, updateAlarm } from '../../hooks/useAlarms';
 import {
@@ -23,6 +24,7 @@ import { NotificationPreferencesCard } from './notifications/NotificationPrefere
  * hiç kullanmıyordu), Teknik Yığın'ın işaret ettiği ÜZERİNE yeniden yazıldı.
  */
 export const NotificationsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { showToast, sites, clearUnreadAlarmCount } = useApp();
 
   const [alarms, setAlarms] = useState<Alarm[]>([]);
@@ -61,7 +63,7 @@ export const NotificationsPage: React.FC = () => {
       });
       setAlarms(rows);
     } catch (err: any) {
-      showToast(`Alarmlar getirilirken hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.loadAlarmsError', { message: err.message }), 'error');
     } finally {
       setIsLoadingAlarms(false);
     }
@@ -74,7 +76,7 @@ export const NotificationsPage: React.FC = () => {
     // gösterdiğinden, aynı tutarlılık burada da uygulanıyor; kullanıcı en
     // azından bir şeyin başarısız olduğunu görür (örn. atama listesi boş
     // kalır ama neden boş olduğunu anlayamazdı).
-    fetchTenantUsers().then(setUsers).catch((err) => showToast(`Kullanıcı listesi getirilirken hata: ${err.message}`, 'error'));
+    fetchTenantUsers().then(setUsers).catch((err) => showToast(t('customer.notifications.toasts.loadUsersError', { message: err.message }), 'error'));
     fetchNotificationPreferences().then((rows) => {
       const map: Record<string, Record<string, boolean>> = {};
       for (const row of rows) {
@@ -82,8 +84,8 @@ export const NotificationsPage: React.FC = () => {
         map[row.eventType][row.channel] = row.enabled;
       }
       setPreferences(map);
-    }).catch((err) => showToast(`Bildirim tercihleri getirilirken hata: ${err.message}`, 'error'));
-    fetchActiveMutes().then(setMutes).catch((err) => showToast(`Sessize alınanlar getirilirken hata: ${err.message}`, 'error'));
+    }).catch((err) => showToast(t('customer.notifications.toasts.loadPreferencesError', { message: err.message }), 'error'));
+    fetchActiveMutes().then(setMutes).catch((err) => showToast(t('customer.notifications.toasts.loadMutesError', { message: err.message }), 'error'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -100,7 +102,7 @@ export const NotificationsPage: React.FC = () => {
     try {
       setSelectedAlarm(await fetchAlarm(alarm.id));
     } catch (err: any) {
-      showToast(`Alarm detayı getirilirken hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.loadDetailError', { message: err.message }), 'error');
     } finally {
       setIsLoadingDetail(false);
     }
@@ -113,9 +115,9 @@ export const NotificationsPage: React.FC = () => {
       const updated = await updateAlarm(selectedAlarm.id, { assigneeId: assigneeSelect || null });
       setSelectedAlarm(prev => prev ? { ...prev, ...updated } : updated);
       await loadAlarms();
-      showToast('Alarm atandı.');
+      showToast(t('customer.notifications.toasts.assigned'));
     } catch (err: any) {
-      showToast(`Atama sırasında hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.assignError', { message: err.message }), 'error');
     } finally {
       setIsSavingAlarm(false);
     }
@@ -128,7 +130,7 @@ export const NotificationsPage: React.FC = () => {
     if (!selectedAlarm) return;
     const terminal = status === 'RESOLVED' || status === 'FALSE_POSITIVE';
     if (terminal && resolutionNote.trim().length < 3) {
-      showToast('Çözüm notu en az 3 karakter olmalıdır.', 'error');
+      showToast(t('customer.notifications.toasts.resolutionNoteRequired'), 'error');
       return;
     }
     setIsSavingAlarm(true);
@@ -136,9 +138,9 @@ export const NotificationsPage: React.FC = () => {
       const updated = await updateAlarm(selectedAlarm.id, { status, resolutionNote: terminal ? resolutionNote.trim() : undefined });
       setSelectedAlarm(prev => prev ? { ...prev, ...updated } : updated);
       await loadAlarms();
-      showToast(`Alarm durumu güncellendi: ${ALARM_STATUS_LABELS[status]}`);
+      showToast(t('customer.notifications.toasts.statusUpdated', { status: ALARM_STATUS_LABELS[status] }));
     } catch (err: any) {
-      showToast(`Durum güncellenirken hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.statusUpdateError', { message: err.message }), 'error');
     } finally {
       setIsSavingAlarm(false);
     }
@@ -153,9 +155,9 @@ export const NotificationsPage: React.FC = () => {
       const updated = await snoozeAlarm(selectedAlarm.id, minutes);
       setSelectedAlarm(prev => prev ? { ...prev, ...updated } : updated);
       await loadAlarms();
-      showToast(`Alarm ${minutes} dakika susturuldu.`);
+      showToast(t('customer.notifications.toasts.snoozed', { count: minutes }));
     } catch (err: any) {
-      showToast(`Susturma sırasında hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.snoozeError', { message: err.message }), 'error');
     } finally {
       setIsSavingAlarm(false);
     }
@@ -166,7 +168,7 @@ export const NotificationsPage: React.FC = () => {
     try {
       await setNotificationPreference(eventType, channel as any, !current);
     } catch (err: any) {
-      showToast(`Tercih kaydedilirken hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.savePreferenceError', { message: err.message }), 'error');
       setPreferences(prev => ({ ...prev, [eventType]: { ...prev[eventType], [channel]: current } }));
     }
   };
@@ -184,16 +186,16 @@ export const NotificationsPage: React.FC = () => {
     try {
       await createMute(null, minutes);
       setMutes(await fetchActiveMutes());
-      showToast(`Tüm bildirimler ${minutes} dakika sessize alındı.`);
+      showToast(t('customer.notifications.toasts.mutedAll', { count: minutes }));
     } catch (err: any) {
-      showToast(`Sessize alma sırasında hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.muteError', { message: err.message }), 'error');
     }
   };
 
   const handleEnableSound = () => {
     enableAlertSound();
     setSoundEnabled(true);
-    showToast('Sesli uyarılar etkinleştirildi.');
+    showToast(t('customer.notifications.toasts.soundEnabled'));
   };
 
   const siteOptions = useMemo(() => ['TÜMÜ', ...sites], [sites]);
@@ -204,10 +206,15 @@ export const NotificationsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-[#1c1b1b] border border-[#514532]/25 p-6 rounded-xl">
         <div className="space-y-1">
-          <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">ALARM/ANOMALİ MERKEZİ</span>
-          <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-tight">BİLDİRİMLER</h1>
+          <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">{t('customer.notifications.eyebrow')}</span>
+          <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-tight">{t('customer.notifications.title')}</h1>
           <p className="text-xs text-[#d5c4ab]">
-            <strong className="text-[#ffdca1]">{openCount}</strong> açık alarm — hırsızlık/anomali/stok/bakım/mevzuat kaynaklı tüm uyarılar tek yerde.
+            <Trans
+              i18nKey="customer.notifications.headerSubtitle"
+              count={openCount}
+              values={{ count: openCount }}
+              components={{ strong: <strong className="text-[#ffdca1]" /> }}
+            />
           </p>
         </div>
         {!soundEnabled && (
@@ -217,7 +224,7 @@ export const NotificationsPage: React.FC = () => {
             className="px-4 py-2.5 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#d5c4ab] hover:text-[#ffdca1] rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-base">volume_up</span>
-            <span>Sesli Uyarıları Etkinleştir</span>
+            <span>{t('customer.notifications.enableSoundBtn')}</span>
           </button>
         )}
       </div>

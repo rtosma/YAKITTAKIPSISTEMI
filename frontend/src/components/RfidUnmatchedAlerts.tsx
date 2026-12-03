@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import { formatTime } from '../utils/format';
 import { inputClass } from './ui/form';
@@ -17,6 +18,7 @@ import { inputClass } from './ui/form';
  * gösterilmesi zaten yetkisiz bir aksiyona (atama) davetiye çıkarırdı.
  */
 export const RfidUnmatchedAlerts: React.FC = () => {
+  const { t } = useTranslation();
   const { unmatchedRfidAlerts, dismissRfidAlert, vehicles, drivers, updateVehicle, updateDriver, currentUser } = useApp();
   const [assigningUid, setAssigningUid] = useState<string | null>(null);
   const [assignTarget, setAssignTarget] = useState<'vehicle' | 'driver'>('vehicle');
@@ -57,7 +59,7 @@ export const RfidUnmatchedAlerts: React.FC = () => {
               <div className="flex items-start space-x-2 min-w-0">
                 <span className="material-symbols-outlined text-[#ffb4ab] text-lg shrink-0">contactless</span>
                 <div className="min-w-0">
-                  <p className="font-bold text-[#ffb4ab]">Tanımsız RFID Kartı</p>
+                  <p className="font-bold text-[#ffb4ab]">{t('components.rfidUnmatched.title')}</p>
                   <p className="text-[#d5c4ab] mt-0.5 truncate">{alert.cardUid}</p>
                   <p className="text-[#d5c4ab]/70 text-[10px] mt-0.5">
                     {alert.siteName} — {formatTime(alert.detectedAt, { seconds: true })}
@@ -72,7 +74,7 @@ export const RfidUnmatchedAlerts: React.FC = () => {
               onClick={() => openAssign(alert.cardUid)}
               className="mt-3 w-full px-3 py-2 bg-[#ffb800] hover:bg-[#ffdca1] text-[#412d00] font-black rounded-md text-[11px] cursor-pointer transition-colors"
             >
-              Hızlı Tanımla
+              {t('components.rfidUnmatched.quickAssign')}
             </button>
           </div>
         ))}
@@ -81,7 +83,7 @@ export const RfidUnmatchedAlerts: React.FC = () => {
       {assigningUid && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-sm w-full space-y-4">
-            <h3 className="text-base font-bold text-[#e5e2e1]">RFID Kartını Tanımla</h3>
+            <h3 className="text-base font-bold text-[#e5e2e1]">{t('components.rfidUnmatched.modalTitle')}</h3>
             <p className="text-xs text-[#d5c4ab] font-mono break-all">{assigningUid}</p>
 
             <div className="flex space-x-2">
@@ -91,7 +93,7 @@ export const RfidUnmatchedAlerts: React.FC = () => {
                   assignTarget === 'vehicle' ? 'bg-[#ffb800] text-[#412d00]' : 'bg-[#20201f] text-[#d5c4ab]'
                 }`}
               >
-                Araca Ata
+                {t('components.rfidUnmatched.assignToVehicle')}
               </button>
               <button
                 onClick={() => { setAssignTarget('driver'); setSelectedId(''); }}
@@ -99,7 +101,7 @@ export const RfidUnmatchedAlerts: React.FC = () => {
                   assignTarget === 'driver' ? 'bg-[#ffb800] text-[#412d00]' : 'bg-[#20201f] text-[#d5c4ab]'
                 }`}
               >
-                Şoföre Ata
+                {t('components.rfidUnmatched.assignToDriver')}
               </button>
             </div>
 
@@ -108,7 +110,7 @@ export const RfidUnmatchedAlerts: React.FC = () => {
               onChange={(e) => setSelectedId(e.target.value)}
               className={inputClass}
             >
-              <option value="">Seçiniz...</option>
+              <option value="">{t('components.rfidUnmatched.selectPlaceholder')}</option>
               {assignTarget === 'vehicle'
                 ? vehicles.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -124,14 +126,14 @@ export const RfidUnmatchedAlerts: React.FC = () => {
 
             <div className="flex items-center justify-end space-x-3 pt-2">
               <button onClick={() => setAssigningUid(null)} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer">
-                İptal
+                {t('components.rfidUnmatched.cancel')}
               </button>
               <button
                 onClick={handleConfirmAssign}
                 disabled={!selectedId || isAssigning}
                 className="px-5 py-2 bg-[#ffb800] hover:bg-[#ffdca1] disabled:opacity-40 disabled:cursor-not-allowed text-[#412d00] rounded-md text-xs font-black cursor-pointer transition-colors"
               >
-                {isAssigning ? 'Atanıyor...' : 'Ata'}
+                {isAssigning ? t('components.rfidUnmatched.assigning') : t('components.rfidUnmatched.assign')}
               </button>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ShowToast } from '../../../context/appContextTypes';
 import { fetchReport, reportExportEndpoint } from '../../../hooks/useReports';
+import { t } from '../../../i18n';
 import { ReportCatalogEntry, ReportRunResult } from '../../../types';
 import { downloadAuthenticatedFile } from '../../../utils/api';
 
@@ -69,9 +70,9 @@ export function useReportRunner({ catalogById, showToast, catalog }: UseReportRu
     try {
       const endpoint = reportExportEndpoint(selectedReportId, format, filterValues);
       await downloadAuthenticatedFile(endpoint, `${selectedReport.id}-${new Date().toISOString().slice(0, 10)}.${format}`);
-      showToast(`${format.toUpperCase()} dosyası indirildi.`, 'success');
+      showToast(t('customer.reports.runner.exportSuccess', { format: format.toUpperCase() }), 'success');
     } catch (err: any) {
-      showToast(err.message || 'Dosya indirilemedi.', 'error');
+      showToast(err.message || t('customer.reports.runner.exportError'), 'error');
     } finally {
       setExportingFormat(null);
     }

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 
 export const LoginPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { loginCompany, isAuthenticated } = useApp();
   // FE-804: ResetPasswordPage başarıda buraya /login?reset=success ile
@@ -31,12 +33,12 @@ export const LoginPage: React.FC = () => {
     setErrorMessage(null);
 
     if (!username.trim()) {
-      setErrorMessage('Lütfen firma kullanıcı adını giriniz.');
+      setErrorMessage(t('auth.login.errors.usernameRequired'));
       return;
     }
 
     if (!password.trim()) {
-      setErrorMessage('Lütfen şifrenizi giriniz.');
+      setErrorMessage(t('auth.login.errors.passwordRequired'));
       return;
     }
 
@@ -49,11 +51,11 @@ export const LoginPage: React.FC = () => {
       if (result.success) {
         navigate('/panel');
       } else {
-        setErrorMessage(result.error || 'Giriş yapılırken bir hata oluştu.');
+        setErrorMessage(result.error || t('auth.login.errors.loginFailed'));
       }
     } catch (err: any) {
       setIsLoading(false);
-      setErrorMessage('Sistem hatası oluştu. Lütfen tekrar deneyin.');
+      setErrorMessage(t('auth.errors.systemError'));
     }
   };
 
@@ -69,15 +71,15 @@ export const LoginPage: React.FC = () => {
           </div>
           <div>
             <h1 className="font-extrabold text-[#e5e2e1] text-base tracking-widest uppercase">
-              AKILLI ŞANTİYE
+              {t('layout.brand.name')}
             </h1>
-            <p className="text-xs text-[#d5c4ab] font-medium">IoT Yakıt Takip & Şantiye Otomasyon Platformu</p>
+            <p className="text-xs text-[#d5c4ab] font-medium">{t('auth.brandTagline')}</p>
           </div>
         </div>
 
         <div className="flex items-center space-x-2 text-xs font-mono text-[#a1e8a2] bg-[#1c1b1b] border border-[#353535] px-3.5 py-1.5 rounded-full">
           <span className="w-2 h-2 rounded-full bg-[#a1e8a2] animate-pulse"></span>
-          <span>SİSTEM ÇEVRİMİÇİ (v2.4)</span>
+          <span>{t('auth.systemOnlineVersion')}</span>
         </div>
       </header>
 
@@ -98,13 +100,13 @@ export const LoginPage: React.FC = () => {
               <span className="material-symbols-outlined text-3xl">storefront</span>
             </div>
             <span className="block text-[10px] font-mono font-bold uppercase tracking-widest text-[#ffdca1]">
-              KURUMSAL FİRMA PORTALI
+              {t('auth.login.eyebrow')}
             </span>
             <h2 className="text-2xl font-extrabold text-[#e5e2e1] tracking-tight">
-              Firma Girişi
+              {t('auth.login.title')}
             </h2>
             <p className="text-xs text-[#d5c4ab]">
-              Şantiye ve ikmal verilerinize erişmek için firma bilgilerinizi girin.
+              {t('auth.login.description')}
             </p>
           </div>
 
@@ -116,7 +118,7 @@ export const LoginPage: React.FC = () => {
               className="bg-[#a1e8a2]/10 border border-[#a1e8a2]/30 p-3.5 rounded-xl flex items-start space-x-3 text-xs text-[#a1e8a2]"
             >
               <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">check_circle</span>
-              <span>Parolanız güncellendi. Lütfen yeni parolanızla giriş yapın.</span>
+              <span>{t('auth.login.resetSuccess')}</span>
             </motion.div>
           )}
 
@@ -139,7 +141,7 @@ export const LoginPage: React.FC = () => {
             {/* Username Input */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[#d5c4ab] block">
-                Firma Kullanıcı Adı / Kod
+                {t('auth.login.usernameLabel')}
               </label>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#d5c4ab] text-lg pointer-events-none">
@@ -150,7 +152,7 @@ export const LoginPage: React.FC = () => {
                   data-testid="login-username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Firma Adı"
+                  placeholder={t('auth.login.usernamePlaceholder')}
                   className="w-full pl-11 pr-4 py-3 bg-[#20201f] border border-[#353535] focus:border-[#ffdca1] focus:ring-1 focus:ring-[#ffdca1] rounded-xl text-xs font-semibold text-[#e5e2e1] placeholder-[#d5c4ab]/40 outline-none transition-all"
                 />
               </div>
@@ -160,14 +162,14 @@ export const LoginPage: React.FC = () => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-[#d5c4ab]">
-                  Şifre
+                  {t('auth.login.passwordLabel')}
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="text-[11px] font-mono text-[#ffdca1] hover:underline cursor-pointer"
                 >
-                  {showPassword ? 'Gizle' : 'Göster'}
+                  {showPassword ? t('auth.passwordToggle.hide') : t('auth.passwordToggle.show')}
                 </button>
               </div>
               <div className="relative">
@@ -198,7 +200,7 @@ export const LoginPage: React.FC = () => {
                   onClick={() => navigate('/parola-unuttum')}
                   className="text-[11px] font-semibold text-[#d5c4ab] hover:text-[#ffdca1] hover:underline cursor-pointer"
                 >
-                  Parolamı Unuttum
+                  {t('auth.forgotPasswordLink')}
                 </button>
               </div>
             </div>
@@ -213,11 +215,11 @@ export const LoginPage: React.FC = () => {
               {isLoading ? (
                 <>
                   <span className="w-4 h-4 border-2 border-[#412d00] border-t-transparent rounded-full animate-spin"></span>
-                  <span>Giriş Yapılıyor...</span>
+                  <span>{t('auth.login.submitting')}</span>
                 </>
               ) : (
                 <>
-                  <span>Firma Paneline Giriş Yap</span>
+                  <span>{t('auth.login.submit')}</span>
                   <span className="material-symbols-outlined text-base">arrow_forward</span>
                 </>
               )}
@@ -238,10 +240,10 @@ export const LoginPage: React.FC = () => {
                 <span className="material-symbols-outlined text-lg">construction</span>
                 <div className="text-left">
                   <span className="block leading-tight font-extrabold text-[#e5e2e1] group-hover:text-[#a1e8a2]">
-                    Şantiye Saha Girişi
+                    {t('auth.login.siteLoginTitle')}
                   </span>
                   <span className="text-[10px] text-[#d5c4ab] font-mono">
-                    Saha İkmal & Pompa Operatörü Girişi
+                    {t('auth.login.siteLoginSubtitle')}
                   </span>
                 </div>
               </div>
@@ -257,7 +259,7 @@ export const LoginPage: React.FC = () => {
               className="w-full py-2.5 px-3 text-xs font-semibold text-[#ffb77f] hover:bg-[#ffb77f]/10 rounded-xl flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">terminal</span>
-              <span>Geliştirici (Süper Admin) Paneline Geçiş Yap</span>
+              <span>{t('auth.login.developerPanelCta')}</span>
             </button>
 
           </div>
@@ -267,7 +269,7 @@ export const LoginPage: React.FC = () => {
 
       {/* Footer */}
       <footer className="text-center text-xs text-[#d5c4ab]/60 font-mono max-w-6xl w-full mx-auto pt-6 border-t border-[#353535] select-none">
-        Akıllı Şantiye IoT Otomasyon Sistemleri © 2026 — Endüstriyel B2B Yakıt Takip Mimarisi
+        {t('auth.footer')}
       </footer>
 
     </div>

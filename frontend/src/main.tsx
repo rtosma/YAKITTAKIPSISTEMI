@@ -1,5 +1,7 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
+import './i18n';
+import {t} from './i18n';
 import App from './App.tsx';
 import {initSentry, SentryErrorBoundary, getLastApiTraceId} from './utils/sentry';
 import './index.css';
@@ -26,24 +28,23 @@ createRoot(document.getElementById('root')!).render(
     <SentryErrorBoundary
       fallback={({eventId, resetError}) => {
         const apiTraceId = getLastApiTraceId();
-        const supportCode = apiTraceId || eventId || 'yok';
+        const supportCode = apiTraceId || eventId || t('errors.noSupportCode');
         return (
           <div data-testid="error-boundary-screen" role="alert" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', fontFamily: 'sans-serif', background: '#131313', color: '#e5e2e1' }}>
             <div style={{ maxWidth: '480px', textAlign: 'center' }}>
-              <h1 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Beklenmeyen bir hata oluştu</h1>
+              <h1 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{t('errors.boundaryTitle')}</h1>
               <p style={{ fontSize: '0.875rem', color: '#d5c4ab', marginTop: '0.5rem' }}>
-                Sayfa beklenmeyen bir durumla karşılaştı. Aşağıdaki butonla tekrar deneyebilir veya sorun sürerse
-                destek ekibine şu kodu iletebilirsiniz:
+                {t('errors.boundaryDescription')}
               </p>
               <p style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: '#8a8580', marginTop: '0.5rem' }} data-testid="error-boundary-trace-id">
                 {supportCode}
               </p>
               <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1.5rem' }}>
                 <button type="button" data-testid="error-boundary-retry" onClick={resetError} style={{ padding: '0.625rem 1rem', borderRadius: '0.75rem', background: '#20201f', color: '#e5e2e1', border: 'none', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}>
-                  Tekrar Dene
+                  {t('common.retry')}
                 </button>
                 <button type="button" data-testid="error-boundary-reload" onClick={() => window.location.reload()} style={{ padding: '0.625rem 1rem', borderRadius: '0.75rem', background: '#ffdca1', color: '#412d00', border: 'none', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}>
-                  Sayfayı Yenile
+                  {t('errors.boundaryReload')}
                 </button>
               </div>
             </div>

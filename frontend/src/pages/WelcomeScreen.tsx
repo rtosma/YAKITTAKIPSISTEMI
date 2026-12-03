@@ -1,8 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 
 export const WelcomeScreen: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   return (
@@ -16,15 +18,15 @@ export const WelcomeScreen: React.FC = () => {
           </div>
           <div>
             <h1 className="font-extrabold text-[#e5e2e1] text-base tracking-widest uppercase">
-              AKILLI ŞANTİYE
+              {t('layout.brand.name')}
             </h1>
-            <p className="text-xs text-[#d5c4ab] font-medium">IoT Yakıt Takip & Şantiye Otomasyon Platformu</p>
+            <p className="text-xs text-[#d5c4ab] font-medium">{t('auth.brandTagline')}</p>
           </div>
         </div>
 
         <div className="flex items-center space-x-2 text-xs font-mono text-[#a1e8a2] bg-[#1c1b1b] border border-[#353535] px-3.5 py-1.5 rounded-full">
           <span className="w-2 h-2 rounded-full bg-[#a1e8a2] animate-pulse"></span>
-          <span>SİSTEM ÇEVRİMİÇİ (v2.4)</span>
+          <span>{t('auth.systemOnlineVersion')}</span>
         </div>
       </header>
 
@@ -33,13 +35,13 @@ export const WelcomeScreen: React.FC = () => {
         
         <div className="text-center space-y-3 max-w-2xl mx-auto">
           <span className="text-xs font-bold text-[#ffdca1] uppercase tracking-widest font-mono">
-            KURUMSAL B2B PLATFORMU
+            {t('auth.welcome.eyebrow')}
           </span>
           <h2 className="text-3xl md:text-4xl font-extrabold text-[#e5e2e1] tracking-tight">
-            Giriş Yapmak İstediğiniz Paneli Seçin
+            {t('auth.welcome.title')}
           </h2>
           <p className="text-sm text-[#d5c4ab] leading-relaxed">
-            Müşteri firmalar kendi şantiyelerini ve araç ikmallerini yönetirken; geliştirici ekibi tüm sistemi ve IoT donanım loglarını denetler.
+            {t('auth.welcome.description')}
           </p>
         </div>
 
@@ -59,24 +61,24 @@ export const WelcomeScreen: React.FC = () => {
                   <span className="material-symbols-outlined text-2xl font-bold">storefront</span>
                 </div>
                 <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded bg-[#ffdca1]/10 text-[#ffdca1] border border-[#ffdca1]/30">
-                  FİRMA PORTALI
+                  {t('auth.welcome.customerBadge')}
                 </span>
               </div>
 
               <div>
                 <h3 className="text-xl font-extrabold text-[#e5e2e1] group-hover:text-[#ffdca1] transition-colors">
-                  Müşteri Paneli
+                  {t('auth.welcome.customerTitle')}
                 </h3>
-                <p className="text-xs text-[#d5c4ab] font-mono mt-1">ÇamSA Pelet & Enerji A.Ş.</p>
+                <p className="text-xs text-[#d5c4ab] font-mono mt-1">{t('auth.welcome.customerDemoCompany')}</p>
               </div>
 
               <p className="text-xs text-[#d5c4ab] leading-relaxed">
-                Şantiye bazlı tank doluluk seviyelerini, araç ikmal kayıtlarını, debimetre hareketlerini ve çapraz şantiye yetkilendirmelerini inceleyin.
+                {t('auth.welcome.customerDescription')}
               </p>
             </div>
 
             <div className="pt-4 border-t border-[#353535] flex items-center justify-between text-xs font-bold text-[#ffdca1]">
-              <span>Müşteri Paneline Giriş Yap</span>
+              <span>{t('auth.welcome.customerCta')}</span>
               <span className="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">
                 arrow_forward
               </span>
@@ -96,24 +98,24 @@ export const WelcomeScreen: React.FC = () => {
                   <span className="material-symbols-outlined text-2xl font-bold">terminal</span>
                 </div>
                 <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded bg-[#ffb77f]/10 text-[#ffb77f] border border-[#ffb77f]/30">
-                  SÜPER ADMİN
+                  {t('auth.welcome.developerBadge')}
                 </span>
               </div>
 
               <div>
                 <h3 className="text-xl font-extrabold text-[#e5e2e1] group-hover:text-[#ffb77f] transition-colors">
-                  Geliştirici Paneli
+                  {t('auth.welcome.developerTitle')}
                 </h3>
-                <p className="text-xs text-[#d5c4ab] font-mono mt-1">Sistem Yönetimi & Donanım Telemetrisi</p>
+                <p className="text-xs text-[#d5c4ab] font-mono mt-1">{t('auth.welcome.developerSubtitle')}</p>
               </div>
 
               <p className="text-xs text-[#d5c4ab] leading-relaxed">
-                Tüm kiracı (tenant) firmaları yönetin, e-İrsaliye / AI modül lisanslarını açıp kapatın ve ESP32 IoT cihazlarından gelen canlı MQTT loglarını izleyin.
+                {t('auth.welcome.developerDescription')}
               </p>
             </div>
 
             <div className="pt-4 border-t border-[#353535] flex items-center justify-between text-xs font-bold text-[#ffb77f]">
-              <span>Geliştirici Paneline Giriş Yap</span>
+              <span>{t('auth.welcome.developerCta')}</span>
               <span className="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">
                 arrow_forward
               </span>
@@ -126,7 +128,7 @@ export const WelcomeScreen: React.FC = () => {
 
       {/* Footer */}
       <footer className="text-center text-xs text-[#d5c4ab]/60 font-mono max-w-6xl w-full mx-auto pt-6 border-t border-[#353535]">
-        Akıllı Şantiye IoT Otomasyon Sistemleri © 2026 — Endüstriyel B2B Yakıt Takip Mimarisi
+        {t('auth.footer')}
       </footer>
 
     </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ErrorState } from '../../components/ErrorState';
 import { ListSkeleton } from '../../components/ListSkeleton';
@@ -32,6 +33,7 @@ export const SiteOperatorPanel: React.FC = () => {
 };
 
 const SiteOperatorPanelContent: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const {
     currentUser,
@@ -66,7 +68,7 @@ const SiteOperatorPanelContent: React.FC = () => {
       const res = await fetch(`${API_BASE_URL}/reports/rep-711/export?format=csv`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('YAKIT_ACCESS_TOKEN') ?? ''}` }
       });
-      if (!res.ok) throw new Error(`Rapor indirilemedi (HTTP ${res.status}).`);
+      if (!res.ok) throw new Error(t('santiye.panel.reportDownloadHttpError', { status: res.status }));
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = url;
@@ -76,17 +78,17 @@ const SiteOperatorPanelContent: React.FC = () => {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      setReportError(err?.message ?? 'Rapor indirilemedi.');
+      setReportError(err?.message ?? t('santiye.panel.reportDownloadError'));
     }
   };
 
   const activeSiteName = currentUser?.siteName || (selectedSiteFilter !== 'TÜMÜ' ? selectedSiteFilter : 'Gebze Ana Şantiye');
 
   // Filter site-specific tanks & vehicles
-  const siteTanks = tanks.filter(t => t.siteName === activeSiteName || selectedSiteFilter === 'TÜMÜ');
+  const siteTanks = tanks.filter(tank => tank.siteName === activeSiteName || selectedSiteFilter === 'TÜMÜ');
   const siteVehicles = vehicles.filter(v => v.siteName === activeSiteName || selectedSiteFilter === 'TÜMÜ');
   const siteDrivers = drivers.filter(d => d.siteName === activeSiteName || selectedSiteFilter === 'TÜMÜ');
-  const siteTransactions = transactions.filter(t => t.siteName === activeSiteName || selectedSiteFilter === 'TÜMÜ');
+  const siteTransactions = transactions.filter(tx => tx.siteName === activeSiteName || selectedSiteFilter === 'TÜMÜ');
 
   const refuel = useSiteRefuel({
     siteVehicles,
@@ -131,7 +133,7 @@ const SiteOperatorPanelContent: React.FC = () => {
         {!isSocketConnected && (
           <div data-testid="site-connection-lost-warning" className="bg-[#93000a]/10 border border-[#93000a]/40 rounded-xl p-3.5 flex items-center gap-2.5 text-xs font-bold text-[#ffb4ab]">
             <span className="material-symbols-outlined text-lg">wifi_off</span>
-            <span>Bağlantı yenileniyor — tank/pompa verileri ESKİ (doğrulanmamış) olabilir.</span>
+            <span>{t('santiye.panel.connectionLostWarning')}</span>
           </div>
         )}
 
@@ -140,7 +142,7 @@ const SiteOperatorPanelContent: React.FC = () => {
           <div data-testid="site-emergency-stopped-banner" className="bg-[#93000a]/15 border border-[#93000a]/50 rounded-xl p-4 flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center space-x-2.5 text-[#ffb4ab]">
               <span className="material-symbols-outlined text-xl">dangerous</span>
-              <span className="text-xs font-bold">ŞANTİYE ACİL DURDURULDU — {siteEmergencyStatus.blockedDeviceCount} cihaz bloke.</span>
+              <span className="text-xs font-bold">{t('santiye.panel.emergencyStoppedBanner', { count: siteEmergencyStatus.blockedDeviceCount })}</span>
             </div>
             <button
               data-testid="site-emergency-resume"
@@ -148,7 +150,7 @@ const SiteOperatorPanelContent: React.FC = () => {
               disabled={isStopActionBusy}
               className="px-4 py-2 bg-[#a1e8a2] hover:bg-[#bbf4bd] text-[#0d3811] font-black text-xs rounded-xl cursor-pointer disabled:opacity-50"
             >
-              {isStopActionBusy ? 'İşleniyor...' : 'Devam Ettir'}
+              {isStopActionBusy ? t('santiye.panel.processing') : t('santiye.panel.resume')}
             </button>
           </div>
         )}
@@ -160,9 +162,9 @@ const SiteOperatorPanelContent: React.FC = () => {
               <span className="material-symbols-outlined text-lg">info</span>
             </div>
             <div>
-              <p className="text-xs font-bold text-[#e5e2e1]">Saha İkmal & Pompa Yetkilisi Erişim Modu</p>
+              <p className="text-xs font-bold text-[#e5e2e1]">{t('santiye.panel.noticeTitle')}</p>
               <p className="text-[11px] text-[#d5c4ab]">
-                Bu panel sadece <strong>{activeSiteName}</strong> yakıt ikmalleri ve tank takibi içindir. Genel ayarlar için Firma Yetkilisi girişi gereklidir.
+                {t('santiye.panel.noticeDescriptionPrefix')} <strong>{activeSiteName}</strong> {t('santiye.panel.noticeDescriptionSuffix')}
               </p>
             </div>
           </div>
@@ -170,7 +172,7 @@ const SiteOperatorPanelContent: React.FC = () => {
             {!siteEmergencyStatus?.isStopped && (
               <div className="text-[11px] font-mono text-[#a1e8a2] bg-[#20201f] border border-[#353535] px-3 py-1 rounded-lg flex items-center space-x-2">
                 <span className="w-2 h-2 rounded-full bg-[#a1e8a2] animate-ping"></span>
-                <span>POMPA SOLENOİD: HAZIR</span>
+                <span>{t('santiye.panel.solenoidReady')}</span>
               </div>
             )}
             <button
@@ -180,7 +182,7 @@ const SiteOperatorPanelContent: React.FC = () => {
               className="px-4 py-3.5 bg-[#93000a] hover:bg-[#b5000d] text-[#ffdad6] font-black text-xs rounded-xl flex items-center space-x-1.5 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-base">emergency</span>
-              <span>ACİL DURDUR</span>
+              <span>{t('santiye.panel.emergencyStopButton')}</span>
             </button>
           </div>
         </div>
@@ -220,7 +222,7 @@ const SiteOperatorPanelContent: React.FC = () => {
 
       {/* Footer */}
       <footer className="text-center text-xs text-[#d5c4ab]/60 font-mono max-w-6xl w-full mx-auto py-4 border-t border-[#353535] select-none">
-        Akıllı Şantiye Saha İkmal Terminali © 2026 — Endüstriyel IoT Otomasyonu
+        {t('santiye.panel.footer')}
       </footer>
 
       {/* FE-811: Acil Durdurma Onay Diyaloğu — Teknik Not: "yanlışlıkla

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import { formatDateTime } from '../utils/format';
 import { inputClass } from './ui/form';
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onClose }) => {
+  const { t } = useTranslation();
   const { rfidDenylist, reportRfidCardLost, unblockRfidCardByUid, replaceRfidCardByUid } = useApp();
   const [mode, setMode] = useState<'VIEW' | 'REPORT' | 'REPLACE'>('VIEW');
   const [reportStatus, setReportStatus] = useState<'LOST' | 'BLOCKED'>('LOST');
@@ -57,18 +59,22 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
   };
 
   return (
-    <Modal icon="contactless" title="RFID Kart Durumu" onClose={onClose} sizeClass="max-w-md w-full space-y-5" testId="rfid-card-status-modal">
+    <Modal icon="contactless" title={t('components.rfidCardStatus.title')} onClose={onClose} sizeClass="max-w-md w-full space-y-5" testId="rfid-card-status-modal">
       <div className="text-xs font-mono text-[#d5c4ab] space-y-1">
-        <div className="flex justify-between"><span>Bağlı:</span><span className="text-[#e5e2e1] font-bold">{entityLabel}</span></div>
-        <div className="flex justify-between"><span>Kart UID:</span><span className="text-[#ffb77f] font-bold break-all">{cardUid}</span></div>
+        <div className="flex justify-between"><span>{t('components.rfidCardStatus.linkedTo')}</span><span className="text-[#e5e2e1] font-bold">{entityLabel}</span></div>
+        <div className="flex justify-between"><span>{t('components.rfidCardStatus.cardUid')}</span><span className="text-[#ffb77f] font-bold break-all">{cardUid}</span></div>
       </div>
 
       {blacklistEntry && (
         <div className="p-3 bg-[#ffb4ab]/10 border border-[#ffb4ab]/30 rounded-xl text-[11px] text-[#ffb4ab] font-mono space-y-1">
           <p className="font-bold">
-            Bu kart şu anda {blacklistEntry.status === 'LOST' ? 'KAYIP' : 'BLOKE'} olarak işaretli.
+            {t('components.rfidCardStatus.markedStatus', {
+              status: blacklistEntry.status === 'LOST'
+                ? t('components.rfidCardStatus.statusLost')
+                : t('components.rfidCardStatus.statusBlocked')
+            })}
           </p>
-          {blacklistEntry.reason && <p className="text-[#d5c4ab]">Gerekçe: {blacklistEntry.reason}</p>}
+          {blacklistEntry.reason && <p className="text-[#d5c4ab]">{t('components.rfidCardStatus.reasonDisplay', { reason: blacklistEntry.reason })}</p>}
           <p className="text-[#d5c4ab]/70">
             {formatDateTime(blacklistEntry.updated_at)}
           </p>
@@ -83,7 +89,7 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
               onClick={() => setMode('REPORT')}
               className="w-full px-4 py-2.5 bg-[#ffb4ab]/10 hover:bg-[#ffb4ab]/20 border border-[#ffb4ab]/30 text-[#ffb4ab] rounded-md text-xs font-bold cursor-pointer"
             >
-              Kayıp / Çalıntı Bildir
+              {t('components.rfidCardStatus.reportLostOrStolen')}
             </button>
           ) : (
             <button
@@ -92,7 +98,7 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
               disabled={isBusy}
               className="w-full px-4 py-2.5 bg-[#a1e8a2]/10 hover:bg-[#a1e8a2]/20 border border-[#a1e8a2]/30 text-[#a1e8a2] rounded-md text-xs font-bold cursor-pointer disabled:opacity-40"
             >
-              {isBusy ? 'İşleniyor...' : 'Blokeyi Kaldır (Kart Bulundu)'}
+              {isBusy ? t('components.rfidCardStatus.processing') : t('components.rfidCardStatus.unblockCard')}
             </button>
           )}
           <button
@@ -100,7 +106,7 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
             onClick={() => setMode('REPLACE')}
             className="w-full px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer"
           >
-            Kartı Değiştir
+            {t('components.rfidCardStatus.replaceCard')}
           </button>
         </div>
       )}
@@ -112,32 +118,32 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
               onClick={() => setReportStatus('LOST')}
               className={`flex-1 px-3 py-2 rounded-md text-xs font-bold cursor-pointer transition-colors ${reportStatus === 'LOST' ? 'bg-[#ffb4ab] text-[#412d00]' : 'bg-[#20201f] text-[#d5c4ab]'}`}
             >
-              Kayıp
+              {t('components.rfidCardStatus.lostOption')}
             </button>
             <button
               onClick={() => setReportStatus('BLOCKED')}
               className={`flex-1 px-3 py-2 rounded-md text-xs font-bold cursor-pointer transition-colors ${reportStatus === 'BLOCKED' ? 'bg-[#ffb4ab] text-[#412d00]' : 'bg-[#20201f] text-[#d5c4ab]'}`}
             >
-              Çalıntı / Bloke
+              {t('components.rfidCardStatus.stolenBlockedOption')}
             </button>
           </div>
           <input
             type="text"
             data-testid="rfid-card-reason-input"
-            placeholder="Gerekçe (opsiyonel)"
+            placeholder={t('components.rfidCardStatus.reasonPlaceholder')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             className={inputClass}
           />
           <div className="flex items-center justify-between pt-1">
-            <button onClick={() => setMode('VIEW')} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer">← Geri</button>
+            <button onClick={() => setMode('VIEW')} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer">{t('components.rfidCardStatus.back')}</button>
             <button
               data-testid="rfid-card-report-confirm"
               onClick={handleReport}
               disabled={isBusy}
               className="px-5 py-2 bg-[#ffb4ab] hover:bg-[#ffcdc4] text-[#412d00] rounded-md text-xs font-black cursor-pointer disabled:opacity-40"
             >
-              {isBusy ? 'İşleniyor...' : 'Bildir'}
+              {isBusy ? t('components.rfidCardStatus.processing') : t('components.rfidCardStatus.reportSubmit')}
             </button>
           </div>
         </div>
@@ -146,26 +152,26 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
       {mode === 'REPLACE' && (
         <div className="space-y-3 pt-2">
           <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
-            Eski kart (yukarıdaki UID) otomatik olarak iptal edilir (REPLACED); geçmiş ikmal kayıtları korunur.
+            {t('components.rfidCardStatus.replaceNotice')}
           </p>
           <input
             type="text"
             data-testid="rfid-card-new-uid-input"
-            placeholder="Yeni kart UID"
+            placeholder={t('components.rfidCardStatus.newUidPlaceholder')}
             value={newCardUid}
             onChange={(e) => setNewCardUid(e.target.value)}
             autoFocus
             className={inputClass}
           />
           <div className="flex items-center justify-between pt-1">
-            <button onClick={() => setMode('VIEW')} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer">← Geri</button>
+            <button onClick={() => setMode('VIEW')} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer">{t('components.rfidCardStatus.back')}</button>
             <button
               data-testid="rfid-card-replace-confirm"
               onClick={handleReplace}
               disabled={isBusy || !newCardUid.trim()}
               className="px-5 py-2 bg-[#ffb800] hover:bg-[#ffdca1] text-[#412d00] rounded-md text-xs font-black cursor-pointer disabled:opacity-40"
             >
-              {isBusy ? 'İşleniyor...' : 'Değiştir'}
+              {isBusy ? t('components.rfidCardStatus.processing') : t('components.rfidCardStatus.replaceSubmit')}
             </button>
           </div>
         </div>

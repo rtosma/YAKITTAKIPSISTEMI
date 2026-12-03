@@ -1,4 +1,5 @@
 import React, { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
 
 /** Modal formlarındaki metin/seçim girişlerinin ortak görünümü. */
@@ -46,17 +47,20 @@ export const SiteSelect: React.FC<SiteSelectProps> = ({ value, onChange, sites, 
 };
 
 /** Form altı: İptal + Kaydet. */
-export const FormActions: React.FC<{ onCancel: () => void; submitLabel: ReactNode; testId?: string }> = ({ onCancel, submitLabel, testId }) => (
-  <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
-    <button type="button" onClick={onCancel} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold">
-      İptal
-    </button>
-    <button
-      type="submit"
-      data-testid={testId}
-      className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
-    >
-      {submitLabel}
-    </button>
-  </div>
-);
+export const FormActions: React.FC<{ onCancel: () => void; submitLabel: ReactNode; testId?: string }> = ({ onCancel, submitLabel, testId }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
+      <button type="button" onClick={onCancel} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold">
+        {t('components.form.cancel')}
+      </button>
+      <button
+        type="submit"
+        data-testid={testId}
+        className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
+      >
+        {submitLabel}
+      </button>
+    </div>
+  );
+};

@@ -99,10 +99,15 @@ for (const r of priceRows) {
 }
 check(`Fiyat tablosu koddaki değerlerle AYNI: ${priceRows.length}/${modNames.length} modülün aylık liste fiyatı ve hangi pakette dahil olduğu (db/admin/packages.ts); ana paket bedeli için rakam UYDURULMAZ ("teklifle belirlenir")`, priceRows.length === modNames.length && modNames.length === 6 && priceBad.length === 0 && /teklifle belirlenir/.test(md) && /ana bedeli/.test(md), `sapma=[${priceBad}]`);
 
-// ── Menü adları / demo ─────────────────────────────────────────────────────────
+// ── Menü adları / demo (FE-820: sözlükten + layout anahtarından) ──────────────
 const layout = read('frontend/src/layouts/CustomerLayout.tsx');
+const trDict = JSON.parse(read('frontend/src/i18n/locales/tr.json'));
+const trNav = trDict?.layout?.nav ?? {};
 const menu = ['Genel Bakış', 'Tank Durumu', 'Yakıt Hareketleri', 'Araç Yönetimi', 'Şoför Yönetimi', 'Şantiye Yönetimi'];
-check('Panel menü adları, gerçek arayüzdekiyle AYNI (Genel Bakış, Tank Durumu, Yakıt Hareketleri, Araç/Şoför/Şantiye Yönetimi) — sunucu ekranda görmediği bir ad söylemez', menu.every((l) => layout.includes(`label: '${l}'`) && md.includes(l)), `eksik=[${menu.filter((l) => !layout.includes(`label: '${l}'`) || !md.includes(l))}]`);
+const hasMenuLabel = (l) =>
+  layout.includes(`label: '${l}'`) ||
+  Object.entries(trNav).some(([k, v]) => v === l && layout.includes(`layout.nav.${k}`));
+check('Panel menü adları, gerçek arayüzdekiyle AYNI (Genel Bakış, Tank Durumu, Yakıt Hareketleri, Araç/Şoför/Şantiye Yönetimi) — sunucu ekranda görmediği bir ad söylemez', menu.every((l) => hasMenuLabel(l) && md.includes(l)), `eksik=[${menu.filter((l) => !hasMenuLabel(l) || !md.includes(l))}]`);
 
 const demoRows = [...md.matchAll(/^\| \*\*(D\d)\*\* \| (.+?) \| (.+?) \| (.+?) \|$/gm)];
 const script = read('scripts/demo-provasi.mjs');

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ShowToast } from '../../../context/appContextTypes';
 import { useEscapeToClose } from '../../../hooks/useEscapeToClose';
 import { fetchVehicleMeterReadings, formatSuspicionDetail, recordMeterReading } from '../../../hooks/useMeterReadings';
+import { t } from '../../../i18n';
 import { MeterReading, Vehicle } from '../../../types';
 
 interface UseMeterHistoryDeps {
@@ -34,7 +35,7 @@ export function useMeterHistory({ showToast, loadMissing, periodLabel }: UseMete
     try {
       setHistoryRecords(await fetchVehicleMeterReadings(vehicle.id));
     } catch (err: any) {
-      showToast(`Geçmiş getirilirken hata: ${err.message}`, 'error');
+      showToast(t('customer.meterReadings.history.loadErrorToast', { message: err.message }), 'error');
     } finally {
       setIsLoadingHistory(false);
     }
@@ -52,7 +53,7 @@ export function useMeterHistory({ showToast, loadMissing, periodLabel }: UseMete
         correctsReadingId: reading.id,
         overrideReason
       });
-      showToast('Düzeltme kaydedildi — önceki kayıt geçmişte korunuyor.');
+      showToast(t('customer.meterReadings.history.correctionSavedToast'));
       setCorrectingReadingId(null);
       setCorrectionValue('');
       setCorrectionSuspicion(null);
@@ -63,7 +64,7 @@ export function useMeterHistory({ showToast, loadMissing, periodLabel }: UseMete
       if (err.details?.error === 'METER_READING_SUSPICIOUS') {
         setCorrectionSuspicion({ reasons: err.details.reasons, detail: formatSuspicionDetail(err.details.detail) });
       } else {
-        showToast(`Düzeltme kaydedilirken hata: ${err.message}`, 'error');
+        showToast(t('customer.meterReadings.history.correctionErrorToast', { message: err.message }), 'error');
       }
     } finally {
       setIsSavingCorrection(false);

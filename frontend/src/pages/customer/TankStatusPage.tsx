@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
 import { TankGauge } from '../../components/TankGauge';
 import { Tank, StrappingUploadError } from '../../types';
@@ -8,6 +9,7 @@ import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../.
 import { Modal } from '../../components/ui/Modal';
 
 export const TankStatusPage: React.FC = () => {
+  const { t } = useTranslation();
   const { tanks, selectedSiteFilter, tankRefreshKey, triggerTankRefresh, addTank, updateTank, deleteTank, currentCompany, isManagerMode, currentUser, sites, isSocketConnected, uploadTankStrappingTable } = useApp();
 
   // FE-809 AC: "Strapping table yüklemesi hata raporuyla birlikte çalışmalıdır."
@@ -64,7 +66,7 @@ export const TankStatusPage: React.FC = () => {
 
   const filteredTanks = selectedSiteFilter === 'TÜMÜ'
     ? tanks
-    : tanks.filter(t => t.siteName === selectedSiteFilter);
+    : tanks.filter(tank => tank.siteName === selectedSiteFilter);
 
   const handleOpenAddModal = () => {
     setTankName('');
@@ -128,12 +130,12 @@ export const TankStatusPage: React.FC = () => {
   // Ekle ve Düzenle formlarının ortak alanları.
   const siteAndCapacityFields = (
     <>
-      <Field label="Bağlı Şantiye">
+      <Field label={t('customer.tanks.form.siteLabel')}>
         <SiteSelect value={siteName} onChange={setSiteName} sites={availableSites} />
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Maksimum Kapasite (L)">
+        <Field label={t('customer.tanks.form.capacityLabel')}>
           <input
             type="number"
             value={capacityLiters}
@@ -142,7 +144,7 @@ export const TankStatusPage: React.FC = () => {
             required
           />
         </Field>
-        <Field label="Mevcut Seviye (L)">
+        <Field label={t('customer.tanks.form.currentLevelLabel')}>
           <input
             type="number"
             value={currentLevelLiters}
@@ -164,7 +166,7 @@ export const TankStatusPage: React.FC = () => {
       {!isSocketConnected && (
         <div className="bg-[#93000a]/10 border border-[#93000a]/40 rounded-xl p-3.5 flex items-center gap-2.5 text-xs font-bold text-[#ffb4ab]">
           <span className="material-symbols-outlined text-lg">wifi_off</span>
-          <span>Canlı bağlantı kesik — aşağıdaki tank seviyeleri ESKİ (doğrulanmamış) olabilir.</span>
+          <span>{t('customer.tanks.staleDataBanner')}</span>
         </div>
       )}
 
@@ -172,13 +174,13 @@ export const TankStatusPage: React.FC = () => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-[#1c1b1b] border border-[#514532]/25 p-6 md:p-8 rounded-xl">
         <div className="space-y-1.5">
           <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">
-            TELEMETRİ & DEPO YÖNETİMİ
+            {t('customer.tanks.eyebrow')}
           </span>
           <h1 className="text-2xl md:text-3xl font-black text-[#e5e2e1] uppercase tracking-tight">
-            TANK VE REZERV DURUMU
+            {t('customer.tanks.title')}
           </h1>
           <p className="text-sm text-[#d5c4ab]">
-            Depolama ünitelerinin anlık doluluk oranları ve rezerv takibi.
+            {t('customer.tanks.subtitle')}
           </p>
         </div>
 
@@ -189,7 +191,7 @@ export const TankStatusPage: React.FC = () => {
             className="px-4 py-2.5 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#e5e2e1] hover:text-[#ffdca1] rounded-md text-xs font-bold transition-colors flex items-center space-x-2 cursor-pointer"
           >
             <span className="material-symbols-outlined text-base">refresh</span>
-            <span>Verileri Yenile</span>
+            <span>{t('customer.tanks.refreshButton')}</span>
           </button>
 
           <button
@@ -197,7 +199,7 @@ export const TankStatusPage: React.FC = () => {
             className="px-5 py-2.5 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] hover:from-[#ffdca1] hover:to-[#ffb77f] text-[#412d00] rounded-md text-xs font-black transition-all flex items-center space-x-2 shadow-sm cursor-pointer"
           >
             <span className="material-symbols-outlined text-base font-bold">add</span>
-            <span>+ Yeni Tank Ekle</span>
+            <span>{t('customer.tanks.addButton')}</span>
           </button>
         </div>
       </div>
@@ -213,7 +215,7 @@ export const TankStatusPage: React.FC = () => {
             siteFilter={selectedSiteFilter}
             refreshKey={tankRefreshKey}
             onEdit={handleOpenEditModal}
-            onDelete={(t) => setDeletingTank(t)}
+            onDelete={(item) => setDeletingTank(item)}
             onUploadStrapping={openStrappingModal}
           />
         ))}
@@ -222,9 +224,9 @@ export const TankStatusPage: React.FC = () => {
           <div className="col-span-full">
             <EmptyState
               icon="oil_barrel"
-              title={tanks.length === 0 ? 'Henüz tank eklenmedi.' : 'Bu şantiyeye kayıtlı tank bulunamadı.'}
-              description={tanks.length === 0 ? 'İlk tankınızı ekleyerek başlayın.' : undefined}
-              actionLabel={tanks.length === 0 ? 'İlk Tankınızı Ekleyin' : undefined}
+              title={tanks.length === 0 ? t('customer.tanks.empty.noTanksTitle') : t('customer.tanks.empty.noMatchesTitle')}
+              description={tanks.length === 0 ? t('customer.tanks.empty.noTanksDescription') : undefined}
+              actionLabel={tanks.length === 0 ? t('customer.tanks.empty.addFirstAction') : undefined}
               onAction={tanks.length === 0 ? handleOpenAddModal : undefined}
               testId="tanks-empty"
             />
@@ -234,14 +236,14 @@ export const TankStatusPage: React.FC = () => {
 
       {/* MODAL 1: ADD TANK */}
       {isAddModalOpen && (
-        <Modal icon="database" title="Yeni Tank Ekle" onClose={() => setIsAddModalOpen(false)}>
+        <Modal icon="database" title={t('customer.tanks.addModal.title')} onClose={() => setIsAddModalOpen(false)}>
           <form onSubmit={handleSaveAddTank} className="space-y-4">
-            <Field label="Tank Adı">
+            <Field label={t('customer.tanks.form.tankNameLabel')}>
               <input
                 type="text"
                 value={tankName}
                 onChange={(e) => setTankName(e.target.value)}
-                placeholder="örn. B Şantiyesi Tankı"
+                placeholder={t('customer.tanks.form.tankNamePlaceholder')}
                 className={inputClass}
                 required
               />
@@ -249,27 +251,27 @@ export const TankStatusPage: React.FC = () => {
 
             {siteAndCapacityFields}
 
-            <Field label="Yakıt Türü">
+            <Field label={t('customer.tanks.form.fuelTypeLabel')}>
               <select
                 value={fuelType}
                 onChange={(e) => setFuelType(e.target.value as any)}
                 className={inputClass}
               >
-                <option value="Motorin (Euro Diesel)">Motorin (Euro Diesel)</option>
-                <option value="Benzin (95)">Benzin (95)</option>
+                <option value="Motorin (Euro Diesel)">{t('customer.tanks.fuelTypes.diesel')}</option>
+                <option value="Benzin (95)">{t('customer.tanks.fuelTypes.gasoline')}</option>
               </select>
             </Field>
 
-            <FormActions onCancel={() => setIsAddModalOpen(false)} submitLabel="Kaydet" />
+            <FormActions onCancel={() => setIsAddModalOpen(false)} submitLabel={t('customer.tanks.addModal.submit')} />
           </form>
         </Modal>
       )}
 
       {/* MODAL 2: EDIT TANK */}
       {editingTank && (
-        <Modal icon="edit" title="Tank Düzenle" onClose={() => setEditingTank(null)}>
+        <Modal icon="edit" title={t('customer.tanks.editModal.title')} onClose={() => setEditingTank(null)}>
           <form onSubmit={handleSaveEditTank} className="space-y-4">
-            <Field label="Tank Adı">
+            <Field label={t('customer.tanks.form.tankNameLabel')}>
               <input
                 type="text"
                 value={tankName}
@@ -281,7 +283,7 @@ export const TankStatusPage: React.FC = () => {
 
             {siteAndCapacityFields}
 
-            <FormActions onCancel={() => setEditingTank(null)} submitLabel="Güncelle" />
+            <FormActions onCancel={() => setEditingTank(null)} submitLabel={t('customer.tanks.editModal.submit')} />
           </form>
         </Modal>
       )}
@@ -289,33 +291,37 @@ export const TankStatusPage: React.FC = () => {
       {/* MODAL 3: CONFIRM DELETE TANK */}
       {deletingTank && (
         <ConfirmDialog
-          title="Tank Silinsin mi?"
-          confirmLabel="Sil ve Kaldır"
+          title={t('customer.tanks.deleteModal.title')}
+          confirmLabel={t('customer.tanks.deleteModal.confirm')}
           onCancel={() => setDeletingTank(null)}
           onConfirm={handleConfirmDelete}
         >
-          <span className="font-bold text-[#e5e2e1]">{deletingTank.name}</span> kaydı silinecektir. Bu işlem geri alınamaz.
+          <Trans
+            i18nKey="customer.tanks.deleteModal.description"
+            values={{ name: deletingTank.name }}
+            components={{ name: <span className="font-bold text-[#e5e2e1]" /> }}
+          />
         </ConfirmDialog>
       )}
 
       {/* MODAL 4: UPLOAD STRAPPING TABLE (FE-809) */}
       {strappingTank && (
-        <Modal icon="upload_file" title={<>Daldırma Cetveli Yükle — {strappingTank.name}</>} onClose={() => setStrappingTank(null)} sizeClass="max-w-lg w-full space-y-4" testId="strapping-upload-modal">
+        <Modal icon="upload_file" title={t('customer.tanks.strappingModal.title', { name: strappingTank.name })} onClose={() => setStrappingTank(null)} sizeClass="max-w-lg w-full space-y-4" testId="strapping-upload-modal">
           {strappingSuccess ? (
             <div className="space-y-4 text-center py-4">
               <span className="material-symbols-outlined text-4xl text-[#a1e8a2]">check_circle</span>
-              <p className="text-sm text-[#e5e2e1] font-bold">Cetvel başarıyla kaydedildi.</p>
+              <p className="text-sm text-[#e5e2e1] font-bold">{t('customer.tanks.strappingModal.successMessage')}</p>
               <button
                 onClick={() => setStrappingTank(null)}
                 className="px-5 py-2.5 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black cursor-pointer"
               >
-                Kapat
+                {t('customer.tanks.strappingModal.close')}
               </button>
             </div>
           ) : (
             <div className="space-y-4">
               <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
-                Format: her satır "mm,litre" (veya ";" ile) — mm KESİN ARTAN, litre AZALMAYAN olmalı. İlk satır başlık olabilir, "#" ile başlayan satırlar yorum sayılır.
+                {t('customer.tanks.strappingModal.formatHint')}
               </p>
               <input
                 type="file"
@@ -328,17 +334,17 @@ export const TankStatusPage: React.FC = () => {
                 data-testid="strapping-csv-textarea"
                 value={strappingCsv}
                 onChange={(e) => setStrappingCsv(e.target.value)}
-                placeholder={'mm,litre\n0,0\n500,1250\n1000,2600\n...'}
+                placeholder={t('customer.tanks.strappingModal.csvPlaceholder')}
                 rows={6}
                 className={monoInputClass}
               />
 
               {strappingErrors && strappingErrors.length > 0 && (
                 <div data-testid="strapping-error-report" className="bg-[#93000a]/10 border border-[#93000a]/40 rounded-md p-3 space-y-1.5 max-h-40 overflow-y-auto">
-                  <p className="text-[11px] font-bold text-[#ffb4ab]">{strappingErrors.length} satırda hata bulundu:</p>
+                  <p className="text-[11px] font-bold text-[#ffb4ab]">{t('customer.tanks.strappingModal.errorCount', { count: strappingErrors.length })}</p>
                   {strappingErrors.map((err, i) => (
                     <p key={i} className="text-[10px] text-[#ffb4ab] font-mono">
-                      {err.row > 0 ? `Satır ${err.row}: ` : ''}{err.message}
+                      {err.row > 0 ? t('customer.tanks.strappingModal.rowErrorPrefix', { row: err.row }) : ''}{err.message}
                     </p>
                   ))}
                 </div>
@@ -350,7 +356,7 @@ export const TankStatusPage: React.FC = () => {
                   onClick={() => setStrappingTank(null)}
                   className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer"
                 >
-                  İptal
+                  {t('customer.tanks.strappingModal.cancel')}
                 </button>
                 <button
                   type="button"
@@ -359,7 +365,7 @@ export const TankStatusPage: React.FC = () => {
                   disabled={isUploadingStrapping || !strappingCsv.trim()}
                   className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black cursor-pointer disabled:opacity-40"
                 >
-                  {isUploadingStrapping ? 'Yükleniyor...' : 'Yükle'}
+                  {isUploadingStrapping ? t('customer.tanks.strappingModal.uploading') : t('customer.tanks.strappingModal.upload')}
                 </button>
               </div>
             </div>

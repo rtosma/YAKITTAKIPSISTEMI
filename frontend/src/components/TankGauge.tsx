@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Tank } from '../types';
 import { formatNumber, formatLiters } from '../utils/format';
@@ -27,6 +28,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
   onDelete,
   onUploadStrapping
 }) => {
+  const { t } = useTranslation();
   const [displayLiters, setDisplayLiters] = useState(0);
   const [displayPct, setDisplayPct] = useState(0);
 
@@ -85,7 +87,11 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
     return 'bg-gradient-to-t from-[#6b4c00] via-[#ffb800] to-[#ffdca1]';
   };
 
-  const statusLabel = isCritical ? 'Kritik' : isWarning ? 'Uyarı' : 'Normal';
+  const statusLabel = isCritical
+    ? t('components.tankGauge.statusCritical')
+    : isWarning
+      ? t('components.tankGauge.statusWarning')
+      : t('components.tankGauge.statusNormal');
 
   const staggerDelaySec = (index * 100) / 1000;
 
@@ -110,7 +116,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
             <div className="h-1 w-full bg-white/40 rounded-t-full" />
           </motion.div>
           <div className="absolute inset-0 flex items-center justify-center font-mono font-black text-xs text-[#e5e2e1] drop-shadow-md z-10">
-            %{displayPct}
+            {t('components.tankGauge.percentValue', { value: displayPct })}
           </div>
         </div>
 
@@ -157,7 +163,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
           {onUploadStrapping && (
             <button
               onClick={() => onUploadStrapping(tank)}
-              title="Daldırma Cetveli (Strapping Table) Yükle"
+              title={t('components.tankGauge.uploadStrappingTitle')}
               data-testid="tank-strapping-upload-open"
               className="p-1.5 text-[#d5c4ab] hover:text-[#a1e8a2] hover:bg-[#353535] rounded-md transition-colors cursor-pointer"
             >
@@ -167,7 +173,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
           {onEdit && (
             <button
               onClick={() => onEdit(tank)}
-              title="Tank Detayları / Düzenle"
+              title={t('components.tankGauge.editTankTitle')}
               className="p-1.5 text-[#d5c4ab] hover:text-[#ffdca1] hover:bg-[#353535] rounded-md transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-base">database</span>
@@ -176,7 +182,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
           {onDelete && (
             <button
               onClick={() => onDelete(tank)}
-              title="Tankı Sil"
+              title={t('components.tankGauge.deleteTankTitle')}
               className="p-1.5 text-[#d5c4ab] hover:text-[#ffb4ab] hover:bg-[#93000a]/30 rounded-md transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-base">delete</span>
@@ -193,7 +199,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
         <p className="text-xs font-mono text-[#d5c4ab] mt-1 flex items-center space-x-2">
           <span>{tank.fuelType}</span>
           <span>•</span>
-          <span className="text-[#a1e8a2] font-semibold">{tank.temperatureC}°C</span>
+          <span className="text-[#a1e8a2] font-semibold">{t('components.tankGauge.temperatureValue', { value: tank.temperatureC })}</span>
         </p>
       </div>
 
@@ -210,7 +216,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
               <div key={val} className="flex items-center justify-between w-full">
                 <div className="w-4 h-[1px] bg-[#514532]/40" />
                 <div className="h-[1px] flex-1 mx-2 bg-[#514532]/20" />
-                <span className="font-bold text-[9px]">%{val}</span>
+                <span className="font-bold text-[9px]">{t('components.tankGauge.percentValue', { value: val })}</span>
               </div>
             ))}
           </div>
@@ -231,7 +237,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
 
           {/* Center percentage display */}
           <div className="absolute inset-0 flex items-center justify-center font-mono font-black text-2xl text-[#e5e2e1] drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] z-30">
-            %{displayPct}
+            {t('components.tankGauge.percentValue', { value: displayPct })}
           </div>
         </div>
       </div>
@@ -242,7 +248,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
         <div className="space-y-2">
           <div>
             <span className="text-[10px] text-[#d5c4ab] font-semibold block uppercase tracking-wider">
-              MEVCUT MİKTAR
+              {t('components.tankGauge.currentAmount')}
             </span>
             <span className="text-base font-black text-[#e5e2e1] group-hover:text-[#ffdca1] transition-colors">
               {formatLiters(displayLiters, 0)}
@@ -250,7 +256,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
           </div>
           <div>
             <span className="text-[10px] text-[#d5c4ab] font-semibold block uppercase tracking-wider">
-              SON DOLUM
+              {t('components.tankGauge.lastRefill')}
             </span>
             <span className="text-xs text-[#e5e2e1] font-bold">
               {tank.lastRefillDate}
@@ -262,7 +268,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
         <div className="space-y-2 text-right">
           <div>
             <span className="text-[10px] text-[#d5c4ab] font-semibold block uppercase tracking-wider">
-              KAPASİTE
+              {t('components.tankGauge.capacity')}
             </span>
             <span className="text-base font-black text-[#e5e2e1]">
               {formatLiters(tank.capacityLiters, 0)}
@@ -270,7 +276,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
           </div>
           <div>
             <span className="text-[10px] text-[#d5c4ab] font-semibold block uppercase tracking-wider">
-              DURUM
+              {t('components.tankGauge.status')}
             </span>
             <span className={`inline-block text-xs font-black uppercase ${
               isCritical ? 'text-[#ffb4ab]' : isWarning ? 'text-[#ffb77f]' : 'text-[#ffdca1]'

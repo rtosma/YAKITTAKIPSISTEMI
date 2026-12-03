@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { formatLiters } from '../../../utils/format';
 
 interface TransactionsHeaderProps {
@@ -10,17 +11,19 @@ interface TransactionsHeaderProps {
 }
 
 export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFilteredLiters, handleExportExcel, isExportingFormat, totalCount, handleExportReport }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-[#1c1b1b] border border-[#514532]/25 p-6 rounded-xl">
       <div className="space-y-1">
         <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">
-          DEBİMETRE TELEMETRİ KAYITLARI
+          {t('customer.transactions.header.eyebrow')}
         </span>
         <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-tight">
-          YAKIT HAREKETLERİ & İKMAL LOGLARI
+          {t('customer.transactions.header.title')}
         </h1>
         <p className="text-xs text-[#d5c4ab]">
-          Pompalardan çekilen anlık yakıt litreleri, RFID kimlik doğrulamaları ve debimetre verileri.
+          {t('customer.transactions.header.subtitle')}
         </p>
       </div>
 
@@ -29,7 +32,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
         <div className="bg-[#0e0e0e] border border-[#514532]/30 px-4 py-2.5 rounded-md flex items-center space-x-3">
           <span className="material-symbols-outlined text-[#ffdca1] text-xl">water_drop</span>
           <div>
-            <span className="text-[10px] text-[#d5c4ab] font-mono block">FİLTRELENEN TOPLAM HACMİ</span>
+            <span className="text-[10px] text-[#d5c4ab] font-mono block">{t('customer.transactions.header.filteredTotalVolume')}</span>
             <span className="text-lg font-black font-mono text-[#e5e2e1]">
               {formatLiters(totalFilteredLiters)}
             </span>
@@ -47,12 +50,12 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
             {isExportingFormat === 'xlsx' ? (
               <>
                 <span className="w-4 h-4 border-2 border-[#412d00] border-t-transparent rounded-full animate-spin" />
-                <span>Hazırlanıyor...</span>
+                <span>{t('customer.transactions.header.preparing')}</span>
               </>
             ) : (
               <>
                 <span className="material-symbols-outlined text-base">download</span>
-                <span>Excel</span>
+                <span>{t('customer.transactions.header.exportExcel')}</span>
               </>
             )}
           </button>
@@ -67,7 +70,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
             ) : (
               <span className="material-symbols-outlined text-base">description</span>
             )}
-            <span>CSV</span>
+            <span>{t('customer.transactions.header.exportCsv')}</span>
           </button>
           <button
             data-testid="export-pdf"
@@ -80,7 +83,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
             ) : (
               <span className="material-symbols-outlined text-base">picture_as_pdf</span>
             )}
-            <span>PDF</span>
+            <span>{t('customer.transactions.header.exportPdf')}</span>
           </button>
         </div>
       </div>

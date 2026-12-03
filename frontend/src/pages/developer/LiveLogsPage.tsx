@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
 
 // FE-806 Kapsam: "seviye/tenant/cihaz filtreleri." "Tenant" filtresi
@@ -11,6 +12,7 @@ import { useApp } from '../../context/AppContext';
 const ALL = 'HEPSİ';
 
 export const LiveLogsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { hardwareLogs, isLogStreamActive, setIsLogStreamActive, clearHardwareLogs } = useApp();
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const [levelFilter, setLevelFilter] = useState<string>(ALL);
@@ -36,13 +38,13 @@ export const LiveLogsPage: React.FC = () => {
       <div className="bg-[#1c1b1b] border border-[#353535] p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="text-[10px] font-mono text-[#ffb77f] font-bold uppercase tracking-widest">
-            SİSTEM TELEMETRİSİ
+            {t('developer.liveLogs.eyebrow')}
           </span>
           <h2 className="text-xl font-extrabold text-[#e5e2e1] uppercase mt-0.5">
-            Tam Ekran Canlı IoT Log Akışı
+            {t('developer.liveLogs.title')}
           </h2>
           <p className="text-xs text-[#d5c4ab] mt-1">
-            MQTT Broker, RFID Okuyucu ve Debimetre PUMP akış eventlerinin milisaniye detaylı log kaydı
+            {t('developer.liveLogs.subtitle')}
           </p>
         </div>
 
@@ -53,13 +55,13 @@ export const LiveLogsPage: React.FC = () => {
               isLogStreamActive ? 'bg-[#a1e8a2] text-[#412d00]' : 'bg-[#20201f] text-[#d5c4ab] border border-[#353535]'
             }`}
           >
-            {isLogStreamActive ? 'AKISI DURDUR' : 'AKISI BAŞLAT'}
+            {isLogStreamActive ? t('developer.liveLogs.stopStream') : t('developer.liveLogs.startStream')}
           </button>
           <button
             onClick={clearHardwareLogs}
             className="px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#353535] text-[#d5c4ab] rounded-xl text-xs font-bold font-mono cursor-pointer"
           >
-            Terminali Temizle
+            {t('developer.liveLogs.clearTerminal')}
           </button>
         </div>
       </div>
@@ -67,26 +69,26 @@ export const LiveLogsPage: React.FC = () => {
       {/* Filtreler — FE-806 Kapsam: "seviye/tenant/cihaz filtreleri" */}
       <div className="bg-[#1c1b1b] border border-[#353535] p-4 rounded-xl flex flex-wrap items-center gap-3 font-mono text-xs">
         <label className="flex items-center space-x-2 text-[#d5c4ab]">
-          <span>Seviye:</span>
+          <span>{t('developer.liveLogs.levelFilterLabel')}</span>
           <select
             data-testid="log-filter-level"
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value)}
             className="bg-[#131313] border border-[#353535] text-[#e5e2e1] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#ffdca1]"
           >
-            <option value={ALL}>{ALL}</option>
+            <option value={ALL}>{t('developer.liveLogs.allOption')}</option>
             {knownLevels.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </label>
         <label className="flex items-center space-x-2 text-[#d5c4ab]">
-          <span>Cihaz:</span>
+          <span>{t('developer.liveLogs.deviceFilterLabel')}</span>
           <select
             data-testid="log-filter-device"
             value={deviceFilter}
             onChange={(e) => setDeviceFilter(e.target.value)}
             className="bg-[#131313] border border-[#353535] text-[#e5e2e1] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#ffdca1]"
           >
-            <option value={ALL}>{ALL}</option>
+            <option value={ALL}>{t('developer.liveLogs.allOption')}</option>
             {knownDevices.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         </label>
@@ -96,7 +98,7 @@ export const LiveLogsPage: React.FC = () => {
       <div className="bg-[#0e0e0e] border border-[#353535] rounded-2xl p-6 font-mono text-xs space-y-3 min-h-[500px] shadow-2xl">
         <div className="pb-3 border-b border-[#353535] text-[#a1e8a2] font-bold flex justify-between">
           <span>ROOT@AKILLI-SANTIYE-MQTT-BROKER:~$ tail -f /var/log/iot-telemetry.log</span>
-          <span data-testid="log-count">LOG SAYISI: {filteredLogs.length} / {hardwareLogs.length} (tampon sınırı: 500)</span>
+          <span data-testid="log-count">{t('developer.liveLogs.logCount', { filtered: filteredLogs.length, total: hardwareLogs.length, bufferLimit: 500 })}</span>
         </div>
 
         <div className="space-y-2 leading-relaxed" data-testid="log-terminal-lines">

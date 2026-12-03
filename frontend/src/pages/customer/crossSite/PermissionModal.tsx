@@ -1,4 +1,5 @@
 import React, { Dispatch, FormEvent, SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Field } from '../../../components/ui/form';
 import { Company, Vehicle } from '../../../types';
 
@@ -27,13 +28,14 @@ export const PermissionModal: React.FC<PermissionModalProps> = ({
   allowedLiters,
   setAllowedLiters
 }) => {
+  const { t } = useTranslation();
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
       <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 max-w-md w-full space-y-6">
         <div className="flex items-center justify-between border-b border-[#353535] pb-4">
           <h3 className="text-base font-extrabold text-[#e5e2e1] uppercase tracking-wider flex items-center space-x-2">
             <span className="material-symbols-outlined text-[#ffdca1]">add_moderator</span>
-            <span>Çapraz Şantiye Yetkisi Ver</span>
+            <span>{t('customer.crossSite.permissionModal.title')}</span>
           </h3>
           <button onClick={() => setIsModalOpen(false)} className="text-[#d5c4ab] hover:text-[#e5e2e1]">
             <span className="material-symbols-outlined">close</span>
@@ -41,7 +43,7 @@ export const PermissionModal: React.FC<PermissionModalProps> = ({
         </div>
 
         <form onSubmit={handleCreatePermission} className="space-y-4">
-          <Field label="Araç Plakası">
+          <Field label={t('customer.crossSite.permissionModal.vehiclePlate')}>
             <select
               data-testid="crosssite-plate-select"
               value={selectedPlate}
@@ -54,7 +56,7 @@ export const PermissionModal: React.FC<PermissionModalProps> = ({
             </select>
           </Field>
 
-          <Field label="İkmal Yapacağı Şantiye">
+          <Field label={t('customer.crossSite.permissionModal.targetSite')}>
             <select
               data-testid="crosssite-target-select"
               value={targetSite}
@@ -67,7 +69,7 @@ export const PermissionModal: React.FC<PermissionModalProps> = ({
             </select>
           </Field>
 
-          <Field label="İzin Verilen Miktar (Litre)">
+          <Field label={t('customer.crossSite.permissionModal.allowedLiters')}>
             <input
               type="number"
               data-testid="crosssite-liters-input"
@@ -86,14 +88,14 @@ export const PermissionModal: React.FC<PermissionModalProps> = ({
               onClick={() => setIsModalOpen(false)}
               className="px-4 py-2.5 bg-[#20201f] text-[#d5c4ab] rounded-xl text-xs font-bold"
             >
-              İptal
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               data-testid="crosssite-save"
               className="px-5 py-2.5 bg-[#ffdca1] text-[#412d00] rounded-xl text-xs font-black"
             >
-              Yetkiyi Oluştur
+              {t('customer.crossSite.permissionModal.submit')}
             </button>
           </div>
         </form>

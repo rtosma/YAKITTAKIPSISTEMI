@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 /**
@@ -8,13 +9,14 @@ import { useNavigate } from 'react-router-dom';
  * açıkça söylenir ve kullanıcı "Modüllerim" sayfasına yönlendirilir.
  */
 export const ModuleDisabledNotice: React.FC<{ moduleLabel: string }> = ({ moduleLabel }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   return (
     <div data-testid="module-disabled-notice" className="max-w-xl mx-auto mt-16 bg-[#1c1b1b] border border-[#353535] rounded-xl p-8 text-center space-y-4">
       <span className="material-symbols-outlined text-4xl text-[#ffb77f]">extension_off</span>
-      <h2 className="text-lg font-black text-[#e5e2e1]">"{moduleLabel}" modülü etkin değil</h2>
+      <h2 className="text-lg font-black text-[#e5e2e1]">{t('components.moduleDisabled.title', { moduleLabel })}</h2>
       <p className="text-sm text-[#d5c4ab]">
-        Bu özellik firmanızın paketinde yer almıyor. Paketinizi yükseltmek için platform yöneticinizle iletişime geçin.
+        {t('components.moduleDisabled.description')}
       </p>
       <button
         type="button"
@@ -22,7 +24,7 @@ export const ModuleDisabledNotice: React.FC<{ moduleLabel: string }> = ({ module
         onClick={() => navigate('/panel/modules')}
         className="px-5 py-2.5 bg-[#ffb77f] text-[#412d00] rounded-xl text-xs font-black"
       >
-        Modüllerime Git
+        {t('components.moduleDisabled.goToModules')}
       </button>
     </div>
   );
