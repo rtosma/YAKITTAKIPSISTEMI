@@ -15,7 +15,7 @@ PG_DB := yakittakip_db
 endif
 
 .PHONY: help env up up-fg down stop restart build rebuild-frontend rebuild-backend \
-	ps health fix-backend logs logs-backend logs-frontend logs-postgres logs-emqx \
+	ps health logs logs-backend logs-frontend logs-postgres logs-emqx \
 	db-schema db-seed db-init db-psql db-reset \
 	monitoring-up monitoring-down backup-up backup-down \
 	install dev lint test test-coverage smoke clean fclean re
@@ -35,9 +35,8 @@ env: ## .env dosyalarını oluşturur ve __CHANGE_ME__ yer tutucularını rastge
 	@python3 -c 'import re, secrets; shared = {}; repl = lambda m: f"{m.group(1)}={shared.setdefault(m.group(1), secrets.token_hex(int(m.group(2))))}"; pat = re.compile(r"^([A-Z0-9_]+)=__CHANGE_ME_RUN_openssl_rand_-hex_(\d+)__", re.M); res = [((lambda t: (open(p, "w", encoding="utf-8").write(t[0]) if t[1] else 0, t[1])[1])(pat.subn(repl, open(p, encoding="utf-8").read()))) for p in (".env", "backend/.env")]; print(f".env hazır (doldurulan yer tutucu: kök={res[0]}, backend={res[1]})")'
 
 ##@ Docker Compose
-up: env ## Tüm servisleri derleyip arka planda başlatır ve DB şemasını doğrular
+up: env ## Tüm servisleri derleyip arka planda başlatır (şema/seed: db-init servisi, backend ondan sonra)
 	$(COMPOSE) up -d --build
-	$(MAKE) fix-backend
 
 up-fg: env ## Tüm servisleri derleyip ön planda başlatır (loglar canlı)
 	$(COMPOSE) up --build
@@ -65,28 +64,6 @@ ps: ## Çalışan servislerin durumunu gösterir
 
 health: ## Nginx üzerinden /api/v1/health uç noktasını kontrol eder
 	$(COMPOSE) exec -T frontend wget -qO- http://127.0.0.1/api/v1/health && echo ""
-
-fix-backend: ## Eksik DB şemasını (rootless Docker izin sorunu) yükler ve backend'i ayağa kaldırır
-	@echo "⏳ PostgreSQL bekleniyor..."
-	@for i in $$(seq 1 30); do \
-		$(COMPOSE) exec -T postgres pg_isready -h 127.0.0.1 -U $(PG_USER) -d $(PG_DB) >/dev/null 2>&1 && break; \
-		sleep 1; \
-	done
-	@if [ "$$($(COMPOSE) exec -T postgres psql -U $(PG_USER) -d $(PG_DB) -tAc "SELECT to_regclass('public.hardware_devices');" | tr -d '[:space:]')" != "hardware_devices" ]; then \
-		echo "📦 Veritabanı tabloları eksik — şema ve başlangıç verileri uygulanıyor..."; \
-		$(MAKE) db-schema; \
-		$(MAKE) db-seed; \
-	else \
-		echo "✅ Veritabanı şeması zaten mevcut."; \
-	fi
-	$(COMPOSE) restart backend
-	@echo "⏳ Backend sağlık kontrolü bekleniyor..."
-	@for i in $$(seq 1 30); do \
-		$(COMPOSE) exec -T frontend wget -qO- http://127.0.0.1/api/v1/health >/dev/null 2>&1 && break; \
-		sleep 1; \
-	done
-	$(COMPOSE) ps
-	$(MAKE) health
 
 ##@ Loglar
 logs: ## Tüm servislerin loglarını canlı izler

@@ -1507,6 +1507,7 @@ jobs:
 
       - name: Start Full Docker Compose Stack
         run: |
+          # Şema + seed compose'un db-init servisinde uygulanır; backend o bitmeden başlamaz.
           docker compose up -d --build
           echo "postgres/redis/emqx/backend sağlıklı olana kadar bekleniyor..."
           for i in $(seq 1 60); do
@@ -1515,12 +1516,6 @@ jobs:
           done
           docker compose logs backend --tail 100
           exit 1
-
-      - name: Apply Database Schema & Seed Data
-        run: |
-          # ON_ERROR_STOP=1: olmadan bozuk SQL'de de exit 0 döner (TEST_PLAN §4).
-          docker compose exec -T postgres psql -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 < backend/src/db/schema.sql
-          docker compose exec -T postgres psql -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 < backend/src/db/seed_mock_data.sql
 
       - name: Run TEST-1002 Full AC Load Test (100 pompa @ 1000 rps, 90s)
         run: |
