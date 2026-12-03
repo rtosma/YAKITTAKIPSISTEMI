@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BarChart3, Clock, FileBarChart } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { fetchReportCatalog } from '../../hooks/useReports';
 import { DashboardDrilldown, ReportCatalogEntry } from '../../types';
@@ -73,34 +74,42 @@ export const ReportsPage: React.FC = () => {
 
   const scheduleTab = useReportSchedules({ showToast, activeTab });
 
-  const TABS: Array<{ id: ReportTab; label: string; icon: string }> = [
-    { id: 'dashboard', label: 'Yönetici Özeti', icon: 'insights' },
-    { id: 'catalog', label: 'Rapor Kataloğu', icon: 'summarize' },
-    { id: 'schedules', label: 'Zamanlanmış Raporlar', icon: 'schedule_send' }
+  const TABS: Array<{ id: ReportTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { id: 'dashboard', label: 'Yönetici Özeti', icon: BarChart3 },
+    { id: 'catalog', label: 'Rapor Kataloğu', icon: FileBarChart },
+    { id: 'schedules', label: 'Zamanlanmış Raporlar', icon: Clock }
   ];
 
   return (
-    <div className="space-y-6" data-testid="reports-page">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-[#1c1b1b] border border-[#353535] p-6 rounded-2xl">
+    <div className="space-y-8" data-testid="reports-page">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">RAPOR MERKEZİ</span>
-          <h2 className="text-xl font-extrabold text-[#e5e2e1] uppercase tracking-tight mt-0.5">13 Rapor, Tek Yerden Filtre ve İndirme</h2>
-          <p className="text-xs text-[#d5c4ab] mt-1">Yönetici özeti, tüm raporların kataloğu ve zamanlanmış gönderimler</p>
+          <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-widest">RAPOR MERKEZİ</span>
+          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">13 Rapor, Tek Yerden Filtre ve İndirme</h1>
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-12 bg-primary-container" />
+            <p className="text-xs font-medium text-on-surface-variant">Yönetici özeti, tüm raporların kataloğu ve zamanlanmış gönderimler</p>
+          </div>
         </div>
-        <div className="flex gap-2">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              data-testid={`reports-tab-${t.id}`}
-              onClick={() => setActiveTab(t.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 transition-colors ${
-                activeTab === t.id ? 'bg-[#ffdca1] text-[#412d00]' : 'bg-[#20201f] text-[#d5c4ab] hover:text-[#e5e2e1]'
-              }`}
-            >
-              <span className="material-symbols-outlined text-lg">{t.icon}</span>
-              <span>{t.label}</span>
-            </button>
-          ))}
+        <div className="flex flex-wrap gap-2">
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                data-testid={`reports-tab-${t.id}`}
+                onClick={() => setActiveTab(t.id)}
+                className={`px-4 py-2.5 rounded-lg text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+                  activeTab === t.id
+                    ? 'bg-primary-container text-on-primary-container shadow-lg shadow-primary-container/10'
+                    : 'bg-surface-container-low border border-outline-variant/10 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

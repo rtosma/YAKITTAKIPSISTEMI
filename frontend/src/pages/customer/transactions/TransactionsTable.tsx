@@ -42,11 +42,11 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   setCurrentPage
 }) => {
   return (
-    <div className={`bg-[#1c1b1b] border border-[#514532]/25 rounded-xl p-6 space-y-4 overflow-hidden transition-opacity ${isPlaceholderData ? 'opacity-60' : 'opacity-100'}`}>
+    <div className={`bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden transition-opacity ${isPlaceholderData ? 'opacity-60' : 'opacity-100'}`}>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse" data-testid="transactions-table" data-density={isCompactDensity ? 'compact' : 'comfortable'}>
           <thead>
-            <tr className="border-b border-[#514532]/30 text-[#d5c4ab] uppercase text-[10px] tracking-wider font-mono">
+            <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
               <SortableHeader column="created_at" label="Tarih & Saat" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
               <SortableHeader column="site_name" label="Şantiye" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
               <SortableHeader column="vehicle_plate" label="Araç Plakası" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
@@ -58,16 +58,16 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
               <SortableHeader column="amount_liters" label="Alınan Miktar" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} align="right" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#514532]/20 font-mono">
+          <tbody className="divide-y divide-outline-variant/10 font-mono">
             {isLoading && (
               <tr>
-                <td colSpan={9} className="py-4"><ListSkeleton rows={6} columns={9} testId="transactions-skeleton" /></td>
+                <td colSpan={9} className="py-4 px-6"><ListSkeleton rows={6} columns={9} testId="transactions-skeleton" /></td>
               </tr>
             )}
 
             {isError && !isLoading && (
               <tr>
-                <td colSpan={9} className="py-4"><ErrorState error={error} onRetry={() => refetch()} testId="transactions-error" /></td>
+                <td colSpan={9} className="py-4 px-6"><ErrorState error={error} onRetry={() => refetch()} testId="transactions-error" /></td>
               </tr>
             )}
 
@@ -79,64 +79,64 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                   <tr
                     data-testid="transaction-row"
                     onClick={() => handleToggleRowDetail(t.id)}
-                    className={`hover:bg-[#20201f] transition-colors cursor-pointer ${isExpanded ? 'bg-[#20201f]' : ''}`}
+                    className={`hover:bg-surface-container/50 transition-colors cursor-pointer ${isExpanded ? 'bg-surface-container-high/50' : ''}`}
                   >
-                    <td className={`${cellPad} text-[#d5c4ab]`}>{t.timestamp}</td>
-                    <td className={`${cellPad} font-bold text-[#e5e2e1]`}>{t.siteName}</td>
-                    <td className={`${cellPad} font-black text-[#ffdca1] text-sm`}>{t.vehiclePlate}</td>
-                    <td className={`${cellPad} text-[#e5e2e1]`}>{t.driverName}</td>
-                    <td className={`${cellPad} text-[#d5c4ab]`}>{t.tankName}</td>
-                    <td className={`${cellPad} text-[#a1e8a2]`}>{t.flowRateLpm} L/dk</td>
+                    <td className={`${cellPad} text-on-surface-variant`}>{t.timestamp}</td>
+                    <td className={`${cellPad} font-bold text-on-surface`}>{t.siteName}</td>
+                    <td className={`${cellPad} font-black text-primary text-sm`}>{t.vehiclePlate}</td>
+                    <td className={`${cellPad} text-on-surface`}>{t.driverName}</td>
+                    <td className={`${cellPad} text-on-surface-variant`}>{t.tankName}</td>
+                    <td className={`${cellPad} text-emerald-700`}>{t.flowRateLpm} L/dk</td>
                     <td className={cellPad}>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#20201f] text-[#d5c4ab] border border-[#514532]/30">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-outline-variant/20">
                         {t.type}
                       </span>
                     </td>
                     <td className={cellPad}>
                       <span className={`text-[10px] font-bold px-2.5 py-1 rounded border ${
                         t.pumpStatus === 'TAMAMLANTI'
-                          ? 'bg-[#ffb800]/10 text-[#ffdca1] border-[#ffb800]/30'
+                          ? 'bg-primary-container/10 text-primary border-primary-container/30'
                           : t.pumpStatus === 'ANOMALİ'
-                          ? 'bg-[#93000a]/20 text-[#ffb4ab] border-[#93000a]'
-                          : 'bg-[#ff8a00]/10 text-[#ffb77f] border-[#ff8a00]/30'
+                          ? 'bg-red-500/10 text-red-600 border-red-500/20'
+                          : 'bg-amber-500/10 text-amber-700 border-amber-500/20'
                       }`}>
                         {t.pumpStatus}
                       </span>
                     </td>
-                    <td className={`${cellPad} text-right font-black text-[#e5e2e1] text-sm`}>
+                    <td className={`${cellPad} text-right font-black text-secondary text-sm`}>
                       {formatLiters(t.amountLiters)}
                     </td>
                   </tr>
                   {isExpanded && (
                     <tr data-testid="transaction-row-detail">
-                      <td colSpan={9} className="bg-[#131313] px-6 py-4">
+                      <td colSpan={9} className="bg-surface-container-lowest px-6 py-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                           <div>
-                            <span className="text-[10px] font-mono font-bold text-[#d5c4ab] uppercase block mb-1">E-İrsaliye Durumu</span>
+                            <span className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest block mb-1">E-İrsaliye Durumu</span>
                             {despatchStatus === 'loading' ? (
-                              <span className="text-[#d5c4ab] inline-flex items-center gap-2">
-                                <span className="w-3 h-3 border-2 border-[#ffdca1] border-t-transparent rounded-full animate-spin" /> Yükleniyor...
+                              <span className="text-on-surface-variant inline-flex items-center gap-2">
+                                <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" /> Yükleniyor...
                               </span>
                             ) : despatchStatus === 'forbidden' ? (
-                              <span className="text-[#d5c4ab]/70" data-testid="despatch-status-forbidden">Bu bilgiyi görüntüleme yetkiniz yok.</span>
+                              <span className="text-on-surface-variant/70" data-testid="despatch-status-forbidden">Bu bilgiyi görüntüleme yetkiniz yok.</span>
                             ) : despatchStatus === null ? (
-                              <span className="text-[#d5c4ab]/70" data-testid="despatch-status-none">Bu ikmal için henüz e-İrsaliye oluşturulmadı.</span>
+                              <span className="text-on-surface-variant/70" data-testid="despatch-status-none">Bu ikmal için henüz e-İrsaliye oluşturulmadı.</span>
                             ) : (
                               <div className="space-y-1" data-testid="despatch-status-value">
-                                <p className="text-[#e5e2e1] font-bold">{despatchStatus.documentNumber} — {despatchStatus.status}</p>
-                                {despatchStatus.rejectReason && <p className="text-[#ffb4ab]">Red sebebi: {despatchStatus.rejectReason}</p>}
-                                {despatchStatus.cancelReason && <p className="text-[#ffb4ab]">İptal sebebi: {despatchStatus.cancelReason}</p>}
+                                <p className="text-on-surface font-bold">{despatchStatus.documentNumber} — {despatchStatus.status}</p>
+                                {despatchStatus.rejectReason && <p className="text-red-600">Red sebebi: {despatchStatus.rejectReason}</p>}
+                                {despatchStatus.cancelReason && <p className="text-red-600">İptal sebebi: {despatchStatus.cancelReason}</p>}
                               </div>
                             )}
                           </div>
                           <div>
-                            <span className="text-[10px] font-mono font-bold text-[#d5c4ab] uppercase block mb-1">Telemetri Grafiği</span>
+                            <span className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest block mb-1">Telemetri Grafiği</span>
                             {/* KAPSAM UYARLAMASI (disclosed): backend'de bu ikmale ait bir
                                 zaman serisi (ör. debi örneklemesi) hiç SAKLANMIYOR — schema.sql'de
                                 telemetry/sample tablosu yok, telemetry:data Socket.io olayı
                                 canlı/geçici, kalıcı değil. Araştırıldı; sahte veriyle grafik
                                 göstermek yerine durum açıkça bildiriliyor. */}
-                            <span className="text-[#d5c4ab]/70" data-testid="telemetry-chart-unavailable">
+                            <span className="text-on-surface-variant/70" data-testid="telemetry-chart-unavailable">
                               Bu ikmal için geçmişe dönük telemetri örneklemesi saklanmıyor (yalnızca anlık canlı veri yayınlanır, kalıcı değildir) — grafik gösterilemiyor.
                             </span>
                           </div>
@@ -159,23 +159,23 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
 
       {/* Pagination controls */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-4 border-t border-[#514532]/20 font-mono text-xs">
-          <span className="text-[#d5c4ab]">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-outline-variant/10 bg-surface-container-lowest/30 font-mono text-xs">
+          <span className="text-on-surface-variant">
             Sayfa {currentPage} / {totalPages} (Toplam {totalCount} Kayıt)
           </span>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             <button
               disabled={currentPage === 1}
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-              className="px-3 py-1.5 bg-[#20201f] hover:bg-[#2a2a2a] disabled:opacity-40 text-[#e5e2e1] rounded-md text-xs cursor-pointer"
+              className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 disabled:opacity-40 text-on-surface rounded-lg text-xs font-bold transition-colors cursor-pointer"
             >
               Önceki
             </button>
             <button
               disabled={currentPage === totalPages || isPlaceholderData}
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-              className="px-3 py-1.5 bg-[#20201f] hover:bg-[#2a2a2a] disabled:opacity-40 text-[#e5e2e1] rounded-md text-xs cursor-pointer"
+              className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 disabled:opacity-40 text-on-surface rounded-lg text-xs font-bold transition-colors cursor-pointer"
             >
               Sonraki
             </button>

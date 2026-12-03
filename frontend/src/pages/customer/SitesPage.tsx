@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Building2, MapPin, PlusCircle, Search, Trash2, Printer, Copy, AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SiteProvisioningResult } from '../../types';
 import { EmptyState } from '../../components/EmptyState';
@@ -102,28 +103,33 @@ export const SitesPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
-      
+    <div className="space-y-8">
+
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-[#1c1b1b] border border-[#514532]/25 p-6 rounded-xl">
-        <div className="space-y-1">
-          <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
             SAHA ALTYAPISI
           </span>
-          <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-tight">
+          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
             ŞANTİYE YÖNETİMİ
           </h1>
-          <p className="text-xs text-[#d5c4ab]">
-            {currentCompany.name} firmasına tanımlı aktif şantiyeler, lokasyonlar ve telemetri altyapısı.
-          </p>
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-12 bg-primary-container" />
+            <p className="text-xs font-medium text-on-surface-variant">
+              {currentCompany.name} firmasına tanımlı aktif şantiyeler, lokasyonlar ve telemetri altyapısı.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center space-x-3">
-          <div className="bg-[#0e0e0e] border border-[#514532]/30 px-4 py-2.5 rounded-md flex items-center space-x-3">
-            <span className="material-symbols-outlined text-[#ffdca1] text-xl">location_city</span>
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="bg-surface-container-low border-l-4 border-primary px-4 py-2.5 rounded-r-lg flex items-center gap-3">
+            <Building2 className="w-5 h-5 text-primary shrink-0" />
             <div>
-              <span className="text-[10px] text-[#d5c4ab] font-mono block">TOPLAM AKTİF ŞANTİYE</span>
-              <span className="text-lg font-black font-mono text-[#e5e2e1]">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant block">
+                TOPLAM AKTİF ŞANTİYE
+              </span>
+              <span className="text-lg font-black font-mono text-on-surface">
                 {dynamicSites.length} Tesis
               </span>
             </div>
@@ -133,9 +139,9 @@ export const SitesPage: React.FC = () => {
             <button
               data-testid="site-add-open"
               onClick={() => setIsAddModalOpen(true)}
-              className="px-4 py-3 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] hover:from-[#ffa800] hover:to-[#e67e00] text-[#412d00] font-black rounded-lg text-xs flex items-center space-x-2 transition-all shadow-md cursor-pointer shrink-0"
+              className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
             >
-              <span className="material-symbols-outlined text-base">add_location_alt</span>
+              <PlusCircle className="w-4 h-4" />
               <span>+ Yeni Şantiye Ekle</span>
             </button>
           )}
@@ -143,14 +149,14 @@ export const SitesPage: React.FC = () => {
       </div>
 
       {/* Search Bar */}
-      <div className="bg-[#1c1b1b] border border-[#514532]/25 p-4 rounded-xl flex items-center space-x-3">
-        <span className="material-symbols-outlined text-[#d5c4ab]">search</span>
+      <div className="bg-surface-container-low border border-outline-variant/10 p-4 rounded-xl flex items-center gap-3">
+        <Search className="w-4 h-4 text-on-surface-variant shrink-0" />
         <input
           type="text"
           placeholder="Şantiye adı veya lokasyon ara..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="bg-transparent border-none outline-none text-[#e5e2e1] text-sm w-full font-mono placeholder-[#d5c4ab]/50"
+          className="bg-transparent border-none outline-none text-on-surface text-sm w-full font-mono placeholder:text-on-surface-variant/50"
         />
       </div>
 
@@ -161,50 +167,50 @@ export const SitesPage: React.FC = () => {
             key={site.id}
             data-testid="site-card"
             data-site-name={site.name}
-            className="bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/25 rounded-xl p-6 space-y-4 transition-all duration-150 flex flex-col justify-between"
+            className="bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/10 hover:border-outline-variant/30 rounded-xl p-6 space-y-4 transition-all duration-150 flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <span className="text-[10px] font-mono font-bold text-[#ffdca1] px-2.5 py-1 rounded bg-[#ffb800]/10 border border-[#ffb800]/20">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-black uppercase tracking-wider text-primary px-2.5 py-1 rounded bg-primary-container/10 border border-primary/20">
                     AKTİF LOKASYON
                   </span>
                 </div>
 
-                <div className="flex items-center space-x-1">
+                <div className="flex items-center gap-1">
                   {isManagerMode && (
                     <button
                       onClick={() => setSiteToDelete(site.name)}
-                      className="p-1 text-[#ffb4ab] hover:bg-[#ffb4ab]/20 rounded transition-colors cursor-pointer"
+                      className="p-1.5 text-red-600 hover:bg-red-500/20 rounded-lg transition-colors cursor-pointer"
                       title="Şantiyeyi Sil"
                     >
-                      <span className="material-symbols-outlined text-lg">delete</span>
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   )}
-                  <span className="material-symbols-outlined text-[#d5c4ab]">location_on</span>
+                  <MapPin className="w-4 h-4 text-on-surface-variant" />
                 </div>
               </div>
 
               <div>
-                <h3 className="text-lg font-bold text-[#e5e2e1]">{site.name}</h3>
-                <p className="text-xs font-mono text-[#d5c4ab] mt-1">{site.location}</p>
+                <h3 className="text-lg font-black text-on-surface">{site.name}</h3>
+                <p className="text-xs font-mono text-on-surface-variant mt-1">{site.location}</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-[#514532]/20 text-xs font-mono">
-              <div className="bg-[#0e0e0e] p-3 rounded-md border border-[#514532]/20">
-                <span className="text-[10px] text-[#d5c4ab] block">AKTİF TANKLAR</span>
-                <span className="text-base font-black text-[#e5e2e1]">{site.activeTanksCount} Adet</span>
+            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-outline-variant/10 text-xs font-mono">
+              <div className="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/20">
+                <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant block">AKTİF TANKLAR</span>
+                <span className="text-base font-black text-on-surface">{site.activeTanksCount} Adet</span>
               </div>
-              <div className="bg-[#0e0e0e] p-3 rounded-md border border-[#514532]/20">
-                <span className="text-[10px] text-[#d5c4ab] block">ATANMIŞ ARAÇLAR</span>
-                <span className="text-base font-black text-[#ffdca1]">{site.activeVehiclesCount} Araç</span>
+              <div className="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/20">
+                <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant block">ATANMIŞ ARAÇLAR</span>
+                <span className="text-base font-black text-primary">{site.activeVehiclesCount} Araç</span>
               </div>
             </div>
 
             <button
               onClick={() => setSelectedSiteFilter(site.name)}
-              className="w-full mt-2 py-2 bg-[#1c1b1b] hover:bg-[#353535] border border-[#514532]/30 text-[#e5e2e1] hover:text-[#ffdca1] rounded-md text-xs font-bold transition-colors cursor-pointer"
+              className="w-full mt-2 py-2.5 bg-surface-container-lowest hover:bg-surface-bright border border-outline-variant/20 text-on-surface hover:text-primary rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
             >
               Bu Şantiyeyi Filtrele →
             </button>
@@ -233,11 +239,11 @@ export const SitesPage: React.FC = () => {
 
           {/* Adım göstergesi */}
           {wizardStep !== 'CREDENTIALS' && (
-            <div className="flex items-center space-x-2 text-[10px] font-mono">
+            <div className="flex items-center gap-2 text-[10px] font-mono">
               {(['INFO', 'LOCATION', 'SUMMARY'] as const).map((step, i) => (
                 <React.Fragment key={step}>
-                  {i > 0 && <span className="text-[#514532]">→</span>}
-                  <span className={wizardStep === step ? 'text-[#ffdca1] font-bold' : 'text-[#d5c4ab]/50'}>
+                  {i > 0 && <span className="text-outline-variant">→</span>}
+                  <span className={wizardStep === step ? 'text-primary font-bold' : 'text-on-surface-variant/50'}>
                     {i + 1}. {step === 'INFO' ? 'Bilgiler' : step === 'LOCATION' ? 'Konum' : 'Özet'}
                   </span>
                 </React.Fragment>
@@ -259,8 +265,8 @@ export const SitesPage: React.FC = () => {
                   autoFocus
                 />
               </Field>
-              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
-                <button type="button" onClick={closeWizard} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold">
+              <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-end gap-3">
+                <button type="button" onClick={closeWizard} className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
                   İptal
                 </button>
                 <button
@@ -268,7 +274,7 @@ export const SitesPage: React.FC = () => {
                   data-testid="site-wizard-next"
                   disabled={!newSiteName.trim()}
                   onClick={() => setWizardStep('LOCATION')}
-                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   İleri →
                 </button>
@@ -288,19 +294,19 @@ export const SitesPage: React.FC = () => {
                   className={inputClass}
                   autoFocus
                 />
-                <p className="text-[10px] text-[#d5c4ab]/70 font-mono mt-1.5">
+                <p className="text-[10px] text-on-surface-variant/70 font-mono mt-1.5">
                   Boş bırakılırsa varsayılan olarak "Türkiye" kaydedilir.
                 </p>
               </Field>
-              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-between">
-                <button type="button" onClick={() => setWizardStep('INFO')} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold">
+              <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-between">
+                <button type="button" onClick={() => setWizardStep('INFO')} className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
                   ← Geri
                 </button>
                 <button
                   type="button"
                   data-testid="site-wizard-next"
                   onClick={() => setWizardStep('SUMMARY')}
-                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
+                  className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
                 >
                   İleri →
                 </button>
@@ -310,15 +316,15 @@ export const SitesPage: React.FC = () => {
 
           {wizardStep === 'SUMMARY' && (
             <div className="space-y-4">
-              <div className="bg-[#0e0e0e] border border-[#514532]/30 rounded-md p-4 space-y-2 text-xs font-mono">
-                <div className="flex justify-between"><span className="text-[#d5c4ab]">Şantiye Adı:</span><span className="text-[#e5e2e1] font-bold">{newSiteName}</span></div>
-                <div className="flex justify-between"><span className="text-[#d5c4ab]">Konum:</span><span className="text-[#e5e2e1] font-bold">{newSiteLocation.trim() || 'Türkiye'}</span></div>
+              <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-lg p-4 space-y-2 text-xs font-mono">
+                <div className="flex justify-between"><span className="text-on-surface-variant">Şantiye Adı:</span><span className="text-on-surface font-bold">{newSiteName}</span></div>
+                <div className="flex justify-between"><span className="text-on-surface-variant">Konum:</span><span className="text-on-surface font-bold">{newSiteLocation.trim() || 'Türkiye'}</span></div>
               </div>
-              <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
+              <p className="text-[10px] text-on-surface-variant/70 font-mono">
                 Onaylarsanız şantiye VE onun şantiye yöneticisi kullanıcı hesabı tek işlemde oluşturulur; sonraki ekranda gösterilen geçici parola yalnızca BİR KEZ görüntülenebilir.
               </p>
-              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-between">
-                <button type="button" onClick={() => setWizardStep('LOCATION')} disabled={isSaving} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold disabled:opacity-40">
+              <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-between">
+                <button type="button" onClick={() => setWizardStep('LOCATION')} disabled={isSaving} className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-40 cursor-pointer">
                   ← Geri
                 </button>
                 <button
@@ -326,7 +332,7 @@ export const SitesPage: React.FC = () => {
                   data-testid="site-save"
                   disabled={isSaving}
                   onClick={handleFinalSubmit}
-                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black disabled:opacity-60"
+                  className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60 cursor-pointer"
                 >
                   {isSaving ? 'Oluşturuluyor...' : 'Şantiyeyi Kaydet'}
                 </button>
@@ -336,46 +342,46 @@ export const SitesPage: React.FC = () => {
 
           {wizardStep === 'CREDENTIALS' && provisionResult && (
             <div className="space-y-4" data-testid="site-credentials-panel">
-              <div className="p-3 bg-[#ff5f56]/10 border border-[#ff5f56]/30 rounded-xl text-[11px] text-[#ffdca1] font-mono leading-relaxed">
+              <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-[11px] text-primary font-mono leading-relaxed">
                 ⚠️ Bu parola yalnızca ŞİMDİ gösterilir, bir daha görüntülenemez. Kapatmadan önce kaydedin, kopyalayın veya yazdırın.
               </div>
               <div className="print-area space-y-2 font-mono text-xs">
                 <p className="hidden print:block font-bold text-sm mb-2">{currentCompany.name} — {newSiteName} Şantiye Yöneticisi Kimlik Bilgileri</p>
-                <div className="bg-[#131313] border border-[#353535] rounded-xl p-3">
-                  <span className="text-[10px] text-[#d5c4ab] block mb-0.5">Kullanıcı Adı</span>
-                  <span data-testid="site-manager-username" className="text-[#e5e2e1] font-bold text-sm">{provisionResult.username}</span>
+                <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-3">
+                  <span className="text-[10px] text-on-surface-variant block mb-0.5">Kullanıcı Adı</span>
+                  <span data-testid="site-manager-username" className="text-on-surface font-bold text-sm">{provisionResult.username}</span>
                 </div>
-                <div className="bg-[#131313] border border-[#353535] rounded-xl p-3">
-                  <span className="text-[10px] text-[#d5c4ab] block mb-0.5">Geçici Parola</span>
-                  <span data-testid="site-manager-temp-password" className="text-[#a1e8a2] font-black text-sm select-all">{provisionResult.temporaryPassword}</span>
+                <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-3">
+                  <span className="text-[10px] text-on-surface-variant block mb-0.5">Geçici Parola</span>
+                  <span data-testid="site-manager-temp-password" className="text-emerald-700 font-black text-sm select-all">{provisionResult.temporaryPassword}</span>
                 </div>
-                <p className="text-[10px] text-[#d5c4ab] px-1">
+                <p className="text-[10px] text-on-surface-variant px-1">
                   Geçerlilik: {formatDateTime(provisionResult.passwordExpiresAt)}'e kadar — ilk girişte değiştirilmesi zorunludur.
                 </p>
               </div>
-              <div className="pt-4 border-t border-[#514532]/20 flex items-center justify-end space-x-3">
+              <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={printCredentials}
-                  className="px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-xs font-bold flex items-center space-x-1.5"
+                  className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-base">print</span>
+                  <Printer className="w-4 h-4" />
                   <span>Yazdır</span>
                 </button>
                 <button
                   type="button"
                   data-testid="site-credentials-copy"
                   onClick={copyCredentials}
-                  className="px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#ffdca1] rounded-md text-xs font-bold flex items-center space-x-1.5"
+                  className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-primary rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-base">content_copy</span>
+                  <Copy className="w-4 h-4" />
                   <span>Kopyala</span>
                 </button>
                 <button
                   type="button"
                   data-testid="site-credentials-done"
                   onClick={closeWizard}
-                  className="px-5 py-2.5 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black"
+                  className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
                 >
                   Kaydettim, Kapat
                 </button>
@@ -387,20 +393,20 @@ export const SitesPage: React.FC = () => {
 
       {/* MODAL: DELETE SITE CONFIRMATION */}
       {siteToDelete && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1c1b1b] border border-[#ffb4ab]/30 rounded-xl p-6 max-w-md w-full space-y-6">
-            <div className="flex items-center space-x-3 text-[#ffb4ab]">
-              <span className="material-symbols-outlined text-2xl">warning</span>
-              <h3 className="text-base font-bold uppercase">Şantiye Silme Onayı</h3>
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-surface-container-low border border-red-500/30 rounded-2xl p-6 max-w-md w-full space-y-6 shadow-2xl">
+            <div className="flex items-center gap-3 text-red-600">
+              <AlertTriangle className="w-6 h-6 shrink-0" />
+              <h3 className="text-base font-black uppercase tracking-tight">Şantiye Silme Onayı</h3>
             </div>
-            <p className="text-xs text-[#d5c4ab]">
-              <strong className="text-[#e5e2e1]">{siteToDelete}</strong> şantiyesini veritabanından silmek istediğinize emin misiniz? Bu şantiyedeki araç ve tanklar "Atanmadı" durumuna getirilecektir.
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              <strong className="text-on-surface">{siteToDelete}</strong> şantiyesini veritabanından silmek istediğinize emin misiniz? Bu şantiyedeki araç ve tanklar "Atanmadı" durumuna getirilecektir.
             </p>
-            <div className="flex items-center justify-end space-x-3 pt-4 border-t border-[#514532]/20">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant/10">
               <button
                 type="button"
                 onClick={() => setSiteToDelete(null)}
-                className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold"
+                className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
               >
                 İptal
               </button>
@@ -410,7 +416,7 @@ export const SitesPage: React.FC = () => {
                   await deleteSite(siteToDelete);
                   setSiteToDelete(null);
                 }}
-                className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md text-xs font-black"
+                className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-black uppercase tracking-widest transition-colors cursor-pointer"
               >
                 Şantiyeyi Sil
               </button>

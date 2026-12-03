@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavigateFunction } from 'react-router-dom';
+import { Building2, Construction, LogOut } from 'lucide-react';
 import { CurrentUser } from '../../context/appContextTypes';
 
 interface SitePanelHeaderProps {
@@ -11,49 +12,61 @@ interface SitePanelHeaderProps {
 
 export const SitePanelHeader: React.FC<SitePanelHeaderProps> = ({ activeSiteName, currentUser, logoutCompany, navigate }) => {
   return (
-    <header className="h-16 bg-[#1c1b1b] border-b border-[#353535] px-6 flex items-center justify-between sticky top-0 z-30 select-none">
-      
-      <div className="flex items-center space-x-3">
-        <div className="w-9 h-9 rounded-xl bg-[#a1e8a2] text-[#0d3811] flex items-center justify-center font-black shadow">
-          <span className="material-symbols-outlined text-xl">construction</span>
+    <header className="h-16 bg-surface-container-low/90 backdrop-blur-md border-b border-outline-variant/20 flex justify-between items-center px-6 md:px-8 sticky top-0 z-30 select-none">
+
+      <div className="flex items-center gap-4 md:gap-6 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 bg-primary-container flex items-center justify-center rounded-lg shadow-xs shrink-0">
+            <Construction className="text-on-primary-container w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <span className="text-base md:text-lg font-black text-primary tracking-tighter uppercase block truncate">
+              SAHA YAKIT
+            </span>
+          </div>
         </div>
-        <div>
-          <h1 className="font-extrabold text-[#e5e2e1] text-xs tracking-wider uppercase">
-            ŞANTİYE SAHA OPERATÖR PANELİ
-          </h1>
-          <p data-testid="site-panel-site-name" className="text-[10px] text-[#a1e8a2] font-mono font-bold">{activeSiteName}</p>
+
+        <div className="h-4 w-px bg-outline-variant/30 hidden md:block" />
+
+        <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-primary/20 rounded">
+          <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+          <span className="text-[10px] text-primary font-bold uppercase tracking-wider">SİSTEM ÇEVRİMİÇİ</span>
+        </div>
+
+        <div className="hidden lg:flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-outline-variant/20 rounded">
+          <Building2 className="w-3.5 h-3.5 text-on-surface-variant" />
+          <span data-testid="site-panel-site-name" className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">
+            {activeSiteName}
+          </span>
         </div>
       </div>
 
-      <div className="flex items-center space-x-4">
-        
-        {/* User badge */}
-        <div className="flex items-center space-x-2.5 bg-[#20201f] border border-[#353535] px-3 py-1.5 rounded-xl">
-          <div className="w-6 h-6 rounded-full bg-[#a1e8a2] text-[#0d3811] flex items-center justify-center text-[10px] font-black uppercase">
-            {currentUser?.username ? currentUser.username.substring(0, 2) : 'SO'}
-          </div>
-          <div className="hidden sm:block">
-            <p className="text-xs font-bold text-[#e5e2e1] leading-tight">
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          <div className="text-right hidden sm:block">
+            <p className="text-xs text-on-surface font-bold">Şantiye Paneli</p>
+            <p className="text-[10px] text-on-surface-variant font-medium">
               {currentUser?.username || 'Saha Operatörü'}
             </p>
-            <p className="text-[9px] text-[#d5c4ab] font-mono">Pompa Yetkilisi</p>
+          </div>
+          <div className="w-10 h-10 rounded bg-primary-container/15 border border-outline-variant/30 flex items-center justify-center text-primary font-black text-sm uppercase">
+            {currentUser?.username ? currentUser.username.substring(0, 2) : 'ŞP'}
           </div>
         </div>
 
-        {/* Logout button */}
         <button
+          type="button"
           data-testid="site-logout"
           onClick={() => {
             logoutCompany();
             navigate('/santiye-login');
           }}
           aria-label="Çıkış Yap"
-          className="flex items-center space-x-1.5 bg-[#ffb4ab]/10 hover:bg-[#ffb4ab]/20 border border-[#ffb4ab]/30 text-[#ffb4ab] px-3.5 py-3.5 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+          className="min-h-[44px] flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-500 px-3.5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
         >
-          <span className="material-symbols-outlined text-sm" aria-hidden="true">logout</span>
+          <LogOut className="w-4 h-4" aria-hidden="true" />
           <span className="hidden sm:inline">Çıkış Yap</span>
         </button>
-
       </div>
 
     </header>

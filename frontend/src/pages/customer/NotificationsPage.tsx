@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Volume2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ALARM_STATUS_LABELS, fetchAlarm, fetchAlarms, fetchTenantUsers, snoozeAlarm, updateAlarm } from '../../hooks/useAlarms';
 import {
@@ -202,21 +203,24 @@ export const NotificationsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-[#1c1b1b] border border-[#514532]/25 p-6 rounded-xl">
-        <div className="space-y-1">
-          <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">ALARM/ANOMALİ MERKEZİ</span>
-          <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-tight">BİLDİRİMLER</h1>
-          <p className="text-xs text-[#d5c4ab]">
-            <strong className="text-[#ffdca1]">{openCount}</strong> açık alarm — hırsızlık/anomali/stok/bakım/mevzuat kaynaklı tüm uyarılar tek yerde.
-          </p>
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div>
+          <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] block mb-1">ALARM/ANOMALİ MERKEZİ</span>
+          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">BİLDİRİMLER</h1>
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-12 bg-primary-container" />
+            <p className="text-xs font-medium text-on-surface-variant">
+              <strong className="text-primary">{openCount}</strong> açık alarm — hırsızlık/anomali/stok/bakım/mevzuat kaynaklı tüm uyarılar tek yerde.
+            </p>
+          </div>
         </div>
         {!soundEnabled && (
           <button
             data-testid="enable-sound"
             onClick={handleEnableSound}
-            className="px-4 py-2.5 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#d5c4ab] hover:text-[#ffdca1] rounded-xl text-xs font-bold flex items-center space-x-2 cursor-pointer shrink-0"
+            className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-primary rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer shrink-0"
           >
-            <span className="material-symbols-outlined text-base">volume_up</span>
+            <Volume2 className="w-4 h-4" />
             <span>Sesli Uyarıları Etkinleştir</span>
           </button>
         )}

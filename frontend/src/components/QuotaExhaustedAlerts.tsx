@@ -1,4 +1,5 @@
 import React from 'react';
+import { Fuel, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatTime } from '../utils/format';
 
@@ -27,27 +28,29 @@ export const QuotaExhaustedAlerts: React.FC = () => {
         <div
           key={`${alert.permissionId}-${alert.occurredAt}`}
           data-testid="quota-exhausted-alert"
-          className="bg-[#1c1b1b] border border-[#ffb4ab] rounded-xl p-4 shadow-2xl font-mono text-xs"
+          className="bg-surface-container-low border border-red-500/40 rounded-xl p-4 shadow-2xl font-mono text-xs"
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start space-x-2 min-w-0">
-              <span className="material-symbols-outlined text-[#ffb4ab] text-lg shrink-0">local_gas_station</span>
+            <div className="flex items-start gap-2 min-w-0">
+              <Fuel className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <div className="min-w-0">
-                <p className="font-bold text-[#ffb4ab]">Çapraz Şantiye Kotası Tükendi</p>
-                <p className="text-[#d5c4ab] mt-0.5 truncate">
+                <p className="font-bold text-red-600">Çapraz Şantiye Kotası Tükendi</p>
+                <p className="text-on-surface-variant mt-0.5 truncate">
                   {alert.vehiclePlate} — {alert.homeSite || 'Bilinmeyen'} → {alert.targetSite}
                 </p>
-                <p className="text-[#d5c4ab]/70 text-[10px] mt-0.5">
+                <p className="text-on-surface-variant/70 text-[10px] mt-0.5">
                   {alert.usedLiters ?? '-'} / {alert.allowedLiters ?? '-'} L — {formatTime(alert.occurredAt, { seconds: true })}
                 </p>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => dismissQuotaExhaustedAlert(alert.permissionId, alert.occurredAt)}
-              className="text-[#d5c4ab] hover:text-[#ffb4ab] cursor-pointer shrink-0"
+              aria-label="Kapat"
+              className="text-on-surface-variant hover:text-red-600 transition-colors cursor-pointer shrink-0"
               data-testid="quota-exhausted-alert-dismiss"
             >
-              <span className="material-symbols-outlined text-base">close</span>
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>

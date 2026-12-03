@@ -1,134 +1,129 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { Construction, Building2, Terminal, ArrowRight } from 'lucide-react';
 
 export const WelcomeScreen: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e5e2e1] flex flex-col justify-between p-6 md:p-12 font-sans antialiased">
-      
+    <div className="min-h-screen bg-surface text-on-surface flex flex-col justify-between p-6 md:p-12 font-sans antialiased relative overflow-hidden">
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-50" />
+      <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-secondary/5 rounded-full blur-3xl pointer-events-none" />
+
       {/* Brand Header */}
-      <header className="flex items-center justify-between border-b border-[#353535] pb-6 max-w-6xl w-full mx-auto">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-[#ffdca1] text-[#412d00] flex items-center justify-center font-black shadow">
-            <span className="material-symbols-outlined text-2xl font-bold">local_gas_station</span>
+      <header className="flex items-center justify-between border-b border-outline-variant/20 pb-6 max-w-5xl w-full mx-auto relative z-10">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center shadow-inner">
+            <Construction className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="font-extrabold text-[#e5e2e1] text-base tracking-widest uppercase">
-              AKILLI ŞANTİYE
-            </h1>
-            <p className="text-xs text-[#d5c4ab] font-medium">IoT Yakıt Takip & Şantiye Otomasyon Platformu</p>
+            <h1 className="font-black text-primary text-lg tracking-tight uppercase">SAHA YAKIT</h1>
+            <p className="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold opacity-70">
+              Yakıt Takip & Şantiye Kontrol Sistemi
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 text-xs font-mono text-[#a1e8a2] bg-[#1c1b1b] border border-[#353535] px-3.5 py-1.5 rounded-full">
-          <span className="w-2 h-2 rounded-full bg-[#a1e8a2] animate-pulse"></span>
-          <span>SİSTEM ÇEVRİMİÇİ (v2.4)</span>
+        <div className="flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-primary/20 rounded">
+          <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+          <span className="text-[10px] text-primary font-bold uppercase tracking-wider">SİSTEM ÇEVRİMİÇİ</span>
         </div>
       </header>
 
-      {/* Main Content & Role Selection Cards */}
-      <main className="max-w-5xl w-full mx-auto my-12 space-y-12">
-        
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
-          <span className="text-xs font-bold text-[#ffdca1] uppercase tracking-widest font-mono">
-            KURUMSAL B2B PLATFORMU
+      {/* Main Content */}
+      <main className="max-w-5xl w-full mx-auto my-12 space-y-12 relative z-10">
+        <div className="text-center space-y-2 max-w-2xl mx-auto">
+          <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">
+            KONTROL MERKEZİ SEÇİMİ
           </span>
-          <h2 className="text-3xl md:text-4xl font-extrabold text-[#e5e2e1] tracking-tight">
+          <h2 className="text-3xl md:text-4xl font-black text-on-surface tracking-tight uppercase">
             Giriş Yapmak İstediğiniz Paneli Seçin
           </h2>
-          <p className="text-sm text-[#d5c4ab] leading-relaxed">
+          <p className="text-sm text-on-surface-variant font-medium leading-relaxed">
             Müşteri firmalar kendi şantiyelerini ve araç ikmallerini yönetirken; geliştirici ekibi tüm sistemi ve IoT donanım loglarını denetler.
           </p>
         </div>
 
-        {/* 2 DISTINCT ROLE SELECTION CARDS */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          
-          {/* Card 1: Müşteri (Firma) Girişi */}
           <motion.div
             whileHover={{ y: -4 }}
             transition={{ duration: 0.2 }}
             onClick={() => navigate('/panel')}
-            className="bg-[#1c1b1b] hover:bg-[#20201f] border border-[#353535] hover:border-[#ffdca1] rounded-2xl p-8 cursor-pointer flex flex-col justify-between space-y-8 group transition-all"
+            className="bg-surface-container-low border border-outline-variant/20 hover:border-primary border-l-4 border-l-primary rounded-xl p-8 cursor-pointer flex flex-col justify-between space-y-8 group transition-all"
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-xl bg-[#20201f] border border-[#353535] text-[#ffdca1] flex items-center justify-center group-hover:bg-[#ffdca1] group-hover:text-[#412d00] transition-colors">
-                  <span className="material-symbols-outlined text-2xl font-bold">storefront</span>
+                <div className="w-12 h-12 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center shadow-inner">
+                  <Building2 className="w-6 h-6" />
                 </div>
-                <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded bg-[#ffdca1]/10 text-[#ffdca1] border border-[#ffdca1]/30">
+                <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded bg-primary-container/10 text-primary border border-primary/20">
                   FİRMA PORTALI
                 </span>
               </div>
 
               <div>
-                <h3 className="text-xl font-extrabold text-[#e5e2e1] group-hover:text-[#ffdca1] transition-colors">
+                <h3 className="text-xl font-black text-on-surface uppercase tracking-tight group-hover:text-primary transition-colors">
                   Müşteri Paneli
                 </h3>
-                <p className="text-xs text-[#d5c4ab] font-mono mt-1">ÇamSA Pelet & Enerji A.Ş.</p>
+                <p className="text-xs text-on-surface-variant font-bold uppercase tracking-wider mt-1">
+                  Yönetici & Şantiye Kontrolü
+                </p>
               </div>
 
-              <p className="text-xs text-[#d5c4ab] leading-relaxed">
+              <p className="text-xs text-on-surface-variant font-medium leading-relaxed">
                 Şantiye bazlı tank doluluk seviyelerini, araç ikmal kayıtlarını, debimetre hareketlerini ve çapraz şantiye yetkilendirmelerini inceleyin.
               </p>
             </div>
 
-            <div className="pt-4 border-t border-[#353535] flex items-center justify-between text-xs font-bold text-[#ffdca1]">
+            <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-between text-xs font-black uppercase tracking-widest text-primary">
               <span>Müşteri Paneline Giriş Yap</span>
-              <span className="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">
-                arrow_forward
-              </span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </motion.div>
 
-          {/* Card 2: Geliştirici (Süper Admin) Girişi */}
           <motion.div
             whileHover={{ y: -4 }}
             transition={{ duration: 0.2 }}
             onClick={() => navigate('/admin')}
-            className="bg-[#1c1b1b] hover:bg-[#20201f] border border-[#353535] hover:border-[#ffb77f] rounded-2xl p-8 cursor-pointer flex flex-col justify-between space-y-8 group transition-all"
+            className="bg-surface-container-low border border-outline-variant/20 hover:border-secondary border-l-4 border-l-secondary rounded-xl p-8 cursor-pointer flex flex-col justify-between space-y-8 group transition-all"
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-xl bg-[#20201f] border border-[#353535] text-[#ffb77f] flex items-center justify-center group-hover:bg-[#ffb77f] group-hover:text-[#412d00] transition-colors">
-                  <span className="material-symbols-outlined text-2xl font-bold">terminal</span>
+                <div className="w-12 h-12 rounded-lg bg-secondary-container text-on-primary-container flex items-center justify-center shadow-inner">
+                  <Terminal className="w-6 h-6" />
                 </div>
-                <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded bg-[#ffb77f]/10 text-[#ffb77f] border border-[#ffb77f]/30">
+                <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded bg-secondary/10 text-secondary border border-secondary/20">
                   SÜPER ADMİN
                 </span>
               </div>
 
               <div>
-                <h3 className="text-xl font-extrabold text-[#e5e2e1] group-hover:text-[#ffb77f] transition-colors">
+                <h3 className="text-xl font-black text-on-surface uppercase tracking-tight group-hover:text-secondary transition-colors">
                   Geliştirici Paneli
                 </h3>
-                <p className="text-xs text-[#d5c4ab] font-mono mt-1">Sistem Yönetimi & Donanım Telemetrisi</p>
+                <p className="text-xs text-on-surface-variant font-bold uppercase tracking-wider mt-1">
+                  Sistem Yönetimi & Donanım Telemetrisi
+                </p>
               </div>
 
-              <p className="text-xs text-[#d5c4ab] leading-relaxed">
+              <p className="text-xs text-on-surface-variant font-medium leading-relaxed">
                 Tüm kiracı (tenant) firmaları yönetin, e-İrsaliye / AI modül lisanslarını açıp kapatın ve ESP32 IoT cihazlarından gelen canlı MQTT loglarını izleyin.
               </p>
             </div>
 
-            <div className="pt-4 border-t border-[#353535] flex items-center justify-between text-xs font-bold text-[#ffb77f]">
+            <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-between text-xs font-black uppercase tracking-widest text-secondary">
               <span>Geliştirici Paneline Giriş Yap</span>
-              <span className="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">
-                arrow_forward
-              </span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </motion.div>
-
         </div>
-
       </main>
 
-      {/* Footer */}
-      <footer className="text-center text-xs text-[#d5c4ab]/60 font-mono max-w-6xl w-full mx-auto pt-6 border-t border-[#353535]">
-        Akıllı Şantiye IoT Otomasyon Sistemleri © 2026 — Endüstriyel B2B Yakıt Takip Mimarisi
+      <footer className="text-center text-[10px] text-on-surface-variant/60 font-bold uppercase tracking-[0.2em] max-w-5xl w-full mx-auto pt-6 border-t border-outline-variant/10 relative z-10">
+        © 2026 SAHA YAKIT — Endüstriyel Yakıt Takip Mimarisi
       </footer>
-
     </div>
   );
 };
