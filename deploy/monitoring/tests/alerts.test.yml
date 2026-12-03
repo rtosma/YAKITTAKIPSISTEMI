@@ -1312,6 +1312,122 @@ tests:
 
   - interval: "1m"
     input_series:
+      - series: "yakit_tls_cert_expiry_seconds{kind=\"mqtt\"}"
+        values: "1728000+0x120"
+
+    alert_rule_test:
+      - eval_time: "70m"
+        alertname: "BrokerTlsCertExpiring"
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              domain: "field"
+            exp_annotations:
+              summary: "MQTT broker TLS sertifikası 30 günden az sürede bitiyor"
+              description: "Zincirdeki en erken sertifikanın bitmesine 20d 0h 0m 0s var; bittiğinde cihazlar MQTT'ye bağlanamaz."
+              runbook_url: "https://github.com/rtosma/YAKITTAKIPSISTEMI/blob/main/docs/runbooks/field.md#brokertlscertexpiring"
+
+
+    name: "BrokerTlsCertExpiring: warning: 20 gün"
+
+  - interval: "1m"
+    input_series:
+      - series: "yakit_tls_cert_expiry_seconds{kind=\"mqtt\"}"
+        values: "432000+0x120"
+
+    alert_rule_test:
+      - eval_time: "70m"
+        alertname: "BrokerTlsCertExpiring"
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              domain: "field"
+            exp_annotations:
+              summary: "MQTT broker TLS sertifikası 30 günden az sürede bitiyor"
+              description: "Zincirdeki en erken sertifikanın bitmesine 5d 0h 0m 0s var; bittiğinde cihazlar MQTT'ye bağlanamaz."
+              runbook_url: "https://github.com/rtosma/YAKITTAKIPSISTEMI/blob/main/docs/runbooks/field.md#brokertlscertexpiring"
+
+          - exp_labels:
+              severity: "critical"
+              domain: "field"
+            exp_annotations:
+              summary: "MQTT broker TLS sertifikası 7 günden az sürede bitiyor"
+              description: "Zincirdeki en erken sertifikanın bitmesine 5d 0h 0m 0s var; bittiğinde cihazlar MQTT'ye bağlanamaz."
+              runbook_url: "https://github.com/rtosma/YAKITTAKIPSISTEMI/blob/main/docs/runbooks/field.md#brokertlscertexpiring"
+
+
+    name: "BrokerTlsCertExpiring: critical: 5 gün (warning de aktif; Alertmanager bastırır)"
+
+  - interval: "1m"
+    input_series:
+      - series: "yakit_tls_cert_expiry_seconds{kind=\"mqtt\"}"
+        values: "5184000+0x120"
+
+    alert_rule_test:
+      - eval_time: "70m"
+        alertname: "BrokerTlsCertExpiring"
+        exp_alerts: []
+
+    name: "BrokerTlsCertExpiring: sessiz: 60 gün"
+
+  - interval: "1m"
+    input_series:
+      - series: "yakit_tls_cert_expiry_seconds{kind=\"mqtt\"}"
+        values: "-1+0x120"
+
+    alert_rule_test:
+      - eval_time: "70m"
+        alertname: "BrokerTlsCertExpiring"
+        exp_alerts: []
+
+    name: "BrokerTlsCertExpiring: sessiz: ölçülmüyor (-1)"
+
+  - interval: "1m"
+    input_series:
+      - series: "yakit_tls_cert_valid{kind=\"mqtt\"}"
+        values: "0+0x60"
+
+    alert_rule_test:
+      - eval_time: "10m"
+        alertname: "BrokerTlsCertInvalid"
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              domain: "field"
+            exp_annotations:
+              summary: "MQTT broker TLS sertifikası doğrulanamıyor — cihazlar bağlanamaz"
+              description: "Cihazların bağlandığı adreste zincir ya da ad doğrulanmadı (süresi dolmuş, yanlış ad, eksik ara sertifika ya da broker erişilemez)."
+              runbook_url: "https://github.com/rtosma/YAKITTAKIPSISTEMI/blob/main/docs/runbooks/field.md#brokertlscertinvalid"
+
+
+    name: "BrokerTlsCertInvalid: critical: doğrulanamadı (0)"
+
+  - interval: "1m"
+    input_series:
+      - series: "yakit_tls_cert_valid{kind=\"mqtt\"}"
+        values: "1+0x60"
+
+    alert_rule_test:
+      - eval_time: "10m"
+        alertname: "BrokerTlsCertInvalid"
+        exp_alerts: []
+
+    name: "BrokerTlsCertInvalid: sessiz: geçerli (1)"
+
+  - interval: "1m"
+    input_series:
+      - series: "yakit_tls_cert_valid{kind=\"mqtt\"}"
+        values: "-1+0x60"
+
+    alert_rule_test:
+      - eval_time: "10m"
+        alertname: "BrokerTlsCertInvalid"
+        exp_alerts: []
+
+    name: "BrokerTlsCertInvalid: sessiz: ölçülmüyor (-1)"
+
+  - interval: "1m"
+    input_series:
       - series: "yakit_mqtt_processing_errors_total"
         values: "0+12x60"
 

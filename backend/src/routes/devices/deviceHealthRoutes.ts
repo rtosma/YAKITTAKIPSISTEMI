@@ -130,7 +130,7 @@ router.get(
   '/hardware-devices/firmware-inventory',
   authenticateJWT,
   authorizeRoles(...DEVICE_HEALTH_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const rows = await getDeviceFirmwareInventory();
     res.json({ success: true, totalCount: rows.length, data: rows });
   })

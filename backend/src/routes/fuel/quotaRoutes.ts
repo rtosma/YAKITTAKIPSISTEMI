@@ -47,7 +47,7 @@ router.post(
   })
 );
 
-router.get('/quotas', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/quotas', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const quotas = await getFuelQuotas();
   res.json({ success: true, totalCount: quotas.length, data: quotas });
 }));
@@ -103,7 +103,7 @@ router.patch(
  *     security:
  *       - bearerAuth: []
  */
-router.post('/quotas/reset-due', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/quotas/reset-due', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const result = await resetDueQuotasForCurrentTenant();
   res.json({ success: true, data: result });
 }));

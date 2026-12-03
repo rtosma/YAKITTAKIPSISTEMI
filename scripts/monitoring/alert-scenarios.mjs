@@ -123,6 +123,17 @@ export const SCENARIOS = [
     { name: 'warning: 2 ret/sn', series: [c('yakit_mqtt_rejected_total{reason="blocked_device"}', 120)], evalMinutes: 20, expect: [{ severity: 'warning', value: 2 }] },
     { name: 'sessiz: 0.1 ret/sn', series: [c('yakit_mqtt_rejected_total{reason="blocked_device"}', 6)], evalMinutes: 20, expect: [] }
   ] },
+  { alert: 'BrokerTlsCertExpiring', cases: [
+    { name: 'warning: 20 gün', series: [g('yakit_tls_cert_expiry_seconds{kind="mqtt"}', 20 * 86400, 120)], evalMinutes: 70, expect: [{ severity: 'warning', value: 20 * 86400 }] },
+    { name: 'critical: 5 gün (warning de aktif; Alertmanager bastırır)', series: [g('yakit_tls_cert_expiry_seconds{kind="mqtt"}', 5 * 86400, 120)], evalMinutes: 70, expect: [{ severity: 'warning', value: 5 * 86400 }, { severity: 'critical', value: 5 * 86400 }] },
+    { name: 'sessiz: 60 gün', series: [g('yakit_tls_cert_expiry_seconds{kind="mqtt"}', 60 * 86400, 120)], evalMinutes: 70, expect: [] },
+    { name: 'sessiz: ölçülmüyor (-1)', series: [g('yakit_tls_cert_expiry_seconds{kind="mqtt"}', -1, 120)], evalMinutes: 70, expect: [] }
+  ] },
+  { alert: 'BrokerTlsCertInvalid', cases: [
+    { name: 'critical: doğrulanamadı (0)', series: [g('yakit_tls_cert_valid{kind="mqtt"}', 0)], evalMinutes: 10, expect: [{ severity: 'critical', value: 0 }] },
+    { name: 'sessiz: geçerli (1)', series: [g('yakit_tls_cert_valid{kind="mqtt"}', 1)], evalMinutes: 10, expect: [] },
+    { name: 'sessiz: ölçülmüyor (-1)', series: [g('yakit_tls_cert_valid{kind="mqtt"}', -1)], evalMinutes: 10, expect: [] }
+  ] },
   { alert: 'MqttProcessingErrors', cases: [
     { name: 'warning: 0.2 hata/sn', series: [c('yakit_mqtt_processing_errors_total', 12)], evalMinutes: 20, expect: [{ severity: 'warning', value: 0.2 }] },
     { name: 'sessiz: 0.01 hata/sn', series: [c('yakit_mqtt_processing_errors_total', 0.6)], evalMinutes: 20, expect: [] }

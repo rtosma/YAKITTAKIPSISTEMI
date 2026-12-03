@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { Plus, Search, Wrench, Pencil, Radio, Ban, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Vehicle } from '../../types';
 import { isValidPlate } from '../../utils/validation';
@@ -125,144 +126,151 @@ export const VehiclesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      
+    <div className="space-y-8">
+
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-[#1c1b1b] border border-[#514532]/25 p-6 rounded-xl">
-        <div className="space-y-1">
-          <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
             {t('customer.vehicles.eyebrow')}
           </span>
-          <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-tight">
+          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
             {t('customer.vehicles.title')}
           </h1>
-          <p className="text-xs text-[#d5c4ab]">
-            {t('customer.vehicles.subtitle')}
-          </p>
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-12 bg-primary-container" />
+            <p className="text-xs font-medium text-on-surface-variant">
+              {t('customer.vehicles.subtitle')}
+            </p>
+          </div>
         </div>
 
         <button
           data-testid="vehicle-add-open"
           onClick={handleOpenAdd}
-          className="px-5 py-3 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] hover:from-[#ffdca1] hover:to-[#ffb77f] text-[#412d00] font-black rounded-md text-xs flex items-center space-x-2 transition-all cursor-pointer shadow-sm shrink-0"
+          className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
         >
-          <span className="material-symbols-outlined text-base">add</span>
+          <Plus className="w-4 h-4" />
           <span>{t('customer.vehicles.addButton')}</span>
         </button>
       </div>
 
       {/* Search Bar */}
-      <div className="flex items-center justify-between gap-4 bg-[#1c1b1b] border border-[#514532]/25 p-4 rounded-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-low border border-outline-variant/10 p-4 rounded-xl">
         <div className="relative w-full sm:w-80">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={t('customer.vehicles.searchPlaceholder')}
-            className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md pl-9 pr-3 py-2.5 focus:outline-none focus:border-[#ffdca1]"
+            className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-9 pr-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all placeholder:text-on-surface-variant/50"
           />
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#d5c4ab] text-sm">
-            search
-          </span>
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
         </div>
 
-        <span className="text-xs font-mono text-[#ffdca1] font-bold">
+        <span className="text-xs font-mono text-primary font-black uppercase tracking-wider">
           {t('customer.vehicles.registeredCount', { count: filteredVehicles.length })}
         </span>
       </div>
 
       {/* Table */}
-      <div className="bg-[#1c1b1b] border border-[#514532]/25 rounded-xl p-6 overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-[#514532]/30 text-[#d5c4ab] uppercase text-[10px] tracking-wider font-mono">
-              <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.plate')}</th>
-              <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.brandModel')}</th>
-              <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.type')}</th>
-              <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.site')}</th>
-              <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.driver')}</th>
-              <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.rfidTag')}</th>
-              <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.fuelCapacity')}</th>
-              <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.status')}</th>
-              <th className="py-3.5 px-4 text-right">{t('customer.vehicles.table.columns.actions')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#514532]/20 font-mono">
-            {filteredVehicles.map(v => (
-              <tr key={v.id} data-testid="vehicle-row" data-plate={v.plate} data-vehicle-status={v.status} className="hover:bg-[#20201f] transition-colors">
-                <td className="py-3.5 px-4 font-black text-[#ffdca1] text-sm">{v.plate}</td>
-                <td className="py-3.5 px-4 text-[#e5e2e1] font-bold">{v.brandModel}</td>
-                <td className="py-3.5 px-4 text-[#d5c4ab]">{t(`customer.vehicles.types.${v.type}`, { defaultValue: v.type })}</td>
-                <td className="py-3.5 px-4 text-[#d5c4ab]">{v.siteName}</td>
-                <td className="py-3.5 px-4 text-[#e5e2e1]">{v.assignedDriver === 'Atanmadı' ? t('customer.vehicles.unassigned') : v.assignedDriver}</td>
-                <td className="py-3.5 px-4 text-[#ffb77f]">
-                  {v.rfidTag}
-                  {isCardBlocked(v.rfidTag) && (
-                    <span data-testid="rfid-card-blocked-badge" className="ml-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#ffb4ab]/20 text-[#ffb4ab] border border-[#ffb4ab]/40 align-middle">
-                      {t('customer.vehicles.cardBlockedBadge')}
+      <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-mono">
+                <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.plate')}</th>
+                <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.brandModel')}</th>
+                <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.type')}</th>
+                <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.site')}</th>
+                <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.driver')}</th>
+                <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.rfidTag')}</th>
+                <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.fuelCapacity')}</th>
+                <th className="py-3.5 px-4">{t('customer.vehicles.table.columns.status')}</th>
+                <th className="py-3.5 px-4 text-right">{t('customer.vehicles.table.columns.actions')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/10 font-mono">
+              {filteredVehicles.map(v => (
+                <tr key={v.id} data-testid="vehicle-row" data-plate={v.plate} data-vehicle-status={v.status} className="hover:bg-surface-container/50 transition-colors">
+                  <td className="py-3.5 px-4 font-black text-primary text-sm">{v.plate}</td>
+                  <td className="py-3.5 px-4 text-on-surface font-bold">{v.brandModel}</td>
+                  <td className="py-3.5 px-4 text-on-surface-variant">{t(`customer.vehicles.types.${v.type}`, { defaultValue: v.type })}</td>
+                  <td className="py-3.5 px-4 text-on-surface-variant">{v.siteName}</td>
+                  <td className="py-3.5 px-4 text-on-surface">{v.assignedDriver === 'Atanmadı' ? t('customer.vehicles.unassigned') : v.assignedDriver}</td>
+                  <td className="py-3.5 px-4 text-secondary">
+                    {v.rfidTag}
+                    {isCardBlocked(v.rfidTag) && (
+                      <span data-testid="rfid-card-blocked-badge" className="ml-2 text-[9px] font-black px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 border border-red-500/20 align-middle">
+                        {t('customer.vehicles.cardBlockedBadge')}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4 text-on-surface font-bold">{t('customer.vehicles.table.litersValue', { value: v.fuelCapacityLiters })}</td>
+                  <td className="py-3.5 px-4">
+                    <span className={`text-[10px] font-black px-2.5 py-1 rounded border ${
+                      v.status === 'AKTİF'
+                        ? 'bg-primary-container/10 text-primary border-primary/20'
+                        : v.status === 'BLOKE'
+                        ? 'bg-red-500/10 text-red-600 border-red-500/20'
+                        : 'bg-amber-500/10 text-secondary border-amber-500/20'
+                    }`}>
+                      {t(`customer.vehicles.statuses.${v.status}`, { defaultValue: v.status })}
                     </span>
-                  )}
-                </td>
-                <td className="py-3.5 px-4 text-[#e5e2e1] font-bold">{t('customer.vehicles.table.litersValue', { value: v.fuelCapacityLiters })}</td>
-                <td className="py-3.5 px-4">
-                  <span className={`text-[10px] font-bold px-2.5 py-1 rounded border ${
-                    v.status === 'AKTİF' ? 'bg-[#ffb800]/10 text-[#ffdca1] border-[#ffb800]/30' : 'bg-[#ff8a00]/10 text-[#ffb77f] border-[#ff8a00]/30'
-                  }`}>
-                    {t(`customer.vehicles.statuses.${v.status}`, { defaultValue: v.status })}
-                  </span>
-                </td>
-                <td className="py-3.5 px-4 text-right">
-                  <div className="flex items-center justify-end space-x-1">
-                    <button
-                      onClick={() => setMaintenanceVehicle(v)}
-                      title={t('customer.vehicles.actions.maintenanceHistory')}
-                      className="p-1.5 text-[#d5c4ab] hover:text-[#a1e8a2] hover:bg-[#353535] rounded transition-colors cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-base">build</span>
-                    </button>
-                    <button
-                      onClick={() => handleOpenEdit(v)}
-                      title={t('customer.vehicles.actions.edit')}
-                      className="p-1.5 text-[#d5c4ab] hover:text-[#ffdca1] hover:bg-[#353535] rounded transition-colors cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-base">edit</span>
-                    </button>
-                    <button
-                      data-testid="rfid-card-status-open"
-                      onClick={() => setRfidCardVehicle(v)}
-                      title={t('customer.vehicles.actions.rfidStatus')}
-                      className="p-1.5 text-[#d5c4ab] hover:text-[#ffb77f] hover:bg-[#353535] rounded transition-colors cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-base">contactless</span>
-                    </button>
-                    <button
-                      onClick={() => setDeletingVehicle(v)}
-                      title={t('customer.vehicles.actions.deactivate')}
-                      className="p-1.5 text-[#d5c4ab] hover:text-[#ffb4ab] hover:bg-[#93000a]/30 rounded transition-colors cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-base">block</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="py-3.5 px-4 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        onClick={() => setMaintenanceVehicle(v)}
+                        title={t('customer.vehicles.actions.maintenanceHistory')}
+                        className="p-1.5 text-on-surface-variant hover:text-emerald-700 hover:bg-surface-container-highest rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Wrench className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleOpenEdit(v)}
+                        title={t('customer.vehicles.actions.edit')}
+                        className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-highest rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        data-testid="rfid-card-status-open"
+                        onClick={() => setRfidCardVehicle(v)}
+                        title={t('customer.vehicles.actions.rfidStatus')}
+                        className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-surface-container-highest rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Radio className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setDeletingVehicle(v)}
+                        title={t('customer.vehicles.actions.deactivate')}
+                        className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-500/20 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Ban className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
 
-            {filteredVehicles.length === 0 && (
-              <tr>
-                <td colSpan={9} className="py-6">
-                  <EmptyState
-                    icon="local_shipping"
-                    title={vehicles.length === 0 ? t('customer.vehicles.empty.noVehiclesTitle') : t('customer.vehicles.empty.noMatchesTitle')}
-                    description={vehicles.length === 0 ? t('customer.vehicles.empty.noVehiclesDescription') : undefined}
-                    actionLabel={vehicles.length === 0 ? t('customer.vehicles.empty.addFirstAction') : undefined}
-                    onAction={vehicles.length === 0 ? handleOpenAdd : undefined}
-                    testId="vehicles-empty"
-                  />
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              {filteredVehicles.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="py-6">
+                    <EmptyState
+                      icon="local_shipping"
+                      title={vehicles.length === 0 ? t('customer.vehicles.empty.noVehiclesTitle') : t('customer.vehicles.empty.noMatchesTitle')}
+                      description={vehicles.length === 0 ? t('customer.vehicles.empty.noVehiclesDescription') : undefined}
+                      actionLabel={vehicles.length === 0 ? t('customer.vehicles.empty.addFirstAction') : undefined}
+                      onAction={vehicles.length === 0 ? handleOpenAdd : undefined}
+                      testId="vehicles-empty"
+                    />
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* MODAL 1: ADD VEHICLE */}
@@ -279,12 +287,12 @@ export const VehiclesPage: React.FC = () => {
                 }}
                 data-testid="vehicle-plate-input"
                 placeholder={t('customer.vehicles.form.platePlaceholder')}
-                className={`w-full bg-[#0e0e0e] border ${plateError ? 'border-[#ffb4ab]' : 'border-[#514532]/30'} text-[#e5e2e1] font-mono text-xs rounded-md p-3 focus:outline-none focus:border-[#ffdca1]`}
+                className={`w-full bg-surface-container-lowest border ${plateError ? 'border-red-400' : 'border-outline-variant/20'} text-on-surface font-mono text-sm rounded-lg p-3 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all`}
                 required
               />
               {plateError && (
-                <p className="text-[11px] font-bold text-[#ffb4ab] mt-1 flex items-center space-x-1">
-                  <span className="material-symbols-outlined text-xs">error</span>
+                <p className="text-[11px] font-bold text-red-600 mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{plateError}</span>
                 </p>
               )}
@@ -309,12 +317,12 @@ export const VehiclesPage: React.FC = () => {
                   onChange={(e) => setType(e.target.value as any)}
                   className={inputClass}
                 >
-                  <option value="Kamyon">{t('customer.vehicles.types.Kamyon')}</option>
-                  <option value="Ekskavatör">{t('customer.vehicles.types.Ekskavatör')}</option>
-                  <option value="Dozer">{t('customer.vehicles.types.Dozer')}</option>
-                  <option value="Silindir">{t('customer.vehicles.types.Silindir')}</option>
-                  <option value="Beton Mikseri">{t('customer.vehicles.types.Beton Mikseri')}</option>
-                  <option value="Binek Hizmet">{t('customer.vehicles.types.Binek Hizmet')}</option>
+                  <option value="Kamyon" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Kamyon')}</option>
+                  <option value="Ekskavatör" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Ekskavatör')}</option>
+                  <option value="Dozer" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Dozer')}</option>
+                  <option value="Silindir" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Silindir')}</option>
+                  <option value="Beton Mikseri" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Beton Mikseri')}</option>
+                  <option value="Binek Hizmet" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Binek Hizmet')}</option>
                 </select>
               </Field>
 
@@ -341,9 +349,9 @@ export const VehiclesPage: React.FC = () => {
                   onChange={(e) => setAssignedDriver(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="Atanmadı">{t('customer.vehicles.unassigned')}</option>
+                  <option value="Atanmadı" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.unassigned')}</option>
                   {drivers.map(d => (
-                    <option key={d.id} value={d.name} className="bg-[#1c1b1b]">
+                    <option key={d.id} value={d.name} className="bg-surface-container-low text-on-surface">
                       {d.name}
                     </option>
                   ))}
@@ -391,9 +399,9 @@ export const VehiclesPage: React.FC = () => {
                   onChange={(e) => setAssignedDriver(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="Atanmadı">{t('customer.vehicles.unassigned')}</option>
+                  <option value="Atanmadı" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.unassigned')}</option>
                   {drivers.map(d => (
-                    <option key={d.id} value={d.name} className="bg-[#1c1b1b]">
+                    <option key={d.id} value={d.name} className="bg-surface-container-low text-on-surface">
                       {d.name}
                     </option>
                   ))}
@@ -418,10 +426,10 @@ export const VehiclesPage: React.FC = () => {
                   onChange={(e) => setStatus(e.target.value as any)}
                   className={inputClass}
                 >
-                  <option value="AKTİF">{t('customer.vehicles.statuses.AKTİF')}</option>
-                  <option value="BAKIMDA">{t('customer.vehicles.statuses.BAKIMDA')}</option>
-                  <option value="PASİF">{t('customer.vehicles.statuses.PASİF')}</option>
-                  <option value="BLOKE">{t('customer.vehicles.form.statusBlockedOption')}</option>
+                  <option value="AKTİF" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.statuses.AKTİF')}</option>
+                  <option value="BAKIMDA" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.statuses.BAKIMDA')}</option>
+                  <option value="PASİF" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.statuses.PASİF')}</option>
+                  <option value="BLOKE" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.form.statusBlockedOption')}</option>
                 </select>
               </Field>
             </div>
@@ -444,7 +452,7 @@ export const VehiclesPage: React.FC = () => {
           <Trans
             i18nKey="customer.vehicles.deactivateModal.description"
             values={{ plate: deletingVehicle.plate, brandModel: deletingVehicle.brandModel }}
-            components={{ vehicle: <span className="font-bold text-[#e5e2e1]" /> }}
+            components={{ vehicle: <span className="font-bold text-on-surface" /> }}
           />
         </ConfirmDialog>
       )}

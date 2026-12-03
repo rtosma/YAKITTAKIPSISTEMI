@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ShieldCheck } from 'lucide-react';
 import { ModuleDisabledNotice } from '../../components/ModuleDisabledNotice';
 import { useApp } from '../../context/AppContext';
 import { FuelQuotasCard } from './crossSite/FuelQuotasCard';
@@ -65,28 +66,30 @@ export const CrossSitePage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      
+    <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#1c1b1b] border border-[#353535] p-6 rounded-2xl">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
+          <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-widest">
             {t('customer.crossSite.eyebrow')}
           </span>
-          <h2 className="text-xl font-extrabold text-[#e5e2e1] uppercase mt-0.5">
+          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
             {t('customer.crossSite.title')}
-          </h2>
-          <p className="text-xs text-[#d5c4ab] mt-1">
-            {t('customer.crossSite.subtitle')}
-          </p>
+          </h1>
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-12 bg-primary-container" />
+            <p className="text-xs font-medium text-on-surface-variant">
+              {t('customer.crossSite.subtitle')}
+            </p>
+          </div>
         </div>
 
         <button
           data-testid="crosssite-add-open"
           onClick={() => setIsModalOpen(true)}
-          className="bg-[#ffdca1] text-[#412d00] font-black px-4 py-2.5 rounded-xl text-xs flex items-center space-x-2 transition-all cursor-pointer shadow"
+          className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
         >
-          <span className="material-symbols-outlined text-lg">add_moderator</span>
+          <ShieldCheck className="w-4 h-4" />
           <span>{t('customer.crossSite.addPermissionBtn')}</span>
         </button>
       </div>

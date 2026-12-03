@@ -99,6 +99,7 @@ export const ALARM_CATEGORY_LABELS: Record<string, string> = {
   MANUAL_ENTRY_RATIO: 'Manuel Giriş Oranı',
   UNAUTHORIZED_FLOW: 'Yetkisiz Akış',
   FLOW_METER_FAULT: 'Akışmetre Arızası',
+  DEVICE_CLOCK_FAULT: 'Cihaz Saati Arızası',
   FIRMWARE_ROLLOUT_HALTED: 'Firmware Dağıtımı Durdu',
   VEHICLE_LIMIT_EXCEEDED: 'Araç Yakıt Limiti Aşımı',
   LICENSE_EXPIRY: 'Lisans Süresi Doluyor',

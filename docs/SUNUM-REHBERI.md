@@ -286,7 +286,7 @@ Beklenen çıktı: `SONUÇ: 9/9 adım geçti.` Betik demo senaryosunun **D1–D8
 
 | Gereksinim | Not |
 |---|---|
-| Örnek firmalar | `camsa` (Yönetici A) ve `kusak` (Yönetici B); parola seed verisindedir (`backend/src/db/seed.ts`) |
+| Örnek firmalar | `camsa` (Yönetici A) ve `kusak` (Yönetici B); parola seed verisindedir (`backend/src/db/seed_mock_data.sql`) |
 | Cihaz sırrı | `HW_SECRET_ESP32_PUMP_01` (kök `.env`) |
 | Oturum sınırı | Giriş denemesi IP başına 10/15 dk; demo öncesi tekrar tekrar provada bunu tüketmeyin |
 | Yedek görüntüler | Her demo adımının ekran görüntüsü alınıp slaytlara yedek olarak konmalıdır |

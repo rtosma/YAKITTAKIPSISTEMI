@@ -30,3 +30,4 @@ void test_ui(void);
 void test_fault(void);
 void test_ota(void);
 void test_setup(void);
+void test_rtc(void);

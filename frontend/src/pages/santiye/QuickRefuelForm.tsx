@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Fuel, Lock, Play } from 'lucide-react';
 import { Driver, Vehicle } from '../../types';
 import { UseSiteRefuelState } from './useSiteRefuel';
 
@@ -29,61 +30,71 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-4">
-      <div className="flex items-center space-x-2 pb-3 border-b border-[#353535]">
-        <div className="w-8 h-8 rounded-xl bg-[#a1e8a2]/10 text-[#a1e8a2] flex items-center justify-center font-bold">
-          <span className="material-symbols-outlined text-lg">local_gas_station</span>
+    <div className="bg-surface-container-low border border-outline-variant/10 rounded-lg p-6 space-y-4">
+      <div className="flex items-center gap-3 pb-3 border-b border-outline-variant/10">
+        <div className="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container shrink-0">
+          <Fuel className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="font-extrabold text-sm text-[#e5e2e1]">{t('santiye.quickRefuel.title')}</h3>
-          <p className="text-[10px] text-[#d5c4ab] font-mono">{t('santiye.quickRefuel.subtitle')}</p>
+          <h3 className="font-black text-xs text-on-surface uppercase tracking-widest">{t('santiye.quickRefuel.title')}</h3>
+          <p className="text-[10px] text-on-surface-variant font-medium">{t('santiye.quickRefuel.subtitle')}</p>
         </div>
       </div>
 
-      <form onSubmit={handleStartRefuel} className="space-y-3">
-        
+      <form onSubmit={handleStartRefuel} className="space-y-4">
+
         <div className="space-y-1">
-          <label htmlFor="dispense-vehicle" className="text-xs font-bold text-[#d5c4ab] block">{t('santiye.quickRefuel.vehicleLabel')}</label>
+          <label htmlFor="dispense-vehicle" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
+            {t('santiye.quickRefuel.vehicleLabel')}
+          </label>
           <select
             id="dispense-vehicle"
             value={selectedVehicleId}
             onChange={(e) => setSelectedVehicleId(e.target.value)}
-            className="w-full p-3.5 bg-[#20201f] border border-[#353535] rounded-xl text-xs font-bold text-[#e5e2e1] outline-none cursor-pointer"
+            className="w-full min-h-[44px] p-3 bg-surface-container-lowest border border-outline-variant/20 rounded-lg text-xs font-bold text-on-surface outline-none focus:ring-1 focus:ring-primary cursor-pointer"
           >
             {siteVehicles.map(v => (
-              <option key={v.id} value={v.id} className="bg-[#1c1b1b]">
+              <option key={v.id} value={v.id} className="bg-surface-container-low">
                 {v.plate} - {v.brandModel} ({v.type})
               </option>
             ))}
           </select>
           {siteVehicles.length === 0 && (
-            <p className="text-[10px] text-[#ffb4ab]" data-testid="site-vehicles-empty-hint">{t('santiye.quickRefuel.noVehiclesHint')}</p>
+            <p className="text-[10px] text-red-600 font-semibold" data-testid="site-vehicles-empty-hint">
+              {t('santiye.quickRefuel.noVehiclesHint')}
+            </p>
           )}
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="dispense-driver" className="text-xs font-bold text-[#d5c4ab] block">{t('santiye.quickRefuel.driverLabel')}</label>
+          <label htmlFor="dispense-driver" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
+            {t('santiye.quickRefuel.driverLabel')}
+          </label>
           <select
             id="dispense-driver"
             value={selectedDriverId}
             onChange={(e) => setSelectedDriverId(e.target.value)}
-            className="w-full p-3.5 bg-[#20201f] border border-[#353535] rounded-xl text-xs font-bold text-[#e5e2e1] outline-none cursor-pointer"
+            className="w-full min-h-[44px] p-3 bg-surface-container-lowest border border-outline-variant/20 rounded-lg text-xs font-bold text-on-surface outline-none focus:ring-1 focus:ring-primary cursor-pointer"
           >
             {siteDrivers.map(d => (
-              <option key={d.id} value={d.id} className="bg-[#1c1b1b]">
+              <option key={d.id} value={d.id} className="bg-surface-container-low">
                 {d.name} ({d.tcNo})
               </option>
             ))}
           </select>
           {siteDrivers.length === 0 && (
-            <p className="text-[10px] text-[#ffb4ab]" data-testid="site-drivers-empty-hint">{t('santiye.quickRefuel.noDriversHint')}</p>
+            <p className="text-[10px] text-red-600 font-semibold" data-testid="site-drivers-empty-hint">
+              {t('santiye.quickRefuel.noDriversHint')}
+            </p>
           )}
         </div>
 
         <div className="space-y-1">
           <div className="flex justify-between items-center">
-            <label htmlFor="dispense-liters" className="text-xs font-bold text-[#d5c4ab] block">{t('santiye.quickRefuel.amountLabel')}</label>
-            <span className="text-[10px] font-mono text-[#ffdca1] bg-[#ffdca1]/10 px-1.5 py-0.5 rounded border border-[#ffdca1]/20">
+            <label htmlFor="dispense-liters" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
+              {t('santiye.quickRefuel.amountLabel')}
+            </label>
+            <span className="text-[10px] font-mono font-bold text-primary bg-primary-container/10 px-1.5 py-0.5 rounded border border-primary/20">
               {t('santiye.quickRefuel.multiplier', { multiplier: calibrationMultiplier })}
             </span>
           </div>
@@ -94,11 +105,11 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
             max="10000"
             value={amountLiters}
             onChange={(e) => setAmountLiters(Number(e.target.value))}
-            className="w-full p-3.5 bg-[#20201f] border border-[#353535] rounded-xl text-xs font-bold font-mono text-[#a1e8a2] outline-none"
+            className="w-full min-h-[44px] p-3 bg-surface-container-lowest border border-outline-variant/20 rounded-lg text-sm font-bold font-mono text-primary outline-none focus:ring-1 focus:ring-primary"
           />
-          <div className="flex items-center justify-between text-[11px] font-mono pt-1 text-[#d5c4ab]">
+          <div className="flex items-center justify-between text-[11px] font-mono pt-1 text-on-surface-variant">
             <span>{t('santiye.quickRefuel.netOutputLabel')}</span>
-            <span className="text-[#a1e8a2] font-bold">
+            <span className="text-primary font-black">
               {t('santiye.quickRefuel.netOutputValue', { count: calculateCalibratedLiters(amountLiters) })}
             </span>
           </div>
@@ -108,24 +119,23 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
           <button
             type="submit"
             disabled={isPumpActive}
-            className="w-full py-4 px-4 bg-[#a1e8a2] hover:bg-[#bbf4bd] text-[#0d3811] font-extrabold text-xs rounded-xl flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50 mt-4 shadow-lg"
+            className="w-full min-h-[48px] py-3.5 px-4 bg-primary text-on-primary-container hover:brightness-110 font-black text-xs uppercase tracking-widest rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 mt-4 shadow-lg shadow-primary/10"
           >
             {isPumpActive ? (
               <>
-                <span className="w-4 h-4 border-2 border-[#0d3811] border-t-transparent rounded-full animate-spin"></span>
+                <span className="w-4 h-4 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
                 <span>{t('santiye.quickRefuel.pumpActive')}</span>
               </>
             ) : (
               <>
-                <span className="material-symbols-outlined text-base">play_arrow</span>
+                <Play className="w-4 h-4 fill-current" />
                 <span>{t('santiye.quickRefuel.startButton')}</span>
               </>
             )}
           </button>
         ) : (
-          // FE-803: ikmal başlatma yetkisi olmayan rol — buton DOM'da yok.
-          <div className="w-full py-3 px-4 bg-[#20201f] border border-[#353535] text-[#d5c4ab] font-bold text-xs rounded-xl flex items-center justify-center space-x-2 mt-4 select-none">
-            <span className="material-symbols-outlined text-base">lock</span>
+          <div className="w-full min-h-[44px] py-3 px-4 bg-surface-container-high border border-outline-variant/20 text-on-surface-variant font-bold text-xs rounded-lg flex items-center justify-center gap-2 mt-4 select-none">
+            <Lock className="w-4 h-4" />
             <span>{t('santiye.quickRefuel.noPermission')}</span>
           </div>
         )}

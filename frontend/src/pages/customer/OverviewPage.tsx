@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { motion } from 'framer-motion';
+import { Fuel, Truck, Database, TrendingUp, History, PlusCircle, X, Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { TankGauge } from '../../components/TankGauge';
@@ -9,12 +11,12 @@ import { formatNumber, formatLiters } from '../../utils/format';
 
 export const OverviewPage: React.FC = () => {
   const { t } = useTranslation();
-  const { 
-    currentCompany, 
-    selectedSiteFilter, 
-    tanks, 
-    transactions, 
-    vehicles, 
+  const {
+    currentCompany,
+    selectedSiteFilter,
+    tanks,
+    transactions,
+    vehicles,
     addFuelTransaction,
     isManagerMode,
     currentUser
@@ -28,40 +30,27 @@ export const OverviewPage: React.FC = () => {
   const [refuelSite, setRefuelSite] = useState(currentCompany.sites[0]?.name || 'Gebze Ana Şantiye');
   const [refuelTank] = useState(tanks[0]?.name || 'Gebze Ana Tank (T-1)');
   const [refuelLiters, setRefuelLiters] = useState<number>(250);
-  // TEST_PLAN §2.2 — POST /dispense'in sunucuda doğal bir tekrar anahtarı yok
-  // (aynı araca art arda iki meşru ikmal olabilir); bu yüzden çift tıklama
-  // İKİ ikmal ve tanktan İKİ KEZ düşüm demekti (E2E ile kanıtlandı:
-  // e2e/double-submit.spec.ts). İstek sürerken form kilitlenir.
   const [isSubmittingRefuel, setIsSubmittingRefuel] = useState(false);
-  // State closure'dan okunur ve aynı render içindeki ikinci olayda hâlâ false
-  // görünür; ref ise SENKRON güncellenir — asıl tekrar kilidi bu.
   const refuelInFlightRef = useRef(false);
 
-  // Filter transactions by site filter
   const filteredTransactions = selectedSiteFilter === 'TÜMÜ'
     ? transactions
-    : transactions.filter(tx => tx.siteName === selectedSiteFilter);
+    : transactions.filter(t => t.siteName === selectedSiteFilter);
 
-  // Filter tanks by site filter
   const filteredTanks = selectedSiteFilter === 'TÜMÜ'
     ? tanks
-    : tanks.filter(tank => tank.siteName === selectedSiteFilter);
+    : tanks.filter(t => t.siteName === selectedSiteFilter);
 
-  // Metrics
-  const totalTankCapacity = filteredTanks.reduce((acc, tank) => acc + tank.capacityLiters, 0);
-  const currentTankTotal = filteredTanks.reduce((acc, tank) => acc + tank.currentLevelLiters, 0);
+  const totalTankCapacity = filteredTanks.reduce((acc, t) => acc + t.capacityLiters, 0);
+  const currentTankTotal = filteredTanks.reduce((acc, t) => acc + t.currentLevelLiters, 0);
   const tankPercentage = totalTankCapacity > 0 ? Math.round((currentTankTotal / totalTankCapacity) * 100) : 0;
 
-  // Saatlik tüketim grafiği: mock veri yerine gerçek işlem kayıtlarından 2 saatlik
-  // dilimlere göre türetilir. Kayıt yoksa grafik düz sıfır çizgisi gösterir.
   const hourlyConsumptionData = useMemo(() => {
     const buckets = Array.from({ length: 12 }, (_, i) => ({
       hour: `${String(i * 2).padStart(2, '0')}:00`,
       Total: 0
     }));
     filteredTransactions.forEach(tx => {
-      // timestamp yerelleştirilmiş bir görüntü metni ('03.09.2026 10:30:00');
-      // sabit karakter pozisyonuna güvenmeden HH:MM içinden saati çekiyoruz.
       const hourMatch = tx.timestamp?.match(/(\d{1,2}):\d{2}/);
       if (!hourMatch) return;
       const hourPart = Number(hourMatch[1]);
@@ -72,7 +61,7 @@ export const OverviewPage: React.FC = () => {
     return buckets;
   }, [filteredTransactions]);
 
-  const todayOutputLiters = filteredTransactions.reduce((acc, tx) => acc + tx.amountLiters, 0);
+  const todayOutputLiters = filteredTransactions.reduce((acc, t) => acc + t.amountLiters, 0);
   const activeVehiclesCount = selectedSiteFilter === 'TÜMÜ'
     ? vehicles.length
     : vehicles.filter(v => v.siteName === selectedSiteFilter).length;
@@ -80,8 +69,6 @@ export const OverviewPage: React.FC = () => {
   const handleCreateRefuel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!refuelLiters || refuelLiters <= 0) return;
-    // `disabled` bir sonraki render'da yansır; o render'dan ÖNCE gelen ikinci
-    // submit'i senkron ref ile durduruyoruz.
     if (refuelInFlightRef.current) return;
     refuelInFlightRef.current = true;
     setIsSubmittingRefuel(true);
@@ -100,8 +87,7 @@ export const OverviewPage: React.FC = () => {
       });
       setIsRefuelModalOpen(false);
     } catch {
-      // addFuelTransaction zaten hata toast'ını gösterdi — kullanıcı tekrar
-      // deneyebilsin diye modal açık kalır.
+      // Hata toast'ı gösterildi — modal açık kalır.
     } finally {
       refuelInFlightRef.current = false;
       setIsSubmittingRefuel(false);
@@ -109,189 +95,188 @@ export const OverviewPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
-      
-      {/* Top Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-[#1c1b1b] border border-[#353535] p-6 rounded-2xl">
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-8"
+    >
+      {/* Kuşak Beton Dashboard Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
-            {t('customer.overview.eyebrow')}
-          </span>
-          <h2 className="text-xl font-extrabold text-[#e5e2e1] uppercase tracking-tight mt-0.5">
+          <h2 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
             {selectedSiteFilter === 'TÜMÜ'
-              ? t('customer.overview.titleAllSites')
-              : t('customer.overview.titleSite', { site: selectedSiteFilter })}
+              ? t('customer.overview.eyebrow')
+              : t('customer.overview.siteSummaryTitle', { site: selectedSiteFilter })}
           </h2>
-          <p className="text-xs text-[#d5c4ab] mt-1">
-            {t('customer.overview.subtitle')}
-          </p>
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-12 bg-primary-container" />
+            <span className="text-xs font-medium text-on-surface-variant">
+              {t('customer.overview.subtitle')}
+            </span>
+          </div>
         </div>
 
         <button
+          type="button"
           onClick={() => setIsRefuelModalOpen(true)}
-          className="bg-[#ffdca1] hover:bg-[#ffe5b9] text-[#412d00] font-black px-4 py-2.5 rounded-xl text-xs flex items-center space-x-2 transition-all cursor-pointer shadow"
+          className="bg-primary text-on-primary-container hover:brightness-110 font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-primary/10 shrink-0"
         >
-          <span className="material-symbols-outlined text-lg">local_gas_station</span>
+          <PlusCircle className="w-4 h-4" />
           <span>{t('customer.overview.quickRefuelButton')}</span>
         </button>
       </div>
 
-      {/* 3 METRIC CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        {/* Metric 1: Tank Doluluk Oranı */}
-        <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">{t('customer.overview.metrics.tankFillRate')}</span>
-            <div className="w-8 h-8 rounded-lg bg-[#20201f] border border-[#353535] text-[#ffdca1] flex items-center justify-center">
-              <span className="material-symbols-outlined text-lg">oil_barrel</span>
-            </div>
+      {/* 3 STAT CARDS (Kuşak Beton border-l-4 stili) */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        {/* Metric 1: Bugün Verilen Yakıt */}
+        <div className="col-span-12 md:col-span-4 bg-surface-container-low p-6 border-l-4 border-primary shadow-sm">
+          <div className="flex justify-between items-start mb-4">
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant">{t('customer.overview.metrics.todayPumpOutput')}</span>
+            <Fuel className="text-primary w-5 h-5" />
           </div>
-          <div className="flex items-baseline space-x-2">
-            <span className="text-3xl font-extrabold font-mono text-[#e5e2e1]">{t('customer.overview.metrics.percentage', { value: tankPercentage })}</span>
-            <span className="text-xs text-[#d5c4ab] font-mono">
+          <div className="flex items-baseline gap-2">
+            <span className="text-4xl font-black text-on-surface font-mono">
+              {formatNumber(todayOutputLiters, { digits: 0 })}
+            </span>
+            <span className="text-lg font-bold text-primary-container">{t('customer.overview.metrics.literUnit')}</span>
+          </div>
+          <div className="mt-4 flex items-center text-xs text-emerald-700 font-bold">
+            <TrendingUp className="w-4 h-4 mr-1" />
+            <span>{t('common.counts.transaction', { count: filteredTransactions.length })}</span>
+          </div>
+        </div>
+
+        {/* Metric 2: Tank Doluluk Oranı */}
+        <div className="col-span-12 md:col-span-4 bg-surface-container-low p-6 border-l-4 border-primary-container shadow-sm">
+          <div className="flex justify-between items-start mb-4">
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant">{t('customer.overview.metrics.tankFillRate')}</span>
+            <Database className="text-primary-container w-5 h-5" />
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-4xl font-black text-on-surface font-mono">{t('customer.overview.metrics.percentage', { value: tankPercentage })}</span>
+            <span className="text-xs font-bold text-on-surface-variant font-mono">
               ({formatNumber(currentTankTotal, { digits: 0 })} / {formatLiters(totalTankCapacity, 0)})
             </span>
           </div>
-          <div className="w-full h-1.5 bg-[#20201f] rounded-full overflow-hidden">
+          <div className="mt-4 w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
             <div
               className={`h-full transition-all duration-500 ${
-                tankPercentage < 20 ? 'bg-[#ffb4ab]' : tankPercentage < 40 ? 'bg-[#ffb77f]' : 'bg-[#ffdca1]'
+                tankPercentage < 20 ? 'bg-red-500' : tankPercentage < 40 ? 'bg-secondary' : 'bg-primary-container'
               }`}
               style={{ width: `${Math.min(100, tankPercentage)}%` }}
-            ></div>
+            />
           </div>
         </div>
 
-        {/* Metric 2: Bugünkü Pompa Çıkışı */}
-        <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">{t('customer.overview.metrics.todayPumpOutput')}</span>
-            <div className="w-8 h-8 rounded-lg bg-[#20201f] border border-[#353535] text-[#ffb77f] flex items-center justify-center">
-              <span className="material-symbols-outlined text-lg">water_drop</span>
-            </div>
+        {/* Metric 3: Kayıtlı Araç Sayısı */}
+        <div className="col-span-12 md:col-span-4 bg-surface-container-low p-6 border-l-4 border-secondary shadow-sm">
+          <div className="flex justify-between items-start mb-4">
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant">{t('customer.overview.metrics.registeredVehicles')}</span>
+            <Truck className="text-secondary w-5 h-5" />
           </div>
-          <div className="flex items-baseline space-x-2">
-            <span className="text-3xl font-extrabold font-mono text-[#e5e2e1]">
-              {formatLiters(todayOutputLiters)}
-            </span>
+          <div className="flex items-baseline gap-2">
+            <span className="text-4xl font-black text-on-surface font-mono">{activeVehiclesCount}</span>
+            <span className="text-lg font-bold text-secondary">{t('customer.overview.metrics.vehicleUnit')}</span>
           </div>
-          <p className="text-[11px] text-[#a1e8a2] font-mono flex items-center space-x-1">
-            <span className="material-symbols-outlined text-sm">trending_up</span>
-            <span>{t('customer.overview.metrics.consumptionTrend')}</span>
-          </p>
+          <div className="mt-4 flex items-center text-xs text-on-surface-variant font-medium">
+            <span>{t('customer.overview.metrics.activeSiteFleet')}</span>
+          </div>
         </div>
-
-        {/* Metric 3: Aktif Çalışan Araç */}
-        <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider">{t('customer.overview.metrics.activeFieldVehicles')}</span>
-            <div className="w-8 h-8 rounded-lg bg-[#20201f] border border-[#353535] text-[#a1e8a2] flex items-center justify-center">
-              <span className="material-symbols-outlined text-lg">local_shipping</span>
-            </div>
-          </div>
-          <div className="flex items-baseline space-x-2">
-            <span className="text-3xl font-extrabold font-mono text-[#e5e2e1]">{t('customer.overview.metrics.vehicleCount', { count: activeVehiclesCount })}</span>
-          </div>
-          <p className="text-[11px] text-[#d5c4ab]">{t('customer.overview.metrics.rfidActiveSubtitle')}</p>
-        </div>
-
       </div>
 
-      {/* FLEET-1408 AC: "Geçmiş yükümlülükler dashboard'da kritik olarak gösterilmelidir." */}
+      {/* Filo Uygunluk Durumu */}
       <FleetComplianceWidget />
 
-      {/* CHART & VERTICAL CAPSULE TANKS GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* CHART: Günlük Tüketim Trendi (2 Columns) */}
-        <div className="lg:col-span-2 bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
-                {t('customer.overview.chart.eyebrow')}
-              </span>
-              <h3 className="text-sm font-extrabold text-[#e5e2e1] uppercase mt-0.5">
-                {t('customer.overview.chart.title')}
-              </h3>
+      {/* CHART & TANK RESERVES GRID */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Consumption Chart */}
+        <div className="lg:col-span-8 bg-surface-container-low p-6 rounded-lg border border-outline-variant/10">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">{t('customer.overview.chart.dailyTrendTitle')}</h3>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-primary-container rounded-full" />
+              <span className="text-[10px] font-bold text-on-surface-variant uppercase">{t('customer.overview.chart.literPerHour')}</span>
             </div>
-            <span className="text-xs font-mono text-[#d5c4ab] bg-[#20201f] px-2.5 py-1 rounded border border-[#353535]">
-              {t('customer.overview.chart.liveStream')}
-            </span>
           </div>
 
-          <div className="h-64 w-full pt-2">
+          <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={hourlyConsumptionData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <AreaChart data={hourlyConsumptionData}>
                 <defs>
                   <linearGradient id="amberGlow" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ffdca1" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#ffdca1" stopOpacity={0.0}/>
+                    <stop offset="5%" stopColor="#2e87a4" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#2e87a4" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#353535" vertical={false} />
-                <XAxis dataKey="hour" stroke="#d5c4ab" fontSize={11} tickLine={false} />
-                <YAxis stroke="#d5c4ab" fontSize={11} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                <XAxis dataKey="hour" stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => t('customer.overview.chart.yAxisLiter', { value: v })} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#131313', borderColor: '#353535', borderRadius: '12px', fontSize: '12px', color: '#e5e2e1' }}
-                  itemStyle={{ color: '#ffdca1' }}
+                  contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
+                  itemStyle={{ color: '#2e87a4', fontSize: '12px', fontWeight: 'bold' }}
+                  labelStyle={{ color: '#6b7280', fontSize: '10px', marginBottom: '4px' }}
                 />
-                <Area type="monotone" dataKey="Total" stroke="#ffdca1" strokeWidth={2} fillOpacity={1} fill="url(#amberGlow)" />
+                <Area
+                  type="monotone"
+                  dataKey="Total"
+                  stroke="#2e87a4"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#amberGlow)"
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* DEPO REZERV DURUMLARI — VERTICAL CAPSULE/TUBE INDICATORS */}
-        <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-4 flex flex-col justify-between">
-          <div>
-            <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
-              {t('customer.overview.tanks.eyebrow')}
-            </span>
-            <h3 className="text-sm font-extrabold text-[#e5e2e1] uppercase mt-0.5">
-              {t('customer.overview.tanks.title')}
-            </h3>
+        {/* Depo Rezerv Durumları */}
+        <div className="lg:col-span-4 bg-surface-container-low p-6 flex flex-col border border-outline-variant/10 rounded-lg justify-between">
+          <h3 className="text-xs font-black uppercase tracking-widest text-on-surface mb-6 text-center">
+            {t('customer.overview.tanks.title')}
+          </h3>
+
+          <div className="flex flex-wrap gap-6 w-full justify-center overflow-x-auto py-2 custom-scrollbar my-auto">
+            {filteredTanks.length > 0 ? (
+              filteredTanks.map((tank, idx) => (
+                <TankGauge
+                  key={`${tank.id}-${selectedSiteFilter}`}
+                  tank={tank}
+                  index={idx}
+                  variant="compact"
+                  siteFilter={selectedSiteFilter}
+                />
+              ))
+            ) : (
+              <div className="py-12 text-center w-full flex flex-col items-center justify-center text-on-surface-variant">
+                <p className="text-xs font-bold uppercase tracking-wider italic opacity-60">{t('customer.overview.tanks.empty')}</p>
+              </div>
+            )}
           </div>
 
-          <div className="grid grid-cols-3 gap-3 my-auto pt-2">
-            {filteredTanks.map((tank, idx) => (
-              <TankGauge
-                key={`${tank.id}-${selectedSiteFilter}`}
-                tank={tank}
-                index={idx}
-                variant="compact"
-                siteFilter={selectedSiteFilter}
-              />
-            ))}
-          </div>
-
-          <div className="text-[10px] text-[#d5c4ab] font-mono text-center pt-2 border-t border-[#353535]">
+          <div className="text-[10px] text-on-surface-variant font-bold uppercase tracking-widest text-center pt-4 border-t border-outline-variant/10">
             {t('customer.overview.tanks.sensorsActive')}
           </div>
         </div>
-
       </div>
 
-      {/* RECENT FUEL TRANSACTIONS TABLE */}
-      <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-4">
+      {/* SON YAKIT HAREKETLERİ */}
+      <div className="bg-surface-container-low p-6 rounded-lg border border-outline-variant/10 space-y-4">
         <div className="flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-mono text-[#ffdca1] font-bold uppercase tracking-widest">
-              {t('customer.overview.table.eyebrow')}
-            </span>
-            <h3 className="text-base font-extrabold text-[#e5e2e1] uppercase mt-0.5">
-              {t('customer.overview.table.title')}
-            </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">{t('customer.overview.table.activityLogTitle')}</h3>
           </div>
-          <span className="text-xs font-mono text-[#d5c4ab]">
-            {t('customer.overview.table.displayedRecords', { count: filteredTransactions.length })}
-          </span>
+          <div className="flex items-center gap-2 text-on-surface-variant">
+            <span className="text-[10px] font-bold uppercase tracking-widest">
+              {t('customer.overview.table.displayedRecords', { count: filteredTransactions.length })}
+            </span>
+            <History className="w-4 h-4" />
+          </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[#353535]">
+        <div className="bg-surface-container-lowest overflow-x-auto rounded-lg border border-outline-variant/10">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-[#131313] border-b border-[#353535] text-[#d5c4ab] uppercase text-[10px] tracking-wider font-mono sticky top-0">
+              <tr className="bg-surface-container-high/30 text-on-surface-variant uppercase text-[10px] font-bold tracking-widest">
                 <th className="py-3.5 px-4">{t('customer.overview.table.columns.dateTime')}</th>
                 <th className="py-3.5 px-4">{t('customer.overview.table.columns.site')}</th>
                 <th className="py-3.5 px-4">{t('customer.overview.table.columns.plate')}</th>
@@ -300,24 +285,34 @@ export const OverviewPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">{t('customer.overview.table.columns.amountLiters')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#353535] font-mono">
+            <tbody className="divide-y divide-outline-variant/5">
               {filteredTransactions.map((tx) => (
-                <tr key={tx.id} className="bg-[#1c1b1b] hover:bg-[#282726] transition-colors">
-                  <td className="py-3.5 px-4 text-[#d5c4ab]">{tx.timestamp}</td>
-                  <td className="py-3.5 px-4 font-bold text-[#e5e2e1]">{tx.siteName}</td>
-                  <td className="py-3.5 px-4 font-black text-[#ffdca1]">{tx.vehiclePlate}</td>
-                  <td className="py-3.5 px-4 text-[#e5e2e1]">{tx.driverName}</td>
+                <tr key={tx.id} className="hover:bg-surface-container-low transition-colors">
+                  <td className="py-3.5 px-4 font-mono text-on-surface-variant">{tx.timestamp}</td>
+                  <td className="py-3.5 px-4 font-semibold text-on-surface">{tx.siteName}</td>
+                  <td className="py-3.5 px-4 font-bold text-primary font-mono">{tx.vehiclePlate}</td>
+                  <td className="py-3.5 px-4 font-medium text-on-surface">{tx.driverName}</td>
                   <td className="py-3.5 px-4">
-                    <span className="inline-flex items-center space-x-1 text-[10px] px-2 py-0.5 rounded bg-[#a1e8a2]/10 text-[#a1e8a2] font-bold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#a1e8a2]"></span>
+                    <span className={`inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded font-black uppercase tracking-wider ${
+                      tx.pumpStatus === 'ANOMALİ'
+                        ? 'bg-red-500/10 text-red-500'
+                        : 'bg-primary-container/10 text-primary'
+                    }`}>
                       <span>{t(`customer.overview.pumpStatus.${tx.pumpStatus}`, { defaultValue: tx.pumpStatus })}</span>
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 text-right font-black text-[#e5e2e1]">
+                  <td className="py-3.5 px-4 text-right font-mono font-bold text-secondary">
                     {t('customer.overview.table.litersValue', { value: tx.amountLiters })}
                   </td>
                 </tr>
               ))}
+              {filteredTransactions.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-xs text-on-surface-variant italic">
+                    {t('customer.overview.table.emptyActivity')}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -329,53 +324,57 @@ export const OverviewPage: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="refuel-modal-title"
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 max-w-md w-full space-y-6">
-            <div className="flex items-center justify-between border-b border-[#353535] pb-4">
-              <h3 id="refuel-modal-title" className="text-base font-extrabold text-[#e5e2e1] uppercase tracking-wider flex items-center space-x-2">
-                <span className="material-symbols-outlined text-[#ffdca1]">local_gas_station</span>
+          <div className="bg-surface-container-low border border-outline-variant/20 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between p-6 border-b border-outline-variant/10 bg-surface-container">
+              <h3 id="refuel-modal-title" className="text-lg font-black text-primary uppercase tracking-tight flex items-center gap-2">
+                <Fuel className="w-5 h-5 text-primary" />
                 <span>{t('customer.overview.modal.title')}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setIsRefuelModalOpen(false)}
                 aria-label={t('customer.overview.modal.closeAriaLabel')}
-                className="text-[#d5c4ab] hover:text-[#e5e2e1] p-2.5 -m-2.5"
+                className="p-2 hover:bg-surface-bright rounded-full transition-colors text-on-surface-variant cursor-pointer"
               >
-                <span className="material-symbols-outlined" aria-hidden="true">close</span>
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateRefuel} className="space-y-4">
-              <div>
-                <label htmlFor="refuel-site" className="text-xs font-mono text-[#d5c4ab] block mb-1">{t('customer.overview.modal.siteLabel')}</label>
+            <form onSubmit={handleCreateRefuel} className="p-6 space-y-4">
+              <div className="space-y-1">
+                <label htmlFor="refuel-site" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
+                  {t('customer.overview.modal.siteLabel')}
+                </label>
                 {isManagerMode ? (
                   <select
                     id="refuel-site"
                     value={refuelSite}
                     onChange={(e) => setRefuelSite(e.target.value)}
-                    className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3.5 focus:outline-none focus:border-[#ffdca1]"
+                    className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-sm rounded-lg p-3 outline-none focus:ring-1 focus:ring-primary"
                   >
                     {currentCompany.sites.map(s => (
                       <option key={s.id} value={s.name}>{s.name}</option>
                     ))}
                   </select>
                 ) : (
-                  <div id="refuel-site" className="w-full bg-[#131313] border border-[#a1e8a2]/30 text-[#a1e8a2] text-xs rounded-xl p-3.5 font-bold flex items-center space-x-1.5 select-none">
-                    <span className="material-symbols-outlined text-sm" aria-hidden="true">lock</span>
+                  <div id="refuel-site" className="w-full bg-surface-container-lowest border border-primary/30 text-primary text-xs rounded-lg p-3 font-bold flex items-center gap-2 select-none">
+                    <Lock className="w-4 h-4" aria-hidden="true" />
                     <span>{currentUser?.siteName || selectedSiteFilter}</span>
                   </div>
                 )}
               </div>
 
-              <div>
-                <label htmlFor="refuel-plate" className="text-xs font-mono text-[#d5c4ab] block mb-1">{t('customer.overview.modal.plateLabel')}</label>
+              <div className="space-y-1">
+                <label htmlFor="refuel-plate" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
+                  {t('customer.overview.modal.plateLabel')}
+                </label>
                 <select
                   id="refuel-plate"
                   value={refuelPlate}
                   onChange={(e) => setRefuelPlate(e.target.value)}
-                  className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3.5 focus:outline-none focus:border-[#ffdca1]"
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-sm rounded-lg p-3 outline-none focus:ring-1 focus:ring-primary"
                 >
                   {vehicles
                     .filter(v => isManagerMode || v.siteName === (currentUser?.siteName || refuelSite))
@@ -385,20 +384,24 @@ export const OverviewPage: React.FC = () => {
                 </select>
               </div>
 
-              <div>
-                <label htmlFor="refuel-driver" className="text-xs font-mono text-[#d5c4ab] block mb-1">{t('customer.overview.modal.driverLabel')}</label>
+              <div className="space-y-1">
+                <label htmlFor="refuel-driver" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
+                  {t('customer.overview.modal.driverLabel')}
+                </label>
                 <input
                   id="refuel-driver"
                   type="text"
                   value={refuelDriver}
                   onChange={(e) => setRefuelDriver(e.target.value)}
-                  className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3.5 focus:outline-none focus:border-[#ffdca1]"
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-sm rounded-lg p-3 outline-none focus:ring-1 focus:ring-primary"
                   required
                 />
               </div>
 
-              <div>
-                <label htmlFor="refuel-liters" className="text-xs font-mono text-[#d5c4ab] block mb-1">{t('customer.overview.modal.amountLabel')}</label>
+              <div className="space-y-1">
+                <label htmlFor="refuel-liters" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
+                  {t('customer.overview.modal.amountLabel')}
+                </label>
                 <input
                   id="refuel-liters"
                   type="number"
@@ -406,16 +409,16 @@ export const OverviewPage: React.FC = () => {
                   onChange={(e) => setRefuelLiters(Number(e.target.value))}
                   min={1}
                   max={2000}
-                  className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] font-mono font-bold text-sm rounded-xl p-3.5 focus:outline-none focus:border-[#ffdca1]"
+                  className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface font-mono font-bold text-sm rounded-lg p-3 outline-none focus:ring-1 focus:ring-primary"
                   required
                 />
               </div>
 
-              <div className="pt-4 border-t border-[#353535] flex items-center justify-end space-x-3">
+              <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsRefuelModalOpen(false)}
-                  className="px-4 py-3.5 bg-[#20201f] text-[#d5c4ab] rounded-xl text-xs font-bold hover:text-[#e5e2e1]"
+                  className="px-4 py-2.5 bg-surface-container-high text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-surface-bright transition-all cursor-pointer"
                 >
                   {t('customer.overview.modal.cancel')}
                 </button>
@@ -423,7 +426,7 @@ export const OverviewPage: React.FC = () => {
                   type="submit"
                   disabled={isSubmittingRefuel}
                   aria-busy={isSubmittingRefuel}
-                  className="px-5 py-3.5 bg-[#ffdca1] text-[#412d00] rounded-xl text-xs font-black hover:bg-[#ffe5b9] disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="px-6 py-2.5 bg-primary text-on-primary-container rounded-lg text-xs font-black uppercase tracking-widest hover:brightness-110 transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isSubmittingRefuel ? t('customer.overview.modal.saving') : t('customer.overview.modal.submit')}
                 </button>
@@ -432,7 +435,6 @@ export const OverviewPage: React.FC = () => {
           </div>
         </div>
       )}
-
-    </div>
+    </motion.div>
   );
 };

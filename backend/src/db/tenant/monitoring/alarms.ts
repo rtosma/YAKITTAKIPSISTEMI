@@ -18,6 +18,8 @@ export type AlarmCategory =
   | 'UNAUTHORIZED_FLOW'
   // FW-1315: cihaz akışmetre arızası bildirdi (akış yok / imkânsız debi).
   | 'FLOW_METER_FAULT'
+  // FW-1312: cihazın harici pilli saati (RTC) arızalı / pili bitmiş / kaymış.
+  | 'DEVICE_CLOCK_FAULT'
   // IOT-306: başarısızlık eşiği aşıldı, firmware dağıtımı kendiliğinden durdu.
   | 'FIRMWARE_ROLLOUT_HALTED'
   // FLEET-1406: araç bazlı yakıt limiti 'WARN' modunda dolduğunda.
@@ -281,7 +283,7 @@ export async function updateAlarm(
   byUserId: string,
   data: { status?: AlarmStatus; assigneeId?: string | null; resolutionNote?: string }
 ): Promise<AlarmRecord> {
-  return withTenant(async (client, tenantId) => {
+  return withTenant(async (client) => {
     const cur = await client.query('SELECT * FROM alarms WHERE id = $1 FOR UPDATE', [id]);
     if (cur.rows.length === 0) throw new NotFoundError('Alarm bulunamadı.');
     const before = cur.rows[0] as AlarmRecord;

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { WifiOff, RefreshCw, Plus, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { TankGauge } from '../../components/TankGauge';
 import { Tank, StrappingUploadError } from '../../types';
@@ -164,41 +165,44 @@ export const TankStatusPage: React.FC = () => {
           kesikken (kopuk/yeniden bağlanıyor/sekme arka planda) aşağıdaki
           seviyelerin ARTIK CANLI OLARAK doğrulanamadığını açıkça söyler. */}
       {!isSocketConnected && (
-        <div className="bg-[#93000a]/10 border border-[#93000a]/40 rounded-xl p-3.5 flex items-center gap-2.5 text-xs font-bold text-[#ffb4ab]">
-          <span className="material-symbols-outlined text-lg">wifi_off</span>
+        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3.5 flex items-center gap-2.5 text-xs font-bold text-red-600">
+          <WifiOff className="w-4 h-4 shrink-0" />
           <span>{t('customer.tanks.staleDataBanner')}</span>
         </div>
       )}
 
       {/* SECTION 5.1 Sayfa Başlığı */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-[#1c1b1b] border border-[#514532]/25 p-6 md:p-8 rounded-xl">
-        <div className="space-y-1.5">
-          <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
             {t('customer.tanks.eyebrow')}
           </span>
-          <h1 className="text-2xl md:text-3xl font-black text-[#e5e2e1] uppercase tracking-tight">
+          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
             {t('customer.tanks.title')}
           </h1>
-          <p className="text-sm text-[#d5c4ab]">
-            {t('customer.tanks.subtitle')}
-          </p>
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-12 bg-primary-container" />
+            <p className="text-xs font-medium text-on-surface-variant">
+              {t('customer.tanks.subtitle')}
+            </p>
+          </div>
         </div>
 
         {/* Action Buttons: "+ Yeni Tank Ekle" (Primary) & "Verileri Yenile" (Secondary/Ghost) */}
-        <div className="flex items-center space-x-3 shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={triggerTankRefresh}
-            className="px-4 py-2.5 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#e5e2e1] hover:text-[#ffdca1] rounded-md text-xs font-bold transition-colors flex items-center space-x-2 cursor-pointer"
+            className="px-4 py-3 bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/20 text-on-surface hover:text-primary rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-base">refresh</span>
+            <RefreshCw className="w-4 h-4" />
             <span>{t('customer.tanks.refreshButton')}</span>
           </button>
 
           <button
             onClick={handleOpenAddModal}
-            className="px-5 py-2.5 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] hover:from-[#ffdca1] hover:to-[#ffb77f] text-[#412d00] rounded-md text-xs font-black transition-all flex items-center space-x-2 shadow-sm cursor-pointer"
+            className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-base font-bold">add</span>
+            <Plus className="w-4 h-4" />
             <span>{t('customer.tanks.addButton')}</span>
           </button>
         </div>
@@ -215,7 +219,7 @@ export const TankStatusPage: React.FC = () => {
             siteFilter={selectedSiteFilter}
             refreshKey={tankRefreshKey}
             onEdit={handleOpenEditModal}
-            onDelete={(item) => setDeletingTank(item)}
+            onDelete={(tankToDelete) => setDeletingTank(tankToDelete)}
             onUploadStrapping={openStrappingModal}
           />
         ))}
@@ -257,8 +261,8 @@ export const TankStatusPage: React.FC = () => {
                 onChange={(e) => setFuelType(e.target.value as any)}
                 className={inputClass}
               >
-                <option value="Motorin (Euro Diesel)">{t('customer.tanks.fuelTypes.diesel')}</option>
-                <option value="Benzin (95)">{t('customer.tanks.fuelTypes.gasoline')}</option>
+                <option value="Motorin (Euro Diesel)" className="bg-surface-container-low text-on-surface">{t('customer.tanks.fuelTypes.diesel')}</option>
+                <option value="Benzin (95)" className="bg-surface-container-low text-on-surface">{t('customer.tanks.fuelTypes.gasoline')}</option>
               </select>
             </Field>
 
@@ -299,7 +303,7 @@ export const TankStatusPage: React.FC = () => {
           <Trans
             i18nKey="customer.tanks.deleteModal.description"
             values={{ name: deletingTank.name }}
-            components={{ name: <span className="font-bold text-[#e5e2e1]" /> }}
+            components={{ name: <span className="font-bold text-on-surface" /> }}
           />
         </ConfirmDialog>
       )}
@@ -309,18 +313,18 @@ export const TankStatusPage: React.FC = () => {
         <Modal icon="upload_file" title={t('customer.tanks.strappingModal.title', { name: strappingTank.name })} onClose={() => setStrappingTank(null)} sizeClass="max-w-lg w-full space-y-4" testId="strapping-upload-modal">
           {strappingSuccess ? (
             <div className="space-y-4 text-center py-4">
-              <span className="material-symbols-outlined text-4xl text-[#a1e8a2]">check_circle</span>
-              <p className="text-sm text-[#e5e2e1] font-bold">{t('customer.tanks.strappingModal.successMessage')}</p>
+              <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" />
+              <p className="text-sm text-on-surface font-bold">{t('customer.tanks.strappingModal.successMessage')}</p>
               <button
                 onClick={() => setStrappingTank(null)}
-                className="px-5 py-2.5 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black cursor-pointer"
+                className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
               >
                 {t('customer.tanks.strappingModal.close')}
               </button>
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
+              <p className="text-[10px] text-on-surface-variant/70 font-mono">
                 {t('customer.tanks.strappingModal.formatHint')}
               </p>
               <input
@@ -328,7 +332,7 @@ export const TankStatusPage: React.FC = () => {
                 accept=".csv,text/csv"
                 data-testid="strapping-file-input"
                 onChange={handleFileSelect}
-                className="w-full text-xs text-[#d5c4ab] file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:bg-[#20201f] file:text-[#ffdca1] file:text-xs file:font-bold file:cursor-pointer cursor-pointer"
+                className="w-full text-xs text-on-surface-variant file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-outline-variant/20 file:bg-surface-container-high file:text-primary file:text-xs file:font-bold file:cursor-pointer cursor-pointer"
               />
               <textarea
                 data-testid="strapping-csv-textarea"
@@ -340,21 +344,21 @@ export const TankStatusPage: React.FC = () => {
               />
 
               {strappingErrors && strappingErrors.length > 0 && (
-                <div data-testid="strapping-error-report" className="bg-[#93000a]/10 border border-[#93000a]/40 rounded-md p-3 space-y-1.5 max-h-40 overflow-y-auto">
-                  <p className="text-[11px] font-bold text-[#ffb4ab]">{t('customer.tanks.strappingModal.errorCount', { count: strappingErrors.length })}</p>
+                <div data-testid="strapping-error-report" className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar">
+                  <p className="text-[11px] font-bold text-red-600">{t('customer.tanks.strappingModal.errorCount', { count: strappingErrors.length })}</p>
                   {strappingErrors.map((err, i) => (
-                    <p key={i} className="text-[10px] text-[#ffb4ab] font-mono">
+                    <p key={i} className="text-[10px] text-red-600 font-mono">
                       {err.row > 0 ? t('customer.tanks.strappingModal.rowErrorPrefix', { row: err.row }) : ''}{err.message}
                     </p>
                   ))}
                 </div>
               )}
 
-              <div className="pt-2 flex items-center justify-end space-x-3">
+              <div className="pt-2 flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setStrappingTank(null)}
-                  className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer"
+                  className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   {t('customer.tanks.strappingModal.cancel')}
                 </button>
@@ -363,7 +367,7 @@ export const TankStatusPage: React.FC = () => {
                   data-testid="strapping-upload-submit"
                   onClick={handleUploadStrapping}
                   disabled={isUploadingStrapping || !strappingCsv.trim()}
-                  className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] text-[#412d00] rounded-md text-xs font-black cursor-pointer disabled:opacity-40"
+                  className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-40"
                 >
                   {isUploadingStrapping ? t('customer.tanks.strappingModal.uploading') : t('customer.tanks.strappingModal.upload')}
                 </button>

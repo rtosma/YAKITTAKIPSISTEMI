@@ -30,8 +30,21 @@ const fmt = (spec, v) => {
   if (!m) throw new Error(`desteklenmeyen printf biçimi: ${spec}`);
   return Number(v).toFixed(Number(m[1]));
 };
+// Prometheus humanizeDuration (template.go) — tam saniyeler için: "20d 0h 0m 0s", "5h 0m 0s".
+export function humanizeDuration(v) {
+  const sign = v < 0 ? '-' : '';
+  const a = Math.abs(v);
+  if (a < 1) throw new Error(`humanizeDuration < 1 sn desteklenmiyor: ${v}`);
+  const t = Math.trunc(a);
+  const [d, h, m, s] = [Math.trunc(t / 86400), Math.trunc(t / 3600) % 24, Math.trunc(t / 60) % 60, t % 60];
+  if (d) return `${sign}${d}d ${h}h ${m}m ${s}s`;
+  if (h) return `${sign}${h}h ${m}m ${s}s`;
+  if (m) return `${sign}${m}m ${s}s`;
+  return `${sign}${s}s`;
+}
 export function renderTemplate(tpl, value, labels) {
   return tpl
+    .replace(/\{\{\s*\$value\s*\|\s*humanizeDuration\s*\}\}/g, () => humanizeDuration(Number(value)))
     .replace(/\{\{\s*\$value\s*\|\s*printf\s+"(%[^"]+)"\s*\}\}/g, (_m, spec) => fmt(spec, value))
     .replace(/\{\{\s*\$labels\.(\w+)\s*\}\}/g, (_m, k) => labels[k] ?? '');
 }

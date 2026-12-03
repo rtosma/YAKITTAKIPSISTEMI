@@ -91,8 +91,9 @@
   },
   "layout": {
     "brand": {
-      "name": "AKILLI ŞANTİYE",
-      "subtitle": "YAKIT TAKİP SİSTEMİ"
+      "name": "SAHA YAKIT",
+      "subtitle": "Yakıt Takip Sistemi",
+      "shortName": "YAKIT TAKİP"
     },
     "menu": {
       "open": "Menüyü aç",
@@ -130,7 +131,10 @@
       "defaultAvatarInitials": "FY",
       "defaultUserName": "Firma Yetkilisi",
       "managerModeRole": "Yönetici Modu",
-      "siteOperatorRole": "Şantiye Saha Operatörü"
+      "siteOperatorRole": "Şantiye Saha Operatörü",
+      "managerPanelLabel": "Yönetici Paneli",
+      "sitePanelLabel": "Şantiye Paneli",
+      "footerCopyright": "© 2026 SAHA YAKIT — Tüm Hakları Saklıdır."
     },
     "developer": {
       "centerTitle": "GELİŞTİRİCİ MERKEZİ",
@@ -153,13 +157,15 @@
         "devices": "ESP32 Cihaz Yönetimi",
         "logs": "Canlı Sistem Logları",
         "health": "Sistem Sağlığı"
-      }
+      },
+      "latencyAriaLabel": "Simüle Gecikme",
+      "footerCopyright": "© 2026 SAHA YAKIT — Süper Admin Kontrol Merkezi"
     }
   },
   "auth": {
     "brandTagline": "IoT Yakıt Takip & Şantiye Otomasyon Platformu",
     "systemOnlineVersion": "SİSTEM ÇEVRİMİÇİ (v2.4)",
-    "footer": "Akıllı Şantiye IoT Otomasyon Sistemleri © 2026 — Endüstriyel B2B Yakıt Takip Mimarisi",
+    "footer": "© 2026 SAHA YAKIT TEKNOLOJİLERİ",
     "passwordToggle": {
       "show": "Göster",
       "hide": "Gizle"
@@ -179,7 +185,7 @@
       "mismatch": "Yeni parola ile tekrarı eşleşmiyor."
     },
     "welcome": {
-      "eyebrow": "KURUMSAL B2B PLATFORMU",
+      "eyebrow": "KONTROL MERKEZİ SEÇİMİ",
       "title": "Giriş Yapmak İstediğiniz Paneli Seçin",
       "description": "Müşteri firmalar kendi şantiyelerini ve araç ikmallerini yönetirken; geliştirici ekibi tüm sistemi ve IoT donanım loglarını denetler.",
       "customerBadge": "FİRMA PORTALI",
@@ -191,18 +197,21 @@
       "developerTitle": "Geliştirici Paneli",
       "developerSubtitle": "Sistem Yönetimi & Donanım Telemetrisi",
       "developerDescription": "Tüm kiracı (tenant) firmaları yönetin, e-İrsaliye / AI modül lisanslarını açıp kapatın ve ESP32 IoT cihazlarından gelen canlı MQTT loglarını izleyin.",
-      "developerCta": "Geliştirici Paneline Giriş Yap"
+      "developerCta": "Geliştirici Paneline Giriş Yap",
+      "brandTagline": "Yakıt Takip & Şantiye Kontrol Sistemi",
+      "customerSubtitle": "Yönetici & Şantiye Kontrolü",
+      "footer": "© 2026 SAHA YAKIT — Endüstriyel Yakıt Takip Mimarisi"
     },
     "login": {
       "eyebrow": "KURUMSAL FİRMA PORTALI",
       "title": "Firma Girişi",
       "description": "Şantiye ve ikmal verilerinize erişmek için firma bilgilerinizi girin.",
       "resetSuccess": "Parolanız güncellendi. Lütfen yeni parolanızla giriş yapın.",
-      "usernameLabel": "Firma Kullanıcı Adı / Kod",
+      "usernameLabel": "Kullanıcı Kimliği",
       "usernamePlaceholder": "Firma Adı",
-      "passwordLabel": "Şifre",
+      "passwordLabel": "Güvenlik Anahtarı",
       "submitting": "Giriş Yapılıyor...",
-      "submit": "Firma Paneline Giriş Yap",
+      "submit": "SİSTEME GİRİŞ YAP",
       "siteLoginTitle": "Şantiye Saha Girişi",
       "siteLoginSubtitle": "Saha İkmal & Pompa Operatörü Girişi",
       "developerPanelCta": "Geliştirici (Süper Admin) Paneline Geçiş Yap",
@@ -210,7 +219,11 @@
         "usernameRequired": "Lütfen firma kullanıcı adını giriniz.",
         "passwordRequired": "Lütfen şifrenizi giriniz.",
         "loginFailed": "Giriş yapılırken bir hata oluştu."
-      }
+      },
+      "subtitle": "KONTROL MERKEZİ",
+      "securityNotice": "Giriş yaparak <protocol>Güvenlik Protokollerini</protocol> kabul etmiş sayılırsınız.",
+      "siteLoginLink": "Şantiye Girişi →",
+      "developerPanelLink": "Geliştirici Paneli →"
     },
     "siteLogin": {
       "brandTagline": "Saha Operatörü & Pompa İkmal Girişi",
@@ -218,17 +231,19 @@
       "eyebrow": "SAHA PERSONELİ GİRİŞİ",
       "title": "Şantiye Saha Girişi",
       "description": "Firmanızın şantiyeniz için tanımladığı saha kullanıcı adı ve şifresini girin.",
-      "usernameLabel": "Şantiye Kullanıcı Adı / Kod",
+      "usernameLabel": "Şantiye Kullanıcı Adı",
       "usernamePlaceholder": "Şantiye Adı",
-      "passwordLabel": "Şantiye Şifresi",
+      "passwordLabel": "Güvenlik Anahtarı",
       "submitting": "Şantiye Paneline Bağlanılıyor...",
-      "submit": "Şantiye Saha Paneline Giriş Yap",
-      "backToCompanyLogin": "Firma Kurumsal Girişine Dön",
+      "submit": "ŞANTİYE PANELİNE GİR",
+      "backToCompanyLogin": "Yönetici Girişi →",
       "errors": {
         "usernameRequired": "Lütfen şantiye kullanıcı adını giriniz.",
         "passwordRequired": "Lütfen şantiye şifresini giriniz.",
         "loginFailed": "Şantiye girişi yapılırken bir hata oluştu."
-      }
+      },
+      "subtitle": "ŞANTİYE PANELİ",
+      "scopeNotice": "Bu panelde yalnızca kendi şantiyenize ait veriler görüntülenir."
     },
     "forgotPassword": {
       "title": "Parolamı Unuttum",
@@ -241,18 +256,19 @@
       "usernamePlaceholder": "Kullanıcı Adı",
       "submitting": "Gönderiliyor...",
       "submit": "Sıfırlama Talebi Gönder",
-      "backToLoginLink": "Giriş ekranına dön",
+      "backToLoginLink": "Giriş ekranına dön →",
       "errors": {
         "usernameRequired": "Lütfen kullanıcı adınızı giriniz.",
         "submitFailed": "İstek gönderilirken bir hata oluştu. Lütfen tekrar deneyin."
-      }
+      },
+      "subtitle": "GÜVENLİK ANAHTARI SIFIRLAMA"
     },
     "resetPassword": {
       "title": "Yeni Parola Belirle",
       "description": "Hesabınız için yeni bir parola belirleyin.",
       "invalidTokenBanner": "Sıfırlama bağlantısı geçersiz veya eksik. Lütfen \"Parolamı Unuttum\" ekranından yeni bir talep oluşturun.",
       "submit": "Parolayı Güncelle",
-      "requestNewLink": "Yeni bir sıfırlama bağlantısı iste",
+      "requestNewLink": "Yeni bir sıfırlama bağlantısı iste →",
       "errors": {
         "invalidToken": "Sıfırlama bağlantısı geçersiz. Lütfen yeni bir talep oluşturun.",
         "submitFailed": "Parola sıfırlanırken bir hata oluştu. Lütfen tekrar deneyin."
@@ -421,7 +437,13 @@
       "currentAmount": "MEVCUT MİKTAR",
       "lastRefill": "SON DOLUM",
       "capacity": "KAPASİTE",
-      "status": "DURUM"
+      "status": "DURUM",
+      "statusCriticalUpper": "KRİTİK",
+      "statusWarningUpper": "UYARI",
+      "statusSafeUpper": "GÜVENLİ",
+      "capacityLabel": "Kapasite",
+      "uploadStrappingAriaLabel": "Daldırma Cetveli Yükle",
+      "editTankAriaLabel": "Tankı Düzenle"
     },
     "tenantDetail": {
       "modules": {
@@ -535,17 +557,25 @@
         "activeFieldVehicles": "Aktif Saheadaki Araç",
         "vehicleCount_one": "{{count}} Araç",
         "vehicleCount_other": "{{count}} Araç",
-        "rfidActiveSubtitle": "RFID aktif doğrulama ile sahada çalışıyor"
+        "rfidActiveSubtitle": "RFID aktif doğrulama ile sahada çalışıyor",
+        "literUnit": "LİTRE",
+        "registeredVehicles": "KAYITLI ARAÇ SAYISI",
+        "vehicleUnit": "ARAÇ",
+        "activeSiteFleet": "Aktif şantiye araç filosu"
       },
       "chart": {
         "eyebrow": "SAATLİK TÜKETİM TRENDİ",
         "title": "Pompa Çıkış Debi Grafiği (Litre)",
-        "liveStream": "Canlı Akış"
+        "liveStream": "Canlı Akış",
+        "dailyTrendTitle": "GÜNLÜK TÜKETİM TRENDİ",
+        "literPerHour": "Litre / Saat",
+        "yAxisLiter": "{{value}}L"
       },
       "tanks": {
         "eyebrow": "SAHA DEPO STOKLARI",
         "title": "Depo Rezerv Durumları",
-        "sensorsActive": "Ultrasonik Seviye Sensörleri Aktif"
+        "sensorsActive": "Ultrasonik Seviye Sensörleri Aktif",
+        "empty": "Şantiyeye ait tank bulunamadı"
       },
       "table": {
         "eyebrow": "CANLI İKMAL AKIŞI",
@@ -560,7 +590,9 @@
           "driver": "Şoför",
           "pumpStatus": "Pompa Durumu",
           "amountLiters": "Alınan Litre"
-        }
+        },
+        "activityLogTitle": "SON AKTİVİTE GÜNLÜĞÜ",
+        "emptyActivity": "Henüz bir aktivite kaydı bulunmuyor."
       },
       "pumpStatus": {
         "TAMAMLANDI": "TAMAMLANDI",
@@ -578,7 +610,8 @@
         "cancel": "İptal",
         "saving": "Kaydediliyor…",
         "submit": "İkmalı Kaydet"
-      }
+      },
+      "siteSummaryTitle": "{{site}} ÖZETİ"
     },
     "sites": {
       "eyebrow": "SAHA ALTYAPISI",
@@ -1565,10 +1598,12 @@
   "santiye": {
     "header": {
       "title": "ŞANTİYE SAHA OPERATÖR PANELİ",
-      "defaultInitials": "SO",
+      "defaultInitials": "ŞP",
       "defaultOperatorName": "Saha Operatörü",
       "roleLabel": "Pompa Yetkilisi",
-      "logout": "Çıkış Yap"
+      "logout": "Çıkış Yap",
+      "brandName": "SAHA YAKIT",
+      "panelTitle": "Şantiye Paneli"
     },
     "panel": {
       "reportDownloadHttpError": "Rapor indirilemedi (HTTP {{status}}).",
@@ -1583,7 +1618,8 @@
       "noticeDescriptionSuffix": "yakıt ikmalleri ve tank takibi içindir. Genel ayarlar için Firma Yetkilisi girişi gereklidir.",
       "solenoidReady": "POMPA SOLENOİD: HAZIR",
       "emergencyStopButton": "ACİL DURDUR",
-      "footer": "Akıllı Şantiye Saha İkmal Terminali © 2026 — Endüstriyel IoT Otomasyonu"
+      "footer": "© 2026 SAHA YAKIT — Tüm Hakları Saklıdır.",
+      "terminalBadge": "SAHA İKMAL & POMPA TERMİNALİ"
     },
     "emergencyStop": {
       "title": "ACİL DURDURMA ONAYI",
@@ -1712,7 +1748,9 @@
             "description": "Farklı şantiyelerden ikmal yetkisi"
           }
         }
-      }
+      },
+      "title": "SİSTEM GENEL BAKIŞ",
+      "subtitle": "Multi-tenant platform metrikleri, canlı ESP32 telemetri konsolu ve firma modül yönetimi"
     },
     "devices": {
       "neverSeen": "Hiç görülmedi",

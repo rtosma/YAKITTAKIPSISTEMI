@@ -16,41 +16,43 @@ interface AlarmTableProps {
 export const AlarmTable: React.FC<AlarmTableProps> = ({ isLoadingAlarms, alarms, openDetail, userLabel }) => {
   const { t } = useTranslation();
   return (
-    <div className="bg-[#1c1b1b] border border-[#514532]/25 rounded-xl p-6 overflow-x-auto">
-      <table className="w-full text-left text-xs border-collapse" data-testid="alarm-table">
-        <thead>
-          <tr className="border-b border-[#514532]/20 text-[#d5c4ab] uppercase text-[10px] tracking-wider font-mono">
-            <th className="py-3 px-4">{t('customer.notifications.table.severity')}</th>
-            <th className="py-3 px-4">{t('customer.notifications.table.type')}</th>
-            <th className="py-3 px-4">{t('customer.notifications.table.title')}</th>
-            <th className="py-3 px-4">{t('customer.notifications.table.site')}</th>
-            <th className="py-3 px-4">{t('customer.notifications.table.assignee')}</th>
-            <th className="py-3 px-4">{t('customer.notifications.table.duration')}</th>
-            <th className="py-3 px-4">{t('customer.notifications.table.status')}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#514532]/15 font-mono">
-          {isLoadingAlarms ? (
-            <tr><td colSpan={7} className="py-4"><ListSkeleton rows={4} columns={7} testId="alarms-skeleton" /></td></tr>
-          ) : alarms.length === 0 ? (
-            <tr><td colSpan={7}><EmptyState icon="notifications_off" title={t('customer.notifications.table.empty')} testId="alarms-empty" /></td></tr>
-          ) : alarms.map((a) => (
-            <tr key={a.id} data-testid="alarm-row" data-alarm-id={a.id} data-status={a.status} onClick={() => openDetail(a)} className="hover:bg-[#20201f] transition-colors cursor-pointer">
-              <td className="py-3 px-4"><span className={`text-[10px] font-bold px-2 py-0.5 rounded ${SEVERITY_STYLES[a.severity]}`}>{a.severity}</span></td>
-              <td className="py-3 px-4 text-[#d5c4ab]">{categoryLabel(a.category)}</td>
-              <td className="py-3 px-4 text-[#e5e2e1] font-bold">
-                {a.title}
-                {a.eventCount > 1 && <span className="text-[#d5c4ab] font-normal"> ({a.eventCount})</span>}
-                {a.snoozedUntil && new Date(a.snoozedUntil).getTime() > Date.now() && <span className="ml-2 text-[10px] text-[#ffdca1]">{t('customer.notifications.table.snoozedBadge')}</span>}
-              </td>
-              <td className="py-3 px-4 text-[#d5c4ab]">{a.siteName || '—'}</td>
-              <td className="py-3 px-4 text-[#d5c4ab]">{userLabel(a.assigneeId)}</td>
-              <td className="py-3 px-4 text-[#d5c4ab]">{formatDuration(a.lastSeenAt)}</td>
-              <td className="py-3 px-4"><span className={`text-[10px] font-bold px-2 py-0.5 rounded ${STATUS_STYLES[a.status]}`}>{ALARM_STATUS_LABELS[a.status]}</span></td>
+    <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs border-collapse" data-testid="alarm-table">
+          <thead>
+            <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+              <th className="py-3.5 px-4">{t('customer.notifications.table.severity')}</th>
+              <th className="py-3.5 px-4">{t('customer.notifications.table.type')}</th>
+              <th className="py-3.5 px-4">{t('customer.notifications.table.title')}</th>
+              <th className="py-3.5 px-4">{t('customer.notifications.table.site')}</th>
+              <th className="py-3.5 px-4">{t('customer.notifications.table.assignee')}</th>
+              <th className="py-3.5 px-4">{t('customer.notifications.table.duration')}</th>
+              <th className="py-3.5 px-4">{t('customer.notifications.table.status')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-outline-variant/10 font-mono">
+            {isLoadingAlarms ? (
+              <tr><td colSpan={7} className="py-4 px-6"><ListSkeleton rows={4} columns={7} testId="alarms-skeleton" /></td></tr>
+            ) : alarms.length === 0 ? (
+              <tr><td colSpan={7}><EmptyState icon="notifications_off" title={t('customer.notifications.table.empty')} testId="alarms-empty" /></td></tr>
+            ) : alarms.map((a) => (
+              <tr key={a.id} data-testid="alarm-row" data-alarm-id={a.id} data-status={a.status} onClick={() => openDetail(a)} className="hover:bg-surface-container/50 transition-colors cursor-pointer">
+                <td className="py-3.5 px-4"><span className={`text-[10px] font-bold px-2 py-0.5 rounded ${SEVERITY_STYLES[a.severity]}`}>{a.severity}</span></td>
+                <td className="py-3.5 px-4 text-on-surface-variant">{categoryLabel(a.category)}</td>
+                <td className="py-3.5 px-4 text-on-surface font-bold">
+                  {a.title}
+                  {a.eventCount > 1 && <span className="text-on-surface-variant font-normal"> ({a.eventCount})</span>}
+                  {a.snoozedUntil && new Date(a.snoozedUntil).getTime() > Date.now() && <span className="ml-2 text-[10px] text-primary">{t('customer.notifications.table.snoozedBadge')}</span>}
+                </td>
+                <td className="py-3.5 px-4 text-on-surface-variant">{a.siteName || '—'}</td>
+                <td className="py-3.5 px-4 text-on-surface-variant">{userLabel(a.assigneeId)}</td>
+                <td className="py-3.5 px-4 text-on-surface-variant">{formatDuration(a.lastSeenAt)}</td>
+                <td className="py-3.5 px-4"><span className={`text-[10px] font-bold px-2 py-0.5 rounded ${STATUS_STYLES[a.status]}`}>{ALARM_STATUS_LABELS[a.status]}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };

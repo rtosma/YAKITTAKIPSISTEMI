@@ -60,13 +60,13 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
 
   return (
     <Modal icon="contactless" title={t('components.rfidCardStatus.title')} onClose={onClose} sizeClass="max-w-md w-full space-y-5" testId="rfid-card-status-modal">
-      <div className="text-xs font-mono text-[#d5c4ab] space-y-1">
-        <div className="flex justify-between"><span>{t('components.rfidCardStatus.linkedTo')}</span><span className="text-[#e5e2e1] font-bold">{entityLabel}</span></div>
-        <div className="flex justify-between"><span>{t('components.rfidCardStatus.cardUid')}</span><span className="text-[#ffb77f] font-bold break-all">{cardUid}</span></div>
+      <div className="text-xs font-mono text-on-surface-variant space-y-1">
+        <div className="flex justify-between"><span>{t('components.rfidCardStatus.linkedTo')}</span><span className="text-on-surface font-bold">{entityLabel}</span></div>
+        <div className="flex justify-between"><span>{t('components.rfidCardStatus.cardUid')}</span><span className="text-secondary font-bold break-all">{cardUid}</span></div>
       </div>
 
       {blacklistEntry && (
-        <div className="p-3 bg-[#ffb4ab]/10 border border-[#ffb4ab]/30 rounded-xl text-[11px] text-[#ffb4ab] font-mono space-y-1">
+        <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-[11px] text-red-600 font-mono space-y-1">
           <p className="font-bold">
             {t('components.rfidCardStatus.markedStatus', {
               status: blacklistEntry.status === 'LOST'
@@ -74,8 +74,8 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
                 : t('components.rfidCardStatus.statusBlocked')
             })}
           </p>
-          {blacklistEntry.reason && <p className="text-[#d5c4ab]">{t('components.rfidCardStatus.reasonDisplay', { reason: blacklistEntry.reason })}</p>}
-          <p className="text-[#d5c4ab]/70">
+          {blacklistEntry.reason && <p className="text-on-surface-variant">{t('components.rfidCardStatus.reasonDisplay', { reason: blacklistEntry.reason })}</p>}
+          <p className="text-on-surface-variant/70">
             {formatDateTime(blacklistEntry.updated_at)}
           </p>
         </div>
@@ -87,7 +87,7 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
             <button
               data-testid="rfid-card-report-open"
               onClick={() => setMode('REPORT')}
-              className="w-full px-4 py-2.5 bg-[#ffb4ab]/10 hover:bg-[#ffb4ab]/20 border border-[#ffb4ab]/30 text-[#ffb4ab] rounded-md text-xs font-bold cursor-pointer"
+              className="w-full px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-600 rounded-lg text-xs font-bold transition-colors cursor-pointer"
             >
               {t('components.rfidCardStatus.reportLostOrStolen')}
             </button>
@@ -96,7 +96,7 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
               data-testid="rfid-card-unblock"
               onClick={handleUnblock}
               disabled={isBusy}
-              className="w-full px-4 py-2.5 bg-[#a1e8a2]/10 hover:bg-[#a1e8a2]/20 border border-[#a1e8a2]/30 text-[#a1e8a2] rounded-md text-xs font-bold cursor-pointer disabled:opacity-40"
+              className="w-full px-4 py-2.5 bg-green-500/10 hover:bg-green-500/20 border border-green-500/20 text-emerald-700 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-40"
             >
               {isBusy ? t('components.rfidCardStatus.processing') : t('components.rfidCardStatus.unblockCard')}
             </button>
@@ -104,7 +104,7 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
           <button
             data-testid="rfid-card-replace-open"
             onClick={() => setMode('REPLACE')}
-            className="w-full px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer"
+            className="w-full px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface rounded-lg text-xs font-bold transition-colors cursor-pointer"
           >
             {t('components.rfidCardStatus.replaceCard')}
           </button>
@@ -113,16 +113,16 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
 
       {mode === 'REPORT' && (
         <div className="space-y-3 pt-2">
-          <div className="flex space-x-2">
+          <div className="flex gap-2">
             <button
               onClick={() => setReportStatus('LOST')}
-              className={`flex-1 px-3 py-2 rounded-md text-xs font-bold cursor-pointer transition-colors ${reportStatus === 'LOST' ? 'bg-[#ffb4ab] text-[#412d00]' : 'bg-[#20201f] text-[#d5c4ab]'}`}
+              className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${reportStatus === 'LOST' ? 'bg-red-600 text-white' : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'}`}
             >
               {t('components.rfidCardStatus.lostOption')}
             </button>
             <button
               onClick={() => setReportStatus('BLOCKED')}
-              className={`flex-1 px-3 py-2 rounded-md text-xs font-bold cursor-pointer transition-colors ${reportStatus === 'BLOCKED' ? 'bg-[#ffb4ab] text-[#412d00]' : 'bg-[#20201f] text-[#d5c4ab]'}`}
+              className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${reportStatus === 'BLOCKED' ? 'bg-red-600 text-white' : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'}`}
             >
               {t('components.rfidCardStatus.stolenBlockedOption')}
             </button>
@@ -136,12 +136,12 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
             className={inputClass}
           />
           <div className="flex items-center justify-between pt-1">
-            <button onClick={() => setMode('VIEW')} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer">{t('components.rfidCardStatus.back')}</button>
+            <button onClick={() => setMode('VIEW')} className="px-4 py-2 bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-bold transition-colors cursor-pointer">{t('components.rfidCardStatus.back')}</button>
             <button
               data-testid="rfid-card-report-confirm"
               onClick={handleReport}
               disabled={isBusy}
-              className="px-5 py-2 bg-[#ffb4ab] hover:bg-[#ffcdc4] text-[#412d00] rounded-md text-xs font-black cursor-pointer disabled:opacity-40"
+              className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-40"
             >
               {isBusy ? t('components.rfidCardStatus.processing') : t('components.rfidCardStatus.reportSubmit')}
             </button>
@@ -151,7 +151,7 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
 
       {mode === 'REPLACE' && (
         <div className="space-y-3 pt-2">
-          <p className="text-[10px] text-[#d5c4ab]/70 font-mono">
+          <p className="text-[10px] text-on-surface-variant/70 font-mono">
             {t('components.rfidCardStatus.replaceNotice')}
           </p>
           <input
@@ -164,12 +164,12 @@ export const RfidCardStatusModal: React.FC<Props> = ({ cardUid, entityLabel, onC
             className={inputClass}
           />
           <div className="flex items-center justify-between pt-1">
-            <button onClick={() => setMode('VIEW')} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer">{t('components.rfidCardStatus.back')}</button>
+            <button onClick={() => setMode('VIEW')} className="px-4 py-2 bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-bold transition-colors cursor-pointer">{t('components.rfidCardStatus.back')}</button>
             <button
               data-testid="rfid-card-replace-confirm"
               onClick={handleReplace}
               disabled={isBusy || !newCardUid.trim()}
-              className="px-5 py-2 bg-[#ffb800] hover:bg-[#ffdca1] text-[#412d00] rounded-md text-xs font-black cursor-pointer disabled:opacity-40"
+              className="px-5 py-2 bg-primary-container hover:bg-primary text-on-primary-container rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-40"
             >
               {isBusy ? t('components.rfidCardStatus.processing') : t('components.rfidCardStatus.replaceSubmit')}
             </button>

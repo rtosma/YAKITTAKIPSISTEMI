@@ -35,11 +35,6 @@ esp_err_t yt_store_init(void)
     return ESP_OK;
 }
 
-bool yt_store_ready(void)
-{
-    return s_ready;
-}
-
 static esp_err_t commit(nvs_handle_t h, esp_err_t err)
 {
     return err == ESP_OK ? nvs_commit(h) : err;
@@ -246,6 +241,16 @@ esp_err_t yt_store_load_faults(void *buf, size_t size)
 esp_err_t yt_store_save_faults(const void *buf, size_t size)
 {
     return save_blob("faults", buf, size);
+}
+
+esp_err_t yt_store_load_clock(void *buf, size_t size)
+{
+    return load_exact("clock", buf, size);
+}
+
+esp_err_t yt_store_save_clock(const void *buf, size_t size)
+{
+    return save_blob("clock", buf, size);
 }
 
 esp_err_t yt_store_load_ota(void *buf, size_t size)

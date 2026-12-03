@@ -8,3 +8,5 @@ CONFIG_YT_DEV_CONSOLE=y
 CONFIG_YT_DEV_ALLOW_PLAINTEXT=y
 CONFIG_YT_OTA_HEALTH_TIMEOUT_S=45
 CONFIG_YT_SETUP_TIMEOUT_S=40
+# FW-1312: QEMU'da DS3231 yok; test düzeneği RTC değerini flash'taki kayda yazar (bkz. app_clock.c).
+CONFIG_YT_RTC_SIM=y

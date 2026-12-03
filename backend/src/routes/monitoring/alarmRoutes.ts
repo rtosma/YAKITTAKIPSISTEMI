@@ -53,7 +53,7 @@ router.get(
   '/alarms/false-positive-feedback',
   authenticateJWT,
   authorizeRoles(...ALARM_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getFalsePositiveFeedback() });
   })
 );

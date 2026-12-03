@@ -23,6 +23,8 @@ typedef struct {
     double liters;
     double lpm;
     char session_id[YT_SESSION_ID_MAX];
+    bool has_drift;             /* FW-1312: RTC_DRIFT */
+    int64_t drift_ms;
 } pending_t;
 
 static yt_fault_t s_fault;
@@ -77,6 +79,16 @@ static void record(yt_fault_type_t type, const yt_session_t *s, double liters, d
     s_fails = 0;
 }
 
+void app_fault_report_clock(yt_fault_type_t type, bool has_drift, int64_t drift_ms, int64_t t)
+{
+    if (type < YT_FAULT_RTC_NO_DEVICE || type >= YT_FAULT__COUNT) return;
+    static const yt_session_t none; /* saat arızası bir ikmale bağlı değil */
+    record(type, &none, 0, 0, t);
+    s_pending[type].has_drift = has_drift;
+    s_pending[type].drift_ms = drift_ms;
+    if (yt_store_save_faults(s_pending, sizeof s_pending) != ESP_OK) ESP_LOGE(TAG, "bekleyen arıza kaydedilemedi");
+}
+
 void app_fault_update(yt_session_t *s, bool relay_on, uint32_t pulses, double lpm, double k_factor, int64_t t)
 {
     yt_fault_type_t e = yt_fault_update(&s_fault, relay_on, pulses, lpm, t);
@@ -116,12 +128,16 @@ bool app_fault_next_request(int64_t t)
 {
     if (t < s_next_ms) return false;
     /* Önce kaçak/müdahale: en acil olan. */
-    static const yt_fault_type_t order[] = { YT_FAULT_UNEXPECTED_FLOW, YT_FAULT_OVER_RATE, YT_FAULT_NO_FLOW };
+    static const yt_fault_type_t order[] = { YT_FAULT_UNEXPECTED_FLOW, YT_FAULT_OVER_RATE, YT_FAULT_NO_FLOW,
+                                             YT_FAULT_RTC_LOST_POWER, YT_FAULT_RTC_DRIFT, YT_FAULT_RTC_INVALID,
+                                             YT_FAULT_RTC_NO_DEVICE };
+    _Static_assert(sizeof order / sizeof order[0] == YT_FAULT__COUNT - 1, "her arıza türü bildirim sırasında olmalı");
     for (size_t i = 0; i < sizeof order / sizeof order[0]; i++) {
         const pending_t *p = &s_pending[order[i]];
         if (!p->count) continue;
         yt_api_fault_t f = { .type = yt_fault_name(order[i]), .occurred_ms = p->occurred_ms, .session_id = p->session_id,
-                             .liters = p->liters, .lpm = p->lpm, .count = p->count };
+                             .liters = p->liters, .lpm = p->lpm, .count = p->count, .has_drift = p->has_drift,
+                             .drift_ms = p->drift_ms };
         strlcpy(f.id, p->id, sizeof f.id);
         char body[YT_API_BODY_MAX];
         if (!yt_api_body_device_fault(body, sizeof body, &f)) {

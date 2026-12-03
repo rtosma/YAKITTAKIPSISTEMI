@@ -7,8 +7,9 @@
  *
  * NVS AÇILAMAZSA OTOMATİK SİLİNMEZ. ESP-IDF örneklerindeki "hata → nvs_flash_erase()"
  * kalıbı burada yanlış olur: totalizatör, K-faktörü ve secret sessizce sıfırlanır,
- * faturalama zinciri kopar. Bunun yerine yt_store_ready() false kalır, cihaz ikmal
- * kabul etmez ve servis gerekir.
+ * faturalama zinciri kopar. Bunun yerine yt_store_init() hata döner, diğer tüm
+ * yt_store_* çağrıları ESP_ERR_INVALID_STATE verir, cihaz ikmal kabul etmez ve
+ * servis gerekir.
  *
  * Üretimde secret şifreli saklanır: flash şifreleme + CONFIG_NVS_ENCRYPTION açılınca
  * nvs_flash_init() anahtarları "nvs_keys" bölümünden kendisi okur (kod değişmez).
@@ -33,7 +34,6 @@ extern "C" {
 #define YT_SECRET_MAX 129   /* 64 bayt hex + NUL */
 
 esp_err_t yt_store_init(void);
-bool yt_store_ready(void);
 
 /** ESP_ERR_NVS_NOT_FOUND: ilk kurulum (0'dan başlanır). */
 esp_err_t yt_store_load_totalizer_ml(uint64_t *ml);
@@ -80,6 +80,10 @@ esp_err_t yt_store_save_policy(const yt_failopen_policy_t *p);
 /** FW-1315: sunucuya henüz bildirilemeyen arızalar (güç kesilse de kaybolmaz). Boyut tutmuyorsa hata. */
 esp_err_t yt_store_load_faults(void *buf, size_t size);
 esp_err_t yt_store_save_faults(const void *buf, size_t size);
+
+/** FW-1312: harici RTC işaretleri (ağın son doğruladığı zaman, RTC'nin son ayarlandığı an). Boyut tutmuyorsa hata. */
+esp_err_t yt_store_load_clock(void *buf, size_t size);
+esp_err_t yt_store_save_clock(const void *buf, size_t size);
 
 /** FW-1311: süren güncelleme ve bildirilmemiş sonucu. Boyut tutmuyorsa hata. */
 esp_err_t yt_store_load_ota(void *buf, size_t size);

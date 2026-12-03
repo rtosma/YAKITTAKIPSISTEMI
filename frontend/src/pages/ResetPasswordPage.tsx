@@ -2,23 +2,11 @@ import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
+import { Construction, Lock, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 
-// AUTH-206: requestPasswordReset randomBytes(32).toString('hex') → tam 64
-// hex karakter. Backend'deki resetPasswordSchema (authSchema.ts) ile AYNI
-// regex — burası yalnızca bariz bozuk bir bağlantıyı (kopyala/yapıştır
-// hatası vb.) backend'e hiç gitmeden erken yakalamak için, asıl doğrulama
-// (token gerçekten geçerli mi/süresi dolmuş mu) her zaman backend'de.
 const TOKEN_REGEX = /^[0-9a-fA-F]{64}$/;
 
-/**
- * FE-804 — Yeni Parola Belirleme (AUTH-206 backend'i zaten hazır: POST
- * /auth/reset-password). Token URL'den (/parola-sifirla/:token) okunur.
- * Başarıda kullanıcının TÜM oturumları backend tarafından düşürülür — bu
- * yüzden burada da otomatik giriş YAPILMAZ, kullanıcı bilerek yeni
- * parolasıyla tekrar giriş yapmalı (/login?reset=success ile küçük bir
- * onay mesajı gösterilir).
- */
 export const ResetPasswordPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -61,8 +49,6 @@ export const ResetPasswordPage: React.FC = () => {
       });
       navigate('/login?reset=success', { replace: true });
     } catch (err: any) {
-      // Backend geçersiz/kullanılmış/süresi dolmuş token için jenerik bir
-      // 400 döner (hangisi olduğunu sızdırmaz) — mesaj olduğu gibi gösterilir.
       setErrorMessage(err.message || t('auth.resetPassword.errors.submitFailed'));
     } finally {
       setIsLoading(false);
@@ -70,127 +56,116 @@ export const ResetPasswordPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e5e2e1] flex flex-col justify-between p-6 md:p-12 font-sans antialiased">
-      <header className="flex items-center justify-between border-b border-[#353535] pb-6 max-w-6xl w-full mx-auto select-none">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-[#ffdca1] text-[#412d00] flex items-center justify-center font-black shadow">
-            <span className="material-symbols-outlined text-2xl font-bold">local_gas_station</span>
-          </div>
-          <div>
-            <h1 className="font-extrabold text-[#e5e2e1] text-base tracking-widest uppercase">{t('layout.brand.name')}</h1>
-            <p className="text-xs text-[#d5c4ab] font-medium">{t('auth.brandTagline')}</p>
-          </div>
-        </div>
-      </header>
+    <main className="min-h-screen bg-surface text-on-surface flex items-center justify-center p-6 relative overflow-hidden font-sans antialiased">
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-50" />
+      <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-secondary/5 rounded-full blur-3xl pointer-events-none" />
 
-      <main className="max-w-md w-full mx-auto my-12">
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="bg-[#1c1b1b] border border-[#353535] rounded-3xl p-8 shadow-2xl space-y-6 relative overflow-hidden"
-        >
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#ffdca1] to-transparent opacity-80" />
-
-          <div className="text-center space-y-2 select-none">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#ffdca1]/10 border border-[#ffdca1]/30 text-[#ffdca1] mb-2">
-              <span className="material-symbols-outlined text-3xl">lock_reset</span>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.25 }}
+        className="w-full max-w-md relative z-10"
+      >
+        <div className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-8 shadow-2xl space-y-6 relative">
+          <div className="flex flex-col items-center">
+            <div className="w-16 h-16 bg-primary-container flex items-center justify-center rounded-2xl shadow-inner mb-4">
+              <Construction className="text-on-primary-container w-10 h-10" />
             </div>
-            <span className="block text-[10px] font-mono font-bold uppercase tracking-widest text-[#ffdca1]">{t('auth.passwordResetEyebrow')}</span>
-            <h2 className="text-2xl font-extrabold text-[#e5e2e1] tracking-tight">{t('auth.resetPassword.title')}</h2>
-            <p className="text-xs text-[#d5c4ab]">{t('auth.resetPassword.description')}</p>
+            <h1 className="text-2xl font-black text-primary tracking-tighter uppercase">{t('auth.resetPassword.title')}</h1>
+            <p className="text-[10px] text-on-surface-variant tracking-[0.25em] uppercase font-bold opacity-70 mt-1">
+              {t('auth.passwordResetEyebrow')}
+            </p>
           </div>
 
           {!tokenValid && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="bg-[#ffb4ab]/10 border border-[#ffb4ab]/30 p-3.5 rounded-xl flex items-start space-x-3 text-xs text-[#ffb4ab]"
-            >
-              <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">error</span>
+            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3 text-xs text-red-500 font-bold">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
               <span>{t('auth.resetPassword.invalidTokenBanner')}</span>
-            </motion.div>
+            </div>
           )}
 
           {errorMessage && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="bg-[#ffb4ab]/10 border border-[#ffb4ab]/30 p-3.5 rounded-xl flex items-start space-x-3 text-xs text-[#ffb4ab]"
-            >
-              <span className="material-symbols-outlined text-lg shrink-0 mt-0.5">error</span>
+            <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3 text-xs text-red-500 font-bold">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
               <span>{errorMessage}</span>
-            </motion.div>
+            </div>
           )}
 
           {tokenValid && (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-[#d5c4ab]">{t('auth.newPasswordLabel')}</label>
+                  <label htmlFor="reset-new-pw" className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest ml-1">
+                    {t('auth.newPasswordLabel')}
+                  </label>
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-[11px] font-mono text-[#ffdca1] hover:underline cursor-pointer"
+                    className="text-[10px] font-bold uppercase tracking-wider text-primary hover:underline cursor-pointer flex items-center gap-1"
                   >
-                    {showPassword ? t('auth.passwordToggle.hide') : t('auth.passwordToggle.show')}
+                    {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <span>{showPassword ? t('auth.passwordToggle.hide') : t('auth.passwordToggle.show')}</span>
                   </button>
                 </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={t('auth.newPasswordPlaceholder')}
-                  className="w-full px-4 py-3 bg-[#20201f] border border-[#353535] focus:border-[#ffdca1] focus:ring-1 focus:ring-[#ffdca1] rounded-xl text-xs font-semibold text-[#e5e2e1] placeholder-[#d5c4ab]/40 outline-none transition-all"
-                />
+                <div className="relative group">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-on-surface-variant group-focus-within:text-primary transition-colors pointer-events-none" />
+                  <input
+                    id="reset-new-pw"
+                    type={showPassword ? 'text' : 'password'}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder={t('auth.newPasswordPlaceholder')}
+                    className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-xl py-4 pl-12 pr-4 text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-on-surface-variant/40 font-medium"
+                  />
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#d5c4ab] block">{t('auth.confirmPasswordLabel')}</label>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-3 bg-[#20201f] border border-[#353535] focus:border-[#ffdca1] focus:ring-1 focus:ring-[#ffdca1] rounded-xl text-xs font-semibold text-[#e5e2e1] placeholder-[#d5c4ab]/40 outline-none transition-all"
-                />
+              <div className="space-y-2">
+                <label htmlFor="reset-confirm-pw" className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest ml-1 block">
+                  {t('auth.confirmPasswordLabel')}
+                </label>
+                <div className="relative group">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-on-surface-variant group-focus-within:text-primary transition-colors pointer-events-none" />
+                  <input
+                    id="reset-confirm-pw"
+                    type={showPassword ? 'text' : 'password'}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-xl py-4 pl-12 pr-4 text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-on-surface-variant/40 font-medium"
+                  />
+                </div>
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3.5 px-4 bg-[#ffdca1] hover:bg-[#ffe5b8] active:scale-[0.99] text-[#412d00] font-extrabold rounded-xl text-xs flex items-center justify-center space-x-2 transition-all shadow-lg cursor-pointer disabled:opacity-50"
+                className="w-full bg-primary text-on-primary-container py-4 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-primary/10 disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-[#412d00] border-t-transparent rounded-full animate-spin"></span>
-                    <span>{t('auth.updating')}</span>
-                  </>
+                  <div className="w-5 h-5 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
                     <span>{t('auth.resetPassword.submit')}</span>
-                    <span className="material-symbols-outlined text-base">arrow_forward</span>
+                    <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </button>
             </form>
           )}
 
-          <div className="pt-4 border-t border-[#353535] text-center select-none">
+          <div className="pt-4 border-t border-outline-variant/10 text-center">
             <button
               type="button"
               onClick={() => navigate('/parola-unuttum')}
-              className="text-xs font-semibold text-[#ffdca1] hover:underline cursor-pointer"
+              className="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline cursor-pointer"
             >
               {t('auth.resetPassword.requestNewLink')}
             </button>
           </div>
-        </motion.div>
-      </main>
-
-      <footer className="text-center text-xs text-[#d5c4ab]/60 font-mono max-w-6xl w-full mx-auto pt-6 border-t border-[#353535] select-none">
-        {t('auth.footer')}
-      </footer>
-    </div>
+        </div>
+      </motion.div>
+    </main>
   );
 };

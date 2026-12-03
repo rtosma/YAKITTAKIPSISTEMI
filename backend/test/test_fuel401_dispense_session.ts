@@ -45,10 +45,6 @@ async function hwPost(path: string, body: object): Promise<{ status: number; dat
   return { status: res.status, data };
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 async function run() {
   console.log('===========================================================');
   console.log('⛽ [FUEL-401] RFID DİSPENSE SESSION STATE MACHINE TESTİ');

@@ -21,7 +21,7 @@ referansı ayrıca Swagger UI'da: **`/api-docs`** (dev) — bu belge o referans�
 | Ne | Değer |
 |---|---|
 | REST taban yolu | `/api/v1` |
-| MQTT broker | EMQX, MQTT **v5**, `mqtt://<host>:1883` (WS: `:8083`) |
+| MQTT broker | EMQX, MQTT **v5**, **`mqtts://<host>:8883`** (TLS, sertifika doğrulanır; §3.1) |
 | MQTT kimlik | Kullanıcı = istemci = `deviceId`, parola secret'tan türetilir (§3.1) |
 | Cihaz kimlik doğrulaması (HTTP) | HMAC-SHA256, 4 başlık (§2) |
 | Cihaz secret'ı nereden | Tek seferlik **claim** akışı (§6) |
@@ -193,7 +193,10 @@ sorun secret'ta değil, **birleştirme sırasında veya body serileştirmesinded
 
 ### 3.1 Bağlantı
 
-- Broker: EMQX, **MQTT v5**, `mqtt://<host>:1883` (WebSocket `ws://<host>:8083`).
+- Broker: EMQX, **MQTT v5**, **`mqtts://<host>:8883`**. Sertifika zinciri ve ad (CN/SAN) **her zaman**
+  doğrulanır; "sertifikayı atla" seçeneği yoktur. Kök: herkese açık CA'lar (ESP-IDF kök paketi) ya da
+  derlemede gömülen kurum CA'sı. Doğrulanamayan broker'a bağlantı kurulmaz, kimlik bilgisi gönderilmez.
+  Düz `1883` ve WebSocket `8083` yalnızca sunucunun kendi içindir (backend, araçlar).
 - Kimlik **cihaz başınadır**; ayrıca dağıtılan bir MQTT parolası yoktur:
 
   ```
@@ -666,7 +669,7 @@ tükendiğinde de tetiklenir (INV-1501) — ham `current_level_liters` sıfırı
 
 ---
 
-## 9.4 Akışmetre arızası / müdahale bildirimi (FW-1315)
+## 9.4 Akışmetre ve saat arızası / müdahale bildirimi (FW-1315, FW-1312)
 
 `POST /telemetry/device-fault` (HMAC). Cihaz olayı **hemen** bildirir; bildiremezse kalıcı
 bellekte saklayıp ağ gelince gönderir.
@@ -686,6 +689,10 @@ bellekte saklayıp ağ gelince gönderir.
 | `NO_FLOW` | Röle açık, süre doldu, sayaçtan hiç pals yok | Keser | `FLOW_METER_FAULT`, WARNING |
 | `UNEXPECTED_FLOW` | Röle kapalıyken akış | Yerel sesli alarm | `UNAUTHORIZED_FLOW`, CRITICAL (§3'teki oturumsuz akışla aynı alarm) |
 | `FLOW_RATE_IMPLAUSIBLE` | Fiziksel olarak imkânsız debi | Keser | `FLOW_METER_FAULT`, CRITICAL |
+| `RTC_LOST_POWER` | Harici RTC'nin osilatörü durmuş (pil bitmiş/çıkarılmış) | Saat ağ gelene kadar güvenilmez; çevrimdışı yetki yok | `DEVICE_CLOCK_FAULT`, WARNING |
+| `RTC_INVALID_TIME` | RTC bozuk ya da akla aykırı zaman gösterdi | Aynı | `DEVICE_CLOCK_FAULT`, WARNING |
+| `RTC_NOT_RESPONDING` | RTC I2C'de yanıt vermiyor | Saat yalnızca ağdan | `DEVICE_CLOCK_FAULT`, WARNING |
+| `RTC_DRIFT` | RTC ağ saatine göre kristal toleransından fazla kaymış (FW-1312) | Saati ve RTC'yi ağdan düzeltir | `DEVICE_CLOCK_FAULT`, WARNING; `clockDriftMs` (RTC − ağ, + = RTC ileride) olay ayrıntısında |
 
 - `faultId` tekrar gönderimde **aynı** kalır; ikinci gönderim `DUPLICATE` döner ve sayılmaz.
 - `occurredAt` yalnızca cihaz saati güvenilirse gönderilir. `count`: bildirilemeden biriken olay.

@@ -9,7 +9,7 @@ import { captureServerError } from '../observability/sentry';
 /**
  * 404 Not Found Middleware for unhandled routes
  */
-export const notFoundHandler = (req: Request, res: Response, next: NextFunction): void => {
+export const notFoundHandler = (req: Request, res: Response, _next: NextFunction): void => {
   const traceId = getTraceId(req);
   res.status(404).json({
     success: false,

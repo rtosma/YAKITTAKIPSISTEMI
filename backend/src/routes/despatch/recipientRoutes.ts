@@ -71,7 +71,7 @@ router.get(
   '/recipients',
   authenticateJWT,
   authorizeRoles(...RECIPIENT_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const recs = await getRecipientTaxpayers();
     res.json({ success: true, totalCount: recs.length, data: recs });
   })

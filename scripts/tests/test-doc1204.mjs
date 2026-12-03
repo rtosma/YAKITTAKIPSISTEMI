@@ -116,9 +116,9 @@ check(`AC (Teknik not): demo senaryosu ${demoRows.length} adım (D1–D8); her a
 const consts = [['plaka', '34 CTP 82', /plate: '34 CTP 82'/], ['sürücü', 'Ahmet Yılmaz', /driver: 'Ahmet Yılmaz'/], ['tank', 'Gebze Ana Tank (T-1)', /tankName: 'Gebze Ana Tank \(T-1\)'/], ['litre', '50 litre', /dispenseLiters: 50/], ['çevrimdışı 2 kayıt', '**2 kayıt**', /offlineLiters: \[30, 45\]/]];
 const constBad = consts.filter(([, docTxt, re]) => !md.includes(docTxt) || !re.test(script)).map(([n]) => n);
 check('Demoda söylenen değerler (plaka, sürücü, tank, 50 litre, 2 çevrimdışı kayıt) prova betiğindeki verilerle AYNI; betikte sunucu-CI kullanımı için --canli kipi var', constBad.length === 0 && /--canli/.test(script) && /--canli/.test(md), `tutmayan=[${constBad}]`);
-const seed = read('backend/src/db/seed.ts');
+const seed = read('backend/src/db/seed_mock_data.sql');
 const fuel401 = read('backend/test/test_fuel401_dispense_session.ts');
-check('Prova verisi gerçek tohum verisine dayanır: araç/plaka seed.ts\'te, kart/tank adı FUEL-401 testinde, örnek firmalar (camsa, kusak) seed.ts\'te', /34 CTP 82/.test(seed) && /CARD-881201/.test(fuel401) && /Gebze Ana Tank \(T-1\)/.test(fuel401) && /'camsa'/.test(seed) && /'kusak'/.test(seed), '');
+check('Prova verisi gerçek tohum verisine dayanır: araç/plaka seed_mock_data.sql\'de, kart/tank adı FUEL-401 testinde, örnek firmalar (camsa, kusak) seed_mock_data.sql\'de', /34 CTP 82/.test(seed) && /CARD-881201/.test(fuel401) && /Gebze Ana Tank \(T-1\)/.test(fuel401) && /'camsa'/.test(seed) && /'kusak'/.test(seed), '');
 
 // ── Bağlantılar / kanıt yolları / bağlama ────────────────────────────────────
 const slug = (h) => h.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-');

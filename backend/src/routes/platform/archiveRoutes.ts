@@ -86,7 +86,7 @@ router.post(
   })
 );
 
-router.get('/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await listTenantArchives() });
 }));
 

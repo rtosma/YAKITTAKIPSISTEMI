@@ -16,7 +16,6 @@ import { transliterateTurkish, computeSmsSegmentCount } from '../src/notificatio
  * uçtan-uca protokol egzersizi.
  */
 
-const API_URL = 'http://localhost:5000/api/v1';
 const RUN = Date.now();
 const SMS_MOCK_PORT = 3999;
 
@@ -37,14 +36,6 @@ async function q(sql: string, params: any[] = []): Promise<any[]> {
   } finally {
     await c.end();
   }
-}
-
-async function login(username: string): Promise<string> {
-  await resetLoginRateLimit();
-  const res = await fetch(`${API_URL}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: '123456' }) });
-  const body = await res.json();
-  if (!body.accessToken) throw new Error(`'${username}' girişi başarısız: ${JSON.stringify(body)}`);
-  return body.accessToken;
 }
 
 interface ReceivedSms {
@@ -89,7 +80,6 @@ async function run() {
   });
   await new Promise<void>((resolve) => mockProvider.listen(SMS_MOCK_PORT, resolve));
 
-  const owner = await login('camsa');
   const critUserId = `usr-notif1603-crit-${RUN}`;
   const noPhoneUserId = `usr-notif1603-nophone-${RUN}`;
   const critPhone = `+90555${String(RUN).slice(-7)}`;

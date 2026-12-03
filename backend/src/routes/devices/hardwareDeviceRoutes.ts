@@ -36,7 +36,7 @@ const router = Router();
  *       200:
  *         description: Cihaz listesi başarıyla getirildi.
  */
-router.get('/devices', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/devices', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const registeredDevices = await getAllHardwareDevices();
   const devices = await Promise.all(
     registeredDevices.map(async (d) => {
@@ -70,7 +70,7 @@ router.get('/devices', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHand
  *       200:
  *         description: Cihaz listesi başarıyla getirildi.
  */
-router.get('/hardware-devices', authenticateJWT, authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/hardware-devices', authenticateJWT, authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const devices = await getTenantHardwareDevices();
   res.json({ success: true, totalCount: devices.length, data: devices });
 }));

@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import crypto from 'crypto';
 import fs from 'fs';
 import http from 'http';
+import tls from 'tls';
 import type { AddressInfo } from 'net';
 import path from 'path';
 import { StringDecoder } from 'string_decoder';
@@ -35,6 +36,10 @@ import { Client } from 'pg';
  *      → sahte imza: tek bayt indirilmeden ret; bozuk bayt: kurulmaz; indirme sırasında kart: indirme
  *      bırakılır, ikmal yürür, sonra yeniden denenir; sağlam imaj kurulur ve kalıcı olur; eski sürüm ret;
  *      açılışta çöken ve sunucuya ulaşamayan imajlar geri alınır — hepsinin sonucu sunucuda
+ *   R) Pilli RTC (FW-1312; flash dosyası bu süreçten yazılabiliyorsa): ağ yokken doğru saatle açılış; ağla < 5 sn
+ *      senkron; pil bitmiş / kaymış / yanıtsız RTC → sahte saat yok, sunucuda DEVICE_CLOCK_FAULT; RTC'ye yazılan kalıcı
+ *   I) MQTT TLS (FW-1307; FW_E2E_TLS_FLASH verilmişse): cihaz gerçek EMQX'e mqtts:// ile bağlanır ve kendi kimliğiyle
+ *      ONLINE olur; sertifikası doğrulanmayan sahte broker'a hiçbir MQTT baytı göndermez
  *   H) Kurulum portalı (FW-1317; FW_E2E_BLANK verilmişse): fabrikadan çıkmış cihaz → servis düğmesi →
  *      portal (sayfa, yönlendirme, durum) → hatalı form / WiFi parolası / eşleştirme kodu → süre dolunca
  *      kapanır → doğru kodla eşleştirme → yeniden açılıp gerçek ikmal → yalnızca ağ ayarı; parola ve
@@ -42,10 +47,14 @@ import { Client } from 'pg';
  *
  * Girdiler (ortam):
  *   FW_E2E_FLASH  QEMU'nun göreceği flash imajı yolu (make_e2e_image.sh çıktısı)
+ *   FW_E2E_TLS_FLASH / FW_E2E_TLS_EVIL_FLASH  broker adresi mqtts://10.0.2.2:<port> olan imajlar (imaj gömülü test CA'sıyla derlenir);
+ *                 FW_E2E_TLS_EVIL_PORT + FW_E2E_TLS_DIR/evil/{cert,key}.pem: sahte broker
  *   FW_E2E_BLANK  kurulmamış cihazın flash imajı (E2E_BLANK=1)
  *   FW_QEMU_CMD   qemu-system-xtensa çağrısı (ör. CI'da `docker run -i --rm --network host …`)
  *   FW_E2E_MQTT_URL  broker (test sürecinden görüldüğü haliyle, ör. mqtt://localhost:1883);
  *                    kimlik MQTT_USERNAME / MQTT_PASSWORD
+ *   FW_E2E_FW_DIR    flash imajı yolları /fw/… ise (QEMU konteynerde) o dizinin bu süreçteki karşılığı: düzenek her
+ *                    açılıştan önce taklit RTC kaydını imaja yazar (FW-1312)
  *   FW_E2E_OTA_DIR   make_ota_images.sh çıktıları + ota-key.pem (flash imajındaki ota_pub'ın gizli yarısı)
  */
 
@@ -57,19 +66,78 @@ const LOST_CARD = 'CARD-KAYIP-E2E';
 const MQTT_URL = process.env.FW_E2E_MQTT_URL;
 const OTA_DIR = process.env.FW_E2E_OTA_DIR;
 const BLANK = process.env.FW_E2E_BLANK;
+const TLS_FLASH = process.env.FW_E2E_TLS_FLASH;
 const PORTAL_PORT = 18080;
 const API_URL = 'http://localhost:5000/api/v1';
 
 // eslint-disable-next-line no-control-regex
 const ANSI = /\x1b\[[0-9;]*m/g;
 
+// FW-1312: QEMU'da DS3231 yok. Firmware (CONFIG_YT_RTC_SIM) "pilli RTC'yi" bölüm tablosu dışındaki bu
+// flash adresinde 24 baytlık bir kayıttan okur/yazar (firmware/main/app_clock.c ile aynı düzen):
+//   "YTRTC1" | 7 zaman kaydı (BCD, DS3231) | denetim | durum (bit7 = OSF) | dolgu | int64 LE: yazıldığı çalışma süresi (ms)
+// Okunan zaman = kayıttaki zaman + (şimdiki çalışma süresi − kayıttaki çalışma süresi). Düzenek her açılıştan
+// önce, kapalıyken de işleyen RTC'nin o anki değerini yazar.
+const RTC_SIM_ADDR = 0x1F000;
+const RTC_SIM_LEN = 24;
+/** ok: doğru işleyen RTC (offsetMs kadar ileri/geri); keep: cihazın son yazdığı değer, kapalı kalınan süre kadar ilerletilmiş;
+ *  lost: pil bitmiş (OSF, 2000-01-01); absent: modül yanıt vermiyor (kayıt yok). */
+type RtcSpec = { kind: 'ok' | 'keep'; offsetMs?: number } | { kind: 'lost' | 'absent' };
+const FW_DIR = process.env.FW_E2E_FW_DIR;
+/** QEMU'nun gördüğü yol (CI'da konteynerdeki /fw/…) → bu sürecin yazabileceği yol. */
+const hostPath = (p: string) => (FW_DIR && p.startsWith('/fw/') ? path.join(FW_DIR, p.slice(4)) : p);
+let lastCut: { wallMs: number; uptimeMs: number } | null = null;
+
+function rtcRegs(epochS: number): Buffer {
+  const bcd = (v: number) => ((Math.floor(v / 10) << 4) | (v % 10));
+  const d = new Date(epochS * 1000);
+  const y = d.getUTCFullYear();
+  return Buffer.from([bcd(d.getUTCSeconds()), bcd(d.getUTCMinutes()), bcd(d.getUTCHours()), ((d.getUTCDay() + 6) % 7) + 1,
+    bcd(d.getUTCDate()), bcd(d.getUTCMonth() + 1) | (y >= 2100 ? 0x80 : 0), bcd(y % 100)]);
+}
+
+/** RTC kaydını açılıştan önce flash dosyasına yazar. Dosya bu süreçten yazılamıyorsa false (taklit kullanılamaz). */
+function writeRtc(flash: string, spec: RtcSpec): boolean {
+  let fd: number;
+  try {
+    fd = fs.openSync(hostPath(flash), 'r+');
+  } catch {
+    return false;
+  }
+  try {
+    const rec = Buffer.alloc(RTC_SIM_LEN);
+    if (spec.kind === 'keep') {
+      // Cihazın yazdığı (zaman, çalışma süresi) çiftini koru; çalışma süresini, kesintiye kadar işleyen ve kapalıyken
+      // geçen süre kadar geri çek: yeni açılışta okunan = yazılan zaman + o andan bu yana geçen gerçek süre.
+      fs.readSync(fd, rec, 0, RTC_SIM_LEN, RTC_SIM_ADDR);
+      if (rec.subarray(0, 6).toString('latin1') !== 'YTRTC1' || !lastCut) throw new Error('korunacak RTC kaydı yok');
+      const up = Number(rec.readBigInt64LE(16));
+      rec.writeBigInt64LE(BigInt(up - lastCut.uptimeMs - (Date.now() - lastCut.wallMs) - (spec.offsetMs ?? 0)), 16);
+    } else if (spec.kind === 'absent') {
+      rec.fill(0xff); // silinmiş flash: I2C'de yanıt yok gibi
+    } else {
+      rec.write('YTRTC1', 0, 'latin1');
+      const ms = spec.kind === 'ok' ? Date.now() + (spec.offsetMs ?? 0) : Date.UTC(2000, 0, 1);
+      rtcRegs(Math.floor(ms / 1000)).copy(rec, 6);
+      rec[14] = spec.kind === 'lost' ? 0x80 : 0;
+      rec.writeBigInt64LE(BigInt(-(ms % 1000)), 16); // açılıştan önce yazıldı; saniyenin içindeki konum korunur
+    }
+    fs.writeSync(fd, rec, 0, RTC_SIM_LEN, RTC_SIM_ADDR);
+    return true;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 class Device {
   private proc: ChildProcessWithoutNullStreams;
   private lines: string[] = [];
   private cursor = 0;
   private exited = false;
+  private uptime = { ms: 0, at: Date.now() }; // son log satırındaki çalışma süresi ve geldiği an
 
-  constructor(label: string, flash = FLASH, nic = '') {
+  constructor(label: string, flash = FLASH, nic = '', rtc: RtcSpec = { kind: 'ok' }) {
+    if (!writeRtc(flash as string, rtc) && rtc.kind !== 'ok') throw new Error(`RTC kaydı yazılamadı: ${hostPath(flash as string)}`);
     const args = `-nographic -machine esp32 -m 4M -drive file=${flash},if=mtd,format=raw -nic user,model=open_eth,id=n0${nic}`;
     this.proc = spawn('bash', ['-c', `${QEMU_CMD} ${args}`], { stdio: ['pipe', 'pipe', 'pipe'] });
     // Çok baytlı UTF-8 karakterler (ğ, ş, ı…) parçalar arasında bölünebilir: akış çözücü şart.
@@ -82,7 +150,9 @@ class Device {
         const line = buf.slice(0, i).replace(ANSI, '').replace(/\r$/, '');
         buf = buf.slice(i + 1);
         this.lines.push(line);
-        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
+        const up = line.match(/^[IWE] \((\d+)\) /);
+        if (up) this.uptime = { ms: Number(up[1]), at: Date.now() };
+        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|yt_mqtt|\) saat:|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
     this.proc.stdout.on('data', onData);
@@ -176,6 +246,7 @@ class Device {
   /** Güç kesintisi: QEMU'yu anında kapat (Ctrl-A x). Flash'a yazılmış olan kalır. */
   async powerCut(): Promise<void> {
     if (this.exited) return;
+    lastCut = { wallMs: Date.now(), uptimeMs: this.uptime.ms + (Date.now() - this.uptime.at) };
     this.proc.stdin.write('\x01x');
     const deadline = Date.now() + 10000;
     while (!this.exited && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
@@ -422,6 +493,21 @@ async function run() {
     check('F6: Ağ ve güç kesilse de iz kaybolmadı: açılışta bildirildi, sunucuda CRITICAL alarm',
       pend[1] === 'UNEXPECTED_FLOW' && leakAlarm?.severity === 'CRITICAL' && leakAlarm.category === 'UNAUTHORIZED_FLOW', JSON.stringify(leakAlarm));
 
+    // === R) Pilli RTC (FW-1312) ===
+    // FW_E2E_FW_DIR verildiyse (CI) R zorunlu: sessizce atlanmasın.
+    if (canWrite(FLASH)) dev = await rtcScenarios(dev, db, check);
+    else if (FW_DIR) throw new Error(`RTC taklidi için ${hostPath(FLASH)} yazılabilir olmalı`);
+    else console.warn(`⚠️  R atlandı: ${hostPath(FLASH)} bu süreçten yazılamıyor (FW_E2E_FW_DIR?)\n`);
+
+    if (TLS_FLASH) {
+      await dev.powerCut();
+      dev = null;
+      await tlsScenarios(check, (d) => { dev = d; });
+      if (dev) await (dev as Device).powerCut();
+      dev = new Device('F1');
+      await dev.waitFor(/ağ hazır, IP/, 30000);
+    }
+
     if (BLANK) {
       await dev.powerCut();
       dev = null;
@@ -440,8 +526,9 @@ async function run() {
     if (offlineSeqs.length) {
       await db.query('DELETE FROM transactions WHERE device_id = $1 AND local_sequence_id = ANY($2)', [DEVICE_ID, offlineSeqs]);
     }
-    await db.query(`DELETE FROM alarm_events WHERE alarm_id IN (SELECT id FROM alarms WHERE subject_id = $1 AND category IN ('FLOW_METER_FAULT', 'UNAUTHORIZED_FLOW'))`, [DEVICE_ID]);
-    await db.query(`DELETE FROM alarms WHERE subject_id = $1 AND category IN ('FLOW_METER_FAULT', 'UNAUTHORIZED_FLOW')`, [DEVICE_ID]);
+    const faultCats = ['FLOW_METER_FAULT', 'UNAUTHORIZED_FLOW', 'DEVICE_CLOCK_FAULT'];
+    await db.query('DELETE FROM alarm_events WHERE alarm_id IN (SELECT id FROM alarms WHERE subject_id = $1 AND category = ANY($2))', [DEVICE_ID, faultCats]);
+    await db.query('DELETE FROM alarms WHERE subject_id = $1 AND category = ANY($2)', [DEVICE_ID, faultCats]);
     await api('POST', `/rfid-cards/${LOST_CARD}/unblock`, undefined, token).catch(() => undefined);
     await db.query(`UPDATE tanks SET current_level_liters = $1, status = 'GÜVENLİ' WHERE id = 'tank-gebze-1'`, [levelBefore]);
     await db.query(`UPDATE vehicles SET assigned_driver_name = NULL WHERE id = 'veh-1'`);
@@ -460,6 +547,124 @@ async function run() {
 
 type Check = (name: string, condition: boolean, detail: string) => void;
 
+function canWrite(flash: string): boolean {
+  try {
+    fs.accessSync(hostPath(flash), fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Cihaz saati: kaynak (yok / RTC / ağ) ve bu sürecin saatine göre fark (ms; + = cihaz ileride). */
+async function deviceClock(dev: Device): Promise<{ trusted: boolean; source: string; skewMs: number | null }> {
+  dev.send('durum');
+  const m = await dev.waitFor(/durum: .*saat (eşit|eşit değil) \((\S+), (\S+)\)/, 5000);
+  const t = Date.parse(m[3]);
+  return { trusted: m[1] === 'eşit', source: m[2], skewMs: Number.isNaN(t) ? null : t - Date.now() };
+}
+
+/** Ağ yokken çevrimdışı karar saat ister: listede olmayan kart saat güvenilirse NOT_WHITELISTED, değilse
+ *  CLOCK_UNTRUSTED ile reddedilir (yt_failopen: saat denetimi listeden önce). Yan etkisiz yoklama. */
+async function offlineVerdict(dev: Device): Promise<string> {
+  dev.send('kart DEADBEEF');
+  const r = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
+  await dev.waitFor(/yeni karta hazır/, 15000);
+  return r[1];
+}
+
+/**
+ * R) FW-1312 — pilli RTC. QEMU'da DS3231 yerine flash kaydı (bkz. writeRtc). Sırayla:
+ *   R1 ağ yokken açılış, RTC sağlam → saat RTC'den, doğru; çevrimdışı karar saat bekletmez       (AC: doğru zamanla açılış)
+ *   R2 ağ gelir → saat ağca doğrulanır, sapma < 5 sn, kayma arızası yok                         (AC: < 5 sn senkron)
+ *   R3 pil bitmiş (OSF) → sahte saat kurulmaz, çevrimdışı yetki yok; ağ gelince RTC onarılır, sunucuda alarm (AC: arıza raporu)
+ *   R4 cihazın RTC'ye yazdığı değerle ağ yokken açılış → saat doğru (yazma gerçekten RTC'ye ulaşmış)
+ *   R5 RTC 60 sn ileri kaymış → ağ gelince RTC_DRIFT (kayma ms'si sunucuda), saat ve RTC düzeltilir. (Geri kayma son
+ *      doğrulanmış zamanın gerisine düşerse akla aykırı sayılır → RTC_INVALID_TIME; o yol R3 ile aynı.)
+ *   R6 RTC yanıt vermiyor → RTC_NOT_RESPONDING alarmı; saat ağdan
+ */
+async function rtcScenarios(dev: Device, db: Client, check: Check): Promise<Device> {
+  const alarm = async (key: string) => (await db.query(
+    `SELECT id, severity, category FROM alarms WHERE tenant_id = 'comp-camsa' AND alarm_key = $1`, [`DEVICE_CLOCK_FAULT:${key}:${DEVICE_ID}`])).rows[0];
+  const networkClock = async (d: Device) => {
+    for (const deadline = Date.now() + 90000; Date.now() < deadline; await new Promise((r) => setTimeout(r, 1000))) {
+      const c = await deviceClock(d);
+      if (c.source === 'ağ') return c;
+    }
+    throw new Error('90 sn içinde saat ağca doğrulanmadı');
+  };
+  const ms = (v: number | null) => (v === null ? '?' : `${v > 0 ? '+' : ''}${v} ms`);
+
+  await dev.powerCut();
+  dev = new Device('R1');
+  dev.setLink(false);
+  const fromRtc = await dev.waitFor(/saat RTC'den kuruldu: (\S+)/, 30000);
+  await dev.waitFor(/yetki listesi: \d+ kart/, 15000);
+  const c1 = await deviceClock(dev);
+  const v1 = await offlineVerdict(dev);
+  check('R1: FW-1312 AC — güç kesintisinden sonra ağ yokken doğru saatle açıldı (RTC); çevrimdışı karar saat beklemedi',
+    c1.source === 'RTC' && c1.skewMs !== null && Math.abs(c1.skewMs) < 5000 && v1 === 'NOT_WHITELISTED',
+    `RTC=${fromRtc[1]}, kaynak=${c1.source}, fark=${ms(c1.skewMs)}, listede olmayan kart=${v1}`);
+
+  dev.setLink(true);
+  const c2 = await networkClock(dev);
+  check('R2: FW-1312 AC — ağ gelince saat ağca doğrulandı, sapma < 5 sn; sağlam RTC için kayma arızası yok',
+    c2.skewMs !== null && Math.abs(c2.skewMs) < 5000 && !dev.logged('RTC KAYMASI'), `kaynak=${c2.source}, fark=${ms(c2.skewMs)}`);
+
+  await dev.powerCut();
+  dev = new Device('R3', FLASH, '', { kind: 'lost' });
+  dev.setLink(false);
+  const lost = await dev.waitFor(/RTC (.+?) — saat ağ gelene kadar güvenilmez/, 30000);
+  await dev.waitFor(/yetki listesi: \d+ kart/, 15000);
+  const c3 = await deviceClock(dev);
+  const v3 = await offlineVerdict(dev);
+  check('R3a: Pili bitmiş RTC (2000-01-01, OSF) ile sahte saat kurulmadı; çevrimdışı yetki saat yokken verilmez',
+    !c3.trusted && c3.source === 'yok' && v3 === 'CLOCK_UNTRUSTED', `log="${lost[1]}", kaynak=${c3.source}, karar=${v3}`);
+  dev.setLink(true);
+  await dev.seen(/arıza sunucuya bildirildi: RTC_LOST_POWER/, 90000);
+  const fixed = await dev.seen(/RTC ağ saatiyle ayarlandı: (\S+)/, 60000);
+  const c3b = await networkClock(dev);
+  const aLost = await alarm('LOST_POWER');
+  check('R3b: FW-1312 AC — RTC arızası sunucuya bildirildi (WARNING DEVICE_CLOCK_FAULT); ağ gelince RTC onarıldı',
+    aLost?.severity === 'WARNING' && c3b.skewMs !== null && Math.abs(c3b.skewMs) < 5000,
+    `alarm=${JSON.stringify(aLost)}, RTC'ye yazılan=${fixed[1]}, fark=${ms(c3b.skewMs)}`);
+
+  await dev.powerCut();
+  dev = new Device('R4', FLASH, '', { kind: 'keep' });
+  dev.setLink(false);
+  const kept = await dev.waitFor(/saat RTC'den kuruldu: (\S+)/, 30000);
+  const c4 = await deviceClock(dev);
+  check('R4: Cihazın ağ saatiyle RTC\'ye yazdığı değer kalıcı: sonraki açılış ağ yokken doğru saatle',
+    c4.source === 'RTC' && c4.skewMs !== null && Math.abs(c4.skewMs) < 5000, `RTC=${kept[1]}, fark=${ms(c4.skewMs)}`);
+
+  await dev.powerCut();
+  dev = new Device('R5', FLASH, '', { kind: 'keep', offsetMs: 60000 });
+  const drift = await dev.waitFor(/RTC KAYMASI: ağ saatinden ([+-]\d+) ms/, 120000);
+  await dev.seen(/arıza sunucuya bildirildi: RTC_DRIFT/, 60000);
+  await dev.seen(/RTC ağ saatiyle ayarlandı: \S+ \(önceki fark [+-]\d+ ms\)/, 30000);
+  const c5 = await networkClock(dev);
+  const aDrift = await alarm('DRIFT');
+  const ev = aDrift ? (await db.query('SELECT detail FROM alarm_events WHERE alarm_id = $1 ORDER BY occurred_at DESC LIMIT 1', [aDrift.id])).rows[0]?.detail : null;
+  check('R5: 60 sn ileri kaymış RTC ağ gelince yakalandı: RTC_DRIFT sunucuda (kayma ms ile), saat ve RTC düzeltildi',
+    Math.abs(Number(drift[1]) - 60000) < 3000 && Math.abs(Number(ev?.clockDriftMs) - 60000) < 3000 &&
+      c5.skewMs !== null && Math.abs(c5.skewMs) < 5000,
+    `cihaz=${drift[1]} ms, sunucu=${ev?.clockDriftMs} ms, sonra fark=${ms(c5.skewMs)}`);
+
+  await dev.powerCut();
+  dev = new Device('R6', FLASH, '', { kind: 'absent' });
+  await dev.waitFor(/RTC yanıt vermiyor — saat ağ gelene kadar güvenilmez/, 30000);
+  await dev.seen(/arıza sunucuya bildirildi: RTC_NOT_RESPONDING/, 90000);
+  const c6 = await networkClock(dev);
+  const aNone = await alarm('NOT_RESPONDING');
+  check('R6: Yanıt vermeyen RTC sunucuya bildirildi; saat ağdan',
+    aNone?.severity === 'WARNING' && c6.skewMs !== null && Math.abs(c6.skewMs) < 5000, `alarm=${JSON.stringify(aNone)}, fark=${ms(c6.skewMs)}`);
+
+  await dev.powerCut();
+  dev = new Device('R');
+  await dev.waitFor(/ağ hazır, IP/, 30000);
+  return dev;
+}
+
 async function api(method: string, path: string, body?: object, token?: string) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -473,6 +678,47 @@ async function ownerToken(): Promise<string> {
   redis.disconnect();
   const login = await api('POST', '/auth/login', { username: 'camsa', password: '123456' });
   return login.body.accessToken as string;
+}
+
+async function tlsScenarios(check: Check, replaced: (d: Device) => void): Promise<void> {
+  const redis = new Redis({ host: process.env.REDIS_HOST || 'localhost', port: parseInt(process.env.REDIS_PORT || '6379', 10) });
+  // Sahte broker: aynı adla (10.0.2.2) ama cihazın tanımadığı CA'yla imzalı sertifika. El sıkışma bitip bayt gelirse cihaz kandırılmıştır.
+  const evilDir = path.join(process.env.FW_E2E_TLS_DIR as string, 'evil');
+  let handshakes = 0;
+  let bytes = 0;
+  const evil = tls.createServer({ key: fs.readFileSync(path.join(evilDir, 'key.pem')), cert: fs.readFileSync(path.join(evilDir, 'cert.pem')) }, (s) => {
+    handshakes++;
+    s.on('data', (d) => { bytes += d.length; });
+    s.on('error', () => undefined);
+  });
+  evil.on('tlsClientError', () => undefined);
+  await new Promise<void>((r) => evil.listen(Number(process.env.FW_E2E_TLS_EVIL_PORT), '0.0.0.0', r));
+  try {
+    await redis.del(`device:${DEVICE_ID}:state`);
+    let dev = new Device('I', TLS_FLASH);
+    replaced(dev);
+    await dev.waitFor(/TLS kökü: gömülü kurum CA'sı/, 30000);
+    await dev.seen(/MQTT bağlandı/, 90000);
+    let state: string | null = null;
+    for (let i = 0; i < 40 && state !== 'ONLINE'; i++) {
+      state = await redis.get(`device:${DEVICE_ID}:state`);
+      if (state !== 'ONLINE') await new Promise((r) => setTimeout(r, 500));
+    }
+    check('I1: FW-1307 — cihaz broker\'a TLS ile (sertifika ve ad doğrulanarak) bağlandı, kendi kimliğiyle ONLINE', state === 'ONLINE', `durum=${state}`);
+
+    await dev.powerCut();
+    dev = new Device('I2', process.env.FW_E2E_TLS_EVIL_FLASH);
+    replaced(dev);
+    const refused = await dev.seen(/broker sertifikası DOĞRULANAMADI/, 60000).then(() => true, () => false);
+    await new Promise((r) => setTimeout(r, 5000));
+    const connected = dev.logged('MQTT bağlandı');
+    check('I2: FW-1307 AC — sertifikası doğrulanmayan sahte broker\'a bağlanılmadı: tek MQTT baytı (kimlik dahil) gitmedi',
+      refused && !connected && handshakes === 0 && bytes === 0, `ret=${refused}, bağlandı=${connected}, el sıkışma=${handshakes}, bayt=${bytes}`);
+    await dev.powerCut();
+  } finally {
+    evil.close();
+    redis.disconnect();
+  }
 }
 
 async function setupScenarios(db: Client, check: Check, keys: string[], replaced: (d: Device) => void): Promise<void> {

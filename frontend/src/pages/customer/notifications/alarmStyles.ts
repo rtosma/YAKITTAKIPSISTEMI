@@ -3,17 +3,17 @@
 import { t } from '../../../i18n';
 
 export const SEVERITY_STYLES: Record<string, string> = {
-  INFO: 'bg-[#20201f] text-[#d5c4ab] border border-[#514532]/30',
-  WARNING: 'bg-[#ffb800]/10 text-[#ffdca1]',
-  CRITICAL: 'bg-[#ffb4ab]/15 text-[#ffb4ab]'
+  INFO: 'bg-blue-500/10 text-sky-700 border border-blue-500/20',
+  WARNING: 'bg-amber-500/10 text-amber-700 border border-amber-500/20',
+  CRITICAL: 'bg-red-500/10 text-red-600 border border-red-500/20'
 };
 
 export const STATUS_STYLES: Record<string, string> = {
-  OPEN: 'bg-[#ffb4ab]/10 text-[#ffb4ab]',
-  ACKNOWLEDGED: 'bg-[#ffb800]/10 text-[#ffdca1]',
-  INVESTIGATING: 'bg-[#ffb800]/10 text-[#ffdca1]',
-  RESOLVED: 'bg-[#a1e8a2]/10 text-[#a1e8a2]',
-  FALSE_POSITIVE: 'bg-[#d5c4ab]/10 text-[#d5c4ab]'
+  OPEN: 'bg-red-500/10 text-red-600 border border-red-500/20',
+  ACKNOWLEDGED: 'bg-amber-500/10 text-amber-700 border border-amber-500/20',
+  INVESTIGATING: 'bg-primary-container/10 text-primary border border-primary-container/20',
+  RESOLVED: 'bg-green-500/10 text-emerald-700 border border-green-500/20',
+  FALSE_POSITIVE: 'bg-surface-container-high text-on-surface-variant border border-outline-variant/20'
 };
 
 export function formatDuration(iso: string): string {

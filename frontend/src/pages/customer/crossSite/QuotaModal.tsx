@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Field } from '../../../components/ui/form';
+import { SlidersHorizontal, X } from 'lucide-react';
+import { Field, inputClass, monoInputClass } from '../../../components/ui/form';
 import { Company, FuelQuota, Vehicle } from '../../../types';
 import { CARRYOVER_LABELS, PERIOD_LABELS } from './quotaLabels';
 import { UseQuotaFormState } from './useQuotaForm';
@@ -39,29 +40,36 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
   ] as const;
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-      <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 max-w-md w-full space-y-6" data-testid="quota-create-modal">
-        <div className="flex items-center justify-between border-b border-[#353535] pb-4">
-          <h3 className="text-base font-extrabold text-[#e5e2e1] uppercase tracking-wider flex items-center space-x-2">
-            <span className="material-symbols-outlined text-[#ffdca1]">rule</span>
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-surface-container-low border border-outline-variant/20 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden" data-testid="quota-create-modal">
+        <div className="px-6 py-5 border-b border-outline-variant/10 bg-surface-container flex items-center justify-between">
+          <h3 className="text-lg font-black text-primary tracking-tight uppercase flex items-center gap-2.5">
+            <SlidersHorizontal className="w-5 h-5 text-primary" />
             <span>{t('customer.crossSite.quotaModal.title')}</span>
           </h3>
-          <button onClick={() => setIsQuotaModalOpen(false)} className="text-[#d5c4ab] hover:text-[#e5e2e1]">
-            <span className="material-symbols-outlined">close</span>
+          <button
+            type="button"
+            onClick={() => setIsQuotaModalOpen(false)}
+            aria-label={t('common.close')}
+            className="p-2 hover:bg-surface-bright rounded-full transition-colors text-on-surface-variant cursor-pointer"
+          >
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleCreateQuota} className="space-y-4">
+        <form onSubmit={handleCreateQuota} className="p-6 space-y-4">
           <Field label={t('customer.crossSite.quotaModal.scope')}>
-            <div className="flex space-x-2">
+            <div className="flex gap-2">
               {scopeOptions.map(([val, label]) => (
                 <button
                   key={val}
                   type="button"
                   data-testid={`quota-scope-${val.toLowerCase()}`}
                   onClick={() => setQuotaScope(val)}
-                  className={`flex-1 px-3 py-2 rounded-md text-xs font-bold cursor-pointer transition-colors ${
-                    quotaScope === val ? 'bg-[#ffdca1] text-[#412d00]' : 'bg-[#131313] text-[#d5c4ab] border border-[#353535]'
+                  className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    quotaScope === val
+                      ? 'bg-primary-container text-on-primary-container'
+                      : 'bg-surface-container-lowest text-on-surface-variant border border-outline-variant/20 hover:text-on-surface'
                   }`}
                 >
                   {label}
@@ -76,7 +84,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
                 data-testid="quota-vehicle-select"
                 value={quotaVehiclePlate}
                 onChange={(e) => setQuotaVehiclePlate(e.target.value)}
-                className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={inputClass}
               >
                 {vehicles.map(v => (
                   <option key={v.id} value={v.plate}>{v.plate} ({v.siteName})</option>
@@ -91,7 +99,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
                 data-testid="quota-site-select"
                 value={quotaSiteName}
                 onChange={(e) => setQuotaSiteName(e.target.value)}
-                className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={inputClass}
               >
                 {currentCompany.sites.map(s => (
                   <option key={s.id} value={s.name}>{s.name}</option>
@@ -106,7 +114,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
                 data-testid="quota-period-select"
                 value={quotaPeriodType}
                 onChange={(e) => setQuotaPeriodType(e.target.value as FuelQuota['periodType'])}
-                className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={inputClass}
               >
                 {Object.entries(PERIOD_LABELS).map(([val, label]) => (
                   <option key={val} value={val}>{label}</option>
@@ -118,7 +126,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
                 data-testid="quota-carryover-select"
                 value={quotaCarryoverPolicy}
                 onChange={(e) => setQuotaCarryoverPolicy(e.target.value as FuelQuota['carryoverPolicy'])}
-                className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+                className={inputClass}
               >
                 {Object.entries(CARRYOVER_LABELS).map(([val, label]) => (
                   <option key={val} value={val}>{label}</option>
@@ -135,7 +143,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
               onChange={(e) => setQuotaLimitLiters(Number(e.target.value))}
               min={1}
               max={10_000_000}
-              className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+              className={monoInputClass}
               required
             />
           </Field>
@@ -146,15 +154,15 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
               data-testid="quota-valid-until-input"
               value={quotaValidUntil}
               onChange={(e) => setQuotaValidUntil(e.target.value)}
-              className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+              className={monoInputClass}
             />
           </Field>
 
-          <div className="pt-4 border-t border-[#353535] flex items-center justify-end space-x-3">
+          <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={() => setIsQuotaModalOpen(false)}
-              className="px-4 py-2.5 bg-[#20201f] text-[#d5c4ab] rounded-xl text-xs font-bold"
+              className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
             >
               {t('common.cancel')}
             </button>
@@ -162,7 +170,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
               type="submit"
               data-testid="quota-save"
               disabled={isSavingQuota}
-              className="px-5 py-2.5 bg-[#ffdca1] text-[#412d00] rounded-xl text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isSavingQuota ? t('common.saving') : t('customer.crossSite.quotaModal.submit')}
             </button>

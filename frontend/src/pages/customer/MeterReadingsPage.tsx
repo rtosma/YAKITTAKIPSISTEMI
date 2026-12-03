@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { AlertTriangle, ClipboardPaste, ShieldAlert } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
   currentPeriodLabel,
@@ -120,31 +121,34 @@ export const MeterReadingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-[#1c1b1b] border border-[#514532]/25 p-6 rounded-xl">
-        <div className="space-y-1">
-          <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div>
+          <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] block mb-1">
             {t('customer.meterReadings.eyebrow')}
           </span>
-          <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-tight">{t('customer.meterReadings.title')}</h1>
-          <p className="text-xs text-[#d5c4ab]">{t('customer.meterReadings.subtitle')}</p>
+          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">{t('customer.meterReadings.title')}</h1>
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-12 bg-primary-container" />
+            <p className="text-xs font-medium text-on-surface-variant">{t('customer.meterReadings.subtitle')}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-end gap-3">
           <div>
-            <label className="text-[10px] font-mono font-bold text-[#d5c4ab] uppercase block mb-1">{t('customer.meterReadings.periodLabel')}</label>
+            <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">{t('customer.meterReadings.periodLabel')}</label>
             <input
               type="month"
               data-testid="period-select"
               value={periodLabel}
               onChange={(e) => setPeriodLabel(e.target.value)}
-              className="bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs font-mono rounded-md p-2.5 focus:outline-none focus:border-[#ffdca1]"
+              className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs font-mono rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
             />
           </div>
           <button
             data-testid="bulk-open"
             onClick={() => { setIsBulkModalOpen(true); setBulkPasteText(''); setBulkResults(null); }}
-            className="self-end px-4 py-2.5 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#e5e2e1] font-bold rounded-md text-xs flex items-center space-x-2 transition-all cursor-pointer"
+            className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-bold rounded-lg text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer"
           >
-            <span className="material-symbols-outlined text-base">content_paste</span>
+            <ClipboardPaste className="w-4 h-4 text-primary" />
             <span>{t('customer.meterReadings.bulkPasteBtn')}</span>
           </button>
         </div>
@@ -152,9 +156,9 @@ export const MeterReadingsPage: React.FC = () => {
 
       {/* FE-813 Kapsam: "Eksik giriş yapılan araçların vurgulanması ve hatırlatma." */}
       {missing && missing.missingCount > 0 && (
-        <div className="bg-[#2a1f10] border border-[#ffb800]/30 rounded-xl p-4 flex items-center justify-between gap-4" data-testid="missing-banner">
-          <div className="flex items-center gap-2 text-xs text-[#ffdca1]">
-            <span className="material-symbols-outlined text-base">warning</span>
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 flex items-center justify-between gap-4" data-testid="missing-banner">
+          <div className="flex items-center gap-2.5 text-xs text-primary">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
             <span>
               <Trans
                 i18nKey="customer.meterReadings.missingBanner"
@@ -168,7 +172,7 @@ export const MeterReadingsPage: React.FC = () => {
             <button
               data-testid="remind-missing"
               onClick={handleRemind}
-              className="px-3 py-1.5 bg-[#ffdca1] text-[#412d00] rounded-md text-[11px] font-bold cursor-pointer"
+              className="px-4 py-2 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shrink-0"
             >
               {t('customer.meterReadings.remindBtn')}
             </button>
@@ -177,108 +181,110 @@ export const MeterReadingsPage: React.FC = () => {
       )}
 
       {/* FE-813 Kapsam: "Dönem seçimi ve araç listesi üzerinde satır içi değer girişi." */}
-      <div className="bg-[#1c1b1b] border border-[#514532]/25 rounded-xl p-6 overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse" data-testid="meter-table">
-          <thead>
-            <tr className="border-b border-[#514532]/30 text-[#d5c4ab] uppercase text-[10px] tracking-wider font-mono">
-              <th className="py-3 px-4">{t('customer.meterReadings.table.plate')}</th>
-              <th className="py-3 px-4">{t('customer.meterReadings.table.vehicleType')}</th>
-              <th className="py-3 px-4">{t('customer.meterReadings.table.unit')}</th>
-              <th className="py-3 px-4">{t('customer.meterReadings.table.periodValue', { period: periodLabel })}</th>
-              <th className="py-3 px-4">{t('customer.meterReadings.table.status')}</th>
-              <th className="py-3 px-4 text-right">{t('customer.meterReadings.table.action')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#514532]/20 font-mono">
-            {activeVehicles.map((v) => {
-              const unit = resolveMeterTypeForVehicleType(v.type);
-              const isMissing = missingPlates.has(v.plate);
-              const isConfirming = suspiciousConfirm?.vehicleId === v.id;
-              return (
-                <React.Fragment key={v.id}>
-                  <tr data-testid="meter-row" data-plate={v.plate} className={isMissing ? 'bg-[#2a1f10]/40' : ''}>
-                    <td className="py-3 px-4 font-black text-[#ffdca1] text-sm">{v.plate}</td>
-                    <td className="py-3 px-4 text-[#e5e2e1]">{v.type}</td>
-                    <td className="py-3 px-4 text-[#d5c4ab]">{unit === 'KM' ? t('customer.meterReadings.unitKm') : t('customer.meterReadings.unitEngineHours')}</td>
-                    <td className="py-3 px-4">
-                      <input
-                        type="number"
-                        data-testid="meter-value-input"
-                        value={entries[v.id] ?? ''}
-                        onChange={(e) => setEntries(prev => ({ ...prev, [v.id]: e.target.value }))}
-                        placeholder={unit === 'KM' ? t('customer.meterReadings.placeholderKm') : t('customer.meterReadings.placeholderHours')}
-                        className="w-28 bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2 focus:outline-none focus:border-[#ffdca1]"
-                      />
-                    </td>
-                    <td className="py-3 px-4">
-                      {isMissing ? (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#ffb800]/10 text-[#ffdca1]">{t('customer.meterReadings.statusMissing')}</span>
-                      ) : (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#a1e8a2]/10 text-[#a1e8a2]">{t('customer.meterReadings.statusEntered')}</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-2">
-                      <button
-                        data-testid="meter-save"
-                        onClick={() => handleSave(v)}
-                        disabled={savingVehicleId === v.id || !entries[v.id]}
-                        className="px-3 py-1.5 bg-[#ffdca1] text-[#412d00] rounded-md text-[11px] font-bold cursor-pointer disabled:opacity-40"
-                      >
-                        {savingVehicleId === v.id ? t('common.saving') : t('common.save')}
-                      </button>
-                      <button
-                        data-testid="meter-history-open"
-                        onClick={() => openHistory(v)}
-                        className="px-3 py-1.5 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#d5c4ab] rounded-md text-[11px] font-bold cursor-pointer"
-                      >
-                        {t('customer.meterReadings.historyBtn')}
-                      </button>
-                    </td>
-                  </tr>
-                  {isConfirming && suspiciousConfirm && (
-                    <tr data-testid="suspicion-confirm-row">
-                      <td colSpan={6} className="bg-[#2a1f10] px-6 py-4">
-                        <div className="flex flex-col md:flex-row md:items-center gap-3 text-xs">
-                          <span className="material-symbols-outlined text-[#ffb4ab]">report</span>
-                          <div className="flex-1">
-                            <p className="text-[#ffb4ab] font-bold" data-testid="suspicion-reasons">
-                              {t('customer.meterReadings.suspiciousEntry', { reasons: suspiciousConfirm.reasons.map(r => REASON_LABELS[r] || r).join(', ') })}
-                            </p>
-                            <p className="text-[#d5c4ab] mt-0.5">{suspiciousConfirm.detail}</p>
-                          </div>
-                          <input
-                            type="text"
-                            data-testid="override-reason-input"
-                            value={overrideReasonInput}
-                            onChange={(e) => setOverrideReasonInput(e.target.value)}
-                            placeholder={t('customer.meterReadings.overrideReasonPlaceholder')}
-                            className="w-full md:w-64 bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2 focus:outline-none focus:border-[#ffdca1]"
-                          />
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => { setSuspiciousConfirm(null); setOverrideReasonInput(''); }}
-                              className="px-3 py-1.5 bg-[#20201f] text-[#d5c4ab] rounded-md text-[11px] font-bold cursor-pointer"
-                            >
-                              {t('common.cancel')}
-                            </button>
-                            <button
-                              data-testid="override-confirm"
-                              onClick={handleConfirmOverride}
-                              disabled={overrideReasonInput.trim().length < 3 || savingVehicleId === v.id}
-                              className="px-3 py-1.5 bg-[#ffb4ab] text-[#412d00] rounded-md text-[11px] font-bold cursor-pointer disabled:opacity-40"
-                            >
-                              {t('customer.meterReadings.confirmAndSave')}
-                            </button>
-                          </div>
-                        </div>
+      <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse" data-testid="meter-table">
+            <thead>
+              <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                <th className="py-3.5 px-4">{t('customer.meterReadings.table.plate')}</th>
+                <th className="py-3.5 px-4">{t('customer.meterReadings.table.vehicleType')}</th>
+                <th className="py-3.5 px-4">{t('customer.meterReadings.table.unit')}</th>
+                <th className="py-3.5 px-4">{t('customer.meterReadings.table.periodValue', { period: periodLabel })}</th>
+                <th className="py-3.5 px-4">{t('customer.meterReadings.table.status')}</th>
+                <th className="py-3.5 px-4 text-right">{t('customer.meterReadings.table.action')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/10 font-mono">
+              {activeVehicles.map((v) => {
+                const unit = resolveMeterTypeForVehicleType(v.type);
+                const isMissing = missingPlates.has(v.plate);
+                const isConfirming = suspiciousConfirm?.vehicleId === v.id;
+                return (
+                  <React.Fragment key={v.id}>
+                    <tr data-testid="meter-row" data-plate={v.plate} className={`hover:bg-surface-container/50 transition-colors ${isMissing ? 'bg-amber-500/5' : ''}`}>
+                      <td className="py-3 px-4 font-black text-primary text-sm">{v.plate}</td>
+                      <td className="py-3 px-4 text-on-surface">{v.type}</td>
+                      <td className="py-3 px-4 text-on-surface-variant">{unit === 'KM' ? t('customer.meterReadings.unitKm') : t('customer.meterReadings.unitEngineHours')}</td>
+                      <td className="py-3 px-4">
+                        <input
+                          type="number"
+                          data-testid="meter-value-input"
+                          value={entries[v.id] ?? ''}
+                          onChange={(e) => setEntries(prev => ({ ...prev, [v.id]: e.target.value }))}
+                          placeholder={unit === 'KM' ? t('customer.meterReadings.placeholderKm') : t('customer.meterReadings.placeholderHours')}
+                          className="w-28 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                        />
+                      </td>
+                      <td className="py-3 px-4">
+                        {isMissing ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 border border-amber-500/20">{t('customer.meterReadings.statusMissing')}</span>
+                        ) : (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-green-500/10 text-emerald-700 border border-green-500/20">{t('customer.meterReadings.statusEntered')}</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right space-x-2">
+                        <button
+                          data-testid="meter-save"
+                          onClick={() => handleSave(v)}
+                          disabled={savingVehicleId === v.id || !entries[v.id]}
+                          className="px-3 py-1.5 bg-primary text-on-primary-container hover:brightness-110 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-40"
+                        >
+                          {savingVehicleId === v.id ? t('common.saving') : t('common.save')}
+                        </button>
+                        <button
+                          data-testid="meter-history-open"
+                          onClick={() => openHistory(v)}
+                          className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+                        >
+                          {t('customer.meterReadings.historyBtn')}
+                        </button>
                       </td>
                     </tr>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+                    {isConfirming && suspiciousConfirm && (
+                      <tr data-testid="suspicion-confirm-row">
+                        <td colSpan={6} className="bg-amber-500/10 border-t border-amber-500/20 px-6 py-4">
+                          <div className="flex flex-col md:flex-row md:items-center gap-3 text-xs">
+                            <ShieldAlert className="w-5 h-5 text-red-600 shrink-0" />
+                            <div className="flex-1">
+                              <p className="text-red-600 font-bold" data-testid="suspicion-reasons">
+                                {t('customer.meterReadings.suspiciousEntry', { reasons: suspiciousConfirm.reasons.map(r => REASON_LABELS[r] || r).join(', ') })}
+                              </p>
+                              <p className="text-on-surface-variant mt-0.5">{suspiciousConfirm.detail}</p>
+                            </div>
+                            <input
+                              type="text"
+                              data-testid="override-reason-input"
+                              value={overrideReasonInput}
+                              onChange={(e) => setOverrideReasonInput(e.target.value)}
+                              placeholder={t('customer.meterReadings.overrideReasonPlaceholder')}
+                              className="w-full md:w-64 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                            />
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => { setSuspiciousConfirm(null); setOverrideReasonInput(''); }}
+                                className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+                              >
+                                {t('common.cancel')}
+                              </button>
+                              <button
+                                data-testid="override-confirm"
+                                onClick={handleConfirmOverride}
+                                disabled={overrideReasonInput.trim().length < 3 || savingVehicleId === v.id}
+                                className="px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg text-[11px] font-black uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-40"
+                              >
+                                {t('customer.meterReadings.confirmAndSave')}
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* FE-813 Kapsam: "Düzeltme geçmişinin görüntülenmesi." */}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { homePathForRole } from '../utils/permissions';
 
@@ -9,43 +10,37 @@ export const ForbiddenPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, currentUser } = useApp();
 
-  // FE-803: kullanıcıyı kendi rolünün ana paneline geri gönder — yoksa
-  // "/panel'e dön" butonu yetkisiz bir kullanıcıyı tekrar /403'e düşürür (döngü).
   const backPath = isAuthenticated ? homePathForRole(currentUser?.role) : '/';
 
   return (
-    <div data-testid="forbidden-page" className="min-h-screen bg-[#131313] text-[#e5e2e1] flex flex-col items-center justify-center p-6 text-center select-none font-sans antialiased">
-      <div className="max-w-md w-full bg-[#1c1b1b] border border-[#353535] p-8 rounded-3xl shadow-2xl space-y-6">
-
-        {/* 403 Icon & Badge */}
-        <div className="w-20 h-20 rounded-2xl bg-[#ffb4ab]/10 border border-[#ffb4ab]/30 text-[#ffb4ab] flex items-center justify-center mx-auto shadow-inner">
-          <span className="material-symbols-outlined text-4xl">gpp_bad</span>
+    <main data-testid="forbidden-page" className="min-h-screen bg-surface text-on-surface flex flex-col items-center justify-center p-6 text-center select-none font-sans antialiased relative overflow-hidden">
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-50" />
+      <div className="max-w-md w-full bg-surface-container-low border border-outline-variant/20 p-8 rounded-2xl shadow-2xl space-y-6 relative z-10">
+        <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center mx-auto">
+          <ShieldAlert className="w-8 h-8" />
         </div>
 
         <div className="space-y-2">
-          <span className="text-xs font-mono font-bold text-[#ffb4ab] uppercase tracking-widest bg-[#20201f] px-3 py-1 rounded-full border border-[#353535]">
+          <span className="text-[10px] font-black text-red-500 uppercase tracking-widest bg-red-500/10 px-3 py-1 rounded border border-red-500/20 inline-block">
             {t('errors.forbiddenPage.badge')}
           </span>
-          <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-wider">
+          <h1 className="text-2xl font-black text-on-surface uppercase tracking-tight">
             {t('errors.forbiddenPage.title')}
           </h1>
-          <p className="text-xs text-[#d5c4ab] font-medium leading-relaxed">
+          <p className="text-xs text-on-surface-variant font-medium leading-relaxed">
             {t('errors.forbiddenPage.description')}
           </p>
         </div>
 
-        {/* Action Button */}
         <button
+          type="button"
           onClick={() => navigate(backPath)}
-          className="w-full py-3 bg-gradient-to-r from-[#ffdca1] to-[#ffb77f] hover:from-[#ffe8c2] hover:to-[#ffc896] text-[#412d00] font-black rounded-xl text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer flex items-center justify-center space-x-2"
+          className="w-full py-3.5 bg-primary text-on-primary-container hover:brightness-110 font-black rounded-xl text-xs uppercase tracking-widest transition-all shadow-lg shadow-primary/10 cursor-pointer flex items-center justify-center gap-2"
         >
-          <span className="material-symbols-outlined text-lg">
-            {isAuthenticated ? 'dashboard' : 'arrow_back'}
-          </span>
+          <ArrowLeft className="w-4 h-4" />
           <span>{isAuthenticated ? t('errors.backToPanel') : t('errors.backToLogin')}</span>
         </button>
-
       </div>
-    </div>
+    </main>
   );
 };
