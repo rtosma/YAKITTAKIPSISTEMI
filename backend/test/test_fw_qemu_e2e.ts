@@ -93,6 +93,10 @@ const FW_DIR = process.env.FW_E2E_FW_DIR;
 /** QEMU'nun gördüğü yol (CI'da konteynerdeki /fw/…) → bu sürecin yazabileceği yol. */
 const hostPath = (p: string) => (FW_DIR && p.startsWith('/fw/') ? path.join(FW_DIR, p.slice(4)) : p);
 let lastCut: { wallMs: number; uptimeMs: number } | null = null;
+/** QEMU'yu başlatma ile cihazın çalışma süresinin saymaya başlaması arasındaki gecikme (CI'da `docker run` + QEMU
+ *  açılışı, ~2–3 sn). Kayıt yazılırken çalışma süresi 0 sayılırsa taklit RTC bu kadar geri kalır ve firmware'in 2 sn'lik
+ *  kayma eşiğini aşabilir; her açılışta ilk log satırından ölçülür, sonraki RTC yazımında telafi edilir. */
+let bootLagMs = 0;
 
 function rtcRegs(epochS: number): Buffer {
   const bcd = (v: number) => ((Math.floor(v / 10) << 4) | (v % 10));
@@ -118,7 +122,7 @@ function writeRtc(flash: string, spec: RtcSpec): boolean {
       fs.readSync(fd, rec, 0, RTC_SIM_LEN, RTC_SIM_ADDR);
       if (rec.subarray(0, 6).toString('latin1') !== 'YTRTC1' || !lastCut) throw new Error('korunacak RTC kaydı yok');
       const up = Number(rec.readBigInt64LE(16));
-      rec.writeBigInt64LE(BigInt(up - lastCut.uptimeMs - (Date.now() - lastCut.wallMs) - (spec.offsetMs ?? 0)), 16);
+      rec.writeBigInt64LE(BigInt(up - lastCut.uptimeMs - (Date.now() - lastCut.wallMs) - bootLagMs - (spec.offsetMs ?? 0)), 16);
     } else if (spec.kind === 'absent') {
       rec.fill(0xff); // silinmiş flash: I2C'de yanıt yok gibi
     } else {
@@ -126,7 +130,8 @@ function writeRtc(flash: string, spec: RtcSpec): boolean {
       const ms = spec.kind === 'ok' ? Date.now() + (spec.offsetMs ?? 0) : Date.UTC(2000, 0, 1);
       rtcRegs(Math.floor(ms / 1000)).copy(rec, 6);
       rec[14] = spec.kind === 'lost' ? 0x80 : 0;
-      rec.writeBigInt64LE(BigInt(-(ms % 1000)), 16); // açılıştan önce yazıldı; saniyenin içindeki konum korunur
+      // Açılıştan önce yazıldı: saniyenin içindeki konum korunur, çalışma süresi QEMU'nun açılış gecikmesi kadar sonra başlar.
+      rec.writeBigInt64LE(BigInt(-(ms % 1000) - bootLagMs), 16);
     }
     fs.writeSync(fd, rec, 0, RTC_SIM_LEN, RTC_SIM_ADDR);
     return true;
@@ -145,6 +150,8 @@ class Device {
   constructor(label: string, flash = FLASH, nic = '', rtc: RtcSpec = { kind: 'ok' }) {
     if (!writeRtc(flash as string, rtc) && rtc.kind !== 'ok') throw new Error(`RTC kaydı yazılamadı: ${hostPath(flash as string)}`);
     const args = `-nographic -machine esp32 -m 4M -drive file=${flash},if=mtd,format=raw -nic user,model=open_eth,id=n0${nic}`;
+    const spawnedAt = Date.now();
+    let lagMeasured = false;
     this.proc = spawn('bash', ['-c', `${QEMU_CMD} ${args}`], { stdio: ['pipe', 'pipe', 'pipe'] });
     // Çok baytlı UTF-8 karakterler (ğ, ş, ı…) parçalar arasında bölünebilir: akış çözücü şart.
     const decoder = new StringDecoder('utf8');
@@ -157,7 +164,13 @@ class Device {
         buf = buf.slice(i + 1);
         this.lines.push(line);
         const up = line.match(/^[IWE] \((\d+)\) /);
-        if (up) this.uptime = { ms: Number(up[1]), at: Date.now() };
+        if (up) {
+          this.uptime = { ms: Number(up[1]), at: Date.now() };
+          if (!lagMeasured) {
+            lagMeasured = true;
+            bootLagMs = Math.max(0, this.uptime.at - spawnedAt - this.uptime.ms);
+          }
+        }
         if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|yt_mqtt|\) saat:|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
