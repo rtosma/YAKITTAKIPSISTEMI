@@ -916,14 +916,135 @@ jobs:
           MQTT_URL_TEST: mqtt://localhost:1883
         run: cd backend && npx tsx test/test_bill1704_usage_metering.ts
 
-      # FW-1307/FW-1314 — gerçek firmware (ESP32 QEMU, emüle Ethernet) bu işte ayakta olan
-      # backend'e gerçek HMAC istekleriyle bağlanır: kart → yetki → akış → finalize, ikmal
-      # ortasında güç kesintisi → açılışta kurtarma; MQTT üzerinden presence, uzaktan
-      # kalibrasyon (ACK/NACK) ve FORCE_CUTOFF. QEMU kullanıcı ağında 10.0.2.2 = runner.
-      # FW-1312: QEMU'da DS3231 yok; düzenek her açılıştan önce taklit RTC kaydını imaja yazar (FW_E2E_FW_DIR = /fw'nin
-      # runner'daki yolu). İmajları konteyner root olarak yazar → runner kullanıcısı yazabilsin diye chmod.
-      - name: FW-1307/FW-1314 Firmware (QEMU) ↔ Backend Uçtan Uca Testi (HTTP + MQTT)
+      - name: Dump Backend Log on Failure
+        if: failure()
+        run: cat /tmp/backend-ci.log || true
+
+  # FW-1307/FW-1314 — gerçek firmware (ESP32 QEMU, emüle Ethernet) ayakta olan backend'e gerçek HMAC istekleriyle
+  # bağlanır: kart → yetki → akış → finalize, güç kesintisi → kurtarma, MQTT presence/kalibrasyon/FORCE_CUTOFF,
+  # çevrimdışı ikmal, akışmetre arızaları, pilli RTC (R), MQTT TLS (I), kurulum portalı (H), imzalı OTA (G).
+  # QEMU kullanıcı ağında 10.0.2.2 = runner. Senaryolar sırayla ~12 dk sürdüğü için gruplar AYRI işlerde paralel
+  # koşar (FW_E2E_GROUPS); her işin kendi veritabanı, broker'ı ve cihaz flash'ı var, birbirini etkilemez.
+  firmware-qemu-e2e:
+    name: 🔌 FW QEMU ↔ Backend Uçtan Uca (${{ matrix.groups }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        groups: ['core', 'tls,setup', 'ota']
+    env:
+      HW_SECRET_ESP32_PUMP_01: ci_only_hw_secret_pump_${{ github.run_id }}
+      HW_SECRET_ESP32_TANK_01: ci_only_hw_secret_tank_${{ github.run_id }}
+      HW_SECRET_ESP32_FLOW_ISR: ci_only_hw_secret_flow_${{ github.run_id }}
+      TRANSACTION_HASH_SECRET: ci_only_tx_hash_secret_${{ github.run_id }}
+      HW_SECRET_ENCRYPTION_KEY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      TENANT_EXPORT_ENCRYPTION_KEY: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      NOTIFICATION_CHANNEL_ENCRYPTION_KEY: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+      LORAWAN_WEBHOOK_TOKEN: ci_only_lorawan_webhook_token_${{ github.run_id }}
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: yakittakip_db
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      JWT_SECRET: ci_only_access_secret_${{ github.run_id }}_${{ github.run_attempt }}
+      JWT_REFRESH_SECRET: ci_only_refresh_secret_${{ github.run_id }}_${{ github.run_attempt }}
+      MQTT_USERNAME: ci_only_fw_e2e_mqtt
+      MQTT_PASSWORD: ci_only_fw_e2e_mqtt_pass
+    services:
+      postgres:
+        image: postgres:16-alpine
         env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: yakittakip_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # En uzun hazırlık (ESP-IDF imajı + derleme, ~2,5 dk) arka planda başlar; backend kurulumu onunla eşzamanlı.
+      # İmajları konteyner root olarak yazar → runner kullanıcısı (RTC taklidi, FW-1312) yazabilsin diye chmod.
+      - name: Firmware imajlarını derlemeye başla (arka planda)
+        run: |
+          mkdir -p /tmp/fw-e2e
+          bash firmware/test/qemu/make_test_certs.sh /tmp/fw-e2e/tls
+          OTA_PUB=$(node firmware/tools/ota-sign.mjs keygen /tmp/fw-e2e/ota-key.pem)  # FW-1311: bu koşuya özel anahtar
+          export OTA_PUB
+          cat > /tmp/fw-e2e/build.sh <<'SH'
+          set -e
+          git config --global --add safe.directory "*"
+          Q="-B /tmp/bq -D SDKCONFIG=/tmp/bq/sdkconfig -D SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.qemu"
+          idf.py $Q -D YT_TLS_CA_FILE=/fw/tls/ca.pem build > /tmp/bq.log 2>&1 || { tail -60 /tmp/bq.log; exit 1; }
+          bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-e2e.bin
+          E2E_BLANK=1 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-blank.bin
+          E2E_MQTT_URL=mqtts://10.0.2.2:8883 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-tls.bin
+          E2E_MQTT_URL=mqtts://10.0.2.2:18887 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-tls-evil.bin
+          bash test/qemu/make_ota_images.sh /tmp/bq /fw
+          chmod a+rw /fw/*.bin
+          SH
+          nohup bash -c 'docker run --rm -v "$PWD:/repo" -v /tmp/fw-e2e:/fw -w /repo/firmware \
+            -e YT_FW_VERSION=1.0.0 -e E2E_OTA_PUB="$OTA_PUB" -e E2E_DEVICE_ID=ESP32-PUMP-01 -e E2E_DEVICE_SECRET="$HW_SECRET_ESP32_PUMP_01" \
+            -e E2E_SERVER_URL=http://10.0.2.2:5000/api/v1 -e E2E_TANK_NAME="Gebze Ana Tank (T-1)" \
+            -e E2E_MQTT_URL=mqtt://10.0.2.2:1883 -e E2E_TENANT_ID=comp-camsa -e E2E_SITE_ID=gebze \
+            espressif/idf:v5.3.2 bash /fw/build.sh; echo $? > /tmp/fw-e2e/build.status' > /tmp/fw-build.log 2>&1 &
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Backend Dependencies
+        run: cd backend && npm ci
+
+      - name: Apply Database Schema & Seed Data
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 -q -f backend/src/db/schema.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d yakittakip_db -v ON_ERROR_STOP=1 -q -f backend/src/db/seed_mock_data.sql
+
+      # Üretimle aynı EMQX ayarı (docker/emqx): cihaz kimliğini backend'e sorar, konuları sınırlar; 8883'te test CA'sıyla
+      # imzalı sertifikayla TLS (FW-1307).
+      - name: EMQX ve backend'i (MQTT ile) başlat
+        run: |
+          docker build -q -t fw-emqx docker/emqx
+          docker run -d --name fw-emqx --network host -e MQTT_USERNAME="$MQTT_USERNAME" -e MQTT_PASSWORD="$MQTT_PASSWORD" \
+            -e MQTT_AUTH_URL=http://127.0.0.1:5000/api/v1/internal/mqtt/auth -v /tmp/fw-e2e/tls/good:/opt/emqx/etc/yt-tls:ro fw-emqx
+          for _ in $(seq 1 90); do docker exec fw-emqx emqx ctl status > /dev/null 2>&1 && break; sleep 1; done
+          docker logs fw-emqx 2>&1 | grep -q "TLS: 8883 açık" || { echo "EMQX TLS açılmadı"; docker logs fw-emqx | tail -20; exit 1; }
+          (cd backend && PORT=5000 MQTT_URL=mqtt://localhost:1883 nohup npx tsx src/bootstrap.ts > /tmp/backend-ci.log 2>&1 &)
+          for _ in $(seq 1 30); do curl -sf http://localhost:5000/api/v1/health > /dev/null && break; sleep 1; done
+          # Sağlık ucu MQTT bağlantısından ÖNCE yanıt verebilir — satır belirene kadar bekle.
+          for _ in $(seq 1 30); do grep -q "Broker bağlantısı başarılı" /tmp/backend-ci.log && break; sleep 1; done
+          grep -q "Broker bağlantısı başarılı" /tmp/backend-ci.log || { echo "backend MQTT'ye bağlanmadı"; tail -50 /tmp/backend-ci.log; exit 1; }
+
+      - name: Firmware derlemesinin bitmesini bekle
+        run: |
+          for _ in $(seq 1 600); do [ -f /tmp/fw-e2e/build.status ] && break; sleep 1; done
+          cat /tmp/fw-build.log
+          test "$(cat /tmp/fw-e2e/build.status 2>/dev/null)" = 0
+
+      - name: FW QEMU ↔ Backend senaryoları (${{ matrix.groups }})
+        env:
+          FW_E2E_GROUPS: ${{ matrix.groups }}
           FW_E2E_FLASH: /fw/fw-e2e.bin
           FW_E2E_FW_DIR: /tmp/fw-e2e
           FW_QEMU_CMD: docker run -i --rm --network host -v /tmp/fw-e2e:/fw espressif/idf:v5.3.2 qemu-system-xtensa
@@ -934,25 +1055,7 @@ jobs:
           FW_E2E_TLS_EVIL_FLASH: /fw/fw-tls-evil.bin
           FW_E2E_TLS_EVIL_PORT: 18887
           FW_E2E_TLS_DIR: /tmp/fw-e2e/tls
-        run: |
-          mkdir -p /tmp/fw-e2e
-          docker logs fw-emqx 2>&1 | grep -q "TLS: 8883 açık" || { echo "EMQX TLS açılmadı"; docker logs fw-emqx | tail -20; exit 1; }
-          OTA_PUB=$(node firmware/tools/ota-sign.mjs keygen /tmp/fw-e2e/ota-key.pem)  # FW-1311: bu koşuya özel anahtar
-          docker run --rm -v "$PWD:/repo" -v /tmp/fw-e2e:/fw -w /repo/firmware \
-            -e YT_FW_VERSION=1.0.0 -e E2E_OTA_PUB="$OTA_PUB" -e E2E_DEVICE_ID=ESP32-PUMP-01 -e E2E_DEVICE_SECRET="$HW_SECRET_ESP32_PUMP_01" \
-            -e E2E_SERVER_URL=http://10.0.2.2:5000/api/v1 -e E2E_TANK_NAME="Gebze Ana Tank (T-1)" \
-            -e E2E_MQTT_URL=mqtt://10.0.2.2:1883 -e E2E_TENANT_ID=comp-camsa -e E2E_SITE_ID=gebze \
-            espressif/idf:v5.3.2 bash -c '
-              git config --global --add safe.directory "*"
-              Q="-B /tmp/bq -D SDKCONFIG=/tmp/bq/sdkconfig -D SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.qemu"
-              idf.py $Q -D YT_TLS_CA_FILE=/fw/tls/ca.pem build > /tmp/bq.log 2>&1 || { tail -60 /tmp/bq.log; exit 1; }
-              bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-e2e.bin
-              E2E_BLANK=1 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-blank.bin
-              E2E_MQTT_URL=mqtts://10.0.2.2:8883 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-tls.bin
-              E2E_MQTT_URL=mqtts://10.0.2.2:18887 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-tls-evil.bin
-              bash test/qemu/make_ota_images.sh /tmp/bq /fw
-              chmod a+rw /fw/*.bin'
-          cd backend && npx tsx test/test_fw_qemu_e2e.ts
+        run: cd backend && npx tsx test/test_fw_qemu_e2e.ts
 
       - name: Dump Backend Log on Failure
         if: failure()
@@ -1277,7 +1380,7 @@ jobs:
   # ----------------------------------------------------------------------------
   deploy-staging:
     name: 🚀 Staging Dağıtımı (otomatik, main/master push) + duman testi
-    needs: [quality-and-tests, auth-integration-test, e2e-fuel-cycle, e2e-browser, build-bundle, docker-security-scan]
+    needs: [quality-and-tests, auth-integration-test, firmware-qemu-e2e, e2e-fuel-cycle, e2e-browser, build-bundle, docker-security-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # TEST_PLAN.md §0.2 — `secrets` bağlamı job seviyesindeki `if:` içinde KULLANILAMAZ (yalnızca github,
@@ -1331,7 +1434,7 @@ jobs:
 
   deploy-production:
     name: 🏭 Üretim Dağıtımı (vX.Y.Z etiketi + ONAY) + duman testi + otomatik geri alma
-    needs: [quality-and-tests, auth-integration-test, e2e-fuel-cycle, e2e-browser, build-bundle, docker-security-scan]
+    needs: [quality-and-tests, auth-integration-test, firmware-qemu-e2e, e2e-fuel-cycle, e2e-browser, build-bundle, docker-security-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: >-

@@ -46,6 +46,7 @@ import { Client } from 'pg';
  *      secret hiçbir log satırında yok
  *
  * Girdiler (ortam):
+ *   FW_E2E_GROUPS virgülle ayrılmış senaryo grupları: core (A–F, R), tls (I), setup (H), ota (G); varsayılan hepsi
  *   FW_E2E_FLASH  QEMU'nun göreceği flash imajı yolu (make_e2e_image.sh çıktısı)
  *   FW_E2E_TLS_FLASH / FW_E2E_TLS_EVIL_FLASH  broker adresi mqtts://10.0.2.2:<port> olan imajlar (imaj gömülü test CA'sıyla derlenir);
  *                 FW_E2E_TLS_EVIL_PORT + FW_E2E_TLS_DIR/evil/{cert,key}.pem: sahte broker
@@ -68,6 +69,11 @@ const OTA_DIR = process.env.FW_E2E_OTA_DIR;
 const BLANK = process.env.FW_E2E_BLANK;
 const TLS_FLASH = process.env.FW_E2E_TLS_FLASH;
 const PORTAL_PORT = 18080;
+/** Koşturulacak senaryo grupları (CI bunları ayrı, paralel işlerde koşar; her iş kendi veritabanı + cihazıyla):
+ *  core = A–F + R, tls = I, setup = H, ota = G. Varsayılan: hepsi, bu sırayla. */
+const GROUP_NAMES = ['core', 'tls', 'setup', 'ota'] as const;
+const GROUPS = new Set((process.env.FW_E2E_GROUPS || GROUP_NAMES.join(',')).split(',').map((g) => g.trim()).filter(Boolean));
+for (const g of GROUPS) if (!(GROUP_NAMES as readonly string[]).includes(g)) throw new Error(`FW_E2E_GROUPS: bilinmeyen grup "${g}" (${GROUP_NAMES.join(', ')})`);
 const API_URL = 'http://localhost:5000/api/v1';
 
 // eslint-disable-next-line no-control-regex
@@ -305,202 +311,204 @@ async function run() {
   };
 
   try {
-    // === A) Normal ikmal ===
-    dev = new Device('A');
-    await dev.waitFor(/HMAC öz-testi geçti/, 30000);
-    await dev.waitFor(/ağ hazır, IP/, 30000);
-    dev.send(`kart ${CARD}`);
-    const authA = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
-    const sessionA = authA[1];
-    keys.push(`${DEVICE_ID}:${sessionA}`);
-    check('A1: Kart okutuldu, cihaz HMAC imzalı request-auth ile yetki aldı', !!sessionA, `oturum=${sessionA}`);
+    if (GROUPS.has('core')) {
+      // === A) Normal ikmal ===
+      dev = new Device('A');
+      await dev.waitFor(/HMAC öz-testi geçti/, 30000);
+      await dev.waitFor(/ağ hazır, IP/, 30000);
+      dev.send(`kart ${CARD}`);
+      const authA = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
+      const sessionA = authA[1];
+      keys.push(`${DEVICE_ID}:${sessionA}`);
+      check('A1: Kart okutuldu, cihaz HMAC imzalı request-auth ile yetki aldı', !!sessionA, `oturum=${sessionA}`);
 
-    dev.send('akis 30 120'); // 30 L, 120 L/dk → 15 sn
-    const endA = await dev.waitFor(/ikmal bitti \((\w+)\), ([\d.]+) L/, 60000);
-    check('A2: Akış durunca cihaz ikmali kendisi bitirdi (FLOW_STOPPED, 30 L)',
-      endA[1] === 'FLOW_STOPPED' && Math.abs(Number(endA[2]) - 30) < 0.01, `sebep=${endA[1]}, litre=${endA[2]}`);
+      dev.send('akis 30 120'); // 30 L, 120 L/dk → 15 sn
+      const endA = await dev.waitFor(/ikmal bitti \((\w+)\), ([\d.]+) L/, 60000);
+      check('A2: Akış durunca cihaz ikmali kendisi bitirdi (FLOW_STOPPED, 30 L)',
+        endA[1] === 'FLOW_STOPPED' && Math.abs(Number(endA[2]) - 30) < 0.01, `sebep=${endA[1]}, litre=${endA[2]}`);
 
-    const savedA = await dev.waitFor(/ikmal kaydedildi: oturum (\S+), ([\d.]+) L, (\S+)/, 30000);
-    check('A3: Finalize kabul edildi — sunucu 30 L, DOĞRULANDI döndü',
-      savedA[1] === sessionA && Number(savedA[2]) === 30 && savedA[3] === 'DOĞRULANDI',
-      `oturum=${savedA[1]}, litre=${savedA[2]}, durum=${savedA[3]}`);
+      const savedA = await dev.waitFor(/ikmal kaydedildi: oturum (\S+), ([\d.]+) L, (\S+)/, 30000);
+      check('A3: Finalize kabul edildi — sunucu 30 L, DOĞRULANDI döndü',
+        savedA[1] === sessionA && Number(savedA[2]) === 30 && savedA[3] === 'DOĞRULANDI',
+        `oturum=${savedA[1]}, litre=${savedA[2]}, durum=${savedA[3]}`);
 
-    const rowsA = await txOf(sessionA);
-    check('A4: Veritabanında TEK kayıt, 30 L, DOĞRULANDI (idempotency anahtarı cihazın)',
-      rowsA.length === 1 && Number(rowsA[0].amount_liters) === 30 && rowsA[0].verification_status === 'DOĞRULANDI',
-      JSON.stringify(rowsA));
+      const rowsA = await txOf(sessionA);
+      check('A4: Veritabanında TEK kayıt, 30 L, DOĞRULANDI (idempotency anahtarı cihazın)',
+        rowsA.length === 1 && Number(rowsA[0].amount_liters) === 30 && rowsA[0].verification_status === 'DOĞRULANDI',
+        JSON.stringify(rowsA));
 
-    const shown = [
-      await dev.screen(/KART_OKUNDU: Kart okundu \|/),
-      await dev.screen(/YETKI_VERILDI: Yetki verildi \| 34 CTP 82 \| En çok \d+ L \| Pompayı açın/),
-      await dev.screen(/AKIS: İkmal sürüyor \| /),
-      await dev.screen(/TAMAMLANDI: İkmal bitti \| 30\.0 L \| İyi çalışmalar/)
-    ];
-    check('A5: FW-1316 — ekran akışı: kart okundu → plaka ve sınır → akış → bitti (30.0 L)', shown.every(Boolean),
-      shown.map((l) => l?.replace(/^.*ekran: /, '') ?? 'YOK').join(' → '));
+      const shown = [
+        await dev.screen(/KART_OKUNDU: Kart okundu \|/),
+        await dev.screen(/YETKI_VERILDI: Yetki verildi \| 34 CTP 82 \| En çok \d+ L \| Pompayı açın/),
+        await dev.screen(/AKIS: İkmal sürüyor \| /),
+        await dev.screen(/TAMAMLANDI: İkmal bitti \| 30\.0 L \| İyi çalışmalar/)
+      ];
+      check('A5: FW-1316 — ekran akışı: kart okundu → plaka ve sınır → akış → bitti (30.0 L)', shown.every(Boolean),
+        shown.map((l) => l?.replace(/^.*ekran: /, '') ?? 'YOK').join(' → '));
 
-    // === B) İkmal ortasında güç kesintisi ===
-    await dev.waitFor(/yeni karta hazır/, 10000); // sonuç ekranı (3 sn) bitti
-    dev.send(`kart ${CARD}`);
-    const authB = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
-    const sessionB = authB[1];
-    keys.push(`${DEVICE_ID}:${sessionB}`);
-    dev.send('akis 100 120'); // 2 L/sn
-    await new Promise((r) => setTimeout(r, 9000));
-    dev.send('durum');
-    const st = await dev.waitFor(/durum: PUMPING, totalizatör [\d.]+ L, ikmal ([\d.]+) L/, 5000);
-    const litersAtCut = Number(st[1]);
-    await dev.powerCut();
-    check('B1: İkmal sürerken güç kesildi', litersAtCut > 6, `kesinti anında ${litersAtCut} L akmıştı`);
-
-    dev = new Device('B');
-    const rec = await dev.waitFor(/oturum (\S+) kurtarıldı/, 30000);
-    check('B2: Açılışta yarım oturum NVS\'ten kurtarıldı', rec[1] === sessionB, `kurtarılan=${rec[1]}, beklenen=${sessionB}`);
-
-    const savedB = await dev.waitFor(/ikmal kaydedildi: oturum (\S+), ([\d.]+) L, (\S+)/, 60000);
-    const recovered = Number(savedB[2]);
-    check('B3: Kurtarılan ikmal recoveredAfterRestart ile kaydedildi → DOĞRULAMA_BEKLIYOR',
-      savedB[1] === sessionB && savedB[3] === 'DOĞRULAMA_BEKLIYOR', `oturum=${savedB[1]}, durum=${savedB[3]}`);
-    // "durum" okuması ile kesinti arasında ~1 sn daha akar (2 L/sn); arada bir commit olabilir.
-    check('B4: FW-1314 AC — güç kesintisinde kayıp en fazla 5 L',
-      recovered <= litersAtCut + 2.0 && litersAtCut - recovered <= 5.0,
-      `kesinti anında ${litersAtCut} L, kaydedilen ${recovered} L, kayıp ${(litersAtCut - recovered).toFixed(3)} L`);
-
-    const rowsB = await txOf(sessionB);
-    check('B5: Veritabanında TEK kayıt, operatör onayı bekliyor',
-      rowsB.length === 1 && rowsB[0].verification_status === 'DOĞRULAMA_BEKLIYOR', JSON.stringify(rowsB));
-
-    // Kayıt silinmiş olmalı: bir sonraki açılışta kurtarılacak oturum yok.
-    await new Promise((r) => setTimeout(r, 1500));
-    await dev.powerCut();
-    dev = new Device('C');
-    await dev.waitFor(/K-faktörü [\d.]+ pals\/L, totalizatör ([\d.]+) L/, 30000);
-    await dev.waitFor(/ağ hazır, IP/, 30000);
-    dev.send('durum');
-    const idle = await dev.waitFor(/durum: (\w+),/, 5000);
-    check('C1: Finalize sonrası oturum kaydı silindi — yeni açılış boşta (IDLE)', idle[1] === 'IDLE', `durum=${idle[1]}`);
-
-    if (MQTT_URL) dev = await mqttScenarios(dev, db, check, keys, calibrationIds);
-
-    // === E) Çevrimdışı ikmal ===
-    // Liste açılışta (çevrimiçiyken) sunucudan çekilir; kart 881201 → 34 CTP 82 (veh-1 atandı).
-    await dev.seen(/çevrimdışı listeler (güncellendi|doğrulandı \(değişmedi\)): (\d+) kart/, 60000);
-    await dev.waitFor(/yeni karta hazır|ağ hazır, IP/, 20000).catch(() => undefined);
-    dev.setLink(false);
-    dev.send(`kart ${CARD}`);
-    const off = await dev.waitFor(/ÇEVRİMDIŞI yetki: (.+?) \/ .*en fazla (\d+) L/, 40000);
-    check('E1: Ağ yokken whitelist\'teki karta fail-open politikasıyla çevrimdışı yetki verildi',
-      off[1] === '34 CTP 82' && Number(off[2]) === 200, `plaka=${off[1]}, sınır=${off[2]} L`);
-    dev.send('akis 20 120');
-    const q = await dev.waitFor(/çevrimdışı ikmal kuyruğa yazıldı: sıra (\d+), (.+?), ([\d.]+) L/, 60000);
-    const seq = Number(q[1]);
-    check('E2: Çevrimdışı ikmal bitince kayıt kuyruğa yazıldı (20 L)', Number(q[3]) === 20 && q[2] === '34 CTP 82',
-      `sıra=${q[1]}, plaka=${q[2]}, litre=${q[3]}`);
-    await dev.waitFor(/yeni karta hazır/, 10000);
-    dev.send(`kart ${CARD}`);
-    const daily = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
-    check('E3: Aynı araca aynı gün ikinci çevrimdışı alım reddedildi (günde 1)', daily[1] === 'DAILY_LIMIT', `sebep=${daily[1]}`);
-    await dev.waitFor(/yeni karta hazır/, 10000);
-    dev.send('kart DEADBEEF');
-    const unknown = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
-    check('E4: Listede olmayan kart çevrimdışıyken reddedildi', unknown[1] === 'NOT_WHITELISTED', `sebep=${unknown[1]}`);
-
-    await dev.waitFor(/yeni karta hazır/, 10000);
-    dev.send(`kart ${LOST_CARD}`);
-    const lost = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
-    check('E5: Kayıp kart çevrimdışıyken de reddedildi (kara liste)', lost[1] === 'RFID_CARD_BLOCKED', `sebep=${lost[1]}`);
-
-    const offShown = [
-      await dev.screen(/OFFLINE: ÇEVRİMDIŞI MOD \| Sınırlı yetki \| Limit: 200 L/),
-      await dev.screen(/CONNECTION_LOST: Bağlantı koptu \| Kayıt cihazda \| saklanıyor/),
-      await dev.screen(/OFFLINE_DAILY_LIMIT: Çevrimdışı mod: \| günlük limit \| doldu/),
-      await dev.screen(/OFFLINE_CARD_UNKNOWN: Çevrimdışı: kart \| önbellekte yok/),
-      await dev.screen(/RFID_CARD_BLOCKED: Kart bloke \|/)
-    ];
-    check('E5b: FW-1316 — çevrimdışı yetki ve ret sebepleri ekranda (limit, saklanan kayıt, günlük sınır, kart yok, bloke)',
-      offShown.every(Boolean), offShown.map((l) => l?.replace(/^.*ekran: /, '') ?? 'YOK').join(' → '));
-
-    // Ağ hâlâ yokken güç kesilir: kayıt yalnızca sunucu onayından sonra silinir.
-    await dev.powerCut();
-    dev = new Device('E');
-    dev.setLink(false);
-    const boot = await dev.waitFor(/kuyruk: (\d+) bekleyen, (\d+) park/, 30000);
-    const bootList = await dev.waitFor(/yetki listesi: (\d+) kart, (\d+) kara liste/, 5000);
-    check('E6: Güç kesintisinden sonra kayıt kuyrukta, yetki listesi yerinde (ağ yokken)',
-      boot[1] === '1' && Number(bootList[1]) >= 1 && Number(bootList[2]) >= 1,
-      `bekleyen=${boot[1]}, liste=${bootList[1]} kart / ${bootList[2]} kara liste`);
-
-    dev.setLink(true);
-    const synced = await dev.waitFor(/senkron: (\d+) kayıt sunucuya ulaştı, (\d+) park, (\d+) bekliyor/, 180000);
-    check('E7: Ağ gelince kuyruk sync-batch ile gönderildi, kuyruk boşaldı', Number(synced[1]) >= 1 && synced[3] === '0',
-      `ulaşan=${synced[1]}, park=${synced[2]}, bekleyen=${synced[3]}`);
-    const tx = await db.query(
-      `SELECT amount_liters, type, verification_status, vehicle_plate FROM transactions WHERE device_id = $1 AND local_sequence_id = $2`,
-      [DEVICE_ID, seq]);
-    offlineSeqs.push(seq);
-    check('E8: Veritabanında TEK kayıt: Çevrimdışı Senkron, DOĞRULAMA_BEKLIYOR, 20 L, doğru plaka',
-      tx.rows.length === 1 && Number(tx.rows[0].amount_liters) === 20 && tx.rows[0].type === 'Çevrimdışı Senkron' &&
-        tx.rows[0].verification_status === 'DOĞRULAMA_BEKLIYOR' && tx.rows[0].vehicle_plate === '34 CTP 82',
-      JSON.stringify(tx.rows));
-
-    // === F) Akışmetre arızası / müdahale (FW-1315) ===
-    const alarmOf = async (key: string) => (await db.query(
-      `SELECT severity, category, event_count FROM alarms WHERE tenant_id = 'comp-camsa' AND alarm_key = $1`, [`${key}:${DEVICE_ID}`])).rows[0];
-    dev.send(`kart ${CARD}`);
-    const authNf = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
-    keys.push(`${DEVICE_ID}:${authNf[1]}`);
-    const nf = await dev.waitFor(/AKIŞ YOK: röle (\d+) sn'dir açık/, 60000);
-    const nfEnd = await dev.waitFor(/ikmal bitti \((\w+)\), ([\d.]+) L/, 5000);
-    dev.send('durum');
-    const nfRelay = await dev.waitFor(/durum: .*röle (\S+),/, 5000);
-    check('F1: FW-1315 AC — röle açık, sayaçtan pals yok: 30 sn sonunda kesildi',
-      nf[1] === '30' && nfEnd[1] === 'NO_FLOW_STARTED' && nfRelay[1] === 'KAPALI', `sebep=${nfEnd[1]}, röle=${nfRelay[1]}`);
-    const nfShown = [await dev.screen(/NO_FLOW_WARNING: Akış başlamadı \| Tabancayı açın/), await dev.screen(/FLOW_FAULT: Akış yok \| Pompa durdu/)];
-    await dev.waitFor(/arıza sunucuya bildirildi: NO_FLOW/, 30000);
-    const nfAlarm = await alarmOf('FLOW_METER_FAULT:NO_FLOW');
-    check('F2: Önce ekranda uyarı, sonra kesme; olay sunucuda alarm (WARNING)', nfShown.every(Boolean) && nfAlarm?.severity === 'WARNING',
-      `${JSON.stringify(nfAlarm)} ekran=${nfShown.map(Boolean)}`);
-
-    await dev.idle(60000);
-    dev.send(`kart ${CARD}`);
-    const authOr = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
-    keys.push(`${DEVICE_ID}:${authOr[1]}`);
-    dev.send('akis 200 2000');
-    const or = await dev.waitFor(/İMKÂNSIZ DEBİ: (\d+) L\/dk/, 30000);
-    const orEnd = await dev.waitFor(/ikmal bitti \((\w+)\), ([\d.]+) L/, 5000);
-    await dev.waitFor(/arıza sunucuya bildirildi: FLOW_RATE_IMPLAUSIBLE/, 30000);
-    const orAlarm = await alarmOf('FLOW_METER_FAULT:RATE');
-    check('F3: İmkânsız debi kesildi (METER_FAULT), sunucuda CRITICAL alarm',
-      Number(or[1]) > 300 && orEnd[1] === 'METER_FAULT' && Number(orEnd[2]) < 200 && orAlarm?.severity === 'CRITICAL',
-      `debi=${or[1]}, sebep=${orEnd[1]}, litre=${orEnd[2]}, alarm=${JSON.stringify(orAlarm)}`);
-    // Kayıt ile arıza bildirimi hangi sırayla gelirse gelsin.
-    const orSaved = await dev.seen(new RegExp(`ikmal kaydedildi: oturum ${authOr[1]}, ([\\d.]+) L, (\\S+)`), 30000);
-    check('F4: Kesilen ikmal ölçülen litreyle kaydedildi, ölçüm güvenilmez → DOĞRULAMA_BEKLIYOR',
-      Number(orSaved[1]) === Number(Number(orEnd[2]).toFixed(2)) && orSaved[2] === 'DOĞRULAMA_BEKLIYOR', `litre=${orSaved[1]}, durum=${orSaved[2]}`);
-
-    await dev.idle(60000);
-    dev.setLink(false);
-    dev.send('kacak 2 30');
-    const leak = await dev.waitFor(/İZİNSİZ AKIŞ: röle kapalıyken ([\d.]+) L/, 10000);
-    const leakShown = await dev.screen(/UNEXPECTED_FLOW: İzinsiz akış! \| Pompa kapalıyken \| yakıt akıyor/);
-    check('F5: FW-1315 AC — röle kapalıyken akış anında alarm verdi (ilk 0,1 L içinde), ekranda', Number(leak[1]) <= 0.1 && !!leakShown,
-      `litre=${leak[1]}`);
-    await dev.powerCut();
-    dev = new Device('F');
-    const pend = await dev.waitFor(/bildirilmemiş arıza: (\w+) \((\d+)\)/, 30000);
-    await dev.waitFor(/arıza sunucuya bildirildi: UNEXPECTED_FLOW/, 60000);
-    const leakAlarm = await alarmOf('UNAUTHORIZED_FLOW');
-    check('F6: Ağ ve güç kesilse de iz kaybolmadı: açılışta bildirildi, sunucuda CRITICAL alarm',
-      pend[1] === 'UNEXPECTED_FLOW' && leakAlarm?.severity === 'CRITICAL' && leakAlarm.category === 'UNAUTHORIZED_FLOW', JSON.stringify(leakAlarm));
-
-    // === R) Pilli RTC (FW-1312) ===
-    // FW_E2E_FW_DIR verildiyse (CI) R zorunlu: sessizce atlanmasın.
-    if (canWrite(FLASH)) dev = await rtcScenarios(dev, db, check);
-    else if (FW_DIR) throw new Error(`RTC taklidi için ${hostPath(FLASH)} yazılabilir olmalı`);
-    else console.warn(`⚠️  R atlandı: ${hostPath(FLASH)} bu süreçten yazılamıyor (FW_E2E_FW_DIR?)\n`);
-
-    if (TLS_FLASH) {
+      // === B) İkmal ortasında güç kesintisi ===
+      await dev.waitFor(/yeni karta hazır/, 10000); // sonuç ekranı (3 sn) bitti
+      dev.send(`kart ${CARD}`);
+      const authB = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
+      const sessionB = authB[1];
+      keys.push(`${DEVICE_ID}:${sessionB}`);
+      dev.send('akis 100 120'); // 2 L/sn
+      await new Promise((r) => setTimeout(r, 9000));
+      dev.send('durum');
+      const st = await dev.waitFor(/durum: PUMPING, totalizatör [\d.]+ L, ikmal ([\d.]+) L/, 5000);
+      const litersAtCut = Number(st[1]);
       await dev.powerCut();
+      check('B1: İkmal sürerken güç kesildi', litersAtCut > 6, `kesinti anında ${litersAtCut} L akmıştı`);
+
+      dev = new Device('B');
+      const rec = await dev.waitFor(/oturum (\S+) kurtarıldı/, 30000);
+      check('B2: Açılışta yarım oturum NVS\'ten kurtarıldı', rec[1] === sessionB, `kurtarılan=${rec[1]}, beklenen=${sessionB}`);
+
+      const savedB = await dev.waitFor(/ikmal kaydedildi: oturum (\S+), ([\d.]+) L, (\S+)/, 60000);
+      const recovered = Number(savedB[2]);
+      check('B3: Kurtarılan ikmal recoveredAfterRestart ile kaydedildi → DOĞRULAMA_BEKLIYOR',
+        savedB[1] === sessionB && savedB[3] === 'DOĞRULAMA_BEKLIYOR', `oturum=${savedB[1]}, durum=${savedB[3]}`);
+      // "durum" okuması ile kesinti arasında ~1 sn daha akar (2 L/sn); arada bir commit olabilir.
+      check('B4: FW-1314 AC — güç kesintisinde kayıp en fazla 5 L',
+        recovered <= litersAtCut + 2.0 && litersAtCut - recovered <= 5.0,
+        `kesinti anında ${litersAtCut} L, kaydedilen ${recovered} L, kayıp ${(litersAtCut - recovered).toFixed(3)} L`);
+
+      const rowsB = await txOf(sessionB);
+      check('B5: Veritabanında TEK kayıt, operatör onayı bekliyor',
+        rowsB.length === 1 && rowsB[0].verification_status === 'DOĞRULAMA_BEKLIYOR', JSON.stringify(rowsB));
+
+      // Kayıt silinmiş olmalı: bir sonraki açılışta kurtarılacak oturum yok.
+      await new Promise((r) => setTimeout(r, 1500));
+      await dev.powerCut();
+      dev = new Device('C');
+      await dev.waitFor(/K-faktörü [\d.]+ pals\/L, totalizatör ([\d.]+) L/, 30000);
+      await dev.waitFor(/ağ hazır, IP/, 30000);
+      dev.send('durum');
+      const idle = await dev.waitFor(/durum: (\w+),/, 5000);
+      check('C1: Finalize sonrası oturum kaydı silindi — yeni açılış boşta (IDLE)', idle[1] === 'IDLE', `durum=${idle[1]}`);
+
+      if (MQTT_URL) dev = await mqttScenarios(dev, db, check, keys, calibrationIds);
+
+      // === E) Çevrimdışı ikmal ===
+      // Liste açılışta (çevrimiçiyken) sunucudan çekilir; kart 881201 → 34 CTP 82 (veh-1 atandı).
+      await dev.seen(/çevrimdışı listeler (güncellendi|doğrulandı \(değişmedi\)): (\d+) kart/, 60000);
+      await dev.waitFor(/yeni karta hazır|ağ hazır, IP/, 20000).catch(() => undefined);
+      dev.setLink(false);
+      dev.send(`kart ${CARD}`);
+      const off = await dev.waitFor(/ÇEVRİMDIŞI yetki: (.+?) \/ .*en fazla (\d+) L/, 40000);
+      check('E1: Ağ yokken whitelist\'teki karta fail-open politikasıyla çevrimdışı yetki verildi',
+        off[1] === '34 CTP 82' && Number(off[2]) === 200, `plaka=${off[1]}, sınır=${off[2]} L`);
+      dev.send('akis 20 120');
+      const q = await dev.waitFor(/çevrimdışı ikmal kuyruğa yazıldı: sıra (\d+), (.+?), ([\d.]+) L/, 60000);
+      const seq = Number(q[1]);
+      check('E2: Çevrimdışı ikmal bitince kayıt kuyruğa yazıldı (20 L)', Number(q[3]) === 20 && q[2] === '34 CTP 82',
+        `sıra=${q[1]}, plaka=${q[2]}, litre=${q[3]}`);
+      await dev.waitFor(/yeni karta hazır/, 10000);
+      dev.send(`kart ${CARD}`);
+      const daily = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
+      check('E3: Aynı araca aynı gün ikinci çevrimdışı alım reddedildi (günde 1)', daily[1] === 'DAILY_LIMIT', `sebep=${daily[1]}`);
+      await dev.waitFor(/yeni karta hazır/, 10000);
+      dev.send('kart DEADBEEF');
+      const unknown = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
+      check('E4: Listede olmayan kart çevrimdışıyken reddedildi', unknown[1] === 'NOT_WHITELISTED', `sebep=${unknown[1]}`);
+
+      await dev.waitFor(/yeni karta hazır/, 10000);
+      dev.send(`kart ${LOST_CARD}`);
+      const lost = await dev.waitFor(/çevrimdışı yetki reddedildi: (\w+)/, 40000);
+      check('E5: Kayıp kart çevrimdışıyken de reddedildi (kara liste)', lost[1] === 'RFID_CARD_BLOCKED', `sebep=${lost[1]}`);
+
+      const offShown = [
+        await dev.screen(/OFFLINE: ÇEVRİMDIŞI MOD \| Sınırlı yetki \| Limit: 200 L/),
+        await dev.screen(/CONNECTION_LOST: Bağlantı koptu \| Kayıt cihazda \| saklanıyor/),
+        await dev.screen(/OFFLINE_DAILY_LIMIT: Çevrimdışı mod: \| günlük limit \| doldu/),
+        await dev.screen(/OFFLINE_CARD_UNKNOWN: Çevrimdışı: kart \| önbellekte yok/),
+        await dev.screen(/RFID_CARD_BLOCKED: Kart bloke \|/)
+      ];
+      check('E5b: FW-1316 — çevrimdışı yetki ve ret sebepleri ekranda (limit, saklanan kayıt, günlük sınır, kart yok, bloke)',
+        offShown.every(Boolean), offShown.map((l) => l?.replace(/^.*ekran: /, '') ?? 'YOK').join(' → '));
+
+      // Ağ hâlâ yokken güç kesilir: kayıt yalnızca sunucu onayından sonra silinir.
+      await dev.powerCut();
+      dev = new Device('E');
+      dev.setLink(false);
+      const boot = await dev.waitFor(/kuyruk: (\d+) bekleyen, (\d+) park/, 30000);
+      const bootList = await dev.waitFor(/yetki listesi: (\d+) kart, (\d+) kara liste/, 5000);
+      check('E6: Güç kesintisinden sonra kayıt kuyrukta, yetki listesi yerinde (ağ yokken)',
+        boot[1] === '1' && Number(bootList[1]) >= 1 && Number(bootList[2]) >= 1,
+        `bekleyen=${boot[1]}, liste=${bootList[1]} kart / ${bootList[2]} kara liste`);
+
+      dev.setLink(true);
+      const synced = await dev.waitFor(/senkron: (\d+) kayıt sunucuya ulaştı, (\d+) park, (\d+) bekliyor/, 180000);
+      check('E7: Ağ gelince kuyruk sync-batch ile gönderildi, kuyruk boşaldı', Number(synced[1]) >= 1 && synced[3] === '0',
+        `ulaşan=${synced[1]}, park=${synced[2]}, bekleyen=${synced[3]}`);
+      const tx = await db.query(
+        `SELECT amount_liters, type, verification_status, vehicle_plate FROM transactions WHERE device_id = $1 AND local_sequence_id = $2`,
+        [DEVICE_ID, seq]);
+      offlineSeqs.push(seq);
+      check('E8: Veritabanında TEK kayıt: Çevrimdışı Senkron, DOĞRULAMA_BEKLIYOR, 20 L, doğru plaka',
+        tx.rows.length === 1 && Number(tx.rows[0].amount_liters) === 20 && tx.rows[0].type === 'Çevrimdışı Senkron' &&
+          tx.rows[0].verification_status === 'DOĞRULAMA_BEKLIYOR' && tx.rows[0].vehicle_plate === '34 CTP 82',
+        JSON.stringify(tx.rows));
+
+      // === F) Akışmetre arızası / müdahale (FW-1315) ===
+      const alarmOf = async (key: string) => (await db.query(
+        `SELECT severity, category, event_count FROM alarms WHERE tenant_id = 'comp-camsa' AND alarm_key = $1`, [`${key}:${DEVICE_ID}`])).rows[0];
+      dev.send(`kart ${CARD}`);
+      const authNf = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
+      keys.push(`${DEVICE_ID}:${authNf[1]}`);
+      const nf = await dev.waitFor(/AKIŞ YOK: röle (\d+) sn'dir açık/, 60000);
+      const nfEnd = await dev.waitFor(/ikmal bitti \((\w+)\), ([\d.]+) L/, 5000);
+      dev.send('durum');
+      const nfRelay = await dev.waitFor(/durum: .*röle (\S+),/, 5000);
+      check('F1: FW-1315 AC — röle açık, sayaçtan pals yok: 30 sn sonunda kesildi',
+        nf[1] === '30' && nfEnd[1] === 'NO_FLOW_STARTED' && nfRelay[1] === 'KAPALI', `sebep=${nfEnd[1]}, röle=${nfRelay[1]}`);
+      const nfShown = [await dev.screen(/NO_FLOW_WARNING: Akış başlamadı \| Tabancayı açın/), await dev.screen(/FLOW_FAULT: Akış yok \| Pompa durdu/)];
+      await dev.waitFor(/arıza sunucuya bildirildi: NO_FLOW/, 30000);
+      const nfAlarm = await alarmOf('FLOW_METER_FAULT:NO_FLOW');
+      check('F2: Önce ekranda uyarı, sonra kesme; olay sunucuda alarm (WARNING)', nfShown.every(Boolean) && nfAlarm?.severity === 'WARNING',
+        `${JSON.stringify(nfAlarm)} ekran=${nfShown.map(Boolean)}`);
+
+      await dev.idle(60000);
+      dev.send(`kart ${CARD}`);
+      const authOr = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
+      keys.push(`${DEVICE_ID}:${authOr[1]}`);
+      dev.send('akis 200 2000');
+      const or = await dev.waitFor(/İMKÂNSIZ DEBİ: (\d+) L\/dk/, 30000);
+      const orEnd = await dev.waitFor(/ikmal bitti \((\w+)\), ([\d.]+) L/, 5000);
+      await dev.waitFor(/arıza sunucuya bildirildi: FLOW_RATE_IMPLAUSIBLE/, 30000);
+      const orAlarm = await alarmOf('FLOW_METER_FAULT:RATE');
+      check('F3: İmkânsız debi kesildi (METER_FAULT), sunucuda CRITICAL alarm',
+        Number(or[1]) > 300 && orEnd[1] === 'METER_FAULT' && Number(orEnd[2]) < 200 && orAlarm?.severity === 'CRITICAL',
+        `debi=${or[1]}, sebep=${orEnd[1]}, litre=${orEnd[2]}, alarm=${JSON.stringify(orAlarm)}`);
+      // Kayıt ile arıza bildirimi hangi sırayla gelirse gelsin.
+      const orSaved = await dev.seen(new RegExp(`ikmal kaydedildi: oturum ${authOr[1]}, ([\\d.]+) L, (\\S+)`), 30000);
+      check('F4: Kesilen ikmal ölçülen litreyle kaydedildi, ölçüm güvenilmez → DOĞRULAMA_BEKLIYOR',
+        Number(orSaved[1]) === Number(Number(orEnd[2]).toFixed(2)) && orSaved[2] === 'DOĞRULAMA_BEKLIYOR', `litre=${orSaved[1]}, durum=${orSaved[2]}`);
+
+      await dev.idle(60000);
+      dev.setLink(false);
+      dev.send('kacak 2 30');
+      const leak = await dev.waitFor(/İZİNSİZ AKIŞ: röle kapalıyken ([\d.]+) L/, 10000);
+      const leakShown = await dev.screen(/UNEXPECTED_FLOW: İzinsiz akış! \| Pompa kapalıyken \| yakıt akıyor/);
+      check('F5: FW-1315 AC — röle kapalıyken akış anında alarm verdi (ilk 0,1 L içinde), ekranda', Number(leak[1]) <= 0.1 && !!leakShown,
+        `litre=${leak[1]}`);
+      await dev.powerCut();
+      dev = new Device('F');
+      const pend = await dev.waitFor(/bildirilmemiş arıza: (\w+) \((\d+)\)/, 30000);
+      await dev.waitFor(/arıza sunucuya bildirildi: UNEXPECTED_FLOW/, 60000);
+      const leakAlarm = await alarmOf('UNAUTHORIZED_FLOW');
+      check('F6: Ağ ve güç kesilse de iz kaybolmadı: açılışta bildirildi, sunucuda CRITICAL alarm',
+        pend[1] === 'UNEXPECTED_FLOW' && leakAlarm?.severity === 'CRITICAL' && leakAlarm.category === 'UNAUTHORIZED_FLOW', JSON.stringify(leakAlarm));
+
+      // === R) Pilli RTC (FW-1312) ===
+      // FW_E2E_FW_DIR verildiyse (CI) R zorunlu: sessizce atlanmasın.
+      if (canWrite(FLASH)) dev = await rtcScenarios(dev, db, check);
+      else if (FW_DIR) throw new Error(`RTC taklidi için ${hostPath(FLASH)} yazılabilir olmalı`);
+      else console.warn(`⚠️  R atlandı: ${hostPath(FLASH)} bu süreçten yazılamıyor (FW_E2E_FW_DIR?)\n`);
+    }
+
+    if (TLS_FLASH && GROUPS.has('tls')) {
+      if (dev) await dev.powerCut();
       dev = null;
       await tlsScenarios(check, (d) => { dev = d; });
       if (dev) await (dev as Device).powerCut();
@@ -508,8 +516,8 @@ async function run() {
       await dev.waitFor(/ağ hazır, IP/, 30000);
     }
 
-    if (BLANK) {
-      await dev.powerCut();
+    if (BLANK && GROUPS.has('setup')) {
+      if (dev) await dev.powerCut();
       dev = null;
       await setupScenarios(db, check, keys, (d) => { dev = d; });
       if (dev) await (dev as Device).powerCut();
@@ -517,7 +525,11 @@ async function run() {
       await dev.waitFor(/ağ hazır, IP/, 30000);
     }
 
-    if (MQTT_URL && OTA_DIR) {
+    if (MQTT_URL && OTA_DIR && GROUPS.has('ota')) {
+      if (!dev) {
+        dev = new Device('G0');
+        await dev.waitFor(/ağ hazır, IP/, 30000);
+      }
       await otaScenarios(dev, db, check, keys, (d) => { dev = d; });
     }
   } finally {
