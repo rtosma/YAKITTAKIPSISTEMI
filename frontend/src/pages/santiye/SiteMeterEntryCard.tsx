@@ -29,7 +29,7 @@ export const SiteMeterEntryCard: React.FC<SiteMeterEntryCardProps> = ({
     <div data-testid="meter-entry-card" className="bg-surface-container-low border border-outline-variant/10 rounded-lg p-6 space-y-4">
       <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em] flex items-center gap-2">
         <Gauge className="w-4 h-4 text-primary" />
-        <span>KM / MOTOR-SAAT GİRİŞİ</span>
+        <span>Km / Motor-Saat Girişi</span>
       </h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3">

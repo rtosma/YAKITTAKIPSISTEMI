@@ -137,6 +137,10 @@ boşluklar **route sayısında değil**, aşağıdaki bölümlerde detaylandır�
       Kalıcı çözüm isteniyorsa `chmod o+x /sgoinfre/iekmen` yeterlidir
       (dizin listelemeyi açmaz, yalnızca geçiş izni verir) — bu bir
       kullanıcı kararı olduğu için uygulanmadı.
+      **Çözüldü (2026-12-03):** şema ve seed artık bind-mount ile değil,
+      dosyaları imaja kopyalanan tek seferlik `db-init` servisiyle uygulanıyor;
+      backend o iş başarıyla bitmeden başlamıyor. Mevcut (boş kalmış)
+      volume'ler de bir sonraki `docker compose up`'ta kendiliğinden onarılır.
 
 ---
 
