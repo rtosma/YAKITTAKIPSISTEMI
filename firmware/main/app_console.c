@@ -20,6 +20,7 @@ static volatile double s_leak_liters_left;  /* röle kapalıyken de akan (kaçak
 static volatile double s_leak_lpm;
 static volatile bool s_status;
 static volatile bool s_setup;
+static volatile bool s_hang;
 static double s_pulse_frac;
 
 static void console_task(void *arg)
@@ -49,6 +50,11 @@ static void console_task(void *arg)
             s_setup = true; /* servis düğmesine uzun basılmış gibi */
         } else if (strcmp(cmd, "durum") == 0) {
             s_status = true;
+        } else if (strcmp(cmd, "kilitle") == 0) {
+            s_hang = true; /* FW-1313: denetim döngüsü takılmış gibi — görev watchdog'u yakalamalı */
+        } else if (strcmp(cmd, "cokert") == 0) {
+            ESP_LOGW(TAG, "test: abort()");
+            abort(); /* FW-1313: panik → reset → açılışta PANIC bildirilir */
         } else {
             ESP_LOGW(TAG, "bilinmeyen komut: %s", line);
         }
@@ -97,6 +103,11 @@ bool app_console_setup_requested(void)
     bool r = s_setup;
     s_setup = false;
     return r;
+}
+
+bool app_console_hang_requested(void)
+{
+    return s_hang;
 }
 
 bool app_console_status_requested(void)

@@ -25,6 +25,7 @@ typedef struct {
     char session_id[YT_SESSION_ID_MAX];
     bool has_drift;             /* FW-1312: RTC_DRIFT */
     int64_t drift_ms;
+    char reset_reason[24];      /* FW-1313: UNEXPECTED_RESET, en son görülen sebep */
 } pending_t;
 
 static yt_fault_t s_fault;
@@ -53,6 +54,7 @@ void app_fault_init(void)
     for (int i = 1; i < YT_FAULT__COUNT; i++) {
         s_pending[i].id[sizeof s_pending[i].id - 1] = '\0';
         s_pending[i].session_id[sizeof s_pending[i].session_id - 1] = '\0';
+        s_pending[i].reset_reason[sizeof s_pending[i].reset_reason - 1] = '\0';
         if (s_pending[i].count) ESP_LOGW(TAG, "bildirilmemiş arıza: %s (%u)", yt_fault_name(i), (unsigned)s_pending[i].count);
     }
 }
@@ -86,6 +88,15 @@ void app_fault_report_clock(yt_fault_type_t type, bool has_drift, int64_t drift_
     record(type, &none, 0, 0, t);
     s_pending[type].has_drift = has_drift;
     s_pending[type].drift_ms = drift_ms;
+    if (yt_store_save_faults(s_pending, sizeof s_pending) != ESP_OK) ESP_LOGE(TAG, "bekleyen arıza kaydedilemedi");
+}
+
+void app_fault_report_reset(yt_reset_cause_t cause, const yt_session_t *s, int64_t t)
+{
+    if (!yt_reset_is_abnormal(cause)) return;
+    /* Bildirilmeden üst üste gelen resetler aynı bildirimde sayılır (count): çökme döngüsü görünür kalır. */
+    record(YT_FAULT_UNEXPECTED_RESET, s, 0, 0, t);
+    strlcpy(s_pending[YT_FAULT_UNEXPECTED_RESET].reset_reason, yt_reset_name(cause), sizeof s_pending[0].reset_reason);
     if (yt_store_save_faults(s_pending, sizeof s_pending) != ESP_OK) ESP_LOGE(TAG, "bekleyen arıza kaydedilemedi");
 }
 
@@ -129,7 +140,7 @@ bool app_fault_next_request(int64_t t)
     if (t < s_next_ms) return false;
     /* Önce kaçak/müdahale: en acil olan. */
     static const yt_fault_type_t order[] = { YT_FAULT_UNEXPECTED_FLOW, YT_FAULT_OVER_RATE, YT_FAULT_NO_FLOW,
-                                             YT_FAULT_RTC_LOST_POWER, YT_FAULT_RTC_DRIFT, YT_FAULT_RTC_INVALID,
+                                             YT_FAULT_UNEXPECTED_RESET, YT_FAULT_RTC_LOST_POWER, YT_FAULT_RTC_DRIFT, YT_FAULT_RTC_INVALID,
                                              YT_FAULT_RTC_NO_DEVICE };
     _Static_assert(sizeof order / sizeof order[0] == YT_FAULT__COUNT - 1, "her arıza türü bildirim sırasında olmalı");
     for (size_t i = 0; i < sizeof order / sizeof order[0]; i++) {
@@ -137,7 +148,7 @@ bool app_fault_next_request(int64_t t)
         if (!p->count) continue;
         yt_api_fault_t f = { .type = yt_fault_name(order[i]), .occurred_ms = p->occurred_ms, .session_id = p->session_id,
                              .liters = p->liters, .lpm = p->lpm, .count = p->count, .has_drift = p->has_drift,
-                             .drift_ms = p->drift_ms };
+                             .drift_ms = p->drift_ms, .reset_reason = p->reset_reason };
         strlcpy(f.id, p->id, sizeof f.id);
         char body[YT_API_BODY_MAX];
         if (!yt_api_body_device_fault(body, sizeof body, &f)) {

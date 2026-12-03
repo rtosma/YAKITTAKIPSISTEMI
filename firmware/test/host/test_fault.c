@@ -176,6 +176,12 @@ static void test_report(void)
     CHECK(yt_api_body_device_fault(b, sizeof b, &d) > 0);
     CHECK_STR(b, "{\"faultId\":\"f-rtc\",\"type\":\"RTC_DRIFT\",\"occurredAt\":\"2025-11-30T10:53:20.000Z\","
                  "\"liters\":0.000,\"flowRateLpm\":0.0,\"count\":1,\"clockDriftMs\":-42500}");
+    /* FW-1313: anormal reset sebebiyle; açılışta kurtarılan oturum varsa o da gider. */
+    yt_api_fault_t r = { .id = "f-rst", .type = "UNEXPECTED_RESET", .session_id = "dsess-1", .count = 3,
+                         .reset_reason = "TASK_WATCHDOG" };
+    CHECK(yt_api_body_device_fault(b, sizeof b, &r) > 0);
+    CHECK_STR(b, "{\"faultId\":\"f-rst\",\"type\":\"UNEXPECTED_RESET\",\"sessionId\":\"dsess-1\",\"liters\":0.000,"
+                 "\"flowRateLpm\":0.0,\"count\":3,\"resetReason\":\"TASK_WATCHDOG\"}");
     f.id[0] = '\0';
     CHECK(yt_api_body_device_fault(b, sizeof b, &f) == 0);
 
@@ -186,8 +192,22 @@ static void test_report(void)
         CHECK(yt_api_parse_report(retry[i]) == YT_API_RETRY);
 }
 
+static void test_reset_cause(void)
+{
+    CHECK(!yt_reset_is_abnormal(YT_RESET_NORMAL));
+    CHECK(!yt_reset_is_abnormal(YT_RESET_UNKNOWN)); /* sebebi bilinmeyen açılış alarm üretmez */
+    static const yt_reset_cause_t bad[] = { YT_RESET_PANIC, YT_RESET_TASK_WDT, YT_RESET_INT_WDT, YT_RESET_OTHER_WDT,
+                                            YT_RESET_BROWNOUT };
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) CHECK(yt_reset_is_abnormal(bad[i]));
+    CHECK_STR(yt_reset_name(YT_RESET_TASK_WDT), "TASK_WATCHDOG");
+    CHECK_STR(yt_reset_name(YT_RESET_BROWNOUT), "BROWNOUT");
+    CHECK_STR(yt_reset_name((yt_reset_cause_t)99), "UNKNOWN");
+    CHECK_STR(yt_fault_name(YT_FAULT_UNEXPECTED_RESET), "UNEXPECTED_RESET");
+}
+
 void test_fault(void)
 {
+    test_reset_cause();
     test_no_flow();
     test_leak();
     test_over_rate();

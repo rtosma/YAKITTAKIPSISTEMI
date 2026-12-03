@@ -937,7 +937,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        groups: ['core', 'tls,setup', 'ota']
+        groups: ['core', 'tls,setup,reset', 'ota']
     env:
       HW_SECRET_ESP32_PUMP_01: ci_only_hw_secret_pump_${{ github.run_id }}
       HW_SECRET_ESP32_TANK_01: ci_only_hw_secret_tank_${{ github.run_id }}

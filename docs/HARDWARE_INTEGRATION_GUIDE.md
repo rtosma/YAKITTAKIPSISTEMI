@@ -669,7 +669,7 @@ tükendiğinde de tetiklenir (INV-1501) — ham `current_level_liters` sıfırı
 
 ---
 
-## 9.4 Akışmetre ve saat arızası / müdahale bildirimi (FW-1315, FW-1312)
+## 9.4 Akışmetre, saat ve reset arızası / müdahale bildirimi (FW-1315, FW-1312, FW-1313)
 
 `POST /telemetry/device-fault` (HMAC). Cihaz olayı **hemen** bildirir; bildiremezse kalıcı
 bellekte saklayıp ağ gelince gönderir.
@@ -693,8 +693,10 @@ bellekte saklayıp ağ gelince gönderir.
 | `RTC_INVALID_TIME` | RTC bozuk ya da akla aykırı zaman gösterdi | Aynı | `DEVICE_CLOCK_FAULT`, WARNING |
 | `RTC_NOT_RESPONDING` | RTC I2C'de yanıt vermiyor | Saat yalnızca ağdan | `DEVICE_CLOCK_FAULT`, WARNING |
 | `RTC_DRIFT` | RTC ağ saatine göre kristal toleransından fazla kaymış (FW-1312) | Saati ve RTC'yi ağdan düzeltir | `DEVICE_CLOCK_FAULT`, WARNING; `clockDriftMs` (RTC − ağ, + = RTC ileride) olay ayrıntısında |
+| `UNEXPECTED_RESET` | Cihaz anormal biçimde yeniden başladı (FW-1313). `resetReason` zorunlu: `PANIC`, `TASK_WATCHDOG`, `INTERRUPT_WATCHDOG`, `OTHER_WATCHDOG`, `BROWNOUT` | Röle kapalı açılır; yarım ikmal kurtarılıp onaya düşer, `sessionId` o oturumdur | `DEVICE_RESET`, WARNING. Çökme/watchdog bir alarmda, `BROWNOUT` (besleme) ayrı alarmda; `count` = bildirilemeden üst üste kaç reset (çökme döngüsü) |
 
 - `faultId` tekrar gönderimde **aynı** kalır; ikinci gönderim `DUPLICATE` döner ve sayılmaz.
+- Güç verme, harici reset ve yazılımla yeniden başlatma (OTA, kurulum) olağandır, bildirilmez; sebebi bilinmeyen açılış da bildirilmez.
 - `occurredAt` yalnızca cihaz saati güvenilirse gönderilir. `count`: bildirilemeden biriken olay.
 - Kiracı ve şantiye gövdeden değil, doğrulanmış cihaz kaydından alınır.
 - `200` → bildirim silinir. `400` → gövde geçersiz, bırakılır. Diğer her yanıt → saklanır, yeniden denenir.

@@ -32,8 +32,21 @@ typedef enum {
     YT_FAULT_RTC_LOST_POWER,   /* osilatör durmuş: pil bitmiş/çıkarılmış */
     YT_FAULT_RTC_INVALID,      /* bozuk ya da akla aykırı değer */
     YT_FAULT_RTC_DRIFT,        /* ağ saatine göre kristal toleransından fazla kaymış */
+    /* FW-1313: açılışta görülen anormal reset (panik, watchdog, düşük gerilim) */
+    YT_FAULT_UNEXPECTED_RESET,
     YT_FAULT__COUNT
 } yt_fault_type_t;
+
+/** Reset sebebi (FW-1313). esp_reset_reason() değerleri main/app_fault.c'de buna çevrilir. */
+typedef enum {
+    YT_RESET_NORMAL = 0, /* güç verildi, harici reset, yazılımla yeniden başlatma (OTA, kurulum), derin uyku */
+    YT_RESET_PANIC,      /* istisna / abort / assert */
+    YT_RESET_TASK_WDT,   /* görev watchdog'u: denetim döngüsü takıldı */
+    YT_RESET_INT_WDT,    /* kesme watchdog'u: kesmeler uzun süre kapalı kaldı */
+    YT_RESET_OTHER_WDT,  /* RTC / donanım watchdog'u */
+    YT_RESET_BROWNOUT,   /* besleme gerilimi düştü */
+    YT_RESET_UNKNOWN,    /* sebep belirlenemedi */
+} yt_reset_cause_t;
 
 typedef struct {
     uint32_t no_flow_warn_ms;
@@ -78,6 +91,12 @@ uint32_t yt_fault_leak_pulses(const yt_fault_t *f);
 
 /** Sunucuya bildirilen ad (POST /telemetry/device-fault type). */
 const char *yt_fault_name(yt_fault_type_t t);
+
+/** Bildirilmesi gereken (anormal) reset mi. NORMAL ve UNKNOWN bildirilmez: sebebi bilinmeyen her açılış alarm üretmesin. */
+bool yt_reset_is_abnormal(yt_reset_cause_t c);
+
+/** POST /telemetry/device-fault resetReason değeri. */
+const char *yt_reset_name(yt_reset_cause_t c);
 
 #ifdef __cplusplus
 }
