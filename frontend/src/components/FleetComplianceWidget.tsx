@@ -1,13 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fetchFleetComplianceDashboard, FleetComplianceItem } from '../hooks/useFleetComplianceDashboard';
 
-/**
- * FLEET-1408 AC: "Geçmiş yükümlülükler dashboard'da kritik olarak
- * gösterilmelidir." Backend'in GET /fleet/compliance/dashboard ucu
- * (30/15/7 gün muayene-egzoz-sigorta uyarısı + lastik km ömrü) daha önce
- * hiçbir arayüze yansımıyordu — yalnızca ham bir API idi.
- */
 export const FleetComplianceWidget: React.FC = () => {
   const { currentUser } = useApp();
   const [items, setItems] = useState<FleetComplianceItem[] | null>(null);
@@ -27,40 +22,40 @@ export const FleetComplianceWidget: React.FC = () => {
   const sorted = [...critical, ...warning];
 
   return (
-    <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-4">
+    <div className="bg-surface-container-low border border-outline-variant/10 rounded-lg p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-[#d5c4ab] uppercase tracking-wider flex items-center gap-2">
-          <span className="material-symbols-outlined text-lg text-[#ffdca1]">fact_check</span>
+        <span className="text-xs font-black text-on-surface uppercase tracking-[0.2em] flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-primary" />
           Filo Uygunluk Durumu
         </span>
         {critical.length > 0 && (
-          <span className="text-[10px] font-mono font-bold px-2 py-1 rounded bg-[#93000a]/20 text-[#ffb4ab] border border-[#93000a]/40">
+          <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded bg-red-500/10 text-red-500 border border-red-500/20">
             {critical.length} GECİKMİŞ
           </span>
         )}
       </div>
 
       {sorted.length === 0 ? (
-        <p className="text-xs text-[#d5c4ab]">Yaklaşan veya geciken bir yükümlülük yok — filo uygun.</p>
+        <p className="text-xs text-on-surface-variant font-medium">Yaklaşan veya geciken bir yükümlülük yok — filo uygun.</p>
       ) : (
-        <div className="space-y-2 max-h-64 overflow-y-auto">
+        <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
           {sorted.map((item) => (
             <div
               key={`${item.vehicleId}-${item.type}-${item.subKey}`}
               data-testid="fleet-compliance-row"
               className={`flex items-center justify-between gap-3 p-3 rounded-lg border text-xs ${
                 item.severity === 'CRITICAL'
-                  ? 'bg-[#93000a]/10 border-[#93000a]/40'
-                  : 'bg-[#ff8a00]/5 border-[#ff8a00]/25'
+                  ? 'bg-red-500/10 border-red-500/20 border-l-4 border-l-red-500'
+                  : 'bg-amber-500/10 border-amber-500/20 border-l-4 border-l-amber-500'
               }`}
             >
               <div className="min-w-0">
-                <span className={`font-bold ${item.severity === 'CRITICAL' ? 'text-[#ffb4ab]' : 'text-[#ffb77f]'}`}>
+                <span className={`font-black font-mono ${item.severity === 'CRITICAL' ? 'text-red-500' : 'text-amber-700'}`}>
                   {item.vehiclePlate}
                 </span>
-                <span className="text-[#d5c4ab]"> — {item.label}</span>
+                <span className="text-on-surface-variant font-medium"> — {item.label}</span>
               </div>
-              <span className="font-mono text-[10px] text-[#d5c4ab] shrink-0">{item.dueInfo}</span>
+              <span className="font-mono text-[10px] text-on-surface-variant font-bold shrink-0">{item.dueInfo}</span>
             </div>
           ))}
         </div>

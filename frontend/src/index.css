@@ -1,41 +1,47 @@
 @import "tailwindcss";
 
 @theme {
-  --color-surface: #131313;
-  --color-surface-container-low: #1c1b1b;
-  --color-surface-container: #20201f;
-  --color-surface-container-high: #282726;
-  --color-on-surface: #e5e2e1;
-  --color-on-surface-variant: #d5c4ab;
-  --color-outline-variant: #514532;
-  --color-primary-color: #ffdca1;
-  --color-on-primary-color: #412d00;
-  --color-secondary-color: #ffb77f;
-  --color-error-color: #ffb4ab;
-  --color-error-container: #93000a;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Fuelly-inspired light SaaS palette (ornek_front.webp) */
+  --color-surface: #f6f6f6;
+  --color-surface-container-lowest: #f0f1f3;
+  --color-surface-container-low: #ffffff;
+  --color-surface-container: #f8f9fa;
+  --color-surface-container-high: #eef0f3;
+  --color-surface-container-highest: #e2e5ea;
+  --color-surface-bright: #e5e8ed;
+
+  --color-on-surface: #18181b;
+  --color-on-surface-variant: #6b7280;
+  --color-outline-variant: #64748b;
+
+  --color-primary: #2e87a4;
+  --color-primary-container: #2b8a9c;
+  --color-on-primary-container: #ffffff;
+
+  --color-secondary: #e06d06;
+  --color-secondary-container: #ff891a;
 }
 
 @layer base {
+  html {
+    color-scheme: light;
+  }
+
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #131313;
-    color: #e5e2e1;
+    @apply bg-surface text-on-surface font-sans antialiased selection:bg-primary-container selection:text-on-primary-container;
+  }
+
+  option {
+    background-color: #ffffff;
+    color: #18181b;
   }
 }
 
 /*
- * FE-818 — WCAG 2.1 AA odak göstergeleri. ÖNCEDEN bu kod tabanında 134 yerde
- * `outline-none` kullanılıyordu (bazıları `focus:border-...` ile kısmen
- * telafi ediliyordu, çoğu HİÇ telafi etmiyordu) ve hiçbir buton/giriş alanı
- * `focus-visible` kullanmıyordu (bkz. araştırma: 255 butonun 0'ında özel bir
- * odak halkası vardı). Bu KÜRESEL kural, bileşen bazında `outline-none` YAZAN
- * her yeri tek tek değiştirmeden TÜM etkileşimli öğelere tutarlı, yüksek
- * kontrastlı bir odak halkası ekler — Tailwind'in katmanlı (@layer) yardımcı
- * sınıfları, katmansız (bu dosyadaki gibi) kurallara göre CSS Cascade
- * Layers'da DAHA DÜŞÜK önceliklidir, bu yüzden `outline-none` burada ezilir
- * (ekstra `!important` gerekmez). Yalnızca KLAVYE ile gezinirken görünür
- * (`:focus-visible`, fare/dokunma tıklamasında tetiklenmez) — AC: "Tüm
- * etkileşimli öğeler klavye ile erişilebilir olmalıdır."
+ * FE-818 — WCAG 2.1 AA odak göstergeleri. Yalnızca KLAVYE ile gezinirken görünür
+ * (`:focus-visible`, fare/dokunma tıklamasında tetiklenmez).
  */
 button:focus-visible,
 a:focus-visible,
@@ -43,29 +49,37 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid #ffdca1;
+  outline: 2px solid #2e87a4;
   outline-offset: 2px;
 }
 
-/* Custom scrollbar */
+/* Custom scrollbar (Light SaaS theme) */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #0e0e0e;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #353535;
-  border-radius: 3px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #514532;
+  width: 5px;
+  height: 5px;
 }
 
-/* FE-807 Teknik Not: "yazdırma kolaylaştırılmalıdır" (tek seferlik şantiye
-   kimlik bilgileri ekranı) — yazdırma sırasında yalnızca .print-area
-   görünür, geri kalan uygulama (karanlık tema, kenar çubuğu vb.) gizlenir. */
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f0f1f3;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #2e87a4;
+}
+
+@layer utilities {
+  @keyframes progress-stripe {
+    from { background-position: 0 0; }
+    to { background-position: 24px 0; }
+  }
+}
+
+/* FE-807: yazdırma sırasında yalnızca .print-area görünür. */
 @media print {
   body * {
     visibility: hidden;

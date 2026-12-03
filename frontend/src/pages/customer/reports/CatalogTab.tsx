@@ -52,78 +52,85 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
 }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" data-testid="catalog-panel">
-      <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-4 space-y-3 h-fit">
+      <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-4 space-y-3 h-fit">
         <input
           type="text"
           value={catalogSearch}
           onChange={(e) => setCatalogSearch(e.target.value)}
           placeholder="Rapor ara…"
           data-testid="catalog-search"
-          className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+          className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-3 outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
         />
         {isLoadingCatalog && <ListSkeleton rows={6} testId="catalog-skeleton" />}
         {catalogError && !isLoadingCatalog && <ErrorState error={catalogError} onRetry={loadCatalog} testId="catalog-error" />}
         {!isLoadingCatalog && !catalogError && (
-          <div className="space-y-2 max-h-[600px] overflow-y-auto">
+          <div className="space-y-2 max-h-[600px] overflow-y-auto custom-scrollbar">
             {filteredCatalog.map((r) => (
               <button
                 key={r.id}
                 data-testid="catalog-report-card"
                 data-report-id={r.id}
                 onClick={() => selectReport(r.id)}
-                className={`w-full text-left p-3 rounded-xl border transition-colors ${
-                  selectedReportId === r.id ? 'border-[#ffdca1] bg-[#282726]' : 'border-[#353535] hover:bg-[#282726]'
+                className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer ${
+                  selectedReportId === r.id
+                    ? 'border-primary bg-surface-container-high'
+                    : 'border-outline-variant/10 bg-surface-container-lowest/50 hover:bg-surface-container-high'
                 }`}
               >
-                <div className="text-xs font-bold text-[#e5e2e1]">{r.title}</div>
-                <div className="text-[10px] text-[#d5c4ab] mt-0.5 line-clamp-2">{r.description}</div>
+                <div className="text-xs font-bold text-on-surface">{r.title}</div>
+                <div className="text-[10px] text-on-surface-variant mt-0.5 line-clamp-2">{r.description}</div>
               </button>
             ))}
-            {filteredCatalog.length === 0 && <p className="text-xs text-[#d5c4ab]">Yetkili olduğunuz rapor bulunamadı.</p>}
+            {filteredCatalog.length === 0 && <p className="text-xs text-on-surface-variant">Yetkili olduğunuz rapor bulunamadı.</p>}
           </div>
         )}
       </div>
 
       <div className="lg:col-span-2 space-y-4">
         {!selectedReport && (
-          <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-10 text-center text-xs text-[#d5c4ab]">
+          <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-10 text-center text-xs text-on-surface-variant">
             Soldan bir rapor seçin.
           </div>
         )}
 
         {selectedReport && (
           <>
-            <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-4">
-              <h3 className="text-sm font-extrabold text-[#e5e2e1] uppercase">{selectedReport.title}</h3>
+            <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-6 space-y-4">
+              <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">{selectedReport.title}</h3>
               <form onSubmit={handleFilterSubmit} className="grid grid-cols-2 md:grid-cols-3 gap-3" data-testid="report-filter-form">
                 {selectedReport.filters.map((f) => (
                   <div key={f.key}>
-                    <label className="text-[10px] text-[#d5c4ab] block mb-1">{f.label}</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">{f.label}</label>
                     <input
                       type={f.type === 'dateFrom' || f.type === 'dateToExclusiveNextDay' ? 'date' : f.type === 'numberGte' || f.type === 'numberLte' ? 'number' : 'text'}
                       data-testid={`report-filter-${f.key}`}
                       value={filterValues[f.key] ?? ''}
                       onChange={(e) => setFilterValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
                       placeholder={f.type === 'in' ? 'virgülle ayırın' : f.type === 'ilike' ? 'içerir…' : undefined}
-                      className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-lg p-2 focus:outline-none focus:border-[#ffdca1]"
+                      className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
                 ))}
                 <div className="flex items-end">
-                  <button type="submit" data-testid="report-filter-apply" disabled={isRunning} className="px-4 py-2 bg-[#ffdca1] text-[#412d00] rounded-xl text-xs font-black disabled:opacity-60">
+                  <button
+                    type="submit"
+                    data-testid="report-filter-apply"
+                    disabled={isRunning}
+                    className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer disabled:opacity-60"
+                  >
                     {isRunning ? 'Yükleniyor…' : 'Filtrele'}
                   </button>
                 </div>
               </form>
 
-              <div className="flex gap-2 pt-2 border-t border-[#353535]">
+              <div className="flex flex-wrap gap-2 pt-3 border-t border-outline-variant/10">
                 {(['csv', 'pdf', 'xlsx'] as const).map((fmt) => (
                   <button
                     key={fmt}
                     data-testid={`report-export-${fmt}`}
                     onClick={() => handleExport(fmt)}
                     disabled={exportingFormat !== null}
-                    className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-xl text-xs font-bold hover:text-[#e5e2e1] disabled:opacity-60"
+                    className="px-4 py-2 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/10 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60"
                   >
                     {exportingFormat === fmt ? 'İndiriliyor…' : `${fmt.toUpperCase()} İndir`}
                   </button>
@@ -140,45 +147,59 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
             )}
 
             {runResult && (
-              <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 space-y-4">
+              <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-6 space-y-4">
                 {Object.keys(runResult.aggregates).length > 0 && (
-                  <div className="flex gap-4 flex-wrap text-xs font-mono text-[#d5c4ab]" data-testid="report-aggregates">
+                  <div className="flex gap-4 flex-wrap text-xs font-mono text-on-surface-variant" data-testid="report-aggregates">
                     {Object.entries(runResult.aggregates).map(([k, v]) => (
-                      <span key={k}>{k}: <strong className="text-[#e5e2e1]">{formatCell(v)}</strong></span>
+                      <span key={k}>{k}: <strong className="text-primary">{formatCell(v)}</strong></span>
                     ))}
                   </div>
                 )}
-                <div className="overflow-x-auto rounded-xl border border-[#353535]">
+                <div className="bg-surface-container-lowest overflow-x-auto rounded-lg border border-outline-variant/10">
                   <table className="w-full text-left text-xs border-collapse" data-testid="report-preview-table">
                     <thead>
-                      <tr className="bg-[#131313] border-b border-[#353535] text-[#d5c4ab] uppercase text-[10px] tracking-wider font-mono">
+                      <tr className="bg-surface-container-high/30 border-b border-outline-variant/10 text-on-surface-variant uppercase text-[10px] font-bold tracking-widest">
                         {selectedReport.columns.map((c) => (
-                          <th key={c.key} className="py-3 px-3 cursor-pointer select-none" onClick={() => handleSortClick(c.key)}>
+                          <th key={c.key} className="py-3 px-3 cursor-pointer select-none hover:text-on-surface" onClick={() => handleSortClick(c.key)}>
                             {c.header}{sort.sortBy === c.key ? (sort.sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
                           </th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#353535] font-mono">
+                    <tbody className="divide-y divide-outline-variant/10 font-mono">
                       {runResult.data.map((row, idx) => (
-                        <tr key={idx} data-testid="report-row" className="hover:bg-[#282726]">
+                        <tr key={idx} data-testid="report-row" className="hover:bg-surface-container-low transition-colors">
                           {selectedReport.columns.map((c) => (
-                            <td key={c.key} className="py-2.5 px-3 text-[#e5e2e1]">{formatCell(row[c.key])}</td>
+                            <td key={c.key} className="py-2.5 px-3 text-on-surface">{formatCell(row[c.key])}</td>
                           ))}
                         </tr>
                       ))}
                       {runResult.data.length === 0 && (
-                        <tr><td colSpan={selectedReport.columns.length} className="py-6 text-center text-[#d5c4ab]">Kayıt bulunamadı.</td></tr>
+                        <tr><td colSpan={selectedReport.columns.length} className="py-6 text-center text-on-surface-variant">Kayıt bulunamadı.</td></tr>
                       )}
                     </tbody>
                   </table>
                 </div>
-                <div className="flex items-center justify-between text-xs text-[#d5c4ab]">
+                <div className="flex items-center justify-between text-xs text-on-surface-variant">
                   <span>Toplam {runResult.pagination.totalCount} kayıt</span>
                   <div className="flex items-center gap-2">
-                    <button data-testid="report-page-prev" disabled={page <= 1} onClick={() => handlePageChange(page - 1)} className="px-3 py-1.5 bg-[#20201f] rounded-lg disabled:opacity-40">Önceki</button>
+                    <button
+                      data-testid="report-page-prev"
+                      disabled={page <= 1}
+                      onClick={() => handlePageChange(page - 1)}
+                      className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg transition-colors cursor-pointer disabled:opacity-40"
+                    >
+                      Önceki
+                    </button>
                     <span>Sayfa {runResult.pagination.page} / {Math.max(1, runResult.pagination.totalPages)}</span>
-                    <button data-testid="report-page-next" disabled={page >= runResult.pagination.totalPages} onClick={() => handlePageChange(page + 1)} className="px-3 py-1.5 bg-[#20201f] rounded-lg disabled:opacity-40">Sonraki</button>
+                    <button
+                      data-testid="report-page-next"
+                      disabled={page >= runResult.pagination.totalPages}
+                      onClick={() => handlePageChange(page + 1)}
+                      className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg transition-colors cursor-pointer disabled:opacity-40"
+                    >
+                      Sonraki
+                    </button>
                   </div>
                 </div>
               </div>

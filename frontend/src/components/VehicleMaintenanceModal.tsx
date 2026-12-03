@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Plus, Wrench, X } from 'lucide-react';
 import { Vehicle, VehicleMaintenanceRecord } from '../types';
 import { fetchVehicleMaintenanceRecords, createVehicleMaintenanceRecord } from '../hooks/useVehicleMaintenanceRecords';
 import { useApp } from '../context/AppContext';
 import { formatNumber, formatCurrency } from '../utils/format';
+import { inputClass, monoInputClass } from './ui/form';
 
 interface Props {
   vehicle: Vehicle;
@@ -86,142 +88,153 @@ export const VehicleMaintenanceModal: React.FC<Props> = ({ vehicle, onClose }) =
   };
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-2xl w-full space-y-5 max-h-[85vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[#514532]/20 pb-4">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-surface-container-low border border-outline-variant/20 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+        <div className="px-6 py-5 border-b border-outline-variant/10 bg-surface-container flex items-center justify-between shrink-0">
           <div>
-            <h3 className="text-base font-bold text-[#e5e2e1] uppercase flex items-center space-x-2">
-              <span className="material-symbols-outlined text-[#ffdca1]">build</span>
+            <h3 className="text-lg font-black text-primary tracking-tight uppercase flex items-center gap-2.5">
+              <Wrench className="w-5 h-5 text-primary" />
               <span>Bakım Geçmişi</span>
             </h3>
-            <p className="text-xs text-[#d5c4ab] mt-1">{vehicle.plate} — {vehicle.brandModel}</p>
+            <p className="text-xs text-on-surface-variant mt-1">{vehicle.plate} — {vehicle.brandModel}</p>
           </div>
-          <button onClick={onClose} className="text-[#d5c4ab] hover:text-[#e5e2e1] cursor-pointer">
-            <span className="material-symbols-outlined text-lg">close</span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Kapat"
+            className="p-2 hover:bg-surface-bright rounded-full transition-colors text-on-surface-variant cursor-pointer"
+          >
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        {isLoading ? (
-          <div className="py-8 text-center text-[#d5c4ab] text-xs font-mono">
-            <span className="inline-flex items-center gap-2">
-              <span className="w-4 h-4 border-2 border-[#ffdca1] border-t-transparent rounded-full animate-spin" />
-              Yükleniyor...
-            </span>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {records.length === 0 && (
-              <p className="text-xs text-[#d5c4ab] text-center py-6">Bu araç için kayıtlı bakım geçmişi yok.</p>
-            )}
-            {records.map((r) => (
-              <div key={r.id} className="bg-[#0e0e0e] border border-[#514532]/20 rounded-lg p-3.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#ffdca1]">{MAINTENANCE_TYPES.find((t) => t.value === r.maintenanceType)?.label || r.maintenanceType}</span>
-                  <span className="text-[#d5c4ab] font-mono">{r.performedAt}</span>
+        <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
+          {isLoading ? (
+            <div className="py-8 text-center text-on-surface-variant text-xs font-mono">
+              <span className="inline-flex items-center gap-2">
+                <span className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                Yükleniyor...
+              </span>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {records.length === 0 && (
+                <p className="text-xs text-on-surface-variant text-center py-6">Bu araç için kayıtlı bakım geçmişi yok.</p>
+              )}
+              {records.map((r) => (
+                <div key={r.id} className="bg-surface-container-lowest border border-outline-variant/10 rounded-lg p-3.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-primary">{MAINTENANCE_TYPES.find((t) => t.value === r.maintenanceType)?.label || r.maintenanceType}</span>
+                    <span className="text-on-surface-variant font-mono">{r.performedAt}</span>
+                  </div>
+                  <p className="text-on-surface mt-1.5">{r.operationsDescription}</p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-on-surface-variant font-mono text-[11px]">
+                    <span>Maliyet: {formatCurrency(r.costAmount)}</span>
+                    {r.odometerValue !== null && <span>Sayaç: {formatNumber(r.odometerValue)}</span>}
+                    {r.nextDueDate && <span>Sonraki: {r.nextDueDate}</span>}
+                  </div>
                 </div>
-                <p className="text-[#e5e2e1] mt-1.5">{r.operationsDescription}</p>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[#d5c4ab] font-mono text-[11px]">
-                  <span>Maliyet: {formatCurrency(r.costAmount)}</span>
-                  {r.odometerValue !== null && <span>Sayaç: {formatNumber(r.odometerValue)}</span>}
-                  {r.nextDueDate && <span>Sonraki: {r.nextDueDate}</span>}
+              ))}
+            </div>
+          )}
+
+          {isFormOpen ? (
+            <form onSubmit={handleSave} className="space-y-3 border-t border-outline-variant/10 pt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Bakım Türü</label>
+                  <select
+                    value={maintenanceType}
+                    onChange={(e) => setMaintenanceType(e.target.value)}
+                    className={inputClass}
+                    required
+                  >
+                    {MAINTENANCE_TYPES.map((t) => (
+                      <option key={t.value} value={t.value}>{t.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Tarih</label>
+                  <input
+                    type="date"
+                    value={performedAt}
+                    onChange={(e) => setPerformedAt(e.target.value)}
+                    className={inputClass}
+                    required
+                  />
                 </div>
               </div>
-            ))}
-          </div>
-        )}
 
-        {isFormOpen ? (
-          <form onSubmit={handleSave} className="space-y-3 border-t border-[#514532]/20 pt-4">
-            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-mono text-[#d5c4ab] block mb-1">Bakım Türü</label>
-                <select
-                  value={maintenanceType}
-                  onChange={(e) => setMaintenanceType(e.target.value)}
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2.5 focus:outline-none focus:border-[#ffdca1]"
+                <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Yapılan İşlemler</label>
+                <textarea
+                  value={operationsDescription}
+                  onChange={(e) => setOperationsDescription(e.target.value)}
+                  className={inputClass}
+                  rows={2}
                   required
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Maliyet (TL)</label>
+                  <input
+                    type="number"
+                    value={costAmount}
+                    onChange={(e) => setCostAmount(e.target.value)}
+                    className={monoInputClass}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Sayaç (opsiyonel)</label>
+                  <input
+                    type="number"
+                    value={odometerValue}
+                    onChange={(e) => setOdometerValue(e.target.value)}
+                    className={monoInputClass}
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant block mb-1">Sonraki Tarih (opsiyonel)</label>
+                  <input
+                    type="date"
+                    value={nextDueDate}
+                    onChange={(e) => setNextDueDate(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-outline-variant/10">
+                <button
+                  type="button"
+                  onClick={() => setIsFormOpen(false)}
+                  className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
                 >
-                  {MAINTENANCE_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>{t.label}</option>
-                  ))}
-                </select>
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="px-5 py-2.5 bg-primary-container hover:bg-primary disabled:opacity-50 text-on-primary-container rounded-lg text-xs font-black uppercase tracking-widest cursor-pointer transition-all active:scale-95 shadow-lg shadow-primary-container/10"
+                >
+                  {isSaving ? 'Kaydediliyor...' : 'Kaydet'}
+                </button>
               </div>
-              <div>
-                <label className="text-[10px] font-mono text-[#d5c4ab] block mb-1">Tarih</label>
-                <input
-                  type="date"
-                  value={performedAt}
-                  onChange={(e) => setPerformedAt(e.target.value)}
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2.5 focus:outline-none focus:border-[#ffdca1]"
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-[10px] font-mono text-[#d5c4ab] block mb-1">Yapılan İşlemler</label>
-              <textarea
-                value={operationsDescription}
-                onChange={(e) => setOperationsDescription(e.target.value)}
-                className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2.5 focus:outline-none focus:border-[#ffdca1]"
-                rows={2}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <label className="text-[10px] font-mono text-[#d5c4ab] block mb-1">Maliyet (TL)</label>
-                <input
-                  type="number"
-                  value={costAmount}
-                  onChange={(e) => setCostAmount(e.target.value)}
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-2.5 focus:outline-none focus:border-[#ffdca1]"
-                  required
-                />
-              </div>
-              <div>
-                <label className="text-[10px] font-mono text-[#d5c4ab] block mb-1">Sayaç (opsiyonel)</label>
-                <input
-                  type="number"
-                  value={odometerValue}
-                  onChange={(e) => setOdometerValue(e.target.value)}
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] font-mono text-xs rounded-md p-2.5 focus:outline-none focus:border-[#ffdca1]"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] font-mono text-[#d5c4ab] block mb-1">Sonraki Tarih (opsiyonel)</label>
-                <input
-                  type="date"
-                  value={nextDueDate}
-                  onChange={(e) => setNextDueDate(e.target.value)}
-                  className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2.5 focus:outline-none focus:border-[#ffdca1]"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end space-x-3 pt-1">
-              <button type="button" onClick={() => setIsFormOpen(false)} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold cursor-pointer">
-                İptal
-              </button>
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="px-5 py-2 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] hover:from-[#ffdca1] hover:to-[#ffb77f] disabled:opacity-50 text-[#412d00] rounded-md text-xs font-black cursor-pointer transition-all"
-              >
-                {isSaving ? 'Kaydediliyor...' : 'Kaydet'}
-              </button>
-            </div>
-          </form>
-        ) : (
-          <button
-            onClick={() => setIsFormOpen(true)}
-            className="w-full px-4 py-2.5 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#e5e2e1] hover:text-[#ffdca1] rounded-md text-xs font-bold transition-colors flex items-center justify-center space-x-2 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-base">add</span>
-            <span>Yeni Bakım Kaydı Ekle</span>
-          </button>
-        )}
+            </form>
+          ) : (
+            <button
+              onClick={() => setIsFormOpen(true)}
+              className="w-full px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface hover:text-primary rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Yeni Bakım Kaydı Ekle</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
