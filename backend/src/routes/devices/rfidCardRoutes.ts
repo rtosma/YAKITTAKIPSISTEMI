@@ -93,7 +93,7 @@ router.get(
   '/rfid-cards/denylist',
   authenticateJWT,
   authorizeRoles(...RFID_CARD_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const denylist = await getRfidDenylist();
     res.json({ success: true, totalCount: denylist.length, data: denylist });
   })
@@ -111,7 +111,7 @@ router.get(
   '/rfid-cards/denylist-deployment-status',
   authenticateJWT,
   authorizeRoles(...RFID_CARD_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const status = await getRfidDenylistDeploymentStatus();
     const staleCount = status.filter((s) => s.status === 'DAĞITIM_BEKLIYOR').length;
     res.json({ success: true, totalCount: status.length, staleCount, data: status });

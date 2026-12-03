@@ -238,6 +238,9 @@ jobs:
       - name: Run RES-902 Exception Filter & Logging Tests
         run: cd backend && npx tsx test/test_res902.ts
 
+      - name: Run OPS-1102 CI Pipeline Structure Tests
+        run: cd backend && npx tsx test/test_ops1102.ts
+
       - name: Run OPS-1101 Graceful Shutdown Tests
         run: cd backend && npx tsx test/test_ops1101.ts
         env:
@@ -902,6 +905,16 @@ jobs:
         env:
           MQTT_URL_TEST: mqtt://localhost:1883
         run: cd backend && npx tsx test/test_iot306_firmware_rollout.ts
+
+      - name: Run IOT-301.3 Worker-Thread Payload Validation Tests (MQTT)
+        env:
+          MQTT_URL_TEST: mqtt://localhost:1883
+        run: cd backend && npx tsx test/test_iot301_3_worker_payload_validation.ts
+
+      - name: Run BILL-1704 Usage Metering Tests (MQTT)
+        env:
+          MQTT_URL_TEST: mqtt://localhost:1883
+        run: cd backend && npx tsx test/test_bill1704_usage_metering.ts
 
       # FW-1307/FW-1314 — gerçek firmware (ESP32 QEMU, emüle Ethernet) bu işte ayakta olan
       # backend'e gerçek HMAC istekleriyle bağlanır: kart → yetki → akış → finalize, ikmal

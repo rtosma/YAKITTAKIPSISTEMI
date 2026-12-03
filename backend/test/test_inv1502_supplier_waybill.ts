@@ -306,7 +306,6 @@ async function run() {
     );
 
     // === Test 17 (regresyon): waybillId OLMADAN eski/serbest-metin yol hâlâ çalışır (FUEL-408 geriye uyumluluk) ===
-    const legacyIntake = await q(`SELECT current_level_liters FROM tanks WHERE id = $1`, [tank1Id]);
     const legacy = await call('POST', `/tanks/${tank1Id}/intakes`, {
       token: owner,
       body: { supplierName: `INV1502-Serbest-Metin-${RUN}`, waybillNo: `LEGACY-${RUN}`, deliveryDate: '2026-01-16', declaredLiters: 50 }

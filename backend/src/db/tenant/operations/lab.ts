@@ -86,7 +86,7 @@ export async function getLabSample(sampleId: string): Promise<LabSampleRecord> {
   });
 }
 
-export async function cancelLabSample(sampleId: string, reason: string, byUserId: string): Promise<LabSampleRecord> {
+export async function cancelLabSample(sampleId: string, reason: string): Promise<LabSampleRecord> {
   return withTenant(async (client, tenantId) => {
     const res = await client.query('SELECT * FROM lab_samples WHERE tenant_id = $1 AND id = $2', [tenantId, sampleId]);
     if (res.rows.length === 0) throw new NotFoundError('Numune bulunamadı.', { error: 'SAMPLE_NOT_FOUND' });

@@ -20,7 +20,6 @@ import { runWithTenant } from '../src/context/tenantContext';
  * import'lardan ÖNCE ayarlamalıdır (bkz. docker run -e bayrakları).
  */
 
-const API_URL = 'http://localhost:5000/api/v1';
 const RUN = Date.now();
 const SMTP_TEST_PORT = 2525;
 
@@ -41,14 +40,6 @@ async function q(sql: string, params: any[] = []): Promise<any[]> {
   } finally {
     await c.end();
   }
-}
-
-async function login(username: string): Promise<string> {
-  await resetLoginRateLimit();
-  const res = await fetch(`${API_URL}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: '123456' }) });
-  const body = await res.json();
-  if (!body.accessToken) throw new Error(`'${username}' girişi başarısız: ${JSON.stringify(body)}`);
-  return body.accessToken;
 }
 
 interface ReceivedMail {
@@ -99,7 +90,6 @@ async function run() {
     smtp.on('error', reject);
   });
 
-  const owner = await login('camsa');
   const successUserId = `usr-notif1602-ok-${RUN}`;
   const bounceUserId = `usr-notif1602-bounce-${RUN}`;
   const noEmailUserId = `usr-notif1602-noemail-${RUN}`;

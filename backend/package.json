@@ -7,7 +7,6 @@
     "dev": "tsx watch src/bootstrap.ts",
     "start": "node dist/server.cjs",
     "build": "esbuild src/bootstrap.ts --bundle --platform=node --target=node20 --format=cjs --external:argon2 --external:pg-native --external:swagger-ui-express --external:swagger-jsdoc --external:libxml2-wasm --external:pdfkit --external:esbuild --outfile=dist/server.cjs && esbuild src/iot/payloadValidationWorker.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/payloadValidationWorker.cjs",
-    "seed": "tsx src/db/seed.ts",
     "lint": "tsc --noEmit",
     "typecheck:unit": "tsc --noEmit -p tsconfig.unit.json",
     "test": "vitest run",

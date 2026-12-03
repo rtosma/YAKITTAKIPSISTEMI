@@ -119,8 +119,7 @@ export async function createPersonnel(
     driverId?: string;
     annualLeaveEntitlementDays?: number;
     hireDate?: string;
-  },
-  byUserId: string
+  }
 ): Promise<PersonnelRecord> {
   return withTenant(async (client, tenantId) => {
     if (data.driverId) {
@@ -304,7 +303,7 @@ export async function approveLeaveRequestAsCompanyOwner(id: string, byUserId: st
   });
 }
 
-export async function rejectLeaveRequest(id: string, rejectionReason: string, byUserId: string): Promise<LeaveRequestRecord> {
+export async function rejectLeaveRequest(id: string, rejectionReason: string): Promise<LeaveRequestRecord> {
   return withTenant(async (client, tenantId) => {
     const current = await loadLeaveForTransition(client, tenantId, id);
     if (current.status !== 'TALEP_EDILDI' && current.status !== 'SAHA_ONAYLANDI') {

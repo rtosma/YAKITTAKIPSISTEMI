@@ -109,7 +109,7 @@ router.post('/usage-metering/compute-now', authenticateJWT, authorizeRoles('SUPE
  *       200:
  *         description: Firma listesi başarıyla getirildi.
  */
-router.get('/companies', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/companies', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const companies = await getAllCompanies();
   res.json({ success: true, totalCount: companies.length, data: companies });
 }));
@@ -191,7 +191,7 @@ router.patch(
  *     security:
  *       - bearerAuth: []
  */
-router.get('/admin/module-catalog', authenticateJWT, authorizeRoles('SUPER_ADMIN'), (req: AuthenticatedRequest, res: Response) => {
+router.get('/admin/module-catalog', authenticateJWT, authorizeRoles('SUPER_ADMIN'), (_req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: getModuleCatalog() });
 });
 
@@ -290,7 +290,7 @@ router.post('/admin/package-defaults/:package/reapply', authenticateJWT, authori
  *     security:
  *       - bearerAuth: []
  */
-router.post('/admin/license-expiry-sweep', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/admin/license-expiry-sweep', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const result = await runLicenseExpiryWarningSweep();
   res.json({ success: true, data: result });
 }));

@@ -42,7 +42,7 @@ async function run() {
     else console.error(`❌ [FAIL] ${name}${detail ? `\n   ${detail}` : ''}`);
   };
   // Temizlik (çevrimdışı kayıtların created_at'ı cihaz saatidir → sıra numarası = koşu başlangıç ms'inden büyük olanlar): provanın yarattığı ikmal kayıtlarını sil, tank seviyesini geri yükle (transactions tetikleyicilerine takılmamak için tek ifade).
-  const cleaned = await db.query(`DELETE FROM transactions WHERE tenant_id = 'comp-camsa' AND ((created_at >= $1 AND idempotency_key LIKE 'demo-provasi-%') OR (device_id = 'ESP32-PUMP-01' AND local_sequence_id >= $2))`, [startedAt, startedAt.getTime()]).catch((e) => ({ rowCount: -1, err: e.message }));
+  await db.query(`DELETE FROM transactions WHERE tenant_id = 'comp-camsa' AND ((created_at >= $1 AND idempotency_key LIKE 'demo-provasi-%') OR (device_id = 'ESP32-PUMP-01' AND local_sequence_id >= $2))`, [startedAt, startedAt.getTime()]).catch((e) => ({ rowCount: -1, err: e.message }));
   await db.query(`UPDATE tanks SET current_level_liters = $2 WHERE id = $1`, [TANK_ID, before.rows[0].current_level_liters]);
   await db.end();
   check('Prova betiği çıktı üretti ve başarıyla bitti', r.status === 0 && !!out, `çıkış=${r.status} ${r.stderr?.slice(0, 200) ?? ''}`);

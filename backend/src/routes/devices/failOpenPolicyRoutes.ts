@@ -50,7 +50,7 @@ router.get(
   '/policies/fail-open',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const policies = await getFailOpenPolicies();
     res.json({ success: true, totalCount: policies.length, data: policies });
   })
@@ -60,7 +60,7 @@ router.get(
   '/policies/fail-open/deployment-status',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const status = await getFailOpenPolicyDeploymentStatus();
     res.json({ success: true, totalCount: status.length, data: status });
   })
@@ -70,7 +70,7 @@ router.get(
   '/policies/fail-open/offline-ratio-alerts',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const alerts = await getOfflineDispenseRatioAlerts();
     res.json({ success: true, totalCount: alerts.length, data: alerts });
   })

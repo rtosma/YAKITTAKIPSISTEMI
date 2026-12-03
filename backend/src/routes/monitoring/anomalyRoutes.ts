@@ -74,7 +74,7 @@ router.get(
   '/ai/consumption-anomaly-reports',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const reports = await getConsumptionAnomalyReports();
     res.json({ success: true, totalCount: reports.length, data: reports });
   })
