@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { ShieldAlert, WifiOff } from 'lucide-react';
 import { ErrorState } from '../../components/ErrorState';
 import { ListSkeleton } from '../../components/ListSkeleton';
 import { useApp } from '../../context/AppContext';
@@ -15,9 +16,6 @@ import { useEmergencyStop } from './useEmergencyStop';
 import { useSiteMeterEntry } from './useSiteMeterEntry';
 import { useSiteRefuel } from './useSiteRefuel';
 
-// FE-803: rota /santiye-panel App.tsx'te <RoleRoute allow={SITE_PANEL}> ile
-// zaten sarılı; buradaki kontrol defense-in-depth (App.tsx sarmalayıcısı
-// kaldırılsa bile korunur).
 export const SiteOperatorPanel: React.FC = () => {
   const { isAuthenticated, currentUser } = useApp();
 
@@ -54,12 +52,9 @@ const SiteOperatorPanelContent: React.FC = () => {
     retryInitialDataLoad
   } = useApp();
 
-  // "Pompayı Başlat & İkmal Et" butonu POST /dispense yetkisi olmayan bir role
-  // hiç render edilmez.
   const { can } = usePermissions();
   const canDispense = can('DISPENSE_FUEL');
 
-  // TEST-1004: şantiye yöneticisi kendi şantiyesinin ikmal raporunu (REP-711, CSV) indirebilir — sunucu kapsamı JWT'deki şantiyeye zorlar.
   const handleDownloadReport = async () => {
     setReportError(null);
     try {
@@ -82,7 +77,6 @@ const SiteOperatorPanelContent: React.FC = () => {
 
   const activeSiteName = currentUser?.siteName || (selectedSiteFilter !== 'TÜMÜ' ? selectedSiteFilter : 'Gebze Ana Şantiye');
 
-  // Filter site-specific tanks & vehicles
   const siteTanks = tanks.filter(t => t.siteName === activeSiteName || selectedSiteFilter === 'TÜMÜ');
   const siteVehicles = vehicles.filter(v => v.siteName === activeSiteName || selectedSiteFilter === 'TÜMÜ');
   const siteDrivers = drivers.filter(d => d.siteName === activeSiteName || selectedSiteFilter === 'TÜMÜ');
@@ -107,9 +101,8 @@ const SiteOperatorPanelContent: React.FC = () => {
   const meter = useSiteMeterEntry(siteVehicles);
 
   return (
-    <div data-testid="site-panel" className="min-h-screen bg-[#131313] text-[#e5e2e1] flex flex-col font-sans antialiased">
-      
-      {/* Top Header */}
+    <div data-testid="site-panel" className="min-h-screen bg-surface text-on-surface flex flex-col font-sans antialiased">
+
       <SitePanelHeader
         activeSiteName={activeSiteName}
         currentUser={currentUser}
@@ -117,116 +110,104 @@ const SiteOperatorPanelContent: React.FC = () => {
         navigate={navigate}
       />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6 md:p-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-6 md:p-8 space-y-8">
         {initialLoadError ? (
           <ErrorState error={{ message: initialLoadError }} onRetry={retryInitialDataLoad} testId="site-panel-initial-load-error" />
         ) : isLoadingInitialData ? (
           <ListSkeleton rows={6} testId="site-panel-initial-load-skeleton" />
         ) : (
         <>
-        {/* FE-811 AC: "Bağlantı koptuğunda kullanıcı açıkça uyarılmalıdır."
-            FE-801'in zaten dinlediği isSocketConnected — TankStatusPage İLE
-            AYNI desen; bu panelde önceden HİÇ gösterilmiyordu. */}
-        {!isSocketConnected && (
-          <div data-testid="site-connection-lost-warning" className="bg-[#93000a]/10 border border-[#93000a]/40 rounded-xl p-3.5 flex items-center gap-2.5 text-xs font-bold text-[#ffb4ab]">
-            <span className="material-symbols-outlined text-lg">wifi_off</span>
-            <span>Bağlantı yenileniyor — tank/pompa verileri ESKİ (doğrulanmamış) olabilir.</span>
-          </div>
-        )}
+          {!isSocketConnected && (
+            <div data-testid="site-connection-lost-warning" className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 flex items-center gap-3 text-xs font-bold text-red-500 uppercase tracking-wider">
+              <WifiOff className="w-5 h-5 shrink-0" />
+              <span>Bağlantı yenileniyor — tank/pompa verileri ESKİ (doğrulanmamış) olabilir.</span>
+            </div>
+          )}
 
-        {/* FE-811 AC: "Acil durdurma onay gerektirmeli ve audit'lenmelidir." */}
-        {siteEmergencyStatus?.isStopped && (
-          <div data-testid="site-emergency-stopped-banner" className="bg-[#93000a]/15 border border-[#93000a]/50 rounded-xl p-4 flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center space-x-2.5 text-[#ffb4ab]">
-              <span className="material-symbols-outlined text-xl">dangerous</span>
-              <span className="text-xs font-bold">ŞANTİYE ACİL DURDURULDU — {siteEmergencyStatus.blockedDeviceCount} cihaz bloke.</span>
-            </div>
-            <button
-              data-testid="site-emergency-resume"
-              onClick={handleResume}
-              disabled={isStopActionBusy}
-              className="px-4 py-2 bg-[#a1e8a2] hover:bg-[#bbf4bd] text-[#0d3811] font-black text-xs rounded-xl cursor-pointer disabled:opacity-50"
-            >
-              {isStopActionBusy ? 'İşleniyor...' : 'Devam Ettir'}
-            </button>
-          </div>
-        )}
-
-        {/* Notice Info Box for restricted site personnel */}
-        <div className="bg-[#1c1b1b] border border-[#353535] p-4 rounded-2xl flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-xl bg-[#ffdca1]/10 text-[#ffdca1] flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-lg">info</span>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-[#e5e2e1]">Saha İkmal & Pompa Yetkilisi Erişim Modu</p>
-              <p className="text-[11px] text-[#d5c4ab]">
-                Bu panel sadece <strong>{activeSiteName}</strong> yakıt ikmalleri ve tank takibi içindir. Genel ayarlar için Firma Yetkilisi girişi gereklidir.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            {!siteEmergencyStatus?.isStopped && (
-              <div className="text-[11px] font-mono text-[#a1e8a2] bg-[#20201f] border border-[#353535] px-3 py-1 rounded-lg flex items-center space-x-2">
-                <span className="w-2 h-2 rounded-full bg-[#a1e8a2] animate-ping"></span>
-                <span>POMPA SOLENOİD: HAZIR</span>
+          {siteEmergencyStatus?.isStopped && (
+            <div data-testid="site-emergency-stopped-banner" className="bg-red-500/15 border border-red-500/30 rounded-lg p-4 flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-3 text-red-500">
+                <ShieldAlert className="w-5 h-5 shrink-0" />
+                <span className="text-xs font-black uppercase tracking-wider">
+                  ŞANTİYE ACİL DURDURULDU — {siteEmergencyStatus.blockedDeviceCount} cihaz bloke.
+                </span>
               </div>
-            )}
-            <button
-              data-testid="site-emergency-stop-open"
-              onClick={() => setIsStopConfirmOpen(true)}
-              disabled={siteEmergencyStatus?.isStopped}
-              className="px-4 py-3.5 bg-[#93000a] hover:bg-[#b5000d] text-[#ffdad6] font-black text-xs rounded-xl flex items-center space-x-1.5 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              <span className="material-symbols-outlined text-base">emergency</span>
-              <span>ACİL DURDUR</span>
-            </button>
+              <button
+                type="button"
+                data-testid="site-emergency-resume"
+                onClick={handleResume}
+                disabled={isStopActionBusy}
+                className="min-h-[44px] px-5 py-2.5 bg-primary text-on-primary-container font-black text-xs uppercase tracking-widest rounded-lg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
+              >
+                {isStopActionBusy ? 'İşleniyor...' : 'Devam Ettir'}
+              </button>
+            </div>
+          )}
+
+          {/* Kuşak Beton SiteDashboard tarzı başlık + Acil Durdurma */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
+                {activeSiteName}
+              </h1>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="h-1 w-12 bg-primary-container" />
+                <span className="text-[10px] font-black px-2.5 py-0.5 rounded border uppercase tracking-widest bg-primary-container/10 border-primary/20 text-primary">
+                  SAHA İKMAL & POMPA TERMİNALİ
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 flex-wrap">
+              {!siteEmergencyStatus?.isStopped && (
+                <div className="flex items-center gap-2 px-3.5 py-2 bg-surface-container-low border border-outline-variant/20 rounded-lg">
+                  <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-primary">POMPA SOLENOİD: HAZIR</span>
+                </div>
+              )}
+              <button
+                type="button"
+                data-testid="site-emergency-stop-open"
+                onClick={() => setIsStopConfirmOpen(true)}
+                disabled={siteEmergencyStatus?.isStopped}
+                className="min-h-[44px] px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase tracking-widest rounded-lg flex items-center gap-2 shadow-lg shadow-red-600/20 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              >
+                <ShieldAlert className="w-4 h-4" />
+                <span>ACİL DURDUR</span>
+              </button>
+            </div>
           </div>
-        </div>
 
-        {/* Top Grid: Tank Status & Quick Refuel Activation */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Column 1 & 2: Active Site Tank Indicators */}
-          <SiteTankCards siteTanks={siteTanks} />
+          {/* Top Grid: Tank Status & Quick Refuel Activation */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <SiteTankCards siteTanks={siteTanks} />
+            <QuickRefuelForm
+              {...refuel}
+              siteVehicles={siteVehicles}
+              siteDrivers={siteDrivers}
+              calibrationMultiplier={calibrationMultiplier}
+              calculateCalibratedLiters={calculateCalibratedLiters}
+              canDispense={canDispense}
+            />
+          </div>
 
-          {/* Column 3: Quick Pump Refuel Trigger */}
-          <QuickRefuelForm
-            {...refuel}
-            siteVehicles={siteVehicles}
-            siteDrivers={siteDrivers}
-            calibrationMultiplier={calibrationMultiplier}
-            calculateCalibratedLiters={calculateCalibratedLiters}
-            canDispense={canDispense}
+          <RecentSiteTransactions
+            siteTransactions={siteTransactions}
+            activeSiteName={activeSiteName}
+            handleDownloadReport={handleDownloadReport}
+            reportError={reportError}
           />
 
-        </div>
-
-        {/* Bottom Section: Recent Refuel Transactions Log */}
-        <RecentSiteTransactions
-          siteTransactions={siteTransactions}
-          activeSiteName={activeSiteName}
-          handleDownloadReport={handleDownloadReport}
-          reportError={reportError}
-        />
-
-        {/* FE-813 — sahada tablet için büyük dokunma alanlı tekil km/motor-saat girişi. */}
-        <SiteMeterEntryCard {...meter} siteVehicles={siteVehicles} />
+          <SiteMeterEntryCard {...meter} siteVehicles={siteVehicles} />
         </>
         )}
-
       </main>
 
-      {/* Footer */}
-      <footer className="text-center text-xs text-[#d5c4ab]/60 font-mono max-w-6xl w-full mx-auto py-4 border-t border-[#353535] select-none">
-        Akıllı Şantiye Saha İkmal Terminali © 2026 — Endüstriyel IoT Otomasyonu
+      <footer className="px-8 py-6 border-t border-outline-variant/10 flex flex-col md:flex-row justify-between items-center gap-4 text-on-surface-variant text-[10px] font-bold uppercase tracking-[0.2em]">
+        <div>© 2026 SAHA YAKIT — Tüm Hakları Saklıdır.</div>
+        <div>{activeSiteName}</div>
       </footer>
 
-      {/* FE-811: Acil Durdurma Onay Diyaloğu — Teknik Not: "yanlışlıkla
-          basılmaya çok açıktır; onay diyaloğu ve 'kim durdurdu' kaydı
-          zorunludur." Gerekçe metni ZORUNLU (sunucu da reddeder, bkz.
-          emergencyStopSchema) — rastgele/dikkatsiz bir tıklama durduramaz. */}
       {isStopConfirmOpen && (
         <EmergencyStopDialog {...emergency} activeSiteName={activeSiteName} />
       )}

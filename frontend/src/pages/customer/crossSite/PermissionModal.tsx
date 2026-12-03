@@ -1,5 +1,6 @@
 import React, { Dispatch, FormEvent, SetStateAction } from 'react';
-import { Field } from '../../../components/ui/form';
+import { ShieldCheck, X } from 'lucide-react';
+import { Field, inputClass, monoInputClass } from '../../../components/ui/form';
 import { Company, Vehicle } from '../../../types';
 
 interface PermissionModalProps {
@@ -28,25 +29,30 @@ export const PermissionModal: React.FC<PermissionModalProps> = ({
   setAllowedLiters
 }) => {
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-      <div className="bg-[#1c1b1b] border border-[#353535] rounded-2xl p-6 max-w-md w-full space-y-6">
-        <div className="flex items-center justify-between border-b border-[#353535] pb-4">
-          <h3 className="text-base font-extrabold text-[#e5e2e1] uppercase tracking-wider flex items-center space-x-2">
-            <span className="material-symbols-outlined text-[#ffdca1]">add_moderator</span>
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-surface-container-low border border-outline-variant/20 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+        <div className="px-6 py-5 border-b border-outline-variant/10 bg-surface-container flex items-center justify-between">
+          <h3 className="text-lg font-black text-primary tracking-tight uppercase flex items-center gap-2.5">
+            <ShieldCheck className="w-5 h-5 text-primary" />
             <span>Çapraz Şantiye Yetkisi Ver</span>
           </h3>
-          <button onClick={() => setIsModalOpen(false)} className="text-[#d5c4ab] hover:text-[#e5e2e1]">
-            <span className="material-symbols-outlined">close</span>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(false)}
+            aria-label="Kapat"
+            className="p-2 hover:bg-surface-bright rounded-full transition-colors text-on-surface-variant cursor-pointer"
+          >
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleCreatePermission} className="space-y-4">
+        <form onSubmit={handleCreatePermission} className="p-6 space-y-4">
           <Field label="Araç Plakası">
             <select
               data-testid="crosssite-plate-select"
               value={selectedPlate}
               onChange={(e) => setSelectedPlate(e.target.value)}
-              className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+              className={inputClass}
             >
               {vehicles.map(v => (
                 <option key={v.id} value={v.plate}>{v.plate} ({v.siteName})</option>
@@ -59,7 +65,7 @@ export const PermissionModal: React.FC<PermissionModalProps> = ({
               data-testid="crosssite-target-select"
               value={targetSite}
               onChange={(e) => setTargetSite(e.target.value)}
-              className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+              className={inputClass}
             >
               {currentCompany.sites.map(s => (
                 <option key={s.id} value={s.name}>{s.name}</option>
@@ -75,23 +81,23 @@ export const PermissionModal: React.FC<PermissionModalProps> = ({
               onChange={(e) => setAllowedLiters(Number(e.target.value))}
               min={50}
               max={2000}
-              className="w-full bg-[#131313] border border-[#353535] text-[#e5e2e1] font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-[#ffdca1]"
+              className={monoInputClass}
               required
             />
           </Field>
 
-          <div className="pt-4 border-t border-[#353535] flex items-center justify-end space-x-3">
+          <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2.5 bg-[#20201f] text-[#d5c4ab] rounded-xl text-xs font-bold"
+              className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
             >
               İptal
             </button>
             <button
               type="submit"
               data-testid="crosssite-save"
-              className="px-5 py-2.5 bg-[#ffdca1] text-[#412d00] rounded-xl text-xs font-black"
+              className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer"
             >
               Yetkiyi Oluştur
             </button>

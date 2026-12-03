@@ -25,33 +25,33 @@ export const AlarmFiltersBar: React.FC<AlarmFiltersBarProps> = ({
   setIncludeResolved
 }) => {
   return (
-    <div className="bg-[#1c1b1b] border border-[#514532]/25 p-4 rounded-xl">
+    <div className="bg-surface-container-low border border-outline-variant/10 p-5 rounded-xl">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
-          <label className="text-[10px] font-mono font-bold text-[#d5c4ab] uppercase block mb-1">Şiddet</label>
-          <select data-testid="filter-severity" value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)} className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2 focus:outline-none focus:border-[#ffdca1]">
-            <option value="TÜMÜ">Tümü</option>
-            <option value="CRITICAL">Kritik</option>
-            <option value="WARNING">Uyarı</option>
-            <option value="INFO">Bilgi</option>
+          <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">Şiddet</label>
+          <select data-testid="filter-severity" value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)} className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all">
+            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">Tümü</option>
+            <option value="CRITICAL" className="bg-surface-container-low text-on-surface">Kritik</option>
+            <option value="WARNING" className="bg-surface-container-low text-on-surface">Uyarı</option>
+            <option value="INFO" className="bg-surface-container-low text-on-surface">Bilgi</option>
           </select>
         </div>
         <div>
-          <label className="text-[10px] font-mono font-bold text-[#d5c4ab] uppercase block mb-1">Durum</label>
-          <select data-testid="filter-status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2 focus:outline-none focus:border-[#ffdca1]">
-            <option value="TÜMÜ">Tümü</option>
-            {Object.entries(ALARM_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">Durum</label>
+          <select data-testid="filter-status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all">
+            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">Tümü</option>
+            {Object.entries(ALARM_STATUS_LABELS).map(([k, v]) => <option key={k} value={k} className="bg-surface-container-low text-on-surface">{v}</option>)}
           </select>
         </div>
         <div>
-          <label className="text-[10px] font-mono font-bold text-[#d5c4ab] uppercase block mb-1">Şantiye</label>
-          <select data-testid="filter-site" value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} className="w-full bg-[#0e0e0e] border border-[#514532]/30 text-[#e5e2e1] text-xs rounded-md p-2 focus:outline-none focus:border-[#ffdca1]">
-            {siteOptions.map(s => <option key={s} value={s}>{s}</option>)}
+          <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">Şantiye</label>
+          <select data-testid="filter-site" value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all">
+            {siteOptions.map(s => <option key={s} value={s} className="bg-surface-container-low text-on-surface">{s}</option>)}
           </select>
         </div>
         <div className="flex items-end">
-          <label className="flex items-center gap-2 text-xs text-[#d5c4ab] cursor-pointer">
-            <input type="checkbox" data-testid="filter-include-resolved" checked={includeResolved} onChange={(e) => setIncludeResolved(e.target.checked)} className="cursor-pointer" />
+          <label className="flex items-center gap-2 text-xs text-on-surface-variant hover:text-on-surface pb-2 transition-colors cursor-pointer">
+            <input type="checkbox" data-testid="filter-include-resolved" checked={includeResolved} onChange={(e) => setIncludeResolved(e.target.checked)} className="cursor-pointer accent-primary-container" />
             <span>Çözülenleri de göster</span>
           </label>
         </div>

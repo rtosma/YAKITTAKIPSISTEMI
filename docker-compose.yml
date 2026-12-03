@@ -8,7 +8,9 @@ services:
   # PostgreSQL 16 Database
   # --------------------------------------------------------------------------
   postgres:
-    image: postgres:16-alpine
+    build:
+      context: ./backend/src/db
+      dockerfile: ../../../docker/postgres/Dockerfile
     container_name: yakittakip_postgres
     restart: unless-stopped
     environment:
@@ -19,16 +21,6 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # Auto-initialize schema on first startup
-      - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      # OPS-1103 AC: "Migration ve seed otomatik çalışmalıdır" — önceden
-      # yalnızca şema otomatik uygulanıyordu, demo giriş bilgilerini
-      # (kullanıcılar/firmalar/araçlar) içeren seed_mock_data.sql'i yeni bir
-      # geliştirici İLK `docker compose up`'tan sonra ELLE (docker exec ile)
-      # çalıştırmak zorundaydı — bu olmadan sisteme giriş yapacak hiçbir
-      # kullanıcı yoktu. docker-entrypoint-initdb.d dosyaları ADI SIRASINA
-      # göre çalıştırır, bu yüzden 02- öneki şemadan SONRA çalışmasını garanti eder.
-      - ./backend/src/db/seed_mock_data.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
     healthcheck:
       # -h 127.0.0.1: ilk kurulumda imaj initdb.d betiklerini YALNIZCA unix
       # soketinden dinleyen geçici bir sunucuyla çalıştırır; soket üzerinden

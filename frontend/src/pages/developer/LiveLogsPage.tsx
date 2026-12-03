@@ -30,34 +30,41 @@ export const LiveLogsPage: React.FC = () => {
   }, [filteredLogs]);
 
   return (
-    <div className="space-y-6">
-      
+    <div className="space-y-8">
+
       {/* Header */}
-      <div className="bg-[#1c1b1b] border border-[#353535] p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span className="text-[10px] font-mono text-[#ffb77f] font-bold uppercase tracking-widest">
+          <span className="text-[10px] font-mono text-secondary font-black uppercase tracking-[0.2em]">
             SİSTEM TELEMETRİSİ
           </span>
-          <h2 className="text-xl font-extrabold text-[#e5e2e1] uppercase mt-0.5">
+          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase mt-0.5">
             Tam Ekran Canlı IoT Log Akışı
-          </h2>
-          <p className="text-xs text-[#d5c4ab] mt-1">
-            MQTT Broker, RFID Okuyucu ve Debimetre PUMP akış eventlerinin milisaniye detaylı log kaydı
-          </p>
+          </h1>
+          <div className="flex items-center gap-3">
+            <div className="h-1 w-12 bg-primary-container" />
+            <p className="text-xs font-medium text-on-surface-variant">
+              MQTT Broker, RFID Okuyucu ve Debimetre PUMP akış eventlerinin milisaniye detaylı log kaydı
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center gap-3 shrink-0">
           <button
+            type="button"
             onClick={() => setIsLogStreamActive(!isLogStreamActive)}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold font-mono transition-all cursor-pointer ${
-              isLogStreamActive ? 'bg-[#a1e8a2] text-[#412d00]' : 'bg-[#20201f] text-[#d5c4ab] border border-[#353535]'
+            className={`px-4 py-2.5 rounded-lg text-xs font-black font-mono uppercase tracking-wider transition-all cursor-pointer border ${
+              isLogStreamActive
+                ? 'bg-green-500/15 text-emerald-700 border-green-500/30 hover:bg-green-500/25'
+                : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-bright'
             }`}
           >
             {isLogStreamActive ? 'AKISI DURDUR' : 'AKISI BAŞLAT'}
           </button>
           <button
+            type="button"
             onClick={clearHardwareLogs}
-            className="px-4 py-2.5 bg-[#20201f] hover:bg-[#282726] border border-[#353535] text-[#d5c4ab] rounded-xl text-xs font-bold font-mono cursor-pointer"
+            className="px-4 py-2.5 bg-surface-container-low hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant rounded-lg text-xs font-bold font-mono transition-colors cursor-pointer"
           >
             Terminali Temizle
           </button>
@@ -65,26 +72,26 @@ export const LiveLogsPage: React.FC = () => {
       </div>
 
       {/* Filtreler — FE-806 Kapsam: "seviye/tenant/cihaz filtreleri" */}
-      <div className="bg-[#1c1b1b] border border-[#353535] p-4 rounded-xl flex flex-wrap items-center gap-3 font-mono text-xs">
-        <label className="flex items-center space-x-2 text-[#d5c4ab]">
+      <div className="bg-surface-container-low border border-outline-variant/10 p-4 rounded-xl flex flex-wrap items-center gap-4 font-mono text-xs">
+        <label className="flex items-center gap-2 text-on-surface-variant">
           <span>Seviye:</span>
           <select
             data-testid="log-filter-level"
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value)}
-            className="bg-[#131313] border border-[#353535] text-[#e5e2e1] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#ffdca1]"
+            className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
           >
             <option value={ALL}>{ALL}</option>
             {knownLevels.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </label>
-        <label className="flex items-center space-x-2 text-[#d5c4ab]">
+        <label className="flex items-center gap-2 text-on-surface-variant">
           <span>Cihaz:</span>
           <select
             data-testid="log-filter-device"
             value={deviceFilter}
             onChange={(e) => setDeviceFilter(e.target.value)}
-            className="bg-[#131313] border border-[#353535] text-[#e5e2e1] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#ffdca1]"
+            className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
           >
             <option value={ALL}>{ALL}</option>
             {knownDevices.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -93,19 +100,19 @@ export const LiveLogsPage: React.FC = () => {
       </div>
 
       {/* Terminal Container */}
-      <div className="bg-[#0e0e0e] border border-[#353535] rounded-2xl p-6 font-mono text-xs space-y-3 min-h-[500px] shadow-2xl">
-        <div className="pb-3 border-b border-[#353535] text-[#a1e8a2] font-bold flex justify-between">
+      <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-6 font-mono text-xs space-y-3 min-h-[500px] shadow-2xl">
+        <div className="pb-3 border-b border-outline-variant/10 text-emerald-700 font-bold flex flex-wrap items-center justify-between gap-2">
           <span>ROOT@AKILLI-SANTIYE-MQTT-BROKER:~$ tail -f /var/log/iot-telemetry.log</span>
           <span data-testid="log-count">LOG SAYISI: {filteredLogs.length} / {hardwareLogs.length} (tampon sınırı: 500)</span>
         </div>
 
         <div className="space-y-2 leading-relaxed" data-testid="log-terminal-lines">
           {filteredLogs.map(log => (
-            <div key={log.id} data-testid="log-line" className="flex items-start space-x-3 hover:bg-[#1a1a1a] p-1 rounded font-mono">
-              <span className="text-[#d5c4ab]/60">[{log.timestamp}]</span>
-              <span className="text-[#ffb77f] font-bold">[{log.deviceCode}]</span>
-              <span className="text-[#ffdca1]">[{log.tag}]</span>
-              <span className="text-[#a1e8a2] flex-1">{log.message}</span>
+            <div key={log.id} data-testid="log-line" className="flex items-start gap-3 hover:bg-surface-container/60 p-1 rounded font-mono">
+              <span className="text-on-surface-variant/60">[{log.timestamp}]</span>
+              <span className="text-secondary font-bold">[{log.deviceCode}]</span>
+              <span className="text-primary">[{log.tag}]</span>
+              <span className="text-emerald-700 flex-1">{log.message}</span>
             </div>
           ))}
           <div ref={terminalEndRef} />

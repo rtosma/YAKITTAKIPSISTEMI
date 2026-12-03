@@ -1,4 +1,5 @@
 import React, { ReactNode } from 'react';
+import { AlertTriangle, X } from 'lucide-react';
 
 interface ConfirmDialogProps {
   title: ReactNode;
@@ -11,29 +12,47 @@ interface ConfirmDialogProps {
   children: ReactNode;
 }
 
-/** Geri dönüşü önemli işlemler (silme, pasife alma) için onay penceresi. */
+/** Geri dönüşü önemli işlemler (silme, pasife alma) için onay penceresi (Tektonik Komuta teması). */
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ title, confirmLabel, onCancel, onConfirm, confirmTestId, warning, children }) => (
-  <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div className="bg-[#1c1b1b] border border-[#514532]/30 rounded-xl p-6 max-w-sm w-full space-y-4 text-center">
-      <div className="w-12 h-12 bg-[#93000a]/20 border border-[#93000a] text-[#ffb4ab] rounded-full flex items-center justify-center mx-auto">
-        <span className="material-symbols-outlined text-2xl">warning</span>
+  <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="relative w-full max-w-md bg-surface-container-low border border-outline-variant/20 rounded-2xl shadow-2xl p-6 overflow-hidden">
+      <div className="flex items-start gap-4">
+        <div className="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center shrink-0">
+          <AlertTriangle className="w-6 h-6 text-red-500" />
+        </div>
+        <div className="flex-1 space-y-2">
+          <h3 className="text-lg font-black text-on-surface uppercase tracking-tight">{title}</h3>
+          <p className="text-sm text-on-surface-variant font-medium leading-relaxed">{children}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Kapat"
+          className="p-1 hover:bg-surface-container-high rounded-lg transition-colors text-on-surface-variant cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
-      <h3 className="text-base font-bold text-[#e5e2e1]">{title}</h3>
-      <p className="text-xs text-[#d5c4ab]">{children}</p>
-
       {warning && (
-        <div className="p-2.5 bg-[#514532]/20 border border-[#ffdca1]/30 rounded text-[11px] text-[#ffdca1] text-left">{warning}</div>
+        <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg text-xs text-amber-700 font-medium text-left">
+          {warning}
+        </div>
       )}
 
-      <div className="pt-4 flex items-center justify-center space-x-3">
-        <button onClick={onCancel} className="px-4 py-2 bg-[#20201f] text-[#d5c4ab] rounded-md text-xs font-bold">
+      <div className="mt-8 flex gap-3">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="flex-1 px-4 py-2.5 bg-surface-container-high text-on-surface text-xs font-bold rounded-lg hover:bg-surface-bright transition-all uppercase tracking-wider cursor-pointer"
+        >
           İptal
         </button>
         <button
+          type="button"
           onClick={onConfirm}
           data-testid={confirmTestId}
-          className="px-5 py-2 bg-[#93000a] hover:bg-[#b5000d] text-[#ffdad6] rounded-md text-xs font-black"
+          className="flex-1 px-4 py-2.5 bg-red-500 text-white text-xs font-bold rounded-lg hover:bg-red-600 transition-all uppercase tracking-wider shadow-lg shadow-red-500/20 cursor-pointer"
         >
           {confirmLabel}
         </button>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Download, Droplets, FileText } from 'lucide-react';
 import { formatLiters } from '../../../utils/format';
 
 interface TransactionsHeaderProps {
@@ -11,26 +12,29 @@ interface TransactionsHeaderProps {
 
 export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFilteredLiters, handleExportExcel, isExportingFormat, totalCount, handleExportReport }) => {
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-[#1c1b1b] border border-[#514532]/25 p-6 rounded-xl">
-      <div className="space-y-1">
-        <span className="text-xs font-mono font-bold text-[#ffdca1] uppercase tracking-widest block">
+    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+      <div>
+        <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] block mb-1">
           DEBİMETRE TELEMETRİ KAYITLARI
         </span>
-        <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-tight">
+        <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
           YAKIT HAREKETLERİ & İKMAL LOGLARI
         </h1>
-        <p className="text-xs text-[#d5c4ab]">
-          Pompalardan çekilen anlık yakıt litreleri, RFID kimlik doğrulamaları ve debimetre verileri.
-        </p>
+        <div className="flex items-center gap-3">
+          <div className="h-1 w-12 bg-primary-container" />
+          <p className="text-xs font-medium text-on-surface-variant">
+            Pompalardan çekilen anlık yakıt litreleri, RFID kimlik doğrulamaları ve debimetre verileri.
+          </p>
+        </div>
       </div>
 
       {/* Liters Total & Excel Export Button */}
       <div className="flex flex-wrap items-center gap-4">
-        <div className="bg-[#0e0e0e] border border-[#514532]/30 px-4 py-2.5 rounded-md flex items-center space-x-3">
-          <span className="material-symbols-outlined text-[#ffdca1] text-xl">water_drop</span>
+        <div className="bg-surface-container-low border-l-4 border-primary px-4 py-2.5 rounded-r-lg flex items-center gap-3 shadow-sm">
+          <Droplets className="w-5 h-5 text-primary shrink-0" />
           <div>
-            <span className="text-[10px] text-[#d5c4ab] font-mono block">FİLTRELENEN TOPLAM HACMİ</span>
-            <span className="text-lg font-black font-mono text-[#e5e2e1]">
+            <span className="text-[10px] text-on-surface-variant font-black uppercase tracking-[0.2em] block">FİLTRELENEN TOPLAM HACMİ</span>
+            <span className="text-lg font-black font-mono text-on-surface">
               {formatLiters(totalFilteredLiters)}
             </span>
           </div>
@@ -42,16 +46,16 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
             data-testid="export-excel"
             onClick={handleExportExcel}
             disabled={isExportingFormat !== null || totalCount === 0}
-            className="px-5 py-3 bg-gradient-to-r from-[#ffb800] to-[#ff8a00] hover:from-[#ffdca1] hover:to-[#ffb77f] text-[#412d00] font-black rounded-md text-xs flex items-center space-x-2 transition-all cursor-pointer shadow-sm disabled:opacity-50"
+            className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer disabled:opacity-50"
           >
             {isExportingFormat === 'xlsx' ? (
               <>
-                <span className="w-4 h-4 border-2 border-[#412d00] border-t-transparent rounded-full animate-spin" />
+                <span className="w-4 h-4 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
                 <span>Hazırlanıyor...</span>
               </>
             ) : (
               <>
-                <span className="material-symbols-outlined text-base">download</span>
+                <Download className="w-4 h-4" />
                 <span>Excel</span>
               </>
             )}
@@ -60,12 +64,12 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
             data-testid="export-csv"
             onClick={() => handleExportReport('csv')}
             disabled={isExportingFormat !== null || totalCount === 0}
-            className="px-4 py-3 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#e5e2e1] font-bold rounded-md text-xs flex items-center space-x-2 transition-all cursor-pointer disabled:opacity-50"
+            className="px-4 py-3 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-bold rounded-lg text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
           >
             {isExportingFormat === 'csv' ? (
-              <span className="w-4 h-4 border-2 border-[#e5e2e1] border-t-transparent rounded-full animate-spin" />
+              <span className="w-4 h-4 border-2 border-on-surface border-t-transparent rounded-full animate-spin" />
             ) : (
-              <span className="material-symbols-outlined text-base">description</span>
+              <FileText className="w-4 h-4" />
             )}
             <span>CSV</span>
           </button>
@@ -73,12 +77,12 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
             data-testid="export-pdf"
             onClick={() => handleExportReport('pdf')}
             disabled={isExportingFormat !== null || totalCount === 0}
-            className="px-4 py-3 bg-[#20201f] hover:bg-[#2a2a2a] border border-[#514532]/30 text-[#e5e2e1] font-bold rounded-md text-xs flex items-center space-x-2 transition-all cursor-pointer disabled:opacity-50"
+            className="px-4 py-3 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-bold rounded-lg text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
           >
             {isExportingFormat === 'pdf' ? (
-              <span className="w-4 h-4 border-2 border-[#e5e2e1] border-t-transparent rounded-full animate-spin" />
+              <span className="w-4 h-4 border-2 border-on-surface border-t-transparent rounded-full animate-spin" />
             ) : (
-              <span className="material-symbols-outlined text-base">picture_as_pdf</span>
+              <FileText className="w-4 h-4" />
             )}
             <span>PDF</span>
           </button>

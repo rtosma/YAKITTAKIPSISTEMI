@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const NotFoundPage: React.FC = () => {
@@ -7,38 +8,34 @@ export const NotFoundPage: React.FC = () => {
   const { isAuthenticated } = useApp();
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e5e2e1] flex flex-col items-center justify-center p-6 text-center select-none font-sans antialiased">
-      <div className="max-w-md w-full bg-[#1c1b1b] border border-[#353535] p-8 rounded-3xl shadow-2xl space-y-6">
-        
-        {/* 404 Icon & Badge */}
-        <div className="w-20 h-20 rounded-2xl bg-[#ffb4ab]/10 border border-[#ffb4ab]/30 text-[#ffb4ab] flex items-center justify-center mx-auto shadow-inner">
-          <span className="material-symbols-outlined text-4xl">error_med</span>
+    <main className="min-h-screen bg-surface text-on-surface flex flex-col items-center justify-center p-6 text-center select-none font-sans antialiased relative overflow-hidden">
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-50" />
+      <div className="max-w-md w-full bg-surface-container-low border border-outline-variant/20 p-8 rounded-2xl shadow-2xl space-y-6 relative z-10">
+        <div className="w-16 h-16 rounded-2xl bg-primary-container/15 border border-primary/20 text-primary flex items-center justify-center mx-auto">
+          <AlertTriangle className="w-8 h-8" />
         </div>
 
         <div className="space-y-2">
-          <span className="text-xs font-mono font-bold text-[#ffb4ab] uppercase tracking-widest bg-[#20201f] px-3 py-1 rounded-full border border-[#353535]">
+          <span className="text-[10px] font-black text-primary uppercase tracking-widest bg-primary-container/10 px-3 py-1 rounded border border-primary/20 inline-block">
             404 NOT FOUND
           </span>
-          <h1 className="text-2xl font-black text-[#e5e2e1] uppercase tracking-wider">
+          <h1 className="text-2xl font-black text-on-surface uppercase tracking-tight">
             Sayfa Bulunamadı
           </h1>
-          <p className="text-xs text-[#d5c4ab] font-medium leading-relaxed">
-            Aradığınız adres (<code className="text-[#ffdca1] font-mono bg-[#20201f] px-1.5 py-0.5 rounded">{window.location.pathname}</code>) mevcut değil veya taşınmış olabilir.
+          <p className="text-xs text-on-surface-variant font-medium leading-relaxed">
+            Aradığınız adres (<code className="text-primary font-mono bg-surface-container-lowest px-1.5 py-0.5 rounded">{window.location.pathname}</code>) mevcut değil veya taşınmış olabilir.
           </p>
         </div>
 
-        {/* Action Button */}
         <button
+          type="button"
           onClick={() => navigate(isAuthenticated ? '/panel' : '/')}
-          className="w-full py-3 bg-gradient-to-r from-[#ffdca1] to-[#ffb77f] hover:from-[#ffe8c2] hover:to-[#ffc896] text-[#412d00] font-black rounded-xl text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer flex items-center justify-center space-x-2"
+          className="w-full py-3.5 bg-primary text-on-primary-container hover:brightness-110 font-black rounded-xl text-xs uppercase tracking-widest transition-all shadow-lg shadow-primary/10 cursor-pointer flex items-center justify-center gap-2"
         >
-          <span className="material-symbols-outlined text-lg">
-            {isAuthenticated ? 'dashboard' : 'arrow_back'}
-          </span>
+          <ArrowLeft className="w-4 h-4" />
           <span>{isAuthenticated ? 'Yönetim Paneline Dön' : 'Giriş Sayfasına Dön'}</span>
         </button>
-
       </div>
-    </div>
+    </main>
   );
 };
