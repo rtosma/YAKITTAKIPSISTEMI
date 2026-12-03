@@ -122,6 +122,35 @@ groups:
           description: "Saniyede {{ $value | printf \"%.2f\" }} mesaj reddediliyor (eşik 1/sn)."
           runbook_url: "https://github.com/rtosma/YAKITTAKIPSISTEMI/blob/main/docs/runbooks/field.md#mqttrejectspike"
 
+      # FW-1307: cihazlar süresi dolmuş/adı tutmayan sertifikaya bağlanmaz — saha toptan kopar. Denetim
+      # saatlik (services/brokerTlsService.ts); -1 = ölçülmüyor (DEVICE_MQTT_URL mqtts değil), uyarı yok.
+      - alert: BrokerTlsCertExpiring
+        expr: min(yakit_tls_cert_expiry_seconds{kind="mqtt"} >= 0) < 30 * 86400
+        for: 1h
+        labels: { severity: warning, domain: field }
+        annotations:
+          summary: "MQTT broker TLS sertifikası 30 günden az sürede bitiyor"
+          description: "Zincirdeki en erken sertifikanın bitmesine {{ $value | humanizeDuration }} var; bittiğinde cihazlar MQTT'ye bağlanamaz."
+          runbook_url: "https://github.com/rtosma/YAKITTAKIPSISTEMI/blob/main/docs/runbooks/field.md#brokertlscertexpiring"
+
+      - alert: BrokerTlsCertExpiring
+        expr: min(yakit_tls_cert_expiry_seconds{kind="mqtt"} >= 0) < 7 * 86400
+        for: 10m
+        labels: { severity: critical, domain: field }
+        annotations:
+          summary: "MQTT broker TLS sertifikası 7 günden az sürede bitiyor"
+          description: "Zincirdeki en erken sertifikanın bitmesine {{ $value | humanizeDuration }} var; bittiğinde cihazlar MQTT'ye bağlanamaz."
+          runbook_url: "https://github.com/rtosma/YAKITTAKIPSISTEMI/blob/main/docs/runbooks/field.md#brokertlscertexpiring"
+
+      - alert: BrokerTlsCertInvalid
+        expr: max(yakit_tls_cert_valid{kind="mqtt"}) == 0
+        for: 5m
+        labels: { severity: critical, domain: field }
+        annotations:
+          summary: "MQTT broker TLS sertifikası doğrulanamıyor — cihazlar bağlanamaz"
+          description: "Cihazların bağlandığı adreste zincir ya da ad doğrulanmadı (süresi dolmuş, yanlış ad, eksik ara sertifika ya da broker erişilemez)."
+          runbook_url: "https://github.com/rtosma/YAKITTAKIPSISTEMI/blob/main/docs/runbooks/field.md#brokertlscertinvalid"
+
       - alert: MqttProcessingErrors
         expr: sum(rate(yakit_mqtt_processing_errors_total[5m])) > 0.1
         for: 10m

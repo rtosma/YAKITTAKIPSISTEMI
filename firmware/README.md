@@ -14,9 +14,9 @@ ESP-IDF v5.3, hedef **ESP32** (4 MB flash, ör. ESP32-WROOM-32). Sunucuyla sözl
 | FW-1313 watchdog | ✅ ana döngü TWDT'ye bağlı (5 sn → panik → reset) |
 | FUEL-401 cihaz akışı (kart → yetki → heartbeat → finalize) | ✅ QEMU'da gerçek backend'e karşı uçtan uca test ediliyor |
 | FW-1307 HMAC imzalı HTTPS istemcisi (CA paketiyle sertifika doğrulama) | ✅ |
-| FW-1307 MQTT: komut kanalı (`FORCE_CUTOFF`, `SET_K_FACTOR`, `TIME_SYNC`), presence + LWT, IOT-305 ack | ✅ QEMU'da gerçek backend + broker ile uçtan uca. Sertifika süre uyarısı sonraki adım |
+| FW-1307 MQTT: komut kanalı (`FORCE_CUTOFF`, `SET_K_FACTOR`, `TIME_SYNC`), presence + LWT, IOT-305 ack, TLS | ✅ QEMU'da gerçek backend + EMQX ile uçtan uca, `mqtts://` (gömülü test CA'sı) ve sahte broker reddi; sertifika süre uyarısı sunucuda. Gerçek kartta ve herkese açık CA'lı sunucuda denenecek |
 | FW-1306 WiFi istasyon + yeniden bağlanma (≤ 30 sn) | ✅ — GSM/PPPoS sonraki adım |
-| FW-1312 saat: SNTP + sunucu `Date`/`serverTime` | ✅ — DS3231 RTC sonraki adım |
+| FW-1312 saat: SNTP + sunucu `Date`/`serverTime` + pilli DS3231 RTC | ✅ çekirdek ve sürücü; QEMU'da taklit RTC'yle uçtan uca (ağsız doğru açılış, pil bitmiş, kayma, yanıtsız modül). Gerçek modülde ve 1 saat güç kesip denenecek |
 | FW-1309 çevrimdışı kuyruk + sync-batch | ✅ QEMU'da gerçek backend ile uçtan uca (güç kesintisi dahil); %90 dolulukta ekran + buzzer uyarısı |
 | FW-1310 sınırlı çevrimdışı ikmal (politika, whitelist, denylist) | ✅ QEMU'da uçtan uca; ret sebepleri Türkçe ekranda |
 | FW-1316 ekran + buzzer | ✅ çekirdek, SSD1306/SH1106 ve buzzer sürücüsü. Gerçek ekranda görüntü ve güneş altında okunabilirlik testi bekliyor |
@@ -78,7 +78,7 @@ Firmware, `sdkconfig.qemu` ile (emüle Ethernet, geliştirme konsolu, yerel düz
   - Portaldan kalibrasyon → cihaz uygular → HTTP ACK → sunucuda `ONAYLANDI`; yeni K yeniden başlatmada korunur.
   - İkmal sürerken gelen kalibrasyon `NACK` (`DISPENSE_IN_PROGRESS`) ile reddedilir.
   - Broker'dan gelen `FORCE_CUTOFF` röleyi keser, IOT-305 ack'i yayınlanır ve ikmal kaydedilir.
-- **Çevrimdışı ikmal** ve **akışmetre arızası:** ağ ve güç kesintileriyle (aşağıdaki bölümler).
+- **Çevrimdışı ikmal**, **akışmetre arızası** ve **pilli RTC:** ağ ve güç kesintileriyle (aşağıdaki bölümler). QEMU'da DS3231 olmadığından test düzeneği RTC'nin değerini her açılıştan önce imaja yazar (`CONFIG_YT_RTC_SIM`; imaj `/fw/…` ise `FW_E2E_FW_DIR`).
 - **OTA** (`FW_E2E_OTA_DIR` de verilince): gerçek dağıtım başlatılır; imajlar `test/qemu/make_ota_images.sh` ile üretilir.
 
 CI'da `auth-integration-test` işinin son adımında koşar; o adım EMQX 5.8.0'ı başlatıp backend'i MQTT ile yeniden başlatır. Yerelde backend 5000 portunda ayaktayken:
@@ -96,7 +96,7 @@ cd backend && FW_E2E_FLASH=/fw/fw-e2e.bin \
   npx tsx test/test_fw_qemu_e2e.ts
 ```
 
-Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`, `akis <litre> <L/dk>` (yalnızca röle açıkken akar), `kacak <litre> <L/dk>` (röleden bağımsız), `kurulum` (servis düğmesi), `durum`.
+Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`, `akis <litre> <L/dk>` (yalnızca röle açıkken akar), `kacak <litre> <L/dk>` (röleden bağımsız), `kurulum` (servis düğmesi), `durum` (saat kaynağı ve değeri dahil).
 
 ## Saha yapılandırması (NVS)
 
@@ -111,6 +111,14 @@ Konsol komutları (`CONFIG_YT_DEV_CONSOLE`, yalnızca geliştirme): `kart <uid>`
 | `yt_cfg` / `tenant_id`, `site_id` | Topic'teki kiracı ve şantiye (`telemetry/v1/{tenant}/{site}/pump/{cihaz}/status`). Kiracı, cihazın sunucudaki kaydıyla **aynı** olmalı, yoksa sunucu paketleri düşürür |
 
 Bu değerleri sahada **kurulum portalı** yazar (aşağıda). Test için hazır NVS imajı: `test/qemu/make_e2e_image.sh` (0xE000). Yapılandırma eksikse cihaz sunucuya bağlanmaz, kart kabul etmez ve ekranda "Kurulum gerekli" yazar.
+
+## TLS (FW-1307)
+
+- Sunucu (`https://`), broker (`mqtts://`) ve OTA indirmesi sertifika zinciri **ve adı** doğrulanarak yapılır; kapatma seçeneği yoktur. Düz adresler yalnızca `CONFIG_YT_DEV_ALLOW_PLAINTEXT` ile (QEMU/geliştirme).
+- **Kök:** varsayılan ESP-IDF kök paketi (herkese açık CA'lar, ör. Let's Encrypt). Kurum içi CA kullanılacaksa derlemede gömülür: `idf.py -D YT_TLS_CA_FILE=/yol/ca.pem build`. O zaman **yalnızca** bu CA'ya güvenilir (OTA imajları da bu CA'lı sunucudan indirilmeli). Değer CMake önbelleğinde kalır: kaldırmak için `-D YT_TLS_CA_FILE=`. Açılış log'u hangisinin kullanıldığını yazar (`TLS kökü: …`).
+- Doğrulanamayan broker: `broker sertifikası DOĞRULANAMADI (bayraklar 0x…) — bağlanılmadı`; MQTT kimliği gönderilmez. Cihaz 5 sn'de bir yeniden dener.
+- **Süre:** sunucu tarafı broker sertifikasını saatlik denetler ve 30/7 gün kala uyarır (docs/ENVIRONMENTS.md §10). Gömülü kurum CA'sının süresi dolarsa cihazlar yalnızca USB ile kurtarılır: CA'yı uzun ömürlü seçin.
+- TLS el sıkışması belleği nedeniyle HTTPS istekleri sıralıdır; MQTT bağlantısı sürekli açıktır, OTA indirmesi sırasında başka HTTPS isteği açılmaz.
 
 ## Kurulum portalı (FW-1317)
 
@@ -168,6 +176,22 @@ Ağ yoksa ya da yetki isteği ağ hatası, 5xx veya 429 alırsa karar sırası (
 - Akış bir kez başladıktan sonra durursa bu olağan bitiştir (20 sn). Yani ikmal ortasında kopan kabloda en fazla 20 sn ölçülmeyen akış olabilir; bunu sunucudaki tank seviyesi karşılaştırması (AI-501) yakalar.
 - Olaylar `POST /telemetry/device-fault` ile hemen bildirilir. Bildirilemeyenler NVS'te bekler: ağı ya da gücü kesmek izi silmez. Tekrar gönderimde kimlik aynıdır, sunucu iki kez saymaz.
 
+## Saat ve pilli RTC (FW-1312)
+
+İmzalı istekler (±30 sn), çevrimdışı yetki ve kuyruk kayıtlarının zaman damgası güvenilir saat ister. ESP32'nin kendi saati güç kesilince sıfırlanır; bu yüzden I2C hattına pilli bir **DS3231** (adres 0x68, CR2032) bağlanır. Kararlar `components/yt_core/yt_rtc.c`'de (saf mantık, host testli), I2C ve zamanlama `main/app_clock.c`'dedir. Tüm zamanlar UTC'dir.
+
+| Durum | Ne olur | Sunucuda |
+|---|---|---|
+| RTC sağlam | Saat açılışta RTC'den kurulur: ağ yokken de imza, çevrimdışı yetki ve zaman damgası çalışır. Ağ gelince doğrulanır | — |
+| Pil bitmiş/çıkarılmış (OSF), değer bozuk ya da akla aykırı (derleme zamanının veya ağın son doğruladığı zamanın gerisinde) | Saat ağ gelene kadar **güvenilmez**: sahte zaman yazılmaz, çevrimdışı yetki verilmez (`CLOCK_UNTRUSTED`). Ağ gelince RTC onarılır | `DEVICE_CLOCK_FAULT`, WARNING |
+| Ağ saatine göre kristal toleransından (5 ppm × son ayardan geçen süre + 2 sn) fazla kaymış | Saat ağdan düzeltilir, RTC yeniden yazılır. O arada tutulan çevrimdışı kayıtların saati şüphelidir | `DEVICE_CLOCK_FAULT`, WARNING, kayma ms olarak |
+| Modül yanıt vermiyor | Saat yalnızca ağdan | `DEVICE_CLOCK_FAULT`, WARNING |
+
+- Ağ saati SNTP'den (`YT_NTP_SERVER`) ya da sunucu yanıtlarının `Date` başlığından gelir; sapma 2 sn'yi aşarsa sistem saati düzeltilir. RTC ağ saatiyle 10 dakikada bir karşılaştırılır ve fark ≥ 1 sn ise **saniye sınırında** yeniden yazılır (DS3231'de saniye yazılınca alt sayaç sıfırlanır).
+- Yazarken osilatörün pilde de çalışması (`EOSC = 0`) sağlanır ve `OSF` temizlenir. Ağın son doğruladığı zaman NVS'te tutulur (en çok saatte bir yazılır); RTC bunun gerisinde bir zaman gösterirse kabul edilmez.
+- Aynı arıza bir açılışta bir kez bildirilir; bildirilemeyen NVS'te bekler (FW-1315 ile aynı yol).
+- `YT_RTC_ENABLE` kapatılırsa cihaz güç kesintisinden sonra ağ gelene kadar saatsiz açılır (eski davranış).
+
 ## Güvenli OTA (FW-1311)
 
 Sözleşme ve sebep kodları: rehber §9.5. Kararlar `components/yt_core/yt_ota.c`'de (saf mantık), indirme ve yuva işlemleri `main/app_ota.c`'dedir.
@@ -216,7 +240,7 @@ Gizli anahtar depoda, sunucuda ve CI'da **tutulmaz**; çevrimdışı saklanır v
 | Servis (kurulum) düğmesi | 0 | GND'ye basılır. Varsayılan geliştirme kartının BOOT düğmesidir; kabinde erişimi kısıtlı bir düğme bağlayın (`YT_PIN_SETUP_BUTTON`) |
 | Buzzer (pasif, PWM) | 25 | `YT_PIN_BUZZER`, −1 = yok |
 | Güç kesintisi erken uyarısı | — | Opsiyonel (`menuconfig`). LOW = besleme düşüyor, aşağıya bakın |
-| PN532 RFID ve ekran — I2C SDA / SCL | 21 / 22 | Modül I2C moduna alınmalı (SEL0=1, SEL1=0); 4,7 kΩ harici pull-up önerilir |
+| PN532 RFID, ekran ve DS3231 RTC — I2C SDA / SCL | 21 / 22 | Modül I2C moduna alınmalı (SEL0=1, SEL1=0); 4,7 kΩ harici pull-up önerilir |
 
 Varsayılan K-faktörü 450 pals/L'dir (eski saha prototipindeki değer). Gerçek değer uzaktan kalibrasyonla (rehber §5) gelir.
 

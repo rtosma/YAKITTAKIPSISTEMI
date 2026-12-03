@@ -6,6 +6,8 @@
 #   MQTT_USERNAME / MQTT_PASSWORD  backend'in kimliği (zorunlu). Bütün konulara yetkilidir;
 #                                  CİHAZLARA VERİLMEZ.
 #   MQTT_AUTH_URL                  backend'in cihaz kimlik doğrulama ucu (boşsa cihazlar bağlanamaz)
+#   /opt/emqx/etc/yt-tls/{cert,key}.pem   varsa 8883'te TLS açılır (FW-1307); yoksa TLS dinleyicisi
+#                                  KAPALI kalır — imajın örnek sertifikası hiçbir zaman sunulmaz
 #
 # Cihazlar (IOT-304): kullanıcı adı = deviceId, parola cihazın secret'ından türetilir. EMQX her
 # bağlantıda backend'e sorar; backend o cihazın yalnızca kendi konularına izin veren kuralları döner
@@ -57,5 +59,24 @@ if [ -n "$MQTT_AUTH_URL" ]; then
   export EMQX_AUTHENTICATION__2__BODY='{username="${username}",password="${password}",clientid="${clientid}"}'
   export EMQX_AUTHENTICATION__2__REQUEST_TIMEOUT=5s
 fi
+
+# TLS (FW-1307): cihazlar yalnızca mqtts:// kullanır. cert.pem = sunucu sertifikası + ara sertifikalar
+# (Let's Encrypt'te fullchain.pem), key.pem = özel anahtar; emqx kullanıcısının (uid 1000) okuyabilmesi
+# gerekir. Yenilemeden sonra: emqx ctl listeners restart ssl:default (docs/ENVIRONMENTS.md).
+tls=/opt/emqx/etc/yt-tls
+if [ -r "$tls/cert.pem" ] && [ -r "$tls/key.pem" ] && [ -s "$tls/cert.pem" ] && [ -s "$tls/key.pem" ]; then
+  export EMQX_LISTENERS__SSL__DEFAULT__ENABLE=true
+  export EMQX_LISTENERS__SSL__DEFAULT__BIND=0.0.0.0:8883
+  export EMQX_LISTENERS__SSL__DEFAULT__SSL_OPTIONS__CERTFILE="$tls/cert.pem"
+  export EMQX_LISTENERS__SSL__DEFAULT__SSL_OPTIONS__KEYFILE="$tls/key.pem"
+  export EMQX_LISTENERS__SSL__DEFAULT__SSL_OPTIONS__VERIFY=verify_none     # istemci sertifikası yok: kimlik §3.1
+  export EMQX_LISTENERS__SSL__DEFAULT__SSL_OPTIONS__VERSIONS='["tlsv1.3","tlsv1.2"]'
+  echo "TLS: 8883 açık ($tls/cert.pem)"
+else
+  [ -e "$tls/cert.pem" ] && echo "UYARI: $tls/cert.pem var ama okunamıyor ya da boş — TLS KAPALI" >&2
+  export EMQX_LISTENERS__SSL__DEFAULT__ENABLE=false
+fi
+# Şifreli WebSocket dinleyicisi de imajın örnek sertifikasını kullanır: kapalı.
+export EMQX_LISTENERS__WSS__DEFAULT__ENABLE=false
 
 exec /usr/bin/docker-entrypoint.sh "$@"

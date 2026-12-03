@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "app_clock.h"
 #include "app_console.h"
 #include "app_fault.h"
 #include "app_link.h"
@@ -773,11 +774,11 @@ static void on_state_change(yt_session_state_t from, int64_t t)
     }
 }
 
-/* RFID okuyucu ve ekran aynı I2C hattında. Kurulamazsa ikisi de çalışmaz, gerisi etkilenmez. */
+/* RFID okuyucu, ekran ve RTC aynı I2C hattında. Kurulamazsa üçü de çalışmaz, gerisi etkilenmez. */
 static i2c_master_bus_handle_t i2c_bus(void)
 {
     i2c_master_bus_handle_t bus = NULL;
-#if CONFIG_YT_RFID_ENABLE || CONFIG_YT_DISPLAY_ENABLE
+#if CONFIG_YT_RFID_ENABLE || CONFIG_YT_DISPLAY_ENABLE || CONFIG_YT_RTC_ENABLE
     i2c_master_bus_config_t bc = {
         .i2c_port = -1, /* boş port seç */
         .sda_io_num = CONFIG_YT_PIN_I2C_SDA,
@@ -827,6 +828,8 @@ void app_main(void)
     /* 4) Kalıcı durum: K-faktörü, totalizatör, yarım kalmış oturum. */
     store_restore(now_ms());
     app_fault_init();
+    /* FW-1312: pilli RTC'den saat — bağlantı başlamadan, ilk imzalı istekten ve çevrimdışı kararlardan önce. */
+    app_clock_init(bus, now_ms());
     app_ota_init(before_restart);
 #if YT_TEST_CRASH_ON_BOOT
 #if !CONFIG_YT_DEV_CONSOLE
@@ -917,6 +920,7 @@ void app_main(void)
 
         app_ota_update(session_busy() || s_cal.pending || pulses > 0, s_store_ok && s_meter_ok, t);
         drive_link(t);
+        app_clock_update(t);
         drive_offline_session(t);
         yt_session_tick(&s_session, yt_flow_session_liters(&s_flow), pulses > 0, t);
         /* Röle, palslerin sayıldığı turdaki haliyle: bu turun kararı bir sonraki turda etkir. */
@@ -959,11 +963,16 @@ void app_main(void)
 
 #if CONFIG_YT_DEV_CONSOLE
         if (app_console_status_requested()) {
-            ESP_LOGI(TAG, "durum: %s, totalizatör %.3f L, ikmal %.3f L, debi %.1f L/dk, röle %s, ağ %s, saat %s, kuyruk %u",
+            /* Saat kaynağı ve değeri: test düzeneği cihaz saatini kendi saatiyle karşılaştırır (FW-1312). */
+            static const char *const src[] = { [YT_TIME_NONE] = "yok", [YT_TIME_RTC] = "RTC", [YT_TIME_NETWORK] = "ağ" };
+            char now_iso[32] = "-";
+            if (yt_time_now_ms() > 0) yt_api_format_iso8601(yt_time_now_ms(), now_iso, sizeof now_iso);
+            ESP_LOGI(TAG,
+                     "durum: %s, totalizatör %.3f L, ikmal %.3f L, debi %.1f L/dk, röle %s, ağ %s, saat %s (%s, %s), kuyruk %u",
                      yt_session_state_name(s_session.state), yt_flow_totalizer_liters(&s_flow),
                      yt_flow_session_liters(&s_flow), yt_flow_rate_lpm(&s_flow, t), yt_relay_is_on() ? "AÇIK" : "KAPALI",
-                     yt_net_is_up() ? "var" : "yok", yt_time_trusted() ? "eşit" : "eşit değil",
-                     (unsigned)app_offline_pending());
+                     yt_net_is_up() ? "var" : "yok", yt_time_trusted() ? "eşit" : "eşit değil", src[yt_time_source()],
+                     now_iso, (unsigned)app_offline_pending());
         }
 #endif
 

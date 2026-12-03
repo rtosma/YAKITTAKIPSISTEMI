@@ -77,8 +77,12 @@ services:
     container_name: yakittakip_emqx
     restart: unless-stopped
     ports:
-      - "1883:1883"     # MQTT/TCP
-      - "8083:8083"     # MQTT/WebSocket
+      # FW-1307: cihazlar yalnızca TLS ile (8883; sertifika MQTT_TLS_DIR'den, yoksa dinleyici kapalı).
+      # Düz 1883 ve WebSocket yalnızca sunucunun kendisinden (backend compose ağından bağlanır; parola ve
+      # komutlar düz metin gitmesin). Yerel ağdaki geliştirme kartı için: MQTT_PLAIN_BIND=0.0.0.0
+      - "${MQTT_PLAIN_BIND:-127.0.0.1}:1883:1883"
+      - "8883:8883"
+      - "127.0.0.1:8083:8083"
       # Yönetim paneli yalnızca sunucunun kendisinden: buradan her konuya yayın yapılabilir, cihaz
       # başına yetki anlamsızlaşırdı (uzaktan erişim için SSH tüneli).
       - "127.0.0.1:18083:18083"   # Dashboard
@@ -108,6 +112,8 @@ services:
       retries: 5
     volumes:
       - emqxdata:/opt/emqx/data
+      # cert.pem (zincirin tamamı) + key.pem; okunabilir olmalı (emqx, uid 1000). docs/ENVIRONMENTS.md §10
+      - ${MQTT_TLS_DIR:-./docker/emqx/tls}:/opt/emqx/etc/yt-tls:ro
     networks:
       - yakit_network
 

@@ -36,7 +36,8 @@ export const OTHER_UNIT_FILES = [
   'src/utils/dateFormat.ts',
   'src/middleware/resilientRedisStore.ts',
   'src/iot/firmwareRolloutPlan.ts',
-  'src/iot/mqttIdentity.ts'
+  'src/iot/mqttIdentity.ts',
+  'src/iot/tlsInspect.ts'
 ];
 export const UNIT_SCOPE = [...ENGINE_FILES, ...OTHER_UNIT_FILES];
 

@@ -3,13 +3,27 @@ import { mqttService } from '../iot/mqttClient';
 import { getAllHardwareDevices, sweepTimedOutCalibrations, getAllTenantIds, getTenantIdsWithRunningRollouts } from '../db/adminDb';
 import { sweepTimedOutSessions } from '../services/dispenseSessionService';
 import { advanceRunningFirmwareRollouts } from '../services/firmwareRolloutService';
+import { checkBrokerTls } from '../services/brokerTlsService';
 import { broadcastToTenant } from '../socket/socketServer';
 import { runWithTenant } from '../context/tenantContext';
 import { runDeviceHealthScoreSweepForCurrentTenant } from '../db/tenantDb';
-import { DAY_MS, SECOND_MS, every, everyForEachTenant, type StopJob } from './scheduler';
+import { DAY_MS, HOUR_MS, SECOND_MS, every, everyForEachTenant, type StopJob } from './scheduler';
 
 export function startDeviceJobs(): StopJob[] {
+  // FW-1307: broker sertifikası — açılışta bir kez (yeni kurulumda hata hemen görünsün), sonra saatlik.
+  const tlsCheck = async () => {
+    try {
+      await checkBrokerTls();
+    } catch (err) {
+      logger.error({ err }, '🚨 [FW-1307] Broker TLS denetimi başarısız.');
+    }
+  };
+  const first = setTimeout(() => void tlsCheck(), 30 * SECOND_MS);
+  first.unref?.();
   return [
+    () => clearTimeout(first),
+    every(HOUR_MS, tlsCheck),
+
     // FUEL-401.3 AC: "15 saniye heartbeat gelmezse oturum düşürülmelidir." Bu
     // kontrol REQUEST-DRIVEN olamaz — cihaz tamamen çökmüşse (heartbeat isteği
     // hiç gelmiyor) hiçbir route tetiklenmez, bu yüzden sunucu periyodik olarak

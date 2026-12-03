@@ -186,6 +186,48 @@ Grafana "Reddedilen / hata" paneli 10 dk boyunca `sum(rate(yakit_mqtt_rejected_t
 ### Eskalasyon
 `tenant_mismatch` ise güvenlik sorumlusu **aynı gün**.
 
+## BrokerTlsCertExpiring
+
+### Etki
+Cihazların bağlandığı MQTT broker'ının (EMQX, 8883) TLS sertifikası 30 (uyarı) / 7 (kritik) günden az sürede bitiyor. Bittiği anda **bütün cihazlar** MQTT'ye bağlanamaz: uzaktan kesme, kalibrasyon ve firmware komutları gitmez (ikmal HTTP ile sürer).
+
+### Tanı
+1. Grafana "Broker TLS sertifikası (gün)" paneli; `yakit_tls_cert_expiry_seconds{kind="mqtt"}`.
+2. Sunucuda: `openssl s_client -connect <host>:8883 -servername <host> </dev/null 2>/dev/null | openssl x509 -noout -enddate`.
+3. Otomatik yenileme çalışıyor mu: `certbot renew --dry-run` ve yenileme sonrası kanca (docs/ENVIRONMENTS.md "MQTT TLS").
+
+### Müdahale
+- Sertifikayı yenileyin, `MQTT_TLS_DIR`'e `cert.pem` (zincir) + `key.pem` olarak koyun ve dinleyiciyi yeniden başlatın: `docker compose exec emqx emqx ctl listeners restart ssl:default`. Bağlı cihazlar kısa süre kopup yeniden bağlanır.
+- Ara sertifika (Let's Encrypt'te `fullchain.pem`) eksikse cihaz doğrulayamaz: `cert.pem` zincirin tamamı olmalı.
+
+### Doğrulama
+`yakit_tls_cert_expiry_seconds` saatlik denetimden sonra > 30 gün; `BrokerTlsCertExpiring` resolved. Hemen görmek için backend'i yeniden başlatın (açılıştan 30 sn sonra denetler).
+
+### Eskalasyon
+Kritik (< 7 gün): teknik sorumlu aynı gün.
+
+## BrokerTlsCertInvalid
+
+### Etki
+Cihazların bağlandığı adreste TLS zinciri ya da ad doğrulanamıyor: süresi dolmuş, yanlış ada verilmiş, ara sertifikası eksik sertifika, ya da broker 8883'te erişilemiyor. Cihazlar sertifikayı **atlamaz**: bu durumda hiçbiri MQTT'ye bağlanamaz.
+
+### Tanı
+1. Backend günlüğü: `{service="backend"} |~ "FW-1307"` — hata metni (ör. `certificate has expired`, `Hostname/IP does not match`, `unable to verify the first certificate`, `ECONNREFUSED`).
+2. `DEVICE_MQTT_URL` cihazların kullandığı adresle aynı mı (ad, port)?
+3. `docker compose logs emqx | grep TLS` — "TLS: 8883 açık" görünmüyorsa sertifika dosyaları okunamıyor (emqx kullanıcısı, uid 1000).
+4. Özel CA kullanılıyorsa backend'e `NODE_EXTRA_CA_CERTS` verilmiş mi (yoksa bu uyarı yanlış alarmdır).
+
+### Müdahale
+- Süresi dolmuş: BrokerTlsCertExpiring müdahalesi.
+- Ad tutmuyor: sertifikayı `DEVICE_MQTT_URL`'deki adla yeniden alın.
+- Erişilemiyor: güvenlik duvarı / port yönlendirme (8883), `docker compose ps emqx`.
+
+### Doğrulama
+`yakit_tls_cert_valid{kind="mqtt"}` = 1; Grafana "Cihaz bağlantı kararları"nda `allowed` artıyor.
+
+### Eskalasyon
+Teknik sorumlu **hemen** (saha toptan MQTT'siz).
+
 ## MqttProcessingErrors
 
 ### Etki

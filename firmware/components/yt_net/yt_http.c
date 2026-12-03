@@ -68,7 +68,8 @@ static int perform(const char *url, const char *body, const yt_api_auth_t *auth,
         .timeout_ms = HTTP_TIMEOUT_MS,
         .event_handler = on_event,
         .user_data = ctx,
-        .crt_bundle_attach = is_https(url) ? esp_crt_bundle_attach : NULL,
+        .cert_pem = is_https(url) ? yt_net_tls_ca() : NULL,
+        .crt_bundle_attach = is_https(url) && !yt_net_tls_ca() ? esp_crt_bundle_attach : NULL,
         .keep_alive_enable = false,
     };
     esp_http_client_handle_t h = esp_http_client_init(&hc);

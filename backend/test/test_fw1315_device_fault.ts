@@ -48,7 +48,10 @@ async function run() {
   });
   await db.connect();
   const redis = new Redis({ host: process.env.REDIS_HOST || 'localhost', port: parseInt(process.env.REDIS_PORT || '6379', 10) });
-  const KEYS = [`UNAUTHORIZED_FLOW:${DEVICE_ID}`, `FLOW_METER_FAULT:NO_FLOW:${DEVICE_ID}`, `FLOW_METER_FAULT:RATE:${DEVICE_ID}`];
+  const KEYS = [`UNAUTHORIZED_FLOW:${DEVICE_ID}`, `FLOW_METER_FAULT:NO_FLOW:${DEVICE_ID}`, `FLOW_METER_FAULT:RATE:${DEVICE_ID}`,
+    `DEVICE_CLOCK_FAULT:LOST_POWER:${DEVICE_ID}`, `DEVICE_CLOCK_FAULT:DRIFT:${DEVICE_ID}`];
+  const events = async (alarmId: string) =>
+    (await db.query('SELECT detail FROM alarm_events WHERE alarm_id = $1 ORDER BY occurred_at', [alarmId])).rows.map((r) => r.detail);
   const alarm = async (key: string) =>
     (await db.query('SELECT * FROM alarms WHERE tenant_id = $1 AND alarm_key = $2', ['comp-camsa', key])).rows[0];
   const cleanup = async () => {
@@ -95,7 +98,9 @@ async function run() {
 
     const bads = [
       { type: 'NO_FLOW' }, { faultId: 'x', type: 'BASKA' }, { faultId: '', type: 'NO_FLOW' }, { faultId: 'x'.repeat(65), type: 'NO_FLOW' },
-      { faultId: `f5-${RUN}`, type: 'NO_FLOW', liters: -1 }, { faultId: `f6-${RUN}`, type: 'NO_FLOW', occurredAt: 'dün' }
+      { faultId: `f5-${RUN}`, type: 'NO_FLOW', liters: -1 }, { faultId: `f6-${RUN}`, type: 'NO_FLOW', occurredAt: 'dün' },
+      { faultId: `f8-${RUN}`, type: 'RTC_DRIFT', clockDriftMs: 1.5 }, { faultId: `f9-${RUN}`, type: 'RTC_DRIFT', clockDriftMs: 4e11 },
+      { faultId: `f10-${RUN}`, type: 'RTC_BATTERY' }
     ];
     const codes = await Promise.all(bads.map((b) => report(b).then((r) => r.status)));
     check('Test 7: Geçersiz gövdeler 400 (cihaz bunları bırakır)', codes.every((c) => c === 400), codes.join(','));
@@ -105,6 +110,18 @@ async function run() {
     const a3b = await alarm(KEYS[1]);
     check('Test 8: Gövdedeki kiracı/şantiye/cihaz iddiası yok sayılır (doğrulanmış kayıt esas)',
       spoof.status === 200 && other.rows.length === 0 && a3b.site_name === 'Gebze Ana Şantiye', `site=${a3b.site_name}`);
+
+    // FW-1312: harici RTC arızaları aynı uçtan; pil bitince saat güvenilmez → occurredAt yok, alış zamanı esas.
+    const lp = await report({ faultId: `r1-${RUN}`, type: 'RTC_LOST_POWER', liters: 0, flowRateLpm: 0, count: 1 });
+    const dr = await report({ faultId: `r2-${RUN}`, type: 'RTC_DRIFT', occurredAt: new Date().toISOString(), count: 1, clockDriftMs: -42500 });
+    const aLp = await alarm(KEYS[3]);
+    const aDr = await alarm(KEYS[4]);
+    const drEv = aDr ? await events(aDr.id) : [];
+    check('Test 9 (FW-1312): RTC pili bitti / RTC kaydı → ayrı WARNING DEVICE_CLOCK_FAULT alarmları; kayma ms olarak ayrıntıda',
+      lp.status === 200 && dr.status === 200 && aLp?.category === 'DEVICE_CLOCK_FAULT' && aLp.severity === 'WARNING' &&
+        aDr?.category === 'DEVICE_CLOCK_FAULT' && aLp.id !== aDr.id && drEv.at(-1)?.clockDriftMs === -42500 &&
+        drEv.at(-1)?.type === 'RTC_DRIFT' && /pil/.test(aLp.title),
+      `${aLp?.title} / ${aDr?.title} / kayma=${drEv.at(-1)?.clockDriftMs}`);
   } finally {
     await cleanup();
     redis.disconnect();

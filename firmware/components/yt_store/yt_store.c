@@ -248,6 +248,16 @@ esp_err_t yt_store_save_faults(const void *buf, size_t size)
     return save_blob("faults", buf, size);
 }
 
+esp_err_t yt_store_load_clock(void *buf, size_t size)
+{
+    return load_exact("clock", buf, size);
+}
+
+esp_err_t yt_store_save_clock(const void *buf, size_t size)
+{
+    return save_blob("clock", buf, size);
+}
+
 esp_err_t yt_store_load_ota(void *buf, size_t size)
 {
     return load_exact("ota", buf, size);
