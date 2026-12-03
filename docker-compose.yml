@@ -17,30 +17,58 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-yakittakip_db}
     ports:
       - "5432:5432"
+    # Şema ve seed burada (docker-entrypoint-initdb.d) DEĞİL, aşağıdaki db-init servisinde uygulanır:
+    # bind-mount edilen .sql dosyası okunamazsa (rootless Docker + ağ dosya sistemi: "Permission denied")
+    # init yarıda kalıyor, konteyner yeniden başlayınca veri dizini artık dolu olduğu için init bir daha
+    # HİÇ çalışmıyordu → "sağlıklı" ama BOŞ veritabanı, backend "relation does not exist" ile çöküyordu.
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # Auto-initialize schema on first startup
-      - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      # OPS-1103 AC: "Migration ve seed otomatik çalışmalıdır" — önceden
-      # yalnızca şema otomatik uygulanıyordu, demo giriş bilgilerini
-      # (kullanıcılar/firmalar/araçlar) içeren seed_mock_data.sql'i yeni bir
-      # geliştirici İLK `docker compose up`'tan sonra ELLE (docker exec ile)
-      # çalıştırmak zorundaydı — bu olmadan sisteme giriş yapacak hiçbir
-      # kullanıcı yoktu. docker-entrypoint-initdb.d dosyaları ADI SIRASINA
-      # göre çalıştırır, bu yüzden 02- öneki şemadan SONRA çalışmasını garanti eder.
-      - ./backend/src/db/seed_mock_data.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
     healthcheck:
-      # -h 127.0.0.1: ilk kurulumda imaj initdb.d betiklerini YALNIZCA unix
-      # soketinden dinleyen geçici bir sunucuyla çalıştırır; soket üzerinden
-      # pg_isready o sırada "hazır" der ve backend şema/seed bitmeden
-      # başlatılır. TCP yalnızca init bitip gerçek sunucu açılınca yanıt verir.
-      # Bu yüzden init süresi artık sağlık kontrolüne dahil: start_period 60s,
-      # boş volume'de şema + seed'in uygulanmasına yetecek pay.
+      # -h 127.0.0.1: TCP yalnızca imajın ilk kurulumu (initdb) bitip gerçek sunucu açılınca yanıt verir.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-yakittakip_db}"]
       interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 60s
+      retries: 10
+      start_period: 30s
+    networks:
+      - yakit_network
+
+  # --------------------------------------------------------------------------
+  # db-init — şema (+ ilk kurulumda seed) uygulanır, sonra çıkar. Backend bu iş BAŞARIYLA bitmeden başlamaz.
+  # --------------------------------------------------------------------------
+  # - Dosyalar imajın içine kopyalanır (bind-mount yok: yukarıdaki okuma hatası olmaz).
+  # - schema.sql idempotent (CI "ikinci uygulama" adımı doğrular) ve tek transaction'da uygulanır: her
+  #   `up`'ta çalışır, böylece şemaya eklenenler mevcut veritabanına da ulaşır (zero-downtime-deploy.sh ile aynı).
+  # - seed_mock_data.sql (OPS-1103: demo giriş bilgileri) yalnızca şema hiç yokken, yani ilk kurulumda.
+  # - Hata olursa (ON_ERROR_STOP) çıkış kodu ≠ 0 → backend başlatılmaz; sebep `docker compose logs db-init`'te.
+  db-init:
+    build:
+      context: ./backend/src/db
+      dockerfile_inline: |
+        FROM postgres:16-alpine
+        COPY schema.sql seed_mock_data.sql /db/
+        COPY --chmod=755 <<'EOF' /db/init.sh
+        #!/bin/sh
+        set -eu
+        fresh=$$(psql -tAc "SELECT to_regclass('public.hardware_devices') IS NULL")
+        psql -v ON_ERROR_STOP=1 -q -1 -f /db/schema.sql
+        echo "şema uygulandı"
+        if [ "$$fresh" = t ]; then
+          psql -v ON_ERROR_STOP=1 -q -1 -f /db/seed_mock_data.sql
+          echo "ilk kurulum: seed uygulandı"
+        fi
+        EOF
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      PGDATABASE: ${POSTGRES_DB:-yakittakip_db}
+      PGOPTIONS: -c client_min_messages=warning
+    command: ["/db/init.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - yakit_network
 
@@ -213,8 +241,8 @@ services:
     #    testi gerekiyorsa nginx üzerinden http://localhost:3000/api/v1/...
     #    kullanın (frontend zaten 3000:80 ile host'a açık).
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       emqx:
