@@ -8,9 +8,7 @@ services:
   # PostgreSQL 16 Database
   # --------------------------------------------------------------------------
   postgres:
-    build:
-      context: ./backend/src/db
-      dockerfile: ../../../docker/postgres/Dockerfile
+    image: postgres:16-alpine
     container_name: yakittakip_postgres
     restart: unless-stopped
     environment:
