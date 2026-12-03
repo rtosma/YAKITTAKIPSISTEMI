@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BarChart3, Clock, FileBarChart } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { fetchReportCatalog } from '../../hooks/useReports';
@@ -38,6 +39,7 @@ import { useReportSchedules } from './reports/useReportSchedules';
  * UI'sini mobil-öncelikli saha paneline de taşımak orantısız olurdu.
  */
 export const ReportsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { showToast } = useApp();
   const [activeTab, setActiveTab] = useState<ReportTab>('dashboard');
 
@@ -75,38 +77,38 @@ export const ReportsPage: React.FC = () => {
   const scheduleTab = useReportSchedules({ showToast, activeTab });
 
   const TABS: Array<{ id: ReportTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'dashboard', label: 'Yönetici Özeti', icon: BarChart3 },
-    { id: 'catalog', label: 'Rapor Kataloğu', icon: FileBarChart },
-    { id: 'schedules', label: 'Zamanlanmış Raporlar', icon: Clock }
+    { id: 'dashboard', label: t('customer.reports.tabs.dashboard'), icon: BarChart3 },
+    { id: 'catalog', label: t('customer.reports.tabs.catalog'), icon: FileBarChart },
+    { id: 'schedules', label: t('customer.reports.tabs.schedules'), icon: Clock }
   ];
 
   return (
     <div className="space-y-8" data-testid="reports-page">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-widest">RAPOR MERKEZİ</span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">13 Rapor, Tek Yerden Filtre ve İndirme</h1>
+          <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-widest">{t('customer.reports.header.eyebrow')}</span>
+          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">{t('customer.reports.header.title')}</h1>
           <div className="flex items-center gap-3">
             <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">Yönetici özeti, tüm raporların kataloğu ve zamanlanmış gönderimler</p>
+            <p className="text-xs font-medium text-on-surface-variant">{t('customer.reports.header.subtitle')}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {TABS.map((t) => {
-            const Icon = t.icon;
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
             return (
               <button
-                key={t.id}
-                data-testid={`reports-tab-${t.id}`}
-                onClick={() => setActiveTab(t.id)}
+                key={tab.id}
+                data-testid={`reports-tab-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
                 className={`px-4 py-2.5 rounded-lg text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
-                  activeTab === t.id
+                  activeTab === tab.id
                     ? 'bg-primary-container text-on-primary-container shadow-lg shadow-primary-container/10'
                     : 'bg-surface-container-low border border-outline-variant/10 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span>{t.label}</span>
+                <span>{tab.label}</span>
               </button>
             );
           })}

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { KeyRound, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../utils/api';
 
 export const ForcedPasswordChangePage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated, currentUser, completePasswordChange, logoutCompany } = useApp();
 
@@ -28,19 +30,19 @@ export const ForcedPasswordChangePage: React.FC = () => {
     setErrorMessage(null);
 
     if (!currentPassword.trim()) {
-      setErrorMessage('Geçici parolanızı girin.');
+      setErrorMessage(t('auth.forcedPasswordChange.errors.currentRequired'));
       return;
     }
     if (newPassword.length < 8) {
-      setErrorMessage('Yeni parola en az 8 karakter olmalıdır.');
+      setErrorMessage(t('auth.passwordValidation.minLength'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setErrorMessage('Yeni parola ile tekrarı eşleşmiyor.');
+      setErrorMessage(t('auth.passwordValidation.mismatch'));
       return;
     }
     if (newPassword === currentPassword) {
-      setErrorMessage('Yeni parola, geçici parolanızla aynı olamaz.');
+      setErrorMessage(t('auth.forcedPasswordChange.errors.sameAsCurrent'));
       return;
     }
 
@@ -54,7 +56,7 @@ export const ForcedPasswordChangePage: React.FC = () => {
       const target = currentUser?.role === 'SITE_MANAGER' ? '/santiye-panel' : currentUser?.role === 'SUPER_ADMIN' ? '/admin' : '/panel';
       navigate(target, { replace: true });
     } catch (err: any) {
-      setErrorMessage(err.message || 'Parola değiştirilirken bir hata oluştu.');
+      setErrorMessage(err.message || t('auth.forcedPasswordChange.errors.submitFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -77,13 +79,13 @@ export const ForcedPasswordChangePage: React.FC = () => {
             <KeyRound className="text-on-primary-container w-9 h-9" />
           </div>
           <span className="text-[10px] font-black uppercase tracking-[0.25em] text-primary">
-            İLK GİRİŞ — ZORUNLU PAROLA DEĞİŞTİRME
+            {t('auth.forcedPasswordChange.eyebrow')}
           </span>
           <h2 className="text-2xl font-black text-on-surface tracking-tight uppercase mt-1">
-            Yeni Parolanızı Belirleyin
+            {t('auth.forcedPasswordChange.title')}
           </h2>
           <p className="text-xs text-on-surface-variant font-medium mt-2">
-            Hesabınız geçici bir parolayla oluşturuldu. Devam etmeden önce kendi parolanızı belirlemeniz zorunludur.
+            {t('auth.forcedPasswordChange.description')}
           </p>
         </div>
 
@@ -100,7 +102,7 @@ export const ForcedPasswordChangePage: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="pw-current" className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest ml-1 block">
-              Geçici Parola
+              {t('auth.forcedPasswordChange.currentPasswordLabel')}
             </label>
             <div className="relative group">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
@@ -119,14 +121,14 @@ export const ForcedPasswordChangePage: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label htmlFor="pw-new" className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest ml-1">
-                Yeni Parola
+                {t('auth.newPasswordLabel')}
               </label>
               <button
                 type="button"
                 onClick={() => setShowPasswords(!showPasswords)}
                 className="text-[10px] font-bold uppercase tracking-wider text-primary hover:underline cursor-pointer"
               >
-                {showPasswords ? 'Gizle' : 'Göster'}
+                {showPasswords ? t('auth.passwordToggle.hide') : t('auth.passwordToggle.show')}
               </button>
             </div>
             <div className="relative group">
@@ -137,7 +139,7 @@ export const ForcedPasswordChangePage: React.FC = () => {
                 data-testid="pwchange-new"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="En az 8 karakter"
+                placeholder={t('auth.newPasswordPlaceholder')}
                 className="w-full pl-11 pr-4 py-3.5 bg-surface-container-lowest border border-outline-variant/20 focus:border-primary focus:ring-1 focus:ring-primary rounded-xl text-sm text-on-surface outline-none transition-all"
               />
             </div>
@@ -145,7 +147,7 @@ export const ForcedPasswordChangePage: React.FC = () => {
 
           <div className="space-y-1.5">
             <label htmlFor="pw-confirm" className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest ml-1 block">
-              Yeni Parola (Tekrar)
+              {t('auth.confirmPasswordLabel')}
             </label>
             <div className="relative group">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
@@ -171,7 +173,7 @@ export const ForcedPasswordChangePage: React.FC = () => {
               <span className="w-5 h-5 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
             ) : (
               <>
-                <span>Parolayı Güncelle ve Devam Et</span>
+                <span>{t('auth.forcedPasswordChange.submit')}</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
@@ -184,7 +186,7 @@ export const ForcedPasswordChangePage: React.FC = () => {
             onClick={logoutCompany}
             className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant hover:text-primary hover:underline cursor-pointer"
           >
-            Oturumu kapat
+            {t('auth.forcedPasswordChange.logout')}
           </button>
         </div>
       </motion.div>

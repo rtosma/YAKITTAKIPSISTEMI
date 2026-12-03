@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ErrorState } from '../../../components/ErrorState';
 import { ListSkeleton } from '../../../components/ListSkeleton';
@@ -33,10 +34,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   costChartData,
   showToast
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-6" data-testid="dashboard-panel">
       <div className="flex items-center justify-end gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Pencere:</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">{t('customer.reports.dashboard.windowLabel')}</span>
         {[7, 30, 90].map((d) => (
           <button
             key={d}
@@ -48,7 +51,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 : 'bg-surface-container-low border border-outline-variant/10 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
             }`}
           >
-            {d} gün
+            {t('customer.reports.dashboard.daysCount', { count: d })}
           </button>
         ))}
       </div>
@@ -78,7 +81,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 bg-surface-container-low border border-outline-variant/10 rounded-xl p-6 space-y-4">
-              <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">Günlük Tüketim & Stok Trendi</h3>
+              <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">{t('customer.reports.dashboard.consumptionStockTrendTitle')}</h3>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
@@ -91,15 +94,15 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                       labelStyle={{ color: '#6b7280', fontSize: '10px', marginBottom: '4px' }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    <Line type="monotone" dataKey="Tüketim" stroke={PALETTE.consumption} strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="Stok" stroke={PALETTE.stock} strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="Tüketim" name={t('customer.reports.dashboard.seriesConsumption')} stroke={PALETTE.consumption} strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="Stok" name={t('customer.reports.dashboard.seriesStock')} stroke={PALETTE.stock} strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-6 space-y-4">
-              <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">Günlük Maliyet</h3>
+              <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">{t('customer.reports.dashboard.dailyCostTitle')}</h3>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={costChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -117,7 +120,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                       itemStyle={{ color: '#e06d06', fontSize: '12px', fontWeight: 'bold' }}
                       labelStyle={{ color: '#6b7280', fontSize: '10px', marginBottom: '4px' }}
                     />
-                    <Area type="monotone" dataKey="Maliyet" stroke={PALETTE.cost} strokeWidth={2} fillOpacity={1} fill="url(#costGlow)" />
+                    <Area type="monotone" dataKey="Maliyet" name={t('customer.reports.dashboard.seriesCost')} stroke={PALETTE.cost} strokeWidth={2} fillOpacity={1} fill="url(#costGlow)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -126,14 +129,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-6 space-y-3">
-              <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">İlk 10 Araç</h3>
+              <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">{t('customer.reports.dashboard.topVehiclesTitle')}</h3>
               <table className="w-full text-left text-xs">
                 <tbody className="divide-y divide-outline-variant/10">
                   {dashboard.topVehicles.map((v) => (
                     <tr key={v.vehiclePlate} data-testid="top-vehicle-row" className="hover:bg-surface-container-high transition-colors cursor-pointer" onClick={() => openDrilldown(v.drilldown)}>
                       <td className="py-2.5 font-black text-primary font-mono">{v.vehiclePlate}</td>
                       <td className="py-2.5 text-right font-mono text-on-surface">{formatLiters(v.liters)}</td>
-                      <td className="py-2.5 text-right font-mono text-on-surface-variant">{v.transactions} ikmal</td>
+                      <td className="py-2.5 text-right font-mono text-on-surface-variant">{t('customer.reports.dashboard.refuelCount', { count: v.transactions })}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -141,12 +144,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </div>
 
             <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-6 space-y-3">
-              <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">Tank Doluluk Özeti</h3>
+              <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">{t('customer.reports.dashboard.tankFillSummaryTitle')}</h3>
               <div className="space-y-2.5 max-h-64 overflow-y-auto custom-scrollbar">
-                {dashboard.tanks.map((t) => (
-                  <div key={t.id} className="flex items-center justify-between text-xs py-1 border-b border-outline-variant/5 last:border-0">
-                    <span className={`font-bold ${t.isCritical ? 'text-red-600' : 'text-on-surface'}`}>{t.tankName} ({t.siteName})</span>
-                    <span className="font-mono text-on-surface-variant">{t.fillPct === null ? '—' : `%${formatNumber(t.fillPct, { digits: 0 })}`}</span>
+                {dashboard.tanks.map((tank) => (
+                  <div key={tank.id} className="flex items-center justify-between text-xs py-1 border-b border-outline-variant/5 last:border-0">
+                    <span className={`font-bold ${tank.isCritical ? 'text-red-600' : 'text-on-surface'}`}>{tank.tankName} ({tank.siteName})</span>
+                    <span className="font-mono text-on-surface-variant">{tank.fillPct === null ? '—' : t('customer.reports.dashboard.fillPercent', { value: formatNumber(tank.fillPct, { digits: 0 }) })}</span>
                   </div>
                 ))}
               </div>
@@ -154,8 +157,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </div>
 
           <div className="flex gap-3">
-            <button data-testid="dashboard-export-csv" onClick={() => downloadAuthenticatedFile(dashboard.exports.csv, `yonetici-ozeti-${new Date().toISOString().slice(0, 10)}.csv`).then(() => showToast('CSV indirildi.', 'success')).catch((e) => showToast(e.message, 'error'))} className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/10 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">CSV İndir</button>
-            <button data-testid="dashboard-export-pdf" onClick={() => downloadAuthenticatedFile(dashboard.exports.pdf, `yonetici-ozeti-${new Date().toISOString().slice(0, 10)}.pdf`).then(() => showToast('PDF indirildi.', 'success')).catch((e) => showToast(e.message, 'error'))} className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/10 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">PDF İndir</button>
+            <button data-testid="dashboard-export-csv" onClick={() => downloadAuthenticatedFile(dashboard.exports.csv, `yonetici-ozeti-${new Date().toISOString().slice(0, 10)}.csv`).then(() => showToast(t('customer.reports.dashboard.csvDownloaded'), 'success')).catch((e) => showToast(e.message, 'error'))} className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/10 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">{t('customer.reports.dashboard.downloadCsv')}</button>
+            <button data-testid="dashboard-export-pdf" onClick={() => downloadAuthenticatedFile(dashboard.exports.pdf, `yonetici-ozeti-${new Date().toISOString().slice(0, 10)}.pdf`).then(() => showToast(t('customer.reports.dashboard.pdfDownloaded'), 'success')).catch((e) => showToast(e.message, 'error'))} className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/10 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">{t('customer.reports.dashboard.downloadPdf')}</button>
           </div>
         </>
       )}

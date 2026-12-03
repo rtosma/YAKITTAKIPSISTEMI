@@ -180,6 +180,11 @@ jobs:
       - name: "GÜVENLİK: Frontend XSS / Tehlikeli Desen Denetimi"
         run: node scripts/checks/check-frontend-security.mjs
 
+      # FE-820 — Arayüzde sabit kodlanmış metin yasağı ve i18n sözlük bütünlüğü
+      # denetimi (ESLint yerine TypeScript AST tabanlı sıfır ek bağımlılıklı guard).
+      - name: "FE-820: Sabit Arayüz Metni ve i18n Sözlük Denetimi"
+        run: node scripts/checks/check-no-hardcoded-ui-strings.mjs
+
       # TEST_PLAN.md §2.2 — Trivy YALNIZCA imaj/OS paketlerini tarıyor;
       # node_modules içindeki JS bağımlılık zafiyetleri bu adımla kapsanır.
       # GHSA bazlı allowlist: bilinmeyen HER yeni advisory build'i kırar.

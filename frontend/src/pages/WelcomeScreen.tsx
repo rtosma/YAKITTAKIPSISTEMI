@@ -1,9 +1,11 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Construction, Building2, Terminal, ArrowRight } from 'lucide-react';
 
 export const WelcomeScreen: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   return (
@@ -19,16 +21,16 @@ export const WelcomeScreen: React.FC = () => {
             <Construction className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="font-black text-primary text-lg tracking-tight uppercase">SAHA YAKIT</h1>
+            <h1 className="font-black text-primary text-lg tracking-tight uppercase">{t('layout.brand.name')}</h1>
             <p className="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold opacity-70">
-              Yakıt Takip & Şantiye Kontrol Sistemi
+              {t('auth.welcome.brandTagline')}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-primary/20 rounded">
           <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-          <span className="text-[10px] text-primary font-bold uppercase tracking-wider">SİSTEM ÇEVRİMİÇİ</span>
+          <span className="text-[10px] text-primary font-bold uppercase tracking-wider">{t('common.systemOnline')}</span>
         </div>
       </header>
 
@@ -36,13 +38,13 @@ export const WelcomeScreen: React.FC = () => {
       <main className="max-w-5xl w-full mx-auto my-12 space-y-12 relative z-10">
         <div className="text-center space-y-2 max-w-2xl mx-auto">
           <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">
-            KONTROL MERKEZİ SEÇİMİ
+            {t('auth.welcome.eyebrow')}
           </span>
           <h2 className="text-3xl md:text-4xl font-black text-on-surface tracking-tight uppercase">
-            Giriş Yapmak İstediğiniz Paneli Seçin
+            {t('auth.welcome.title')}
           </h2>
           <p className="text-sm text-on-surface-variant font-medium leading-relaxed">
-            Müşteri firmalar kendi şantiyelerini ve araç ikmallerini yönetirken; geliştirici ekibi tüm sistemi ve IoT donanım loglarını denetler.
+            {t('auth.welcome.description')}
           </p>
         </div>
 
@@ -59,26 +61,26 @@ export const WelcomeScreen: React.FC = () => {
                   <Building2 className="w-6 h-6" />
                 </div>
                 <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded bg-primary-container/10 text-primary border border-primary/20">
-                  FİRMA PORTALI
+                  {t('auth.welcome.customerBadge')}
                 </span>
               </div>
 
               <div>
                 <h3 className="text-xl font-black text-on-surface uppercase tracking-tight group-hover:text-primary transition-colors">
-                  Müşteri Paneli
+                  {t('auth.welcome.customerTitle')}
                 </h3>
                 <p className="text-xs text-on-surface-variant font-bold uppercase tracking-wider mt-1">
-                  Yönetici & Şantiye Kontrolü
+                  {t('auth.welcome.customerSubtitle')}
                 </p>
               </div>
 
               <p className="text-xs text-on-surface-variant font-medium leading-relaxed">
-                Şantiye bazlı tank doluluk seviyelerini, araç ikmal kayıtlarını, debimetre hareketlerini ve çapraz şantiye yetkilendirmelerini inceleyin.
+                {t('auth.welcome.customerDescription')}
               </p>
             </div>
 
             <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-between text-xs font-black uppercase tracking-widest text-primary">
-              <span>Müşteri Paneline Giriş Yap</span>
+              <span>{t('auth.welcome.customerCta')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </motion.div>
@@ -95,26 +97,26 @@ export const WelcomeScreen: React.FC = () => {
                   <Terminal className="w-6 h-6" />
                 </div>
                 <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded bg-secondary/10 text-secondary border border-secondary/20">
-                  SÜPER ADMİN
+                  {t('auth.welcome.developerBadge')}
                 </span>
               </div>
 
               <div>
                 <h3 className="text-xl font-black text-on-surface uppercase tracking-tight group-hover:text-secondary transition-colors">
-                  Geliştirici Paneli
+                  {t('auth.welcome.developerTitle')}
                 </h3>
                 <p className="text-xs text-on-surface-variant font-bold uppercase tracking-wider mt-1">
-                  Sistem Yönetimi & Donanım Telemetrisi
+                  {t('auth.welcome.developerSubtitle')}
                 </p>
               </div>
 
               <p className="text-xs text-on-surface-variant font-medium leading-relaxed">
-                Tüm kiracı (tenant) firmaları yönetin, e-İrsaliye / AI modül lisanslarını açıp kapatın ve ESP32 IoT cihazlarından gelen canlı MQTT loglarını izleyin.
+                {t('auth.welcome.developerDescription')}
               </p>
             </div>
 
             <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-between text-xs font-black uppercase tracking-widest text-secondary">
-              <span>Geliştirici Paneline Giriş Yap</span>
+              <span>{t('auth.welcome.developerCta')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </motion.div>
@@ -122,7 +124,7 @@ export const WelcomeScreen: React.FC = () => {
       </main>
 
       <footer className="text-center text-[10px] text-on-surface-variant/60 font-bold uppercase tracking-[0.2em] max-w-5xl w-full mx-auto pt-6 border-t border-outline-variant/10 relative z-10">
-        © 2026 SAHA YAKIT — Endüstriyel Yakıt Takip Mimarisi
+        {t('auth.welcome.footer')}
       </footer>
     </div>
   );

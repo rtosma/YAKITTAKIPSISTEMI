@@ -1,4 +1,5 @@
 import React, { Dispatch, SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlignJustify, FilterX, List, Lock, Search } from 'lucide-react';
 import { CurrentUser } from '../../../context/appContextTypes';
 import { Company, Driver, Tank } from '../../../types';
@@ -49,6 +50,8 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
   isCompactDensity,
   handleClearFilters
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="bg-surface-container-low border border-outline-variant/10 p-5 rounded-xl space-y-4">
 
@@ -56,7 +59,7 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
         {/* Başlangıç Tarihi */}
         <div>
           <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">
-            Başlangıç Tarihi
+            {t('customer.transactions.filters.startDate')}
           </label>
           <input
             type="date"
@@ -69,7 +72,7 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
         {/* Bitiş Tarihi */}
         <div>
           <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">
-            Bitiş Tarihi
+            {t('customer.transactions.filters.endDate')}
           </label>
           <input
             type="date"
@@ -82,7 +85,7 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
         {/* Şantiye Dropdown */}
         <div>
           <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">
-            Şantiye Seçimi
+            {t('customer.transactions.filters.siteLabel')}
           </label>
           {isManagerMode ? (
             <select
@@ -90,7 +93,7 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
               onChange={(e) => { setSiteFilter(e.target.value); setCurrentPage(1); }}
               className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
             >
-              <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">Tüm Şantiyeler</option>
+              <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.allSites')}</option>
               {currentCompany.sites.map(s => (
                 <option key={s.id} value={s.name} className="bg-surface-container-low text-on-surface">
                   {s.name}
@@ -108,14 +111,14 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
         {/* FE-812 Kapsam: "araç" — önceden yalnızca serbest metin Arama'nın dolaylı kapsamındaydı */}
         <div>
           <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">
-            Araç Plakası
+            {t('customer.transactions.filters.vehiclePlateLabel')}
           </label>
           <input
             type="text"
             data-testid="filter-vehicle"
             value={vehicleFilter}
             onChange={(e) => { setVehicleFilter(e.target.value); setCurrentPage(1); }}
-            placeholder="Plaka..."
+            placeholder={t('customer.transactions.filters.vehiclePlatePlaceholder')}
             className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs font-mono rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
           />
         </div>
@@ -123,14 +126,14 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
         {/* Şoför Dropdown */}
         <div>
           <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">
-            Şoför
+            {t('customer.transactions.filters.driverLabel')}
           </label>
           <select
             value={driverFilter}
             onChange={(e) => { setDriverFilter(e.target.value); setCurrentPage(1); }}
             className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
           >
-            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">Tüm Şoförler</option>
+            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.allDrivers')}</option>
             {drivers.map(d => (
               <option key={d.id} value={d.name} className="bg-surface-container-low text-on-surface">
                 {d.name}
@@ -142,7 +145,7 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
         {/* FE-812 Kapsam: "tank" */}
         <div>
           <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">
-            Tank
+            {t('customer.transactions.filters.tankLabel')}
           </label>
           <select
             data-testid="filter-tank"
@@ -150,10 +153,10 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
             onChange={(e) => { setTankFilter(e.target.value); setCurrentPage(1); }}
             className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
           >
-            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">Tüm Tanklar</option>
-            {tanks.map(t => (
-              <option key={t.id} value={t.name} className="bg-surface-container-low text-on-surface">
-                {t.name}
+            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.allTanks')}</option>
+            {tanks.map(tank => (
+              <option key={tank.id} value={tank.name} className="bg-surface-container-low text-on-surface">
+                {tank.name}
               </option>
             ))}
           </select>
@@ -162,24 +165,24 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
         {/* Pompa Durumu Dropdown */}
         <div>
           <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">
-            Pompa Durumu
+            {t('customer.transactions.filters.pumpStatusLabel')}
           </label>
           <select
             value={pumpStatusFilter}
             onChange={(e) => { setPumpStatusFilter(e.target.value); setCurrentPage(1); }}
             className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
           >
-            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">Tümü</option>
-            <option value="TAMAMLANTI" className="bg-surface-container-low text-on-surface">Başarılı / Tamamlandı</option>
-            <option value="DURDURULDU" className="bg-surface-container-low text-on-surface">Durduruldu</option>
-            <option value="ANOMALİ" className="bg-surface-container-low text-on-surface">Anomali / Şüpheli</option>
+            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.all')}</option>
+            <option value="TAMAMLANDI" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.pumpStatusCompleted')}</option>
+            <option value="DURDURULDU" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.pumpStatusStopped')}</option>
+            <option value="ANOMALİ" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.pumpStatusAnomaly')}</option>
           </select>
         </div>
 
         {/* FE-812: "yetki tipi" — state/URL zaten vardı, bu seçim kutusu HİÇ yoktu (ölü alan) */}
         <div>
           <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">
-            Yetki Tipi
+            {t('customer.transactions.filters.authTypeLabel')}
           </label>
           <select
             data-testid="filter-type"
@@ -187,25 +190,25 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
             onChange={(e) => { setSelectedType(e.target.value); setCurrentPage(1); }}
             className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
           >
-            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">Tümü</option>
-            <option value="Otomatik" className="bg-surface-container-low text-on-surface">Otomatik (RFID/Cihaz)</option>
-            <option value="Manuel" className="bg-surface-container-low text-on-surface">Manuel</option>
-            <option value="Çapraz Şantiye" className="bg-surface-container-low text-on-surface">Çapraz Şantiye</option>
-            <option value="Çevrimdışı Senkron" className="bg-surface-container-low text-on-surface">Çevrimdışı Senkron</option>
+            <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.all')}</option>
+            <option value="Otomatik" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.typeAuto')}</option>
+            <option value="Manuel" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.typeManual')}</option>
+            <option value="Çapraz Şantiye" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.typeCrossSite')}</option>
+            <option value="Çevrimdışı Senkron" className="bg-surface-container-low text-on-surface">{t('customer.transactions.filters.typeOfflineSync')}</option>
           </select>
         </div>
 
         {/* Arama Input (Plaka / Şoför / Tank serbest metin) */}
         <div>
           <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">
-            Plaka / Arama
+            {t('customer.transactions.filters.searchLabel')}
           </label>
           <div className="relative">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-              placeholder="Plaka veya ara..."
+              placeholder={t('customer.transactions.filters.searchPlaceholder')}
               className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
             />
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
@@ -216,9 +219,9 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
       {/* Filter Bottom Bar: Results counter & Clear ghost button */}
       <div className="flex items-center justify-between pt-3 border-t border-outline-variant/10 text-xs font-mono">
         <span className="text-primary font-bold flex items-center gap-2">
-          {totalCount} ikmal hareketi bulundu
+          {t('customer.transactions.filters.resultsFound', { count: totalCount })}
           {isFetching && (
-            <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" title="Güncelleniyor..." />
+            <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" title={t('customer.transactions.filters.updating')} />
           )}
         </span>
 
@@ -228,17 +231,17 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
             data-testid="density-toggle"
             onClick={() => setIsCompactDensity(prev => !prev)}
             className="px-3 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/10 text-on-surface-variant hover:text-on-surface rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-            title="Satır yüksekliğini değiştir"
+            title={t('customer.transactions.filters.toggleDensityTitle')}
           >
             {isCompactDensity ? <AlignJustify className="w-3.5 h-3.5" /> : <List className="w-3.5 h-3.5" />}
-            <span>{isCompactDensity ? 'Sıkı Görünüm' : 'Geniş Görünüm'}</span>
+            <span>{isCompactDensity ? t('customer.transactions.filters.compactView') : t('customer.transactions.filters.comfortableView')}</span>
           </button>
           <button
             onClick={handleClearFilters}
             className="px-3 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/10 text-on-surface-variant hover:text-on-surface rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <FilterX className="w-3.5 h-3.5" />
-            <span>Filtreleri Temizle</span>
+            <span>{t('customer.transactions.filters.clearFilters')}</span>
           </button>
         </div>
       </div>

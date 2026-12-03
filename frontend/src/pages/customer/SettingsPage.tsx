@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Zap, Wrench, Play, Power, Square, Cpu, CheckCircle2, Lock, Sliders, AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatNumber } from '../../utils/format';
 
 export const SettingsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { 
     currentCompany, 
     kFactor, 
@@ -44,14 +46,14 @@ export const SettingsPage: React.FC = () => {
     setPulsSayaci(0);
     setIsFlowSimulating(true);
     setCalibState('FLOWING');
-    showToast('Kalibrasyon Modu Başlatıldı: Hardware Interrupt aktifleştirildi, puls_sayaci sıfırlandı.', 'info');
+    showToast(t('customer.settings.toast.calibrationStarted'), 'info');
   };
 
   // Step 2: Stop Flow & Finish Measurement
   const handleStopFlow = () => {
     setIsFlowSimulating(false);
     setCalibState('INPUT_VOLUME');
-    showToast(`Akış durduruldu. Biriken Toplam Sinyal: ${pulsSayaci} Puls.`, 'info');
+    showToast(t('customer.settings.toast.flowStopped', { pulses: pulsSayaci }), 'info');
   };
 
   // Step 3 & 4 & 5: Calculation and EEPROM Flash Storage
@@ -65,7 +67,7 @@ export const SettingsPage: React.FC = () => {
 
   const handleSaveToEEPROM = () => {
     if (actualVolumeLiters <= 0 || pulsSayaci <= 0) {
-      showToast('Lütfen geçerli bir puls sayısı ve gerçek mazot litresi giriniz.', 'error');
+      showToast(t('customer.settings.toast.invalidCalibrationInput'), 'error');
       return;
     }
 
@@ -77,7 +79,7 @@ export const SettingsPage: React.FC = () => {
   const handleManualSave = (e: React.FormEvent) => {
     e.preventDefault();
     setCalibrationMultiplier(manualMultiplier);
-    showToast(`Sistem kalibrasyon ayarları güncellendi (Çarpan: x${manualMultiplier})`, 'success');
+    showToast(t('customer.settings.toast.manualSaved', { multiplier: manualMultiplier }), 'success');
   };
 
   return (
@@ -87,15 +89,15 @@ export const SettingsPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
-            FİRMA YAPILANDIRMASI & IOT DONANIM HASSASİYETİ
+            {t('customer.settings.eyebrow')}
           </span>
           <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
-            SİSTEM VE KALİBRASYON AYARLARI
+            {t('customer.settings.title')}
           </h1>
           <div className="flex items-center gap-3">
             <div className="h-1 w-12 bg-primary-container" />
             <p className="text-xs font-medium text-on-surface-variant">
-              {currentCompany.name} firmasına özel donanım kalibrasyon modu (EEPROM saklama) ve alarm tercihleri.
+              {t('customer.settings.subtitle', { company: currentCompany.name })}
             </p>
           </div>
         </div>
@@ -103,8 +105,13 @@ export const SettingsPage: React.FC = () => {
         <div className="flex items-center gap-3 bg-surface-container-low border-l-4 border-green-500 px-4 py-2.5 rounded-r-lg shrink-0">
           <span className="w-2.5 h-2.5 rounded-full bg-green-400 animate-pulse shrink-0"></span>
           <div className="text-left font-mono">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant block">EEPROM K-FAKTÖRÜ</span>
-            <span className="text-xs font-bold text-emerald-700">{formatNumber(kFactor, { digits: 2 })} Pulse/L (x{calibrationMultiplier})</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant block">{t('customer.settings.eepromBadgeLabel')}</span>
+            <span className="text-xs font-bold text-emerald-700">
+              {t('customer.settings.eepromBadgeValue', {
+                kFactor: formatNumber(kFactor, { digits: 2 }),
+                multiplier: calibrationMultiplier
+              })}
+            </span>
           </div>
         </div>
       </div>
@@ -114,26 +121,29 @@ export const SettingsPage: React.FC = () => {
         <div className="bg-surface-container-low border border-primary-container/30 rounded-xl p-6 space-y-6 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 bg-primary-container/10 text-primary-container text-[10px] font-mono font-black px-3 py-1.5 rounded-bl-xl border-l border-b border-primary-container/30 flex items-center gap-1.5">
             <Zap className="w-3.5 h-3.5" />
-            <span>HARDWARE INTERRUPT AKTİF (GPIO 18)</span>
+            <span>{t('customer.settings.wizard.interruptBadge')}</span>
           </div>
 
           <div className="border-b border-outline-variant/10 pb-4 pt-2 sm:pt-0">
             <h2 className="text-sm font-black text-primary uppercase font-mono flex items-center gap-2 tracking-wide">
               <Wrench className="w-4 h-4 text-primary-container shrink-0" />
-              <span>Pompa Debimetre "Kalibrasyon Modu" (Saha Doğrulama)</span>
+              <span>{t('customer.settings.wizard.title')}</span>
             </h2>
             <p className="text-xs text-on-surface-variant mt-1.5">
-              Akışmetreden gelen puls sinyallerini kaçırmamak için donanımsal <strong>Hardware Interrupt</strong> kullanılır. Aşağıdaki adımları takip ederek pompayı kalibre ediniz.
+              <Trans
+                i18nKey="customer.settings.wizard.description"
+                components={{ strong: <strong /> }}
+              />
             </p>
           </div>
 
           {/* Wizard Steps Stepper Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center select-none">
             {[
-              { step: 'IDLE', num: '1', title: 'Test Başlangıcı' },
-              { step: 'FLOWING', num: '2', title: 'Akış İşlemi' },
-              { step: 'INPUT_VOLUME', num: '3', title: 'Gerçek Veri Girişi' },
-              { step: 'SAVED', num: '4', title: 'EEPROM Kaydı' }
+              { step: 'IDLE', num: '1', title: t('customer.settings.wizard.steps.idle') },
+              { step: 'FLOWING', num: '2', title: t('customer.settings.wizard.steps.flowing') },
+              { step: 'INPUT_VOLUME', num: '3', title: t('customer.settings.wizard.steps.inputVolume') },
+              { step: 'SAVED', num: '4', title: t('customer.settings.wizard.steps.saved') }
             ].map((item) => (
               <div
                 key={item.step}
@@ -143,7 +153,7 @@ export const SettingsPage: React.FC = () => {
                     : 'bg-surface-container-lowest border-outline-variant/20 text-on-surface-variant/60'
                 }`}
               >
-                <span className="block text-[10px] font-black tracking-widest opacity-80">ADIM {item.num}</span>
+                <span className="block text-[10px] font-black tracking-widest opacity-80">{t('customer.settings.wizard.stepNumber', { num: item.num })}</span>
                 <span className="truncate block">{item.title}</span>
               </div>
             ))}
@@ -156,9 +166,12 @@ export const SettingsPage: React.FC = () => {
                 <Play className="w-6 h-6" />
               </div>
               <div className="space-y-1 max-w-md mx-auto">
-                <h3 className="text-sm font-black text-on-surface uppercase font-mono">1. Test Başlangıcı Hazırlığı</h3>
+                <h3 className="text-sm font-black text-on-surface uppercase font-mono">{t('customer.settings.wizard.step1.title')}</h3>
                 <p className="text-xs text-on-surface-variant/80">
-                  Hacmi kesin olarak bilinen bir kabı (örneğin tam 10 Litre) pompanın altına yerleştiriniz. Butona bastığınızda <code className="text-emerald-700 font-mono font-bold">puls_sayaci</code> sıfırlanacaktır.
+                  <Trans
+                    i18nKey="customer.settings.wizard.step1.description"
+                    components={{ code: <code className="text-emerald-700 font-mono font-bold" /> }}
+                  />
                 </p>
               </div>
               <button
@@ -167,7 +180,7 @@ export const SettingsPage: React.FC = () => {
                 className="px-8 py-3 bg-primary-container text-on-primary-container hover:bg-primary font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg shadow-primary-container/10 inline-flex items-center gap-2"
               >
                 <Power className="w-4 h-4" />
-                <span>Kalibrasyonu Başlat (Puls Sayacını Sıfırla)</span>
+                <span>{t('customer.settings.wizard.step1.startButton')}</span>
               </button>
             </div>
           )}
@@ -178,15 +191,15 @@ export const SettingsPage: React.FC = () => {
               <div className="flex flex-wrap justify-between items-center gap-2 bg-surface-container-low px-4 py-2.5 rounded-lg border border-outline-variant/20">
                 <span className="text-xs font-mono text-emerald-700 flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-green-400 animate-ping"></span>
-                  <span>POMPA AKIŞI AKTİF (GPIO 18 INTERRUPT DİNLENİYOR)</span>
+                  <span>{t('customer.settings.wizard.step2.flowActiveBanner')}</span>
                 </span>
-                <span className="text-[11px] font-mono text-on-surface-variant">Puls Kaçırma: %0</span>
+                <span className="text-[11px] font-mono text-on-surface-variant">{t('customer.settings.wizard.step2.missedPulses')}</span>
               </div>
 
               <div className="space-y-2 py-4">
-                <span className="text-xs font-mono text-on-surface-variant uppercase block">Biriken Toplam Puls (puls_sayaci)</span>
+                <span className="text-xs font-mono text-on-surface-variant uppercase block">{t('customer.settings.wizard.step2.accumulatedLabel')}</span>
                 <div className="text-5xl font-black font-mono text-emerald-700 tracking-wider bg-surface border border-green-500/30 py-4 px-6 rounded-xl inline-block min-w-[240px] shadow-inner">
-                  {pulsSayaci} <span className="text-base text-on-surface-variant">puls</span>
+                  {pulsSayaci} <span className="text-base text-on-surface-variant">{t('customer.settings.wizard.step2.pulseUnitLower')}</span>
                 </div>
               </div>
 
@@ -196,7 +209,7 @@ export const SettingsPage: React.FC = () => {
                   onClick={() => setPulsSayaci(prev => prev + 100)}
                   className="px-4 py-2 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-mono text-xs rounded-lg transition-colors cursor-pointer"
                 >
-                  +100 Puls Ekle (Test)
+                  {t('customer.settings.wizard.step2.addPulsesTestButton')}
                 </button>
                 <button
                   type="button"
@@ -207,12 +220,12 @@ export const SettingsPage: React.FC = () => {
                       : 'bg-green-500/10 border-green-500/30 text-emerald-700 hover:bg-green-500/20'
                   }`}
                 >
-                  {isFlowSimulating ? 'Otomatik Akışı Duraklat' : 'Otomatik Akışı Sürdür'}
+                  {isFlowSimulating ? t('customer.settings.wizard.step2.pauseFlowButton') : t('customer.settings.wizard.step2.resumeFlowButton')}
                 </button>
               </div>
 
               <p className="text-xs text-on-surface-variant/80 max-w-md mx-auto">
-                Hacmi bilinen kaba (örneğin 10 Litre) mazot dolumu tamamlandığında pompayı durdurun ve aşağıdaki buton ile ölçümü sonlandırın.
+                {t('customer.settings.wizard.step2.hint')}
               </p>
 
               <button
@@ -221,7 +234,7 @@ export const SettingsPage: React.FC = () => {
                 className="px-8 py-3 bg-red-600 hover:bg-red-700 text-white font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg inline-flex items-center gap-2"
               >
                 <Square className="w-4 h-4" />
-                <span>Akışı Durdur & Ölçümü Tamamla</span>
+                <span>{t('customer.settings.wizard.step2.stopButton')}</span>
               </button>
             </div>
           )}
@@ -234,17 +247,17 @@ export const SettingsPage: React.FC = () => {
                 {/* Left Column: Input Question */}
                 <div className="space-y-4">
                   <h3 className="text-xs font-mono font-black text-primary uppercase tracking-wider border-b border-outline-variant/10 pb-2">
-                    3. Veri Girişi (Gerçek Hacim)
+                    {t('customer.settings.wizard.step3.inputTitle')}
                   </h3>
 
                   <div className="bg-surface-container-low border border-outline-variant/20 p-3 rounded-lg flex justify-between items-center font-mono">
-                    <span className="text-xs text-on-surface-variant">Ölçülen Toplam Puls:</span>
-                    <span className="text-base text-emerald-700 font-bold">{pulsSayaci} Puls</span>
+                    <span className="text-xs text-on-surface-variant">{t('customer.settings.wizard.step3.measuredPulsesLabel')}</span>
+                    <span className="text-base text-emerald-700 font-bold">{t('customer.settings.wizard.step3.pulsesValue', { pulses: pulsSayaci })}</span>
                   </div>
 
                   <div className="space-y-2">
                     <label className="text-xs font-mono font-bold text-on-surface block">
-                      Kaba dolan gerçek miktarı litre cinsinden giriniz:
+                      {t('customer.settings.wizard.step3.actualVolumeLabel')}
                     </label>
                     <div className="relative">
                       <input
@@ -255,10 +268,10 @@ export const SettingsPage: React.FC = () => {
                         onChange={(e) => setActualVolumeLiters(Number(e.target.value))}
                         className="w-full bg-surface border border-primary/40 text-primary font-mono text-lg font-bold rounded-lg p-3 pr-16 outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                       />
-                      <span className="absolute right-3 top-4 text-xs font-mono text-on-surface-variant">Litre</span>
+                      <span className="absolute right-3 top-4 text-xs font-mono text-on-surface-variant">{t('customer.settings.wizard.step3.literUnit')}</span>
                     </div>
                     <p className="text-[11px] text-on-surface-variant/70 font-mono">
-                      Örn: Tam 10 Litrelik kalibrasyon kabı doldurulduysa "10" yazınız.
+                      {t('customer.settings.wizard.step3.actualVolumeHint')}
                     </p>
                   </div>
                 </div>
@@ -266,27 +279,27 @@ export const SettingsPage: React.FC = () => {
                 {/* Right Column: Calculated Results */}
                 <div className="bg-surface-container-low border border-outline-variant/20 rounded-xl p-4 space-y-3">
                   <h3 className="text-xs font-mono font-black text-emerald-700 uppercase tracking-wider border-b border-outline-variant/10 pb-2">
-                    4. Hesaplanan Yeni K-Faktörü
+                    {t('customer.settings.wizard.step3.calculatedTitle')}
                   </h3>
 
                   <div className="space-y-2 font-mono text-xs">
                     <div className="flex justify-between">
-                      <span className="text-on-surface-variant">Formül:</span>
-                      <span className="text-on-surface">Toplam Puls / Gerçek Litre</span>
+                      <span className="text-on-surface-variant">{t('customer.settings.wizard.step3.formulaLabel')}</span>
+                      <span className="text-on-surface">{t('customer.settings.wizard.step3.formulaValue')}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-on-surface-variant">Mevcut K-Faktörü:</span>
-                      <span className="text-on-surface-variant">{formatNumber(kFactor, { digits: 2 })} Pulse/L</span>
+                      <span className="text-on-surface-variant">{t('customer.settings.wizard.step3.currentKFactorLabel')}</span>
+                      <span className="text-on-surface-variant">{t('customer.settings.wizard.pulsePerLiter', { value: formatNumber(kFactor, { digits: 2 }) })}</span>
                     </div>
                     <div className="pt-2 border-t border-outline-variant/20 flex justify-between items-center">
-                      <span className="text-primary font-bold">Yeni K-Faktörü:</span>
+                      <span className="text-primary font-bold">{t('customer.settings.wizard.step3.newKFactorLabel')}</span>
                       <span className="text-base text-emerald-700 font-black bg-green-500/10 px-2 py-0.5 rounded border border-green-500/20">
-                        {calculatedNewKFactor} Pulse/L
+                        {t('customer.settings.wizard.pulsePerLiter', { value: calculatedNewKFactor })}
                       </span>
                     </div>
                     <div className="flex justify-between items-center text-[11px]">
-                      <span className="text-on-surface-variant">Hesaplanan Çarpan:</span>
-                      <span className="text-primary">x{calculatedNewMultiplier}</span>
+                      <span className="text-on-surface-variant">{t('customer.settings.wizard.step3.calculatedMultiplierLabel')}</span>
+                      <span className="text-primary">{t('customer.settings.wizard.multiplierValue', { value: calculatedNewMultiplier })}</span>
                     </div>
                   </div>
 
@@ -296,7 +309,7 @@ export const SettingsPage: React.FC = () => {
                     className="w-full py-3 bg-primary-container text-on-primary-container hover:bg-primary font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg shadow-primary-container/10 mt-2 flex items-center justify-center gap-2"
                   >
                     <Cpu className="w-4 h-4" />
-                    <span>K-Faktörünü EEPROM/Flash Hafızaya Kaydet</span>
+                    <span>{t('customer.settings.wizard.step3.saveEepromButton')}</span>
                   </button>
                 </div>
 
@@ -313,21 +326,25 @@ export const SettingsPage: React.FC = () => {
 
               <div className="space-y-1">
                 <h3 className="text-base font-black text-emerald-700 uppercase font-mono">
-                  EEPROM / Flash Hafıza Kaydı Başarılı!
+                  {t('customer.settings.wizard.step4.title')}
                 </h3>
                 <p className="text-xs text-on-surface-variant max-w-lg mx-auto">
-                  Yeni <strong>K_Faktoru ({kFactor} Pulse/L)</strong> donanım kartındaki silinmez flash belleğe yazıldı. Cihaz elektrikten kesilse bile kalibrasyon korunacaktır.
+                  <Trans
+                    i18nKey="customer.settings.wizard.step4.description"
+                    values={{ kFactor }}
+                    components={{ strong: <strong /> }}
+                  />
                 </p>
               </div>
 
               <div className="bg-surface-container-low border border-outline-variant/20 rounded-xl p-4 max-w-md mx-auto grid grid-cols-2 gap-4 font-mono text-xs">
                 <div>
-                  <span className="text-[10px] font-black tracking-wider text-on-surface-variant block uppercase">YENİ K-FAKTÖRÜ</span>
-                  <span className="text-sm font-bold text-emerald-700">{kFactor} Pulse/L</span>
+                  <span className="text-[10px] font-black tracking-wider text-on-surface-variant block uppercase">{t('customer.settings.wizard.step4.newKFactorLabel')}</span>
+                  <span className="text-sm font-bold text-emerald-700">{t('customer.settings.wizard.pulsePerLiter', { value: kFactor })}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] font-black tracking-wider text-on-surface-variant block uppercase">LİTRE ÇARPANI</span>
-                  <span className="text-sm font-bold text-primary">x{calibrationMultiplier}</span>
+                  <span className="text-[10px] font-black tracking-wider text-on-surface-variant block uppercase">{t('customer.settings.wizard.step4.multiplierLabel')}</span>
+                  <span className="text-sm font-bold text-primary">{t('customer.settings.wizard.multiplierValue', { value: calibrationMultiplier })}</span>
                 </div>
               </div>
 
@@ -336,7 +353,7 @@ export const SettingsPage: React.FC = () => {
                 onClick={() => setCalibState('IDLE')}
                 className="px-6 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-mono text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
               >
-                Yeni Kalibrasyon Testi Başlat
+                {t('customer.settings.wizard.step4.restartButton')}
               </button>
             </div>
           )}
@@ -349,10 +366,13 @@ export const SettingsPage: React.FC = () => {
           </div>
           <div>
             <h3 className="text-xs font-black text-on-surface font-mono uppercase tracking-wider">
-              Saha Modu Kısıtlaması: Pompa Kalibrasyonu Kilitli
+              {t('customer.settings.fieldModeLocked.title')}
             </h3>
             <p className="text-xs text-on-surface-variant mt-0.5">
-              Pompa debimetre kalibrasyonu ve EEPROM K-Faktörü müdahaleleri güvenlik sebebiyle yalnızca <strong>Firma Yönetici Modunda</strong> yapılabilmektedir.
+              <Trans
+                i18nKey="customer.settings.fieldModeLocked.description"
+                components={{ strong: <strong /> }}
+              />
             </p>
           </div>
         </div>
@@ -366,13 +386,13 @@ export const SettingsPage: React.FC = () => {
           <div className="space-y-4">
             <h3 className="text-xs font-black text-primary uppercase font-mono tracking-[0.15em] border-b border-outline-variant/10 pb-2.5 flex items-center gap-2">
               <Sliders className="w-4 h-4 text-primary-container" />
-              <span>2. Manuel Çarpan İnce Ayarı</span>
+              <span>{t('customer.settings.manualSection.title')}</span>
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2.5">
                 <label className="text-xs font-mono font-bold text-on-surface-variant block">
-                  Manuel Litre Kalibrasyon Çarpanı (x)
+                  {t('customer.settings.manualSection.multiplierLabel')}
                 </label>
                 <input
                   type="number"
@@ -385,8 +405,8 @@ export const SettingsPage: React.FC = () => {
                 />
               </div>
               <div className="text-xs text-on-surface-variant/80 font-mono space-y-1 bg-surface-container-lowest p-4 rounded-lg border border-outline-variant/20">
-                <span className="text-primary font-bold block">💡 İpucu:</span>
-                <p>Kalibrasyon sihirbazı otomatik olarak K-Faktörünü ve çarpanı hesaplayıp EEPROM'a yazar. Dilerseniz buradan elle doğrudan katsayı müdahalesi yapabilirsiniz.</p>
+                <span className="text-primary font-bold block">{t('customer.settings.manualSection.tipHeading')}</span>
+                <p>{t('customer.settings.manualSection.tipText')}</p>
               </div>
             </div>
           </div>
@@ -395,7 +415,7 @@ export const SettingsPage: React.FC = () => {
         {/* Otomatik Alarm Kanalları */}
         <div className="space-y-4 pt-4 border-t border-outline-variant/10">
           <h3 className="text-xs font-black text-primary uppercase font-mono tracking-[0.15em] border-b border-outline-variant/10 pb-2.5">
-            3. Otomatik Alarm & Bildirim Kanalları
+            {t('customer.settings.alertsSection.title')}
           </h3>
 
           <div className="space-y-3">
@@ -407,7 +427,7 @@ export const SettingsPage: React.FC = () => {
                 className="w-4 h-4 accent-primary-container"
               />
               <span className="text-xs font-mono text-on-surface">
-                Kritik seviyede şantiye şeflerine SMS bildirimi gönder
+                {t('customer.settings.alertsSection.smsLabel')}
               </span>
             </label>
 
@@ -419,7 +439,7 @@ export const SettingsPage: React.FC = () => {
                 className="w-4 h-4 accent-primary-container"
               />
               <span className="text-xs font-mono text-on-surface">
-                Günlük ve haftalık ikmal özet raporlarını E-Posta olarak gönder
+                {t('customer.settings.alertsSection.emailLabel')}
               </span>
             </label>
           </div>
@@ -430,7 +450,7 @@ export const SettingsPage: React.FC = () => {
             type="submit"
             className="px-6 py-3 bg-primary-container text-on-primary-container hover:bg-primary font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg shadow-primary-container/10"
           >
-            Manuel Ayarları Kaydet
+            {t('customer.settings.manualSection.saveButton')}
           </button>
         </div>
 
@@ -447,18 +467,24 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-black text-sm text-on-surface uppercase font-mono tracking-wide">
-                  KALİBRASYON MODU BAŞLATMA UYARISI
+                  {t('customer.settings.confirmModal.title')}
                 </h3>
-                <span className="text-[10px] text-primary font-mono">Donanım Sıfırlama & Interrupt Kurulumu</span>
+                <span className="text-[10px] text-primary font-mono">{t('customer.settings.confirmModal.subtitle')}</span>
               </div>
             </div>
 
             <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-4 space-y-3 text-xs text-on-surface-variant font-mono">
               <p className="leading-relaxed">
-                Pompa debimetre kalibrasyon modu başlatılacaktır. Bu işlem <strong className="text-emerald-700">puls_sayaci</strong> değişkenini sıfırlayacak ve donanımsal kesmeyi (<span className="text-primary">GPIO 18 Interrupt</span>) aktifleştirecektir.
+                <Trans
+                  i18nKey="customer.settings.confirmModal.description"
+                  components={{
+                    strong: <strong className="text-emerald-700" />,
+                    highlight: <span className="text-primary" />
+                  }}
+                />
               </p>
               <div className="p-2.5 bg-primary-container/10 border border-primary-container/30 rounded-lg text-[11px] text-primary font-bold">
-                ⚠️ Hacmi kesin olarak bilinen test kabınızın (Örn: 10 Litre) hazır olduğundan emin misiniz?
+                {t('customer.settings.confirmModal.warning')}
               </div>
             </div>
 
@@ -468,7 +494,7 @@ export const SettingsPage: React.FC = () => {
                 onClick={() => setShowConfirmModal(false)}
                 className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-mono text-xs rounded-lg transition-colors cursor-pointer font-bold uppercase tracking-wider"
               >
-                İptal / Vazgeç
+                {t('customer.settings.confirmModal.cancel')}
               </button>
               <button
                 type="button"
@@ -479,7 +505,7 @@ export const SettingsPage: React.FC = () => {
                 className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg shadow-primary-container/10 flex items-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Evet, Kalibrasyonu Başlat</span>
+                <span>{t('customer.settings.confirmModal.confirm')}</span>
               </button>
             </div>
 

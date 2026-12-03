@@ -11,6 +11,8 @@
  * fırlatır (ağ hatası HARİÇ — bkz. orada `networkError`'ın `.traceId` TAŞIMADIĞI
  * notu) — `status` YOKSA bu bir ağ hatasıdır.
  */
+import { t } from '../i18n';
+
 export interface ClassifiedError {
   title: string;
   message: string;
@@ -23,20 +25,20 @@ export function classifyError(err: unknown): ClassifiedError {
   const e = err as { message?: string; status?: number; traceId?: string } | null | undefined;
   const status = e?.status;
   const traceId = e?.traceId;
-  const rawMessage = e?.message || 'Bilinmeyen bir hata oluştu.';
+  const rawMessage = e?.message || t('errors.unknown');
 
   if (status === undefined) {
-    return { title: 'Bağlantı Hatası', message: 'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.', traceId, isGenericized: true };
+    return { title: t('errors.networkTitle'), message: t('errors.networkMessage'), traceId, isGenericized: true };
   }
   if (status === 401) {
-    return { title: 'Oturum Sona Erdi', message: 'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.', traceId, isGenericized: true };
+    return { title: t('errors.unauthorizedTitle'), message: t('errors.unauthorizedMessage'), traceId, isGenericized: true };
   }
   if (status === 403) {
-    return { title: 'Yetkiniz Yok', message: 'Bu işlemi gerçekleştirmek için yetkiniz bulunmuyor.', traceId, isGenericized: true };
+    return { title: t('errors.forbiddenTitle'), message: t('errors.forbiddenMessage'), traceId, isGenericized: true };
   }
   if (status >= 500) {
-    return { title: 'Sunucu Hatası', message: 'Sunucuda beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.', traceId, isGenericized: true };
+    return { title: t('errors.serverTitle'), message: t('errors.serverMessage'), traceId, isGenericized: true };
   }
   // 400/404/409 vb. — backend'in kendi Türkçe doğrulama/iş mantığı mesajı zaten kullanıcıya anlamlı, OLDUĞU GİBİ gösterilir.
-  return { title: 'İşlem Başarısız', message: rawMessage, traceId, isGenericized: false };
+  return { title: t('errors.failedTitle'), message: rawMessage, traceId, isGenericized: false };
 }

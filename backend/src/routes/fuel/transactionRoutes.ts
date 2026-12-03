@@ -45,7 +45,7 @@ router.post(
       tank_name: b.tankName ?? null,
       amount_liters: b.amountLiters,
       flow_rate_lpm: b.flowRateLpm ?? null,
-      pump_status: b.pumpStatus || 'TAMAMLANTI',
+      pump_status: b.pumpStatus || 'TAMAMLANDI',
       type: b.type || 'Manuel',
       rfid_auth: b.rfidAuth ?? true
     });
@@ -103,7 +103,7 @@ router.post(
  *         schema: { type: string }
  *       - in: query
  *         name: pumpStatus
- *         schema: { type: string, enum: [TAMAMLANTI, DURDURULDU, ANOMALİ] }
+ *         schema: { type: string, enum: [TAMAMLANDI, DURDURULDU, ANOMALİ] }
  *       - in: query
  *         name: type
  *         schema: { type: string, enum: [Otomatik, Manuel, Çapraz Şantiye] }
@@ -171,7 +171,7 @@ router.get(
  *         schema: { type: string }
  *       - in: query
  *         name: pumpStatus
- *         schema: { type: string, enum: [TAMAMLANTI, DURDURULDU, ANOMALİ] }
+ *         schema: { type: string, enum: [TAMAMLANDI, DURDURULDU, ANOMALİ] }
  *       - in: query
  *         name: type
  *         schema: { type: string, enum: [Otomatik, Manuel, Çapraz Şantiye, Çevrimdışı Senkron] }

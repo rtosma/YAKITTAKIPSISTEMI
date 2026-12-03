@@ -1,13 +1,15 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ErrorState } from '../../../components/ErrorState';
 import { ListSkeleton } from '../../../components/ListSkeleton';
+import { t as i18nT } from '../../../i18n';
 import { formatDateTime, formatNumber } from '../../../utils/format';
 import { UseReportRunnerState } from './useReportRunner';
 
 export function formatCell(value: unknown): string {
   if (value === null || value === undefined) return '—';
   if (typeof value === 'number') return formatNumber(value);
-  if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır';
+  if (typeof value === 'boolean') return value ? i18nT('customer.reports.catalog.boolYes') : i18nT('customer.reports.catalog.boolNo');
   const s = String(value);
   if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})/.test(s)) {
     const formatted = formatDateTime(s); // UTC zaman damgası → İstanbul
@@ -50,6 +52,8 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
   handleSortClick,
   handlePageChange
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" data-testid="catalog-panel">
       <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-4 space-y-3 h-fit">
@@ -57,7 +61,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
           type="text"
           value={catalogSearch}
           onChange={(e) => setCatalogSearch(e.target.value)}
-          placeholder="Rapor ara…"
+          placeholder={t('customer.reports.catalog.searchPlaceholder')}
           data-testid="catalog-search"
           className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-3 outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
         />
@@ -81,7 +85,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                 <div className="text-[10px] text-on-surface-variant mt-0.5 line-clamp-2">{r.description}</div>
               </button>
             ))}
-            {filteredCatalog.length === 0 && <p className="text-xs text-on-surface-variant">Yetkili olduğunuz rapor bulunamadı.</p>}
+            {filteredCatalog.length === 0 && <p className="text-xs text-on-surface-variant">{t('customer.reports.catalog.emptyCatalog')}</p>}
           </div>
         )}
       </div>
@@ -89,7 +93,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
       <div className="lg:col-span-2 space-y-4">
         {!selectedReport && (
           <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-10 text-center text-xs text-on-surface-variant">
-            Soldan bir rapor seçin.
+            {t('customer.reports.catalog.selectPrompt')}
           </div>
         )}
 
@@ -106,7 +110,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                       data-testid={`report-filter-${f.key}`}
                       value={filterValues[f.key] ?? ''}
                       onChange={(e) => setFilterValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                      placeholder={f.type === 'in' ? 'virgülle ayırın' : f.type === 'ilike' ? 'içerir…' : undefined}
+                      placeholder={f.type === 'in' ? t('customer.reports.catalog.filterPlaceholderIn') : f.type === 'ilike' ? t('customer.reports.catalog.filterPlaceholderContains') : undefined}
                       className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2.5 outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
@@ -118,7 +122,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                     disabled={isRunning}
                     className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer disabled:opacity-60"
                   >
-                    {isRunning ? 'Yükleniyor…' : 'Filtrele'}
+                    {isRunning ? t('customer.reports.catalog.loadingEllipsis') : t('customer.reports.catalog.filterButton')}
                   </button>
                 </div>
               </form>
@@ -132,7 +136,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                     disabled={exportingFormat !== null}
                     className="px-4 py-2 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/10 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60"
                   >
-                    {exportingFormat === fmt ? 'İndiriliyor…' : `${fmt.toUpperCase()} İndir`}
+                    {exportingFormat === fmt ? t('customer.reports.catalog.downloading') : t('customer.reports.catalog.downloadFormat', { format: fmt.toUpperCase() })}
                   </button>
                 ))}
               </div>
@@ -175,13 +179,13 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                         </tr>
                       ))}
                       {runResult.data.length === 0 && (
-                        <tr><td colSpan={selectedReport.columns.length} className="py-6 text-center text-on-surface-variant">Kayıt bulunamadı.</td></tr>
+                        <tr><td colSpan={selectedReport.columns.length} className="py-6 text-center text-on-surface-variant">{t('customer.reports.catalog.noRecords')}</td></tr>
                       )}
                     </tbody>
                   </table>
                 </div>
                 <div className="flex items-center justify-between text-xs text-on-surface-variant">
-                  <span>Toplam {runResult.pagination.totalCount} kayıt</span>
+                  <span>{t('customer.reports.catalog.totalRecords', { count: runResult.pagination.totalCount })}</span>
                   <div className="flex items-center gap-2">
                     <button
                       data-testid="report-page-prev"
@@ -189,16 +193,16 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                       onClick={() => handlePageChange(page - 1)}
                       className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg transition-colors cursor-pointer disabled:opacity-40"
                     >
-                      Önceki
+                      {t('customer.reports.catalog.previous')}
                     </button>
-                    <span>Sayfa {runResult.pagination.page} / {Math.max(1, runResult.pagination.totalPages)}</span>
+                    <span>{t('customer.reports.catalog.pageInfo', { page: runResult.pagination.page, totalPages: Math.max(1, runResult.pagination.totalPages) })}</span>
                     <button
                       data-testid="report-page-next"
                       disabled={page >= runResult.pagination.totalPages}
                       onClick={() => handlePageChange(page + 1)}
                       className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg transition-colors cursor-pointer disabled:opacity-40"
                     >
-                      Sonraki
+                      {t('customer.reports.catalog.next')}
                     </button>
                   </div>
                 </div>

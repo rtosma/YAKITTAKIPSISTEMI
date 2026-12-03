@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import QRCode from 'qrcode';
 import { QrCode } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -17,6 +18,7 @@ import { Modal } from '../../components/ui/Modal';
 // kodundan GERÇEK bir QR (kütüphane: qrcode, yeni bağımlılık — başka bir
 // şeyin yeniden üretimi DEĞİL) render edilir; backend sözleşmesi değişmedi.
 function ClaimQrCode({ code }: { code: string }) {
+  const { t } = useTranslation();
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -28,15 +30,16 @@ function ClaimQrCode({ code }: { code: string }) {
   if (!dataUrl) return <div className="w-[220px] h-[220px] bg-surface-container-lowest rounded-lg animate-pulse" />;
   // Teknik Not: "QR kodu saha teknisyeninin telefonuyla okuyabileceği
   // boyutta olmalıdır" — 220px render + beyaz zemin (koyu temada taranabilirlik).
-  return <img src={dataUrl} alt={`Claim kodu QR: ${code}`} data-testid="device-claim-qr" className="rounded-lg bg-white p-2" width={220} height={220} />;
+  return <img src={dataUrl} alt={t('customer.devices.claimModal.qrAlt', { code })} data-testid="device-claim-qr" className="rounded-lg bg-white p-2" width={220} height={220} />;
 }
 
-function formatRelativeTime(iso: string | null): string {
-  if (!iso) return 'Hiç görülmedi';
+function formatRelativeTime(iso: string | null, neverSeenLabel: string): string {
+  if (!iso) return neverSeenLabel;
   return formatRelative(iso);
 }
 
 export const DeviceManagementPage: React.FC = () => {
+  const { t } = useTranslation();
   const {
     tenantHardwareDevices, assignDeviceTank, deviceClaimCodes, generateDeviceClaimCode,
     tanks, sites, currentCompany, deviceOnlineStatus
@@ -80,15 +83,15 @@ export const DeviceManagementPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
-            SAHA DONANIMI
+            {t('customer.devices.eyebrow')}
           </span>
           <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
-            CİHAZ YÖNETİMİ
+            {t('customer.devices.title')}
           </h1>
           <div className="flex items-center gap-3">
             <div className="h-1 w-12 bg-primary-container" />
             <p className="text-xs font-medium text-on-surface-variant">
-              Kayıtlı ESP32/debimetre cihazları, tank eşleştirmeleri ve yeni cihaz provisioning akışı.
+              {t('customer.devices.subtitle')}
             </p>
           </div>
         </div>
@@ -99,7 +102,7 @@ export const DeviceManagementPage: React.FC = () => {
           className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
         >
           <QrCode className="w-4 h-4" />
-          <span>Yeni Cihaz Eşleştir</span>
+          <span>{t('customer.devices.pairButton')}</span>
         </button>
       </div>
 
@@ -109,15 +112,15 @@ export const DeviceManagementPage: React.FC = () => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-mono">
-                <th className="py-3.5 px-4">Cihaz ID</th>
-                <th className="py-3.5 px-4">Ad</th>
-                <th className="py-3.5 px-4">Şantiye</th>
-                <th className="py-3.5 px-4">Durum</th>
-                <th className="py-3.5 px-4">Son Görülme</th>
-                <th className="py-3.5 px-4">Firmware</th>
-                <th className="py-3.5 px-4">Bağlı Tank</th>
-                <th className="py-3.5 px-4">K-Factor</th>
-                <th className="py-3.5 px-4 text-right">İşlem</th>
+                <th className="py-3.5 px-4">{t('customer.devices.table.columns.deviceId')}</th>
+                <th className="py-3.5 px-4">{t('customer.devices.table.columns.name')}</th>
+                <th className="py-3.5 px-4">{t('customer.devices.table.columns.site')}</th>
+                <th className="py-3.5 px-4">{t('customer.devices.table.columns.status')}</th>
+                <th className="py-3.5 px-4">{t('customer.devices.table.columns.lastSeen')}</th>
+                <th className="py-3.5 px-4">{t('customer.devices.table.columns.firmware')}</th>
+                <th className="py-3.5 px-4">{t('customer.devices.table.columns.connectedTank')}</th>
+                <th className="py-3.5 px-4">{t('customer.devices.table.columns.kFactor')}</th>
+                <th className="py-3.5 px-4 text-right">{t('customer.devices.table.columns.action')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10 font-mono">
@@ -135,7 +138,7 @@ export const DeviceManagementPage: React.FC = () => {
                           ? 'bg-red-500/10 text-red-600 border-red-500/20'
                           : 'bg-surface-container-high text-on-surface-variant border-outline-variant/20'
                       }`}>
-                        {d.status}
+                        {t(`customer.devices.statuses.${d.status}`, { defaultValue: d.status })}
                       </span>
                       {liveStatus && (
                         <span className={`text-[10px] font-black px-2 py-0.5 rounded border ${
@@ -143,12 +146,12 @@ export const DeviceManagementPage: React.FC = () => {
                             ? 'bg-green-500/10 text-emerald-700 border-green-500/20'
                             : 'bg-red-500/10 text-red-600 border-red-500/20'
                         }`}>
-                          {liveStatus}
+                          {t(`customer.devices.liveStatus.${liveStatus}`, { defaultValue: liveStatus })}
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-on-surface-variant">{formatRelativeTime(d.lastSeenAt)}</td>
-                    <td className="py-3.5 px-4 text-on-surface-variant">{d.firmwareVersion ? `v${d.firmwareVersion}` : 'Bilinmiyor'}</td>
+                    <td className="py-3.5 px-4 text-on-surface-variant">{formatRelativeTime(d.lastSeenAt, t('customer.devices.neverSeen'))}</td>
+                    <td className="py-3.5 px-4 text-on-surface-variant">{d.firmwareVersion ? t('customer.devices.firmwareVersion', { version: d.firmwareVersion }) : t('customer.devices.unknown')}</td>
                     <td className="py-3.5 px-4">
                       <select
                         data-testid="device-tank-select"
@@ -156,9 +159,9 @@ export const DeviceManagementPage: React.FC = () => {
                         onChange={(e) => assignDeviceTank(d.deviceId, e.target.value || null)}
                         className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                       >
-                        <option value="" className="bg-surface-container-low text-on-surface">— Bağlı değil —</option>
-                        {tanks.map((t) => (
-                          <option key={t.id} value={t.name} className="bg-surface-container-low text-on-surface">{t.name}</option>
+                        <option value="" className="bg-surface-container-low text-on-surface">{t('customer.devices.table.unassignedTank')}</option>
+                        {tanks.map((tank) => (
+                          <option key={tank.id} value={tank.name} className="bg-surface-container-low text-on-surface">{tank.name}</option>
                         ))}
                       </select>
                     </td>
@@ -169,7 +172,7 @@ export const DeviceManagementPage: React.FC = () => {
                         onClick={() => setCalibratingDevice(d)}
                         className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-primary rounded-lg text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
                       >
-                        Kalibrasyon
+                        {t('customer.devices.table.calibrateButton')}
                       </button>
                     </td>
                   </tr>
@@ -179,7 +182,7 @@ export const DeviceManagementPage: React.FC = () => {
               {tenantHardwareDevices.length === 0 && (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-on-surface-variant">
-                    Kayıtlı cihaz bulunamadı. "Yeni Cihaz Eşleştir" ile ilk cihazınızı provizyonlayın.
+                    {t('customer.devices.table.empty')}
                   </td>
                 </tr>
               )}
@@ -191,17 +194,17 @@ export const DeviceManagementPage: React.FC = () => {
       {/* Pending/Recent Claim Codes */}
       <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-outline-variant/10">
-          <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">Eşleştirme Kodları</h3>
+          <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">{t('customer.devices.claimCodes.title')}</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-mono">
-                <th className="py-3 px-4">Kod</th>
-                <th className="py-3 px-4">Şantiye</th>
-                <th className="py-3 px-4">Cihaz Adı</th>
-                <th className="py-3 px-4">Durum</th>
-                <th className="py-3 px-4">Son Kullanma</th>
+                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.code')}</th>
+                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.site')}</th>
+                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.deviceName')}</th>
+                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.status')}</th>
+                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.expiresAt')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10 font-mono">
@@ -218,14 +221,14 @@ export const DeviceManagementPage: React.FC = () => {
                         ? 'bg-surface-container-high text-on-surface-variant border-outline-variant/20'
                         : 'bg-primary-container/10 text-primary border-primary/20'
                     }`}>
-                      {c.status}
+                      {t(`customer.devices.claimCodes.statuses.${c.status}`, { defaultValue: c.status })}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-on-surface-variant">{formatDateTime(c.expiresAt)}</td>
                 </tr>
               ))}
               {deviceClaimCodes.length === 0 && (
-                <tr><td colSpan={5} className="py-8 text-center text-on-surface-variant">Henüz üretilmiş bir eşleştirme kodu yok.</td></tr>
+                <tr><td colSpan={5} className="py-8 text-center text-on-surface-variant">{t('customer.devices.claimCodes.empty')}</td></tr>
               )}
             </tbody>
           </table>
@@ -234,10 +237,10 @@ export const DeviceManagementPage: React.FC = () => {
 
       {/* MODAL: Device Claim / Provisioning */}
       {isClaimOpen && (
-        <Modal icon="qr_code_2" title="Yeni Cihaz Eşleştir" onClose={() => setIsClaimOpen(false)} sizeClass="max-w-md w-full space-y-5">
+        <Modal icon="qr_code_2" title={t('customer.devices.claimModal.title')} onClose={() => setIsClaimOpen(false)} sizeClass="max-w-md w-full space-y-5">
           {!generatedCode ? (
             <form onSubmit={handleGenerate} className="space-y-4">
-              <Field label="Şantiye">
+              <Field label={t('customer.devices.claimModal.siteLabel')}>
                 <select
                   data-testid="device-claim-site-select"
                   value={claimSiteName}
@@ -247,30 +250,30 @@ export const DeviceManagementPage: React.FC = () => {
                   {availableSites.map((s) => <option key={s} value={s} className="bg-surface-container-low text-on-surface">{s}</option>)}
                 </select>
               </Field>
-              <Field label="Cihaz Adı">
+              <Field label={t('customer.devices.claimModal.deviceNameLabel')}>
                 <input
                   type="text"
                   data-testid="device-claim-name-input"
-                  placeholder="örn. Gebze Tank-1 Debimetresi"
+                  placeholder={t('customer.devices.claimModal.deviceNamePlaceholder')}
                   value={claimDeviceName}
                   onChange={(e) => setClaimDeviceName(e.target.value)}
                   autoFocus
                   className={inputClass}
                 />
               </Field>
-              <Field label="Tank (pompa üniteleri için)">
+              <Field label={t('customer.devices.claimModal.tankLabel')}>
                 <select
                   data-testid="device-claim-tank-select"
                   value={claimTankName}
                   onChange={(e) => setClaimTankName(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="" className="bg-surface-container-low text-on-surface">Sonra bağlanacak</option>
-                  {tanks.filter((t) => t.siteName === claimSiteName).map((t) => <option key={t.id} value={t.name} className="bg-surface-container-low text-on-surface">{t.name}</option>)}
+                  <option value="" className="bg-surface-container-low text-on-surface">{t('customer.devices.claimModal.connectLaterOption')}</option>
+                  {tanks.filter((tank) => tank.siteName === claimSiteName).map((tank) => <option key={tank.id} value={tank.name} className="bg-surface-container-low text-on-surface">{tank.name}</option>)}
                 </select>
               </Field>
               <p className="text-[10px] text-on-surface-variant/70 font-mono">
-                Kod 15 dakika geçerlidir ve tek kullanımlıktır. Sahadaki teknisyen bu kodu cihaza (veya eşleştirme uygulamasına) girer.
+                {t('customer.devices.claimModal.hint')}
               </p>
               <div className="pt-2 flex items-center justify-end">
                 <button
@@ -279,7 +282,7 @@ export const DeviceManagementPage: React.FC = () => {
                   disabled={isGenerating || !claimDeviceName.trim()}
                   className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-40"
                 >
-                  {isGenerating ? 'Üretiliyor...' : 'Kod Üret'}
+                  {isGenerating ? t('customer.devices.claimModal.generating') : t('customer.devices.claimModal.generateButton')}
                 </button>
               </div>
             </form>
@@ -287,17 +290,17 @@ export const DeviceManagementPage: React.FC = () => {
             <div className="space-y-4 flex flex-col items-center" data-testid="device-claim-result">
               <ClaimQrCode code={generatedCode.code} />
               <div className="text-center">
-                <p className="text-[10px] text-on-surface-variant font-mono">Kod</p>
+                <p className="text-[10px] text-on-surface-variant font-mono">{t('customer.devices.claimModal.codeLabel')}</p>
                 <p data-testid="device-claim-code-text" className="text-lg font-black text-secondary font-mono select-all">{generatedCode.code}</p>
                 <p className="text-[10px] text-on-surface-variant font-mono mt-1">
-                  Son kullanma: {formatDateTime(generatedCode.expiresAt)}
+                  {t('customer.devices.claimModal.expiresAtLabel', { date: formatDateTime(generatedCode.expiresAt) })}
                 </p>
               </div>
               <button
                 onClick={() => setIsClaimOpen(false)}
                 className="w-full py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
               >
-                Kapat
+                {t('customer.devices.claimModal.close')}
               </button>
             </div>
           )}

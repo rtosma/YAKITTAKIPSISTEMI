@@ -321,7 +321,7 @@ CREATE TABLE IF NOT EXISTS transactions (
     tank_name VARCHAR(128),
     amount_liters NUMERIC(10, 2) NOT NULL,
     flow_rate_lpm NUMERIC(10, 2),
-    pump_status VARCHAR(32) DEFAULT 'TAMAMLANTI',
+    pump_status VARCHAR(32) DEFAULT 'TAMAMLANDI',
     type VARCHAR(32) DEFAULT 'Manuel',
     rfid_auth BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP

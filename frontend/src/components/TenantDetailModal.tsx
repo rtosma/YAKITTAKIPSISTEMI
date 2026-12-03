@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation, Trans } from 'react-i18next';
 import {
   AlertTriangle,
   Blocks,
@@ -18,6 +19,7 @@ import { CompanyModule } from '../types';
 import { formatLiters } from '../utils/format';
 
 export const TenantDetailModal: React.FC = () => {
+  const { t } = useTranslation();
   const { selectedTenantForDetail, setSelectedTenantForDetail, toggleCompanyModule, updateCompanyStatus } = useApp();
   // FE-805 AC: "Tenant dondurma işlemi onay gerektirmelidir." + Teknik Not:
   // "Modül kapatma yıkıcı bir işlemdir; onay diyaloğu ... gösterilmelidir."
@@ -43,38 +45,38 @@ export const TenantDetailModal: React.FC = () => {
   const moduleDefinitions: { key: keyof CompanyModule; title: string; desc: string; icon: React.ComponentType<{ className?: string }> }[] = [
     {
       key: 'eInvoice',
-      title: 'e-İrsaliye Entegrasyonu',
-      desc: 'GİB UBL-TR e-İrsaliye otomatik bildirimi ve e-Fatura eşleme',
+      title: t('components.tenantDetail.modules.eInvoice.title'),
+      desc: t('components.tenantDetail.modules.eInvoice.desc'),
       icon: Receipt
     },
     {
       key: 'aiAnomaly',
-      title: 'AI Hırsızlık & Anomali Motoru',
-      desc: 'Debimetre vs ultrasonik seviye kaçak & hortum müdahale tespiti',
+      title: t('components.tenantDetail.modules.aiAnomaly.title'),
+      desc: t('components.tenantDetail.modules.aiAnomaly.desc'),
       icon: Brain
     },
     {
       key: 'smartWarehouse',
-      title: 'Akıllı Ambar & Depo',
-      desc: 'Maden & şantiye ana stok, yedek parça ve malzeme takibi',
+      title: t('components.tenantDetail.modules.smartWarehouse.title'),
+      desc: t('components.tenantDetail.modules.smartWarehouse.desc'),
       icon: Warehouse
     },
     {
       key: 'maintenanceTrack',
-      title: 'Bakım & Arıza Takibi',
-      desc: 'Çalışma saati / km bazlı periyodik servis ve filtre uyarıları',
+      title: t('components.tenantDetail.modules.maintenanceTrack.title'),
+      desc: t('components.tenantDetail.modules.maintenanceTrack.desc'),
       icon: Wrench
     },
     {
       key: 'driverScore',
-      title: 'Şoför Performans Skoru',
-      desc: 'Rolanti süresi, aşırı tüketim ve güvenli ikmal skorlaması',
+      title: t('components.tenantDetail.modules.driverScore.title'),
+      desc: t('components.tenantDetail.modules.driverScore.desc'),
       icon: Star
     },
     {
       key: 'crossSiteAuth',
-      title: 'Çapraz Şantiye İkmal Yetkisi',
-      desc: 'Konsorsiyum & partner şantiyelerden ortak akaryakıt alabilme',
+      title: t('components.tenantDetail.modules.crossSiteAuth.title'),
+      desc: t('components.tenantDetail.modules.crossSiteAuth.desc'),
       icon: ShieldCheck
     }
   ];
@@ -97,7 +99,9 @@ export const TenantDetailModal: React.FC = () => {
                 <span className="font-mono text-xs font-black text-secondary bg-secondary/10 border border-secondary/30 px-2.5 py-0.5 rounded">
                   {tenant.code}
                 </span>
-                <span className="text-[10px] font-mono text-on-surface-variant">{tenant.city} / VKN: {tenant.taxNumber}</span>
+                <span className="text-[10px] font-mono text-on-surface-variant">
+                  {t('components.tenantDetail.cityAndTaxNumber', { city: tenant.city, taxNumber: tenant.taxNumber })}
+                </span>
               </div>
               <h2 className="text-xl font-black text-primary uppercase tracking-tight">
                 {tenant.name}
@@ -107,7 +111,7 @@ export const TenantDetailModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedTenantForDetail(null)}
-              aria-label="Kapat"
+              aria-label={t('common.close')}
               className="p-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-bright rounded-full transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -118,10 +122,10 @@ export const TenantDetailModal: React.FC = () => {
           <div className="bg-surface-container-lowest border border-outline-variant/20 p-4 rounded-xl space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold text-secondary uppercase tracking-wider">
-                Lisans & Abonelik Durumu
+                {t('components.tenantDetail.licenseStatusTitle')}
               </span>
               <span className="text-[10px] font-mono text-on-surface-variant">
-                Bitiş: <strong className="text-on-surface">{tenant.licenseExpiry}</strong>
+                {t('components.tenantDetail.licenseExpiryLabel')} <strong className="text-on-surface">{tenant.licenseExpiry}</strong>
               </span>
             </div>
 
@@ -134,6 +138,7 @@ export const TenantDetailModal: React.FC = () => {
                   if (status === 'ASKIDA') colorClass = 'border-red-500/40 bg-red-500/15 text-red-600 font-black';
                   if (status === 'DENEME') colorClass = 'border-primary/40 bg-primary/15 text-primary font-black';
                 }
+                const statusLabel = t(`components.tenantDetail.licenseStatuses.${status}`);
                 // FE-803: yetkisizse buton yok — yalnızca aktif durum salt-okunur gösterilir.
                 if (!canManageLicense) {
                   if (!isActive) return null;
@@ -142,7 +147,7 @@ export const TenantDetailModal: React.FC = () => {
                       key={status}
                       className={`py-2 px-3 rounded-lg border text-xs font-mono text-center col-span-3 ${colorClass}`}
                     >
-                      {status}
+                      {statusLabel}
                     </span>
                   );
                 }
@@ -153,7 +158,7 @@ export const TenantDetailModal: React.FC = () => {
                     onClick={() => status === 'ASKIDA' ? setPendingAction({ type: 'SUSPEND' }) : updateCompanyStatus(tenant.id, status)}
                     className={`py-2 px-3 rounded-lg border text-xs font-mono text-center transition-all cursor-pointer ${colorClass}`}
                   >
-                    {status}
+                    {statusLabel}
                   </button>
                 );
               })}
@@ -165,9 +170,9 @@ export const TenantDetailModal: React.FC = () => {
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em] flex items-center gap-2">
                 <Blocks className="w-4 h-4 text-secondary" />
-                <span>Modül Yetkileri & Lisans İzinleri</span>
+                <span>{t('components.tenantDetail.modulePermissionsTitle')}</span>
               </h3>
-              <span className="text-[10px] font-mono text-on-surface-variant">Anlık Aktif/Pasif Değişimi</span>
+              <span className="text-[10px] font-mono text-on-surface-variant">{t('components.tenantDetail.instantToggleNote')}</span>
             </div>
 
             <div className="space-y-2.5">
@@ -204,7 +209,7 @@ export const TenantDetailModal: React.FC = () => {
                             : 'bg-surface-container-low text-on-surface-variant border border-outline-variant/20 hover:border-secondary/50'
                         }`}
                       >
-                        {isEnabled ? 'AÇIK' : 'KAPALI'}
+                        {isEnabled ? t('components.tenantDetail.moduleOn') : t('components.tenantDetail.moduleOff')}
                       </button>
                     ) : (
                       // FE-803: yetkisizse tıklanabilir buton yerine salt-okunur rozet.
@@ -213,7 +218,7 @@ export const TenantDetailModal: React.FC = () => {
                           isEnabled ? 'bg-green-500/15 border border-green-500/30 text-emerald-700' : 'bg-surface-container-low text-on-surface-variant border border-outline-variant/20'
                         }`}
                       >
-                        {isEnabled ? 'AÇIK' : 'KAPALI'}
+                        {isEnabled ? t('components.tenantDetail.moduleOn') : t('components.tenantDetail.moduleOff')}
                       </span>
                     )}
                   </div>
@@ -226,7 +231,7 @@ export const TenantDetailModal: React.FC = () => {
           <div className="space-y-3 pt-2">
             <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em] flex items-center gap-2">
               <Building2 className="w-4 h-4 text-secondary" />
-              <span>Kayıtlı Şantiyeler ({tenant.sites.length})</span>
+              <span>{t('components.tenantDetail.registeredSitesTitle', { count: tenant.sites.length })}</span>
             </h3>
 
             <div className="space-y-2">
@@ -237,8 +242,8 @@ export const TenantDetailModal: React.FC = () => {
                     <p className="text-[10px] text-on-surface-variant">{site.location}</p>
                   </div>
                   <div className="text-right text-[10px]">
-                    <span className="text-primary font-bold block">{site.activeVehiclesCount} Araç</span>
-                    <span className="text-emerald-700 font-bold block">{site.activeTanksCount} Tank</span>
+                    <span className="text-primary font-bold block">{t('components.tenantDetail.siteVehiclesCount', { count: site.activeVehiclesCount })}</span>
+                    <span className="text-emerald-700 font-bold block">{t('components.tenantDetail.siteTanksCount', { count: site.activeTanksCount })}</span>
                   </div>
                 </div>
               ))}
@@ -248,11 +253,11 @@ export const TenantDetailModal: React.FC = () => {
           {/* Key Metrics Summary */}
           <div className="grid grid-cols-2 gap-3 pt-2 font-mono text-xs">
             <div className="bg-surface-container-lowest border border-outline-variant/10 border-l-4 border-l-primary p-3.5 rounded-lg space-y-1">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant block">Filo Büyüklüğü</span>
-              <span className="text-lg font-black text-primary">{tenant.activeVehiclesCount} Kayıtlı Araç</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant block">{t('components.tenantDetail.fleetSizeLabel')}</span>
+              <span className="text-lg font-black text-primary">{t('components.tenantDetail.registeredVehiclesCount', { count: tenant.activeVehiclesCount })}</span>
             </div>
             <div className="bg-surface-container-lowest border border-outline-variant/10 border-l-4 border-l-green-500 p-3.5 rounded-lg space-y-1">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant block">Aylık İkmal Hacmi</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant block">{t('components.tenantDetail.monthlyFuelVolumeLabel')}</span>
               <span className="text-lg font-black text-emerald-700">
                 {formatLiters(tenant.totalFuelThisMonth)}
               </span>
@@ -267,7 +272,7 @@ export const TenantDetailModal: React.FC = () => {
             onClick={() => setSelectedTenantForDetail(null)}
             className="w-full py-3 bg-primary-container hover:bg-primary text-on-primary-container font-black text-xs rounded-lg transition-all active:scale-95 cursor-pointer uppercase tracking-widest shadow-lg shadow-primary-container/10"
           >
-            Detay Panelini Kapat
+            {t('components.tenantDetail.closePanel')}
           </button>
         </div>
 
@@ -283,7 +288,9 @@ export const TenantDetailModal: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-black text-sm text-on-surface uppercase font-mono tracking-wide">
-                  {pendingAction.type === 'SUSPEND' ? 'FİRMAYI DONDURMA UYARISI' : 'MODÜL KAPATMA UYARISI'}
+                  {pendingAction.type === 'SUSPEND'
+                    ? t('components.tenantDetail.suspendWarningTitle')
+                    : t('components.tenantDetail.disableModuleWarningTitle')}
                 </h3>
                 <span className="text-[10px] text-primary font-mono">{tenant.name}</span>
               </div>
@@ -291,9 +298,20 @@ export const TenantDetailModal: React.FC = () => {
 
             <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-4 text-xs text-on-surface-variant font-mono leading-relaxed">
               {pendingAction.type === 'SUSPEND' ? (
-                <p>Bu firma <strong className="text-red-600">ASKIDA</strong> durumuna alınacak. Firmanın TÜM kullanıcıları (COMPANY_OWNER, SITE_MANAGER, operatörler) oturum açamayacak ve API erişimi kesilecektir.</p>
+                <p>
+                  <Trans
+                    i18nKey="components.tenantDetail.suspendWarningBody"
+                    components={{ status: <strong className="text-red-600" /> }}
+                  />
+                </p>
               ) : (
-                <p><strong className="text-red-600">{pendingAction.title}</strong> modülü kapatılacak. Bu modüle bağlı ekranlar/menüler firmanın tüm kullanıcılarından ANINDA kaybolacak ve modülün ürettiği veriler artık görüntülenemeyecek.</p>
+                <p>
+                  <Trans
+                    i18nKey="components.tenantDetail.disableModuleWarningBody"
+                    values={{ title: pendingAction.title }}
+                    components={{ title: <strong className="text-red-600" /> }}
+                  />
+                </p>
               )}
             </div>
 
@@ -303,7 +321,7 @@ export const TenantDetailModal: React.FC = () => {
                 onClick={() => setPendingAction(null)}
                 className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-mono text-xs rounded-lg transition-colors cursor-pointer font-bold"
               >
-                İptal / Vazgeç
+                {t('components.tenantDetail.cancelAction')}
               </button>
               <button
                 type="button"
@@ -316,7 +334,11 @@ export const TenantDetailModal: React.FC = () => {
                 className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-black rounded-lg text-xs uppercase tracking-wider transition-all cursor-pointer shadow-lg flex items-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>{pendingAction.type === 'SUSPEND' ? 'Evet, Dondur' : 'Evet, Kapat'}</span>
+                <span>
+                  {pendingAction.type === 'SUSPEND'
+                    ? t('components.tenantDetail.confirmSuspend')
+                    : t('components.tenantDetail.confirmDisableModule')}
+                </span>
               </button>
             </div>
           </div>

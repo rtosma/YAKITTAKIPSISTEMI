@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
 import { ModuleDisabledNotice } from '../../components/ModuleDisabledNotice';
 import { useApp } from '../../context/AppContext';
@@ -10,6 +11,7 @@ import { SettlementSummaryCard } from './crossSite/SettlementSummaryCard';
 import { useQuotaForm } from './crossSite/useQuotaForm';
 
 export const CrossSitePage: React.FC = () => {
+  const { t } = useTranslation();
   const {
     crossSitePermissions, toggleCrossSiteStatus, vehicles, drivers, currentCompany, addCrossSitePermission, isManagerMode, currentUser, selectedSiteFilter,
     fuelQuotas, createFuelQuota, setFuelQuotaStatus, quotaBalances, fetchQuotaBalance,
@@ -60,7 +62,7 @@ export const CrossSitePage: React.FC = () => {
 
   // ARCH-106: modül kapalıysa (paket dışı) tablo yerine nedenini göster.
   if (currentCompany?.modules?.crossSiteAuth === false) {
-    return <ModuleDisabledNotice moduleLabel="Çapraz Şantiye İkmal Yetkisi" />;
+    return <ModuleDisabledNotice moduleLabel={t('customer.crossSite.moduleLabel')} />;
   }
 
   return (
@@ -69,15 +71,15 @@ export const CrossSitePage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-widest">
-            ŞANTİYELER ARASI GEÇİCİ İZİN
+            {t('customer.crossSite.eyebrow')}
           </span>
           <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
-            Yetkilendirme (Çapraz Şantiye)
+            {t('customer.crossSite.title')}
           </h1>
           <div className="flex items-center gap-3">
             <div className="h-1 w-12 bg-primary-container" />
             <p className="text-xs font-medium text-on-surface-variant">
-              Farklı şantiyeye sevk edilen araç ve şoförlerin geçici yakıt alma yetki tanımları
+              {t('customer.crossSite.subtitle')}
             </p>
           </div>
         </div>
@@ -88,7 +90,7 @@ export const CrossSitePage: React.FC = () => {
           className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
         >
           <ShieldCheck className="w-4 h-4" />
-          <span>Geçici İkmal İzni Tanımla</span>
+          <span>{t('customer.crossSite.addPermissionBtn')}</span>
         </button>
       </div>
 

@@ -1,4 +1,5 @@
 import React, { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -47,21 +48,24 @@ export const SiteSelect: React.FC<SiteSelectProps> = ({ value, onChange, sites, 
 };
 
 /** Form altı: İptal + Kaydet. */
-export const FormActions: React.FC<{ onCancel: () => void; submitLabel: ReactNode; testId?: string }> = ({ onCancel, submitLabel, testId }) => (
-  <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-end gap-3">
-    <button
-      type="button"
-      onClick={onCancel}
-      className="px-4 py-2.5 bg-surface-container-high text-on-surface rounded-lg text-xs font-bold hover:bg-surface-bright transition-all uppercase tracking-wider cursor-pointer"
-    >
-      İptal
-    </button>
-    <button
-      type="submit"
-      data-testid={testId}
-      className="px-6 py-2.5 bg-primary text-on-primary-container rounded-lg text-xs font-black hover:brightness-110 transition-all uppercase tracking-widest shadow-lg shadow-primary/10 cursor-pointer"
-    >
-      {submitLabel}
-    </button>
-  </div>
-);
+export const FormActions: React.FC<{ onCancel: () => void; submitLabel: ReactNode; testId?: string }> = ({ onCancel, submitLabel, testId }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-end gap-3">
+      <button
+        type="button"
+        onClick={onCancel}
+        className="px-4 py-2.5 bg-surface-container-high text-on-surface rounded-lg text-xs font-bold hover:bg-surface-bright transition-all uppercase tracking-wider cursor-pointer"
+      >
+        {t('components.form.cancel')}
+      </button>
+      <button
+        type="submit"
+        data-testid={testId}
+        className="px-6 py-2.5 bg-primary text-on-primary-container rounded-lg text-xs font-black hover:brightness-110 transition-all uppercase tracking-widest shadow-lg shadow-primary/10 cursor-pointer"
+      >
+        {submitLabel}
+      </button>
+    </div>
+  );
+};

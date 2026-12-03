@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Construction, User, ArrowRight, AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 
 export const ForgotPasswordPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState('');
@@ -18,7 +20,7 @@ export const ForgotPasswordPage: React.FC = () => {
     setErrorMessage(null);
 
     if (!username.trim()) {
-      setErrorMessage('Lütfen kullanıcı adınızı giriniz.');
+      setErrorMessage(t('auth.forgotPassword.errors.usernameRequired'));
       return;
     }
 
@@ -31,7 +33,7 @@ export const ForgotPasswordPage: React.FC = () => {
       setSubmitted(true);
       setDevResetToken(data?.devResetToken ?? null);
     } catch (err: any) {
-      setErrorMessage(err.message || 'İstek gönderilirken bir hata oluştu. Lütfen tekrar deneyin.');
+      setErrorMessage(err.message || t('auth.forgotPassword.errors.submitFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -54,9 +56,9 @@ export const ForgotPasswordPage: React.FC = () => {
             <div className="w-16 h-16 bg-primary-container flex items-center justify-center rounded-2xl shadow-inner mb-4">
               <Construction className="text-on-primary-container w-10 h-10" />
             </div>
-            <h1 className="text-2xl font-black text-primary tracking-tighter uppercase">PAROLAMI UNUTTUM</h1>
+            <h1 className="text-2xl font-black text-primary tracking-tighter uppercase">{t('auth.forgotPassword.title')}</h1>
             <p className="text-[10px] text-on-surface-variant tracking-[0.25em] uppercase font-bold opacity-70 mt-1 text-center">
-              GÜVENLİK ANAHTARI SIFIRLAMA
+              {t('auth.forgotPassword.subtitle')}
             </p>
           </div>
 
@@ -72,15 +74,14 @@ export const ForgotPasswordPage: React.FC = () => {
               <div className="bg-green-500/10 border border-green-500/20 p-4 rounded-xl flex items-start gap-3 text-xs text-emerald-700 font-medium leading-relaxed">
                 <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
                 <span>
-                  Eğer bu kullanıcı adı sistemde kayıtlıysa, şifre sıfırlama talimatları ilgili kanaldan iletildi.
-                  30 dakika içinde işlemi tamamlamanız gerekiyor.
+                  {t('auth.forgotPassword.submittedMessage')}
                 </span>
               </div>
 
               {devResetToken && (
                 <div className="bg-surface-container-lowest border border-dashed border-secondary/40 p-4 rounded-xl space-y-2.5">
                   <p className="text-[10px] font-black uppercase tracking-widest text-secondary">
-                    Geliştirme Modu (e-posta/SMS entegrasyonu henüz yok)
+                    {t('auth.forgotPassword.devModeLabel')}
                   </p>
                   <button
                     type="button"
@@ -88,7 +89,7 @@ export const ForgotPasswordPage: React.FC = () => {
                     className="w-full py-3 px-4 bg-secondary/10 hover:bg-secondary/20 border border-secondary/30 text-secondary font-black uppercase tracking-wider rounded-xl text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                   >
                     <KeyRound className="w-4 h-4" />
-                    <span>Sıfırlama Bağlantısına Git (Test)</span>
+                    <span>{t('auth.forgotPassword.devResetLinkCta')}</span>
                   </button>
                 </div>
               )}
@@ -98,14 +99,14 @@ export const ForgotPasswordPage: React.FC = () => {
                 onClick={() => navigate('/login')}
                 className="w-full py-3.5 px-4 bg-surface-container-high hover:bg-surface-bright text-on-surface font-bold uppercase tracking-wider rounded-xl text-xs transition-all cursor-pointer"
               >
-                Giriş Ekranına Dön
+                {t('auth.forgotPassword.backToLoginButton')}
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <label htmlFor="forgot-username" className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest ml-1 block">
-                  Kullanıcı Adı
+                  {t('auth.forgotPassword.usernameLabel')}
                 </label>
                 <div className="relative group">
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-on-surface-variant group-focus-within:text-primary transition-colors pointer-events-none" />
@@ -114,7 +115,7 @@ export const ForgotPasswordPage: React.FC = () => {
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Kullanıcı Adı"
+                    placeholder={t('auth.forgotPassword.usernamePlaceholder')}
                     className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-xl py-4 pl-12 pr-4 text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-on-surface-variant/40 font-medium"
                   />
                 </div>
@@ -129,7 +130,7 @@ export const ForgotPasswordPage: React.FC = () => {
                   <div className="w-5 h-5 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
-                    <span>Sıfırlama Talebi Gönder</span>
+                    <span>{t('auth.forgotPassword.submit')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -144,7 +145,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 onClick={() => navigate('/login')}
                 className="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline cursor-pointer"
               >
-                Giriş ekranına dön →
+                {t('auth.forgotPassword.backToLoginLink')}
               </button>
             </div>
           )}

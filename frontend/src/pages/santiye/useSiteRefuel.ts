@@ -64,7 +64,7 @@ export function useSiteRefuel({
         tankName: tank.name,
         amountLiters: netCalibratedLiters,
         flowRateLpm: Number((52.4 * calibrationMultiplier).toFixed(1)),
-        pumpStatus: 'TAMAMLANTI',
+        pumpStatus: 'TAMAMLANDI',
         type: 'Otomatik',
         rfidAuth: true
       });

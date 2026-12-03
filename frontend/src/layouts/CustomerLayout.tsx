@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard,
   Building2,
@@ -26,6 +27,7 @@ import { ErrorState } from '../components/ErrorState';
 import type { CompanyModule } from '../types';
 
 export const CustomerLayout: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const {
@@ -53,20 +55,20 @@ export const CustomerLayout: React.FC = () => {
   }
 
   const allNavItems = [
-    { label: 'Genel Bakış', path: '/panel', icon: LayoutDashboard, id: 'overview' },
-    { label: 'Şantiye Yönetimi', path: '/panel/sites', icon: Building2, id: 'sites' },
-    { label: 'Araç Yönetimi', path: '/panel/vehicles', icon: Truck, id: 'vehicles' },
-    { label: 'Km/Motor-Saat Girişi', path: '/panel/meter-readings', icon: Gauge, id: 'meter-readings' },
-    { label: 'Şoför Yönetimi', path: '/panel/drivers', icon: BadgeCheck, id: 'drivers' },
-    { label: 'Yakıt Hareketleri', path: '/panel/transactions', icon: Fuel, id: 'transactions' },
-    { label: 'Tank Durumu', path: '/panel/tanks', icon: Database, id: 'tanks' },
-    { label: 'Cihaz Yönetimi', path: '/panel/devices', icon: Cpu, id: 'devices' },
-    { label: 'Veri Arşivleme', path: '/panel/archive', icon: Archive, id: 'archive' },
-    { label: 'Rapor Merkezi', path: '/panel/reports', icon: FileBarChart, id: 'reports' },
-    { label: 'Bildirimler', path: '/panel/notifications', icon: Bell, id: 'notifications' },
-    { label: 'Sistem Ayarları', path: '/panel/settings', icon: Settings, id: 'settings' },
-    { label: 'Yetkilendirme (Çapraz)', path: '/panel/cross-site', icon: ShieldCheck, id: 'cross-site', requiresModule: 'crossSiteAuth' as const },
-    { label: 'Modüllerim', path: '/panel/modules', icon: Blocks, id: 'modules' },
+    { labelKey: 'layout.nav.overview', path: '/panel', icon: LayoutDashboard, id: 'overview' },
+    { labelKey: 'layout.nav.sites', path: '/panel/sites', icon: Building2, id: 'sites' },
+    { labelKey: 'layout.nav.vehicles', path: '/panel/vehicles', icon: Truck, id: 'vehicles' },
+    { labelKey: 'layout.nav.meterReadings', path: '/panel/meter-readings', icon: Gauge, id: 'meter-readings' },
+    { labelKey: 'layout.nav.drivers', path: '/panel/drivers', icon: BadgeCheck, id: 'drivers' },
+    { labelKey: 'layout.nav.transactions', path: '/panel/transactions', icon: Fuel, id: 'transactions' },
+    { labelKey: 'layout.nav.tanks', path: '/panel/tanks', icon: Database, id: 'tanks' },
+    { labelKey: 'layout.nav.devices', path: '/panel/devices', icon: Cpu, id: 'devices' },
+    { labelKey: 'layout.nav.archive', path: '/panel/archive', icon: Archive, id: 'archive' },
+    { labelKey: 'layout.nav.reports', path: '/panel/reports', icon: FileBarChart, id: 'reports' },
+    { labelKey: 'layout.nav.notifications', path: '/panel/notifications', icon: Bell, id: 'notifications' },
+    { labelKey: 'layout.nav.settings', path: '/panel/settings', icon: Settings, id: 'settings' },
+    { labelKey: 'layout.nav.crossSite', path: '/panel/cross-site', icon: ShieldCheck, id: 'cross-site', requiresModule: 'crossSiteAuth' as const },
+    { labelKey: 'layout.nav.modules', path: '/panel/modules', icon: Blocks, id: 'modules' },
   ];
 
   const santiyeAllowedIds = ['vehicles', 'meter-readings', 'drivers', 'transactions', 'tanks', 'reports', 'notifications', 'settings'];
@@ -100,9 +102,9 @@ export const CustomerLayout: React.FC = () => {
             <Construction className="text-on-primary-container w-7 h-7" />
           </div>
           <div className="text-center mt-2 max-w-full">
-            <h1 className="text-lg font-bold text-primary tracking-tight uppercase">SAHA YAKIT</h1>
+            <h1 className="text-lg font-bold text-primary tracking-tight uppercase">{t('layout.brand.name')}</h1>
             <p className="text-[10px] text-on-surface-variant tracking-widest uppercase opacity-70 truncate max-w-[13rem]" title={currentCompany.name}>
-              {isLoadingInitialData ? 'Yakıt Takip Sistemi' : currentCompany.name}
+              {isLoadingInitialData ? t('layout.brand.subtitle') : currentCompany.name}
             </p>
           </div>
         </div>
@@ -127,7 +129,7 @@ export const CustomerLayout: React.FC = () => {
                 }`}
               >
                 <Icon className="w-5 h-5 shrink-0" />
-                <span className="truncate flex-1 text-left">{item.label}</span>
+                <span className="truncate flex-1 text-left">{t(item.labelKey)}</span>
                 {item.id === 'notifications' && unreadAlarmCount > 0 && (
                   <span
                     data-testid="unread-alarm-badge"
@@ -152,7 +154,7 @@ export const CustomerLayout: React.FC = () => {
             className="w-full flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-red-500/10 hover:text-red-500 rounded-sm transition-all font-semibold text-sm cursor-pointer"
           >
             <LogOut className="w-5 h-5" aria-hidden="true" />
-            <span>Çıkış Yap</span>
+            <span>{t('common.logout')}</span>
           </button>
         </div>
       </aside>
@@ -167,7 +169,7 @@ export const CustomerLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label={isMobileMenuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
+              aria-label={isMobileMenuOpen ? t('layout.menu.close') : t('layout.menu.open')}
               aria-expanded={isMobileMenuOpen}
               className="md:hidden p-2 text-on-surface hover:bg-surface-container rounded-lg cursor-pointer"
             >
@@ -175,14 +177,14 @@ export const CustomerLayout: React.FC = () => {
             </button>
 
             <span className="text-lg md:text-xl font-black text-primary tracking-tighter uppercase truncate max-w-[200px] sm:max-w-xs">
-              {isLoadingInitialData ? 'YAKIT TAKİP' : currentCompany.name}
+              {isLoadingInitialData ? t('layout.brand.shortName') : currentCompany.name}
             </span>
 
             <div className="h-4 w-px bg-outline-variant/30 hidden md:block" />
 
             <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-primary/20 rounded">
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-[10px] text-primary font-bold uppercase tracking-wider">SİSTEM ÇEVRİMİÇİ</span>
+              <span className="text-[10px] text-primary font-bold uppercase tracking-wider">{t('common.systemOnline')}</span>
             </div>
           </div>
 
@@ -192,7 +194,7 @@ export const CustomerLayout: React.FC = () => {
             {isManagerMode ? (
               <div className="hidden lg:flex items-center gap-2 bg-surface-container-low border border-outline-variant/10 px-4 py-2 rounded-lg">
                 <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant" id="site-filter-label">
-                  Şantiye:
+                  {t('layout.customer.siteFilterLabel')}
                 </span>
                 <select
                   aria-labelledby="site-filter-label"
@@ -201,7 +203,7 @@ export const CustomerLayout: React.FC = () => {
                   className="bg-transparent text-xs font-bold text-on-surface outline-none border-none cursor-pointer pr-2"
                 >
                   <option value="TÜMÜ" className="bg-surface-container-low text-on-surface">
-                    Tüm Şantiyeler ({sites.length})
+                    {t('layout.customer.allSites', { count: sites.length })}
                   </option>
                   {sites.map(siteName => (
                     <option key={siteName} value={siteName} className="bg-surface-container-low text-on-surface">
@@ -213,10 +215,10 @@ export const CustomerLayout: React.FC = () => {
             ) : (
               <div
                 className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-surface-container-low border border-outline-variant/20 rounded-lg select-none"
-                title="Şantiye Oturumu Kilitlidir"
+                title={t('layout.customer.siteSessionLocked')}
               >
                 <Lock className="w-3.5 h-3.5 text-primary" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Aktif Şantiye:</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{t('layout.customer.activeSiteLabel')}</span>
                 <span className="text-xs font-bold text-primary">
                   {currentUser?.siteName || selectedSiteFilter}
                 </span>
@@ -227,14 +229,14 @@ export const CustomerLayout: React.FC = () => {
             <div className="flex items-center gap-3 pl-4 border-l border-outline-variant/20">
               <div className="text-right hidden sm:block">
                 <p className="text-xs text-on-surface font-bold">
-                  {isManagerMode ? 'Yönetici Paneli' : 'Şantiye Paneli'}
+                  {isManagerMode ? t('layout.customer.managerPanelLabel') : t('layout.customer.sitePanelLabel')}
                 </p>
                 <p className="text-[10px] text-on-surface-variant font-medium">
-                  {currentUser?.username ? currentUser.username : 'Firma Yetkilisi'}
+                  {currentUser?.username ? currentUser.username : t('layout.customer.defaultUserName')}
                 </p>
               </div>
               <div className="w-10 h-10 rounded bg-primary-container/15 border border-outline-variant/30 flex items-center justify-center text-primary font-black text-sm uppercase">
-                {currentUser?.username ? currentUser.username.substring(0, 2) : 'FY'}
+                {currentUser?.username ? currentUser.username.substring(0, 2) : t('layout.customer.defaultAvatarInitials')}
               </div>
             </div>
 
@@ -254,7 +256,7 @@ export const CustomerLayout: React.FC = () => {
         </main>
 
         <footer className="px-8 py-6 border-t border-outline-variant/10 flex flex-col md:flex-row justify-between items-center gap-4 text-on-surface-variant text-[10px] font-bold uppercase tracking-[0.2em]">
-          <div>© 2026 SAHA YAKIT — Tüm Hakları Saklıdır.</div>
+          <div>{t('layout.customer.footerCopyright')}</div>
           <div className="flex gap-6">
             <span>{isLoadingInitialData ? '' : currentCompany.name}</span>
           </div>

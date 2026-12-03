@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
+import '../i18n';
 
 /**
  * TEST_PLAN.md §3.1 — her test dosyası için ortak kurulum.

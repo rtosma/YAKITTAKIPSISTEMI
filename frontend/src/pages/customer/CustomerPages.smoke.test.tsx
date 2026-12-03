@@ -31,7 +31,7 @@ const tanks: Tank[] = [
 ];
 
 const transactions: FuelTransaction[] = [
-  { id: 'tx-1', timestamp: '2026-11-22T09:15:00Z', siteName: 'Gebze Ana Şantiye', vehiclePlate: '34 CTP 82', driverName: 'Ahmet Yılmaz', tankName: 'Gebze Ana Tank (T-1)', amountLiters: 120, flowRateLpm: 40, pumpStatus: 'TAMAMLANTI', type: 'Otomatik', rfidAuth: true },
+  { id: 'tx-1', timestamp: '2026-11-22T09:15:00Z', siteName: 'Gebze Ana Şantiye', vehiclePlate: '34 CTP 82', driverName: 'Ahmet Yılmaz', tankName: 'Gebze Ana Tank (T-1)', amountLiters: 120, flowRateLpm: 40, pumpStatus: 'TAMAMLANDI', type: 'Otomatik', rfidAuth: true },
   { id: 'tx-2', timestamp: '2026-11-22T02:40:00Z', siteName: 'Gebze Ana Şantiye', vehiclePlate: '34 BKT 19', driverName: 'Ahmet Yılmaz', tankName: 'Gebze Ana Tank (T-1)', amountLiters: 60, flowRateLpm: 35, pumpStatus: 'ANOMALİ', type: 'Manuel', rfidAuth: false }
 ];
 const crossSitePermissions: CrossSitePermission[] = [

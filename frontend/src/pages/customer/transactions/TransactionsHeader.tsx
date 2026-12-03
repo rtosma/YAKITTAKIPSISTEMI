@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Download, Droplets, FileText } from 'lucide-react';
 import { formatLiters } from '../../../utils/format';
 
@@ -11,19 +12,21 @@ interface TransactionsHeaderProps {
 }
 
 export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFilteredLiters, handleExportExcel, isExportingFormat, totalCount, handleExportReport }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
       <div>
         <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] block mb-1">
-          DEBİMETRE TELEMETRİ KAYITLARI
+          {t('customer.transactions.header.eyebrow')}
         </span>
         <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
-          YAKIT HAREKETLERİ & İKMAL LOGLARI
+          {t('customer.transactions.header.title')}
         </h1>
         <div className="flex items-center gap-3">
           <div className="h-1 w-12 bg-primary-container" />
           <p className="text-xs font-medium text-on-surface-variant">
-            Pompalardan çekilen anlık yakıt litreleri, RFID kimlik doğrulamaları ve debimetre verileri.
+            {t('customer.transactions.header.subtitle')}
           </p>
         </div>
       </div>
@@ -33,7 +36,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
         <div className="bg-surface-container-low border-l-4 border-primary px-4 py-2.5 rounded-r-lg flex items-center gap-3 shadow-sm">
           <Droplets className="w-5 h-5 text-primary shrink-0" />
           <div>
-            <span className="text-[10px] text-on-surface-variant font-black uppercase tracking-[0.2em] block">FİLTRELENEN TOPLAM HACMİ</span>
+            <span className="text-[10px] text-on-surface-variant font-black uppercase tracking-[0.2em] block">{t('customer.transactions.header.filteredTotalVolume')}</span>
             <span className="text-lg font-black font-mono text-on-surface">
               {formatLiters(totalFilteredLiters)}
             </span>
@@ -51,12 +54,12 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
             {isExportingFormat === 'xlsx' ? (
               <>
                 <span className="w-4 h-4 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
-                <span>Hazırlanıyor...</span>
+                <span>{t('customer.transactions.header.preparing')}</span>
               </>
             ) : (
               <>
                 <Download className="w-4 h-4" />
-                <span>Excel</span>
+                <span>{t('customer.transactions.header.exportExcel')}</span>
               </>
             )}
           </button>
@@ -71,7 +74,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
             ) : (
               <FileText className="w-4 h-4" />
             )}
-            <span>CSV</span>
+            <span>{t('customer.transactions.header.exportCsv')}</span>
           </button>
           <button
             data-testid="export-pdf"
@@ -84,7 +87,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFil
             ) : (
               <FileText className="w-4 h-4" />
             )}
-            <span>PDF</span>
+            <span>{t('customer.transactions.header.exportPdf')}</span>
           </button>
         </div>
       </div>

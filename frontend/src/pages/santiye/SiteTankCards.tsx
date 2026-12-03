@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Database, Thermometer, Cpu } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
 import { Tank } from '../../types';
@@ -9,17 +10,19 @@ interface SiteTankCardsProps {
 }
 
 export const SiteTankCards: React.FC<SiteTankCardsProps> = ({ siteTanks }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="lg:col-span-2 bg-surface-container-low border border-outline-variant/10 rounded-lg p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-black text-on-surface uppercase tracking-[0.2em] flex items-center gap-2">
           <Database className="w-4 h-4 text-primary" />
-          <span>ŞANTİYE TANK DURUMU ({siteTanks.length})</span>
+          <span>{t('santiye.tanks.title', { count: siteTanks.length })}</span>
         </h2>
       </div>
 
       {siteTanks.length === 0 && (
-        <EmptyState icon="oil_barrel" title="Bu şantiyeye kayıtlı tank yok." description="Tank eklemek için firma yöneticinizle iletişime geçin." testId="site-tanks-empty" />
+        <EmptyState icon="oil_barrel" title={t('santiye.tanks.emptyTitle')} description={t('santiye.tanks.emptyDescription')} testId="site-tanks-empty" />
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -48,7 +51,7 @@ export const SiteTankCards: React.FC<SiteTankCardsProps> = ({ siteTanks }) => {
                       ? 'bg-amber-500/10 border-amber-500/20 text-amber-700'
                       : 'bg-primary-container/10 border-primary/20 text-primary'
                 }`}>
-                  %{percentage} Dolu
+                  {t('santiye.tanks.filledPercent', { percentage })}
                 </span>
               </div>
 

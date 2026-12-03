@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fetchFleetComplianceDashboard, FleetComplianceItem } from '../hooks/useFleetComplianceDashboard';
 
 export const FleetComplianceWidget: React.FC = () => {
+  const { t } = useTranslation();
   const { currentUser } = useApp();
   const [items, setItems] = useState<FleetComplianceItem[] | null>(null);
 
@@ -26,17 +28,17 @@ export const FleetComplianceWidget: React.FC = () => {
       <div className="flex items-center justify-between">
         <span className="text-xs font-black text-on-surface uppercase tracking-[0.2em] flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-primary" />
-          Filo Uygunluk Durumu
+          {t('components.fleetCompliance.title')}
         </span>
         {critical.length > 0 && (
           <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded bg-red-500/10 text-red-500 border border-red-500/20">
-            {critical.length} GECİKMİŞ
+            {t('components.fleetCompliance.overdueCount', { count: critical.length })}
           </span>
         )}
       </div>
 
       {sorted.length === 0 ? (
-        <p className="text-xs text-on-surface-variant font-medium">Yaklaşan veya geciken bir yükümlülük yok — filo uygun.</p>
+        <p className="text-xs text-on-surface-variant font-medium">{t('components.fleetCompliance.allCompliant')}</p>
       ) : (
         <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
           {sorted.map((item) => (
