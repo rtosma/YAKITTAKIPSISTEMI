@@ -23,7 +23,7 @@ const router = Router();
  *       200:
  *         description: Yetki listesi başarıyla getirildi.
  */
-router.get('/cross-site-permissions', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/cross-site-permissions', authenticateJWT, asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const permissions = await getTenantCrossSitePermissions();
   res.json({ success: true, totalCount: permissions.length, data: permissions });
 }));

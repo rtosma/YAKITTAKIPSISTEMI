@@ -128,7 +128,6 @@ async function run() {
       `status=${r4.body.data?.receipt?.status}, alert=${r4.body.data?.shortDeliveryAlert}`);
 
     // ── Test 5: sıcaklık düzeltmesi — 25°C beyan 15°C'de DAHA AZ ──────
-    const before5 = await tankLevel();
     const r5 = await call('POST', `/tanks/${TANK_ID}/intakes`, { token: owner, body: {
       supplierName: 'Petrol A.Ş.', waybillNo: 'IRS-408-5', deliveryDate: '2026-09-10',
       declaredLiters: 2000, temperatureC: 25

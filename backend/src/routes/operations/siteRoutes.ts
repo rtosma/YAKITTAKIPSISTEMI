@@ -21,7 +21,7 @@ const router = Router();
  *       200:
  *         description: Şantiye listesi başarıyla getirildi.
  */
-router.get('/sites', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/sites', authenticateJWT, asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const sites = await getTenantSites();
   res.json({
     success: true,
@@ -43,7 +43,7 @@ router.get('/sites', authenticateJWT, asyncHandler(async (req: AuthenticatedRequ
  *     security:
  *       - bearerAuth: []
  */
-router.get('/sites/details', authenticateJWT, asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/sites/details', authenticateJWT, asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const sites = await getTenantSiteDetails();
   res.json({ success: true, data: sites });
 }));

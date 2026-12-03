@@ -23,11 +23,6 @@ static char s_cmd_topic[YT_TOPIC_MAX];
 static char s_ack_topic[YT_TOPIC_MAX];
 static char s_status_topic[YT_TOPIC_MAX];
 
-bool yt_mqtt_connected(void)
-{
-    return s_connected;
-}
-
 static void publish_online(void *arg)
 {
     if (s_connected) esp_mqtt_client_publish(s_client, s_status_topic, "ONLINE", 6, 1, 0);

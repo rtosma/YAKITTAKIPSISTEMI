@@ -34,8 +34,6 @@ typedef void (*yt_mqtt_command_cb)(const char *payload, size_t len);
 
 esp_err_t yt_mqtt_start(const yt_mqtt_config_t *cfg, yt_mqtt_command_cb cb);
 
-bool yt_mqtt_connected(void);
-
 /** IOT-305: command/v1/{deviceId}/ack. */
 bool yt_mqtt_publish_ack(const char *command_id, bool ack);
 

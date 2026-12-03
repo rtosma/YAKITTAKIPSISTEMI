@@ -77,7 +77,7 @@ router.post(
   authorizeRoles(...LAB_MANAGER_ROLES),
   validateRequest({ body: cancelLabSampleSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    res.json({ success: true, data: await cancelLabSample(req.params.id, req.body.reason, req.user!.userId) });
+    res.json({ success: true, data: await cancelLabSample(req.params.id, req.body.reason) });
   })
 );
 

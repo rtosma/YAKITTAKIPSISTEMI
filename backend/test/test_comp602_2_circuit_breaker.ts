@@ -182,7 +182,6 @@ async function run() {
     await call('POST', `/transactions/${TX_IDS[8]}/e-irsaliye/transmit`, { token: owner, body: {} });
     await call('POST', '/despatch-advice-transmissions/sweep', { token: owner }); // 1. başarısız deneme
     const backoff1 = (await q('SELECT attempt_count, next_retry_at FROM despatch_advice_transmissions WHERE transaction_id = $1', [TX_IDS[8]]))[0];
-    const expectedNextRetry = Date.now() + 2000; // BACKOFF_BASE_SECONDS=2, attempt=1 → 2*2^0=2sn
     const actualDelayMs = new Date(backoff1.next_retry_at).getTime() - Date.now();
     const sweepImmediate = await call('POST', '/despatch-advice-transmissions/sweep', { token: owner });
     const stillAttempt1 = (await q('SELECT attempt_count FROM despatch_advice_transmissions WHERE transaction_id = $1', [TX_IDS[8]]))[0];

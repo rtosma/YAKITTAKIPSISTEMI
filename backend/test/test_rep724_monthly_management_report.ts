@@ -5,7 +5,7 @@ import { resetLoginRateLimit } from './helpers/loginRateLimit';
 import { runWithTenant } from '../src/context/tenantContext';
 import {
   generateMonthlyManagementReport, runMonthlyManagementReportSweepForCurrentTenant, verifyNarrative, parseTrNumber, previousMonthOf,
-  isMonthlyReportDue, buildMonthlyPrompt, getMonthlyReportRecord, compileMonthlyFacts, pdfInputFor, MonthlyFacts
+  isMonthlyReportDue, getMonthlyReportRecord, pdfInputFor, MonthlyFacts
 } from '../src/services/monthlyManagementReportService';
 import { buildMonthlyReportPdfModel } from '../src/reports/monthlyManagementPdf';
 

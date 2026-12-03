@@ -22,7 +22,7 @@ const router = Router();
  *     security:
  *       - bearerAuth: []
  */
-router.get('/admin/system-metrics', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/admin/system-metrics', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const sumValues = (values: { value: number; labels: Record<string, unknown> }[]): number =>
     values.reduce((acc, v) => acc + v.value, 0);
   const byLabel = (values: { value: number; labels: Record<string, unknown> }[], labelKey: string): Record<string, number> => {
@@ -95,7 +95,7 @@ router.get(
   '/users',
   authenticateJWT,
   authorizeRoles(...ALARM_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getTenantUsers() });
   })
 );

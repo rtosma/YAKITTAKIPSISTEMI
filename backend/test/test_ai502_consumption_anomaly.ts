@@ -196,7 +196,6 @@ async function run() {
   );
 
   // --- Test 11: hiç ikmal yoksa Gemini'ye HİÇ gidilmeden boş rapor -------
-  const emptySiteStats = await runWithTenant({ tenantId: CAMSA_TENANT_ID }, () => aggregateVehicleConsumption(1));
   // Not: aggregateVehicleConsumption(1) diğer testlerin bugünkü kayıtlarını
   // da görebilir — bu yüzden burada doğrudan boş bir stats dizisiyle
   // generateAndStoreAnomalyReport'un DAVRANIŞINI (Gemini'ye gitmeden 0

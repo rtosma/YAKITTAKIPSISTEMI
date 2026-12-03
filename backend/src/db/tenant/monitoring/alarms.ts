@@ -283,7 +283,7 @@ export async function updateAlarm(
   byUserId: string,
   data: { status?: AlarmStatus; assigneeId?: string | null; resolutionNote?: string }
 ): Promise<AlarmRecord> {
-  return withTenant(async (client, tenantId) => {
+  return withTenant(async (client) => {
     const cur = await client.query('SELECT * FROM alarms WHERE id = $1 FOR UPDATE', [id]);
     if (cur.rows.length === 0) throw new NotFoundError('Alarm bulunamadı.');
     const before = cur.rows[0] as AlarmRecord;

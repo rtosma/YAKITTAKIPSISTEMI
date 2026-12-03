@@ -44,7 +44,7 @@ const HR_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as con
  *       - bearerAuth: []
  */
 router.post('/personnel', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), validateRequest({ body: createPersonnelSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  res.json({ success: true, message: 'Personel kaydedildi.', data: await createPersonnel(req.body, req.user!.userId) });
+  res.json({ success: true, message: 'Personel kaydedildi.', data: await createPersonnel(req.body) });
 }));
 router.get('/personnel', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: (await getPersonnelList()).map((p) => maskPersonnelForRole(p, req.user!.role)) });
@@ -156,7 +156,7 @@ router.post(
   authorizeRoles(...HR_MANAGER_ROLES),
   validateRequest({ body: rejectLeaveRequestSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    res.json({ success: true, message: 'İzin talebi reddedildi.', data: await rejectLeaveRequest(req.params.id, req.body.rejectionReason, req.user!.userId) });
+    res.json({ success: true, message: 'İzin talebi reddedildi.', data: await rejectLeaveRequest(req.params.id, req.body.rejectionReason) });
   })
 );
 router.post('/leave-requests/:id/cancel', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

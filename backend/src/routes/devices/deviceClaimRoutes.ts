@@ -53,7 +53,7 @@ router.get(
   '/devices/claim-codes',
   authenticateJWT,
   authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
-  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const codes = await getTenantClaimCodes();
     res.json({ success: true, totalCount: codes.length, data: codes });
   })

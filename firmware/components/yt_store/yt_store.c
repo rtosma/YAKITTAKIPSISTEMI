@@ -35,11 +35,6 @@ esp_err_t yt_store_init(void)
     return ESP_OK;
 }
 
-bool yt_store_ready(void)
-{
-    return s_ready;
-}
-
 static esp_err_t commit(nvs_handle_t h, esp_err_t err)
 {
     return err == ESP_OK ? nvs_commit(h) : err;

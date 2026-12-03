@@ -1,8 +1,7 @@
 import express from 'express';
-import http from 'http';
 import { traceMiddleware, httpLoggerMiddleware } from '../src/middleware/loggerMiddleware';
 import { globalErrorHandler, notFoundHandler } from '../src/middleware/errorHandler';
-import { AppError, BadRequestError, UnauthorizedError } from '../src/utils/errors';
+import { BadRequestError, UnauthorizedError } from '../src/utils/errors';
 import { redactSensitiveFields } from '../src/utils/redaction';
 import { tenantStorage } from '../src/context/tenantContext';
 import { logger } from '../src/utils/logger';
