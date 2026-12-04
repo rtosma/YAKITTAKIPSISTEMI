@@ -151,16 +151,18 @@ int yt_net_rssi(void)
     return 0;
 }
 
-/* QEMU yazılım resetinde zamanlayıcı grubunu sıfırlamaz (gerçek ESP32'de esp_timer açılışta kendisi
- * sıfırlar): kurulu bir esp_timer alarmı yeni açılışta işleyiciden ÖNCE gelip NULL çağırabiliyor. */
-static void quiesce_esp_timer(void)
+/* QEMU yazılım resetinde (esp_restart, panik, watchdog) zamanlayıcı grubunu sıfırlamaz; gerçek ESP32'de bu
+ * sorun yok. Önceki açılışta kurulmuş esp_timer alarmı, yeni açılışta esp_timer_init kesmeyi bağladığı anda
+ * işleyiciden ÖNCE gelip NULL çağırıyordu (InstrFetchProhibited → açılış döngüsü). Kapatıcı (shutdown) işleyicisi
+ * panikte çalışmadığı için temizlik her açılışta, esp_timer_init'ten önce koşan kurucuda (do_global_ctors). */
+__attribute__((constructor)) static void quiesce_esp_timer(void)
 {
     REG_CLR_BIT(TIMG_INT_ENA_TIMERS_REG(0), TIMG_LACT_INT_ENA);
+    REG_WRITE(TIMG_INT_CLR_TIMERS_REG(0), TIMG_LACT_INT_CLR);
 }
 
 static esp_err_t link_start(void)
 {
-    ESP_ERROR_CHECK(esp_register_shutdown_handler(quiesce_esp_timer));
     esp_netif_config_t ncfg = ESP_NETIF_DEFAULT_ETH();
     esp_netif_t *netif = esp_netif_new(&ncfg);
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
