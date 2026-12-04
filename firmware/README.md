@@ -11,7 +11,7 @@ ESP-IDF v5.3, hedef **ESP32** (4 MB flash, ör. ESP32-WROOM-32). Sunucuyla sözl
 | FW-1304 akışmetre (K-faktörü, 64-bit totalizatör, debi) | ✅ çekirdek + PCNT sürücüsü (`yt_pcnt`), K-faktörü NVS'te |
 | FW-1314 güç kesintisinde totalizatör ve yarım ikmal | ✅ NVS commit politikası, oturum kaydı, açılışta kurtarma, opsiyonel güç kesintisi girişi |
 | İkmal oturumu durum makinesi (rehber §9) + FW-1303 yazılım kilidi | ✅ çekirdek + röle sürücüsü + acil durdurma girişi |
-| FW-1313 watchdog | ✅ ana döngü TWDT'ye bağlı (5 sn → panik → reset) |
+| FW-1313 watchdog + anormal reset bildirimi | ✅ ana döngü TWDT'ye bağlı (5 sn → panik → reset); çökme, watchdog ve düşük gerilim resetleri sunucuya alarm olarak gider. QEMU'da uçtan uca (ikmal sırasında çökme, kilitlenen döngü, olağan güç kesintisi) |
 | FUEL-401 cihaz akışı (kart → yetki → heartbeat → finalize) | ✅ QEMU'da gerçek backend'e karşı uçtan uca test ediliyor |
 | FW-1307 HMAC imzalı HTTPS istemcisi (CA paketiyle sertifika doğrulama) | ✅ |
 | FW-1307 MQTT: komut kanalı (`FORCE_CUTOFF`, `SET_K_FACTOR`, `TIME_SYNC`), presence + LWT, IOT-305 ack, TLS | ✅ QEMU'da gerçek backend + EMQX ile uçtan uca, `mqtts://` (gömülü test CA'sı) ve sahte broker reddi; sertifika süre uyarısı sunucuda. Gerçek kartta ve herkese açık CA'lı sunucuda denenecek |
@@ -191,6 +191,20 @@ Ağ yoksa ya da yetki isteği ağ hatası, 5xx veya 429 alırsa karar sırası (
 - Yazarken osilatörün pilde de çalışması (`EOSC = 0`) sağlanır ve `OSF` temizlenir. Ağın son doğruladığı zaman NVS'te tutulur (en çok saatte bir yazılır); RTC bunun gerisinde bir zaman gösterirse kabul edilmez.
 - Aynı arıza bir açılışta bir kez bildirilir; bildirilemeyen NVS'te bekler (FW-1315 ile aynı yol).
 - `YT_RTC_ENABLE` kapatılırsa cihaz güç kesintisinden sonra ağ gelene kadar saatsiz açılır (eski davranış).
+
+## Watchdog ve anormal reset (FW-1313)
+
+Denetim döngüsü görev watchdog'una (TWDT) bağlıdır: 5 sn beslenmezse panik → reset. Kesme watchdog'u ve düşük gerilim dedektörü (brownout) ESP-IDF'te açıktır. Açılışta `esp_reset_reason()` okunur (`main/app_main.c`), sınıflandırma `components/yt_core/yt_fault.c`'dedir (host testli).
+
+| Reset | Sunucuda |
+|---|---|
+| Panik (istisna, abort), görev / kesme / donanım watchdog'u | `DEVICE_RESET`, WARNING — "yazılım çökmesi" alarmı |
+| Düşük gerilim (brownout) | `DEVICE_RESET`, WARNING — ayrı alarm: güç kaynağı ve kablolar kontrol edilmeli |
+| Güç verme, harici reset, yazılımla yeniden başlatma (OTA, kurulum), sebebi bilinmeyen | Bildirilmez |
+
+- Röle açılışta her zaman kapalıdır. Reset ikmal sırasında olduysa yarım oturum NVS'ten kurtarılır, operatör onayına düşer ve bildirim o oturumu taşır.
+- Bildirilemeyen reset NVS'te bekler (FW-1315 ile aynı yol); bildirilemeden üst üste gelen resetler `count` ile sayılır, böylece çökme döngüsü görünür.
+- Geliştirme konsolunda `cokert` (abort) ve `kilitle` (denetim döngüsünü dondurur) komutları QEMU testinde kullanılır.
 
 ## Güvenli OTA (FW-1311)
 

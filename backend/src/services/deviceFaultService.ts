@@ -7,11 +7,27 @@ import { logger } from '../utils/logger';
  * FW-1315 — Cihazın bildirdiği akışmetre arızası / müdahale olayı → birleşik alarm (AI-507).
  * AI-501'in (sunucu tarafı seviye↔debi korelasyonu) cihaz seviyesindeki tamamlayıcısıdır.
  * FW-1312 — aynı uçtan harici RTC arızaları (DEVICE_CLOCK_FAULT).
+ * FW-1313 — açılışta görülen anormal reset (DEVICE_RESET): yazılım çökmesi ile besleme sorunu ayrı alarmdır,
+ * çünkü sahada yapılacak iş farklıdır (firmware hatası ↔ güç kaynağı/kablo).
  */
-const FAULT_ALARMS: Record<
-  DeviceFaultDTO['type'],
-  { category: AlarmCategory; severity: AlarmSeverity; key: string; title: string }
-> = {
+type AlarmSpec = { category: AlarmCategory; severity: AlarmSeverity; key: string; title: string };
+
+const RESET_ALARMS: Record<'CRASH' | 'BROWNOUT', AlarmSpec> = {
+  CRASH: {
+    category: 'DEVICE_RESET',
+    severity: 'WARNING',
+    key: 'DEVICE_RESET:CRASH',
+    title: 'Cihaz beklenmedik şekilde yeniden başladı (yazılım çökmesi / watchdog)'
+  },
+  BROWNOUT: {
+    category: 'DEVICE_RESET',
+    severity: 'WARNING',
+    key: 'DEVICE_RESET:BROWNOUT',
+    title: 'Cihazın besleme gerilimi düştü ve yeniden başladı — güç kaynağı ve kablolar kontrol edilmeli'
+  }
+};
+
+const FAULT_ALARMS: Record<Exclude<DeviceFaultDTO['type'], 'UNEXPECTED_RESET'>, AlarmSpec> = {
   // FUEL-406 (oturumsuz akış telemetrisi) ile AYNI olayın cihazdan görülen hâli: aynı alarmda toplanır.
   UNEXPECTED_FLOW: {
     category: 'UNAUTHORIZED_FLOW',
@@ -76,7 +92,10 @@ export async function reportDeviceFault(
   const fresh = await redisPool.client.set(dedupKey, '1', 'EX', DEDUP_TTL_SECONDS, 'NX');
   if (fresh !== 'OK') return { status: 'DUPLICATE' };
 
-  const spec = FAULT_ALARMS[fault.type];
+  const spec =
+    fault.type === 'UNEXPECTED_RESET'
+      ? RESET_ALARMS[fault.resetReason === 'BROWNOUT' ? 'BROWNOUT' : 'CRASH']
+      : FAULT_ALARMS[fault.type];
   try {
     await raiseAlarmForCurrentTenant({
       alarmKey: `${spec.key}:${hw.deviceId}`,
@@ -95,7 +114,8 @@ export async function reportDeviceFault(
         liters: fault.liters ?? null,
         flowRateLpm: fault.flowRateLpm ?? null,
         count: fault.count ?? 1,
-        clockDriftMs: fault.clockDriftMs ?? null
+        clockDriftMs: fault.clockDriftMs ?? null,
+        resetReason: fault.resetReason ?? null
       }
     });
   } catch (err) {

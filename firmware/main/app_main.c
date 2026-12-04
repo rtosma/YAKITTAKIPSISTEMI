@@ -774,6 +774,21 @@ static void on_state_change(yt_session_state_t from, int64_t t)
     }
 }
 
+/* FW-1313: ESP-IDF reset sebebi → bildirilecek sınıf. Görev watchdog'u panik ürettiğinde de (TWDT_PANIC)
+ * ESP-IDF sebebi TASK_WDT olarak bırakır. */
+static yt_reset_cause_t reset_cause(esp_reset_reason_t r)
+{
+    switch (r) {
+    case ESP_RST_PANIC: return YT_RESET_PANIC;
+    case ESP_RST_TASK_WDT: return YT_RESET_TASK_WDT;
+    case ESP_RST_INT_WDT: return YT_RESET_INT_WDT;
+    case ESP_RST_WDT: return YT_RESET_OTHER_WDT;
+    case ESP_RST_BROWNOUT: return YT_RESET_BROWNOUT;
+    case ESP_RST_UNKNOWN: return YT_RESET_UNKNOWN;
+    default: return YT_RESET_NORMAL; /* POWERON, EXT, SW (OTA/kurulum), DEEPSLEEP, SDIO, USB, JTAG… */
+    }
+}
+
 /* RFID okuyucu, ekran ve RTC aynı I2C hattında. Kurulamazsa üçü de çalışmaz, gerisi etkilenmez. */
 static i2c_master_bus_handle_t i2c_bus(void)
 {
@@ -830,6 +845,18 @@ void app_main(void)
     app_fault_init();
     /* FW-1312: pilli RTC'den saat — bağlantı başlamadan, ilk imzalı istekten ve çevrimdışı kararlardan önce. */
     app_clock_init(bus, now_ms());
+    /* FW-1313: anormal reset sunucuya (saat RTC'den kurulduysa zamanıyla). Röle bu noktada zaten kapalı:
+     * yt_relay ilk iş kapalı başlatılır; yarım ikmal store_restore'da kurtarıldı ve finalize edilecek. */
+    {
+        const esp_reset_reason_t rr = esp_reset_reason();
+        const yt_reset_cause_t rc = reset_cause(rr);
+        if (yt_reset_is_abnormal(rc)) {
+            ESP_LOGE(TAG, "ANORMAL RESET: %s (ESP-IDF %d) — sunucuya bildirilecek", yt_reset_name(rc), (int)rr);
+        } else {
+            ESP_LOGI(TAG, "açılış sebebi: ESP-IDF %d", (int)rr);
+        }
+        app_fault_report_reset(rc, &s_session, now_ms());
+    }
     app_ota_init(before_restart);
 #if YT_TEST_CRASH_ON_BOOT
 #if !CONFIG_YT_DEV_CONSOLE
@@ -962,6 +989,11 @@ void app_main(void)
         app_ui_update(&ui, t);
 
 #if CONFIG_YT_DEV_CONSOLE
+        if (app_console_hang_requested()) {
+            ESP_LOGW(TAG, "test: denetim döngüsü kilitlendi (watchdog bekleniyor)");
+            for (;;) {
+            }
+        }
         if (app_console_status_requested()) {
             /* Saat kaynağı ve değeri: test düzeneği cihaz saatini kendi saatiyle karşılaştırır (FW-1312). */
             static const char *const src[] = { [YT_TIME_NONE] = "yok", [YT_TIME_RTC] = "RTC", [YT_TIME_NETWORK] = "ağ" };

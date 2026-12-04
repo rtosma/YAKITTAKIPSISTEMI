@@ -49,7 +49,8 @@ async function run() {
   await db.connect();
   const redis = new Redis({ host: process.env.REDIS_HOST || 'localhost', port: parseInt(process.env.REDIS_PORT || '6379', 10) });
   const KEYS = [`UNAUTHORIZED_FLOW:${DEVICE_ID}`, `FLOW_METER_FAULT:NO_FLOW:${DEVICE_ID}`, `FLOW_METER_FAULT:RATE:${DEVICE_ID}`,
-    `DEVICE_CLOCK_FAULT:LOST_POWER:${DEVICE_ID}`, `DEVICE_CLOCK_FAULT:DRIFT:${DEVICE_ID}`];
+    `DEVICE_CLOCK_FAULT:LOST_POWER:${DEVICE_ID}`, `DEVICE_CLOCK_FAULT:DRIFT:${DEVICE_ID}`,
+    `DEVICE_RESET:CRASH:${DEVICE_ID}`, `DEVICE_RESET:BROWNOUT:${DEVICE_ID}`];
   const events = async (alarmId: string) =>
     (await db.query('SELECT detail FROM alarm_events WHERE alarm_id = $1 ORDER BY occurred_at', [alarmId])).rows.map((r) => r.detail);
   const alarm = async (key: string) =>
@@ -100,7 +101,8 @@ async function run() {
       { type: 'NO_FLOW' }, { faultId: 'x', type: 'BASKA' }, { faultId: '', type: 'NO_FLOW' }, { faultId: 'x'.repeat(65), type: 'NO_FLOW' },
       { faultId: `f5-${RUN}`, type: 'NO_FLOW', liters: -1 }, { faultId: `f6-${RUN}`, type: 'NO_FLOW', occurredAt: 'dün' },
       { faultId: `f8-${RUN}`, type: 'RTC_DRIFT', clockDriftMs: 1.5 }, { faultId: `f9-${RUN}`, type: 'RTC_DRIFT', clockDriftMs: 4e11 },
-      { faultId: `f10-${RUN}`, type: 'RTC_BATTERY' }
+      { faultId: `f10-${RUN}`, type: 'RTC_BATTERY' },
+      { faultId: `f11-${RUN}`, type: 'UNEXPECTED_RESET' }, { faultId: `f12-${RUN}`, type: 'UNEXPECTED_RESET', resetReason: 'POWERON' }
     ];
     const codes = await Promise.all(bads.map((b) => report(b).then((r) => r.status)));
     check('Test 7: Geçersiz gövdeler 400 (cihaz bunları bırakır)', codes.every((c) => c === 400), codes.join(','));
@@ -122,6 +124,20 @@ async function run() {
         aDr?.category === 'DEVICE_CLOCK_FAULT' && aLp.id !== aDr.id && drEv.at(-1)?.clockDriftMs === -42500 &&
         drEv.at(-1)?.type === 'RTC_DRIFT' && /pil/.test(aLp.title),
       `${aLp?.title} / ${aDr?.title} / kayma=${drEv.at(-1)?.clockDriftMs}`);
+
+    // FW-1313: anormal reset. Watchdog ve panik aynı "çökme" alarmında birikir; düşük gerilim ayrı alarm.
+    const wd = await report({ faultId: `x1-${RUN}`, type: 'UNEXPECTED_RESET', resetReason: 'TASK_WATCHDOG', sessionId: 'dsess-e2e', count: 1 });
+    const pn = await report({ faultId: `x2-${RUN}`, type: 'UNEXPECTED_RESET', resetReason: 'PANIC', count: 3 });
+    const bo = await report({ faultId: `x3-${RUN}`, type: 'UNEXPECTED_RESET', resetReason: 'BROWNOUT', count: 1 });
+    const aCr = await alarm(KEYS[5]);
+    const aBo = await alarm(KEYS[6]);
+    const crEv = aCr ? await events(aCr.id) : [];
+    check('Test 10 (FW-1313): anormal reset → DEVICE_RESET; çökmeler tek alarmda (sebep, oturum, tekrar sayısı ayrıntıda), düşük gerilim ayrı',
+      wd.status === 200 && pn.status === 200 && bo.status === 200 && aCr?.category === 'DEVICE_RESET' &&
+        aBo?.category === 'DEVICE_RESET' && aCr.id !== aBo.id && crEv.length === 2 &&
+        crEv[0]?.resetReason === 'TASK_WATCHDOG' && crEv[0]?.sessionId === 'dsess-e2e' && crEv[1]?.resetReason === 'PANIC' &&
+        crEv[1]?.count === 3 && /besleme/.test(aBo.title),
+      `${aCr?.title} (${crEv.map((e) => `${e.resetReason}×${e.count}`).join(', ')}) / ${aBo?.title}`);
   } finally {
     await cleanup();
     redis.disconnect();

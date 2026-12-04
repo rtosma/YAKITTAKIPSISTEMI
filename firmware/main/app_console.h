@@ -4,6 +4,8 @@
  *   akis <litre> <L/dk>     — akışmetre palsi üret (yalnızca röle AÇIKKEN akar, gerçek
  *                             solenoid gibi)
  *   durum                   — oturum ve sayaç durumu
+ *   kilitle                 — denetim döngüsünü dondur (görev watchdog'u testi, FW-1313)
+ *   cokert                  — abort() ile panik (FW-1313)
  */
 #pragma once
 
@@ -18,6 +20,9 @@ void app_console_start(QueueHandle_t card_q);
 
 /** Bu 100 ms'lik turda simüle akıştan gelen pals. */
 uint32_t app_console_sim_pulses(double k_factor, bool relay_on);
+
+/** "kilitle": denetim döngüsü watchdog'u beslemeden dönmeli (FW-1313 testi). */
+bool app_console_hang_requested(void);
 
 /** "durum" komutu istendi mi (bir kez true döner). */
 bool app_console_status_requested(void);

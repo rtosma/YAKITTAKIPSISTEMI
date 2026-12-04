@@ -21,6 +21,10 @@ void app_fault_init(void);
 /** FW-1312: harici RTC arızası (YT_FAULT_RTC_*); ikmalle ilgisiz, bildirim kuyruğuna girer. */
 void app_fault_report_clock(yt_fault_type_t type, bool has_drift, int64_t drift_ms, int64_t t);
 
+/** FW-1313: açılışta bir kez. Anormal resetse (panik, watchdog, düşük gerilim) bildirim kuyruğuna girer;
+ *  s: açılışta kurtarılan oturum (yoksa boş) — reset ikmal sırasında olduysa oturumu bağlar. */
+void app_fault_report_reset(yt_reset_cause_t cause, const yt_session_t *s, int64_t t);
+
 /** Denetim döngüsünden her turda; gerekiyorsa oturumu keser. */
 void app_fault_update(yt_session_t *s, bool relay_on, uint32_t pulses, double lpm, double k_factor, int64_t t);
 
