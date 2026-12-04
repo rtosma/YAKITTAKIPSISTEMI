@@ -152,13 +152,18 @@ int yt_net_rssi(void)
 }
 
 /* QEMU yazılım resetinde (esp_restart, panik, watchdog) zamanlayıcı grubunu sıfırlamaz; gerçek ESP32'de bu
- * sorun yok. Önceki açılışta kurulmuş esp_timer alarmı, yeni açılışta esp_timer_init kesmeyi bağladığı anda
- * işleyiciden ÖNCE gelip NULL çağırıyordu (InstrFetchProhibited → açılış döngüsü). Kapatıcı (shutdown) işleyicisi
- * panikte çalışmadığı için temizlik her açılışta, esp_timer_init'ten önce koşan kurucuda (do_global_ctors). */
-__attribute__((constructor)) static void quiesce_esp_timer(void)
+ * sorun yok. Kurulu bir esp_timer alarmı yeni açılışta esp_timer_init kesmeyi bağladığı anda işleyiciden ÖNCE
+ * gelip NULL çağırıyordu (InstrFetchProhibited → açılış döngüsü). Kesme yeni açılışta artık bekler durumda
+ * olduğundan temizlik resetten ÖNCE yapılmalı: bütün reset yolları (esp_restart, panik, watchdog) son adımda
+ * esp_restart_noos'u çağırır, bu yüzden ona bağlanılır (CMakeLists: -Wl,--wrap=esp_restart_noos). Shutdown
+ * işleyicisi yetmez: panikte çalışmaz. */
+extern void __real_esp_restart_noos(void) __attribute__((noreturn));
+
+void IRAM_ATTR __attribute__((noreturn)) __wrap_esp_restart_noos(void)
 {
     REG_CLR_BIT(TIMG_INT_ENA_TIMERS_REG(0), TIMG_LACT_INT_ENA);
     REG_WRITE(TIMG_INT_CLR_TIMERS_REG(0), TIMG_LACT_INT_CLR);
+    __real_esp_restart_noos();
 }
 
 static esp_err_t link_start(void)
