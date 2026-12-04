@@ -171,7 +171,7 @@ class Device {
             bootLagMs = Math.max(0, this.uptime.at - spawnedAt - this.uptime.ms);
           }
         }
-        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|yt_mqtt|\) saat:|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
+        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|yt_mqtt|\) saat:|Guru|abort|task_wdt|Backtrace:|EXCVADDR|^PC  |rst:0x|boot: (Loaded app|Partition|OTA)/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
     this.proc.stdout.on('data', onData);

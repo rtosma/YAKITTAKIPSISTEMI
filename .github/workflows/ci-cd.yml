@@ -999,6 +999,7 @@ jobs:
           git config --global --add safe.directory "*"
           Q="-B /tmp/bq -D SDKCONFIG=/tmp/bq/sdkconfig -D SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.qemu"
           idf.py $Q -D YT_TLS_CA_FILE=/fw/tls/ca.pem build > /tmp/bq.log 2>&1 || { tail -60 /tmp/bq.log; exit 1; }
+          cp /tmp/bq/yakittakip_pump.elf /fw/fw-e2e.elf  # çökme izini çözmek için (OTA imajları aynı dizine derlenir)
           bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-e2e.bin
           E2E_BLANK=1 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-blank.bin
           E2E_MQTT_URL=mqtts://10.0.2.2:8883 bash test/qemu/make_e2e_image.sh /tmp/bq /fw/fw-tls.bin
@@ -1065,6 +1066,16 @@ jobs:
       - name: Dump Backend Log on Failure
         if: failure()
         run: cat /tmp/backend-ci.log || true
+
+      # Çökme izini (Backtrace) çözebilmek için: bu koşunun firmware ELF'i.
+      - name: Firmware ELF'ini sakla (hata durumunda)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fw-elf-${{ strategy.job-index }}
+          path: /tmp/fw-e2e/fw-e2e.elf
+          if-no-files-found: ignore
+          retention-days: 7
 
   # TEST-1001 (#193): uçtan uca ikmal döngüsü — GERÇEK PostgreSQL + Redis + EMQX + backend, dosyalar PARALEL, ayrı iş (yukarıdaki uzun sıralı işle
   # eşzamanlı koşar → toplam CI süresine eklenmez). timeout-minutes AC'nin "10 dakikanın altında" bütçesidir; orkestratör ayrıca --budget-sec ile
