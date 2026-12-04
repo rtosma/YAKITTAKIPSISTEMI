@@ -173,12 +173,13 @@ void app_fault_on_response(const yt_http_resp_t *r, int64_t t)
         s_next_ms = t + (wait > RETRY_MAX_MS ? RETRY_MAX_MS : wait);
         return;
     }
-    if (o == YT_API_OK) ESP_LOGI(TAG, "arıza sunucuya bildirildi: %s (%u)", yt_fault_name(s_inflight), (unsigned)s_inflight_count);
-    else ESP_LOGE(TAG, "arıza bildirimi reddedildi (HTTP %d): %s", r->status, yt_fault_name(s_inflight));
-    /* Uçuştayken yenisi olduysa o ayrı bildirimdir (yeni kimlik). */
+    /* Uçuştayken yenisi olduysa o ayrı bildirimdir (yeni kimlik). Önce kalıcı yazılır, sonra loglanır: log satırı
+     * görüldüğünde kayıt NVS'tedir. (Arada güç kesilirse aynı faultId yeniden gider, sunucu DUPLICATE sayar.) */
     p->count = p->count > s_inflight_count ? p->count - s_inflight_count : 0;
     if (p->count) new_id(p->id);
-    yt_store_save_faults(s_pending, sizeof s_pending);
+    if (yt_store_save_faults(s_pending, sizeof s_pending) != ESP_OK) ESP_LOGE(TAG, "bekleyen arıza kaydedilemedi");
+    if (o == YT_API_OK) ESP_LOGI(TAG, "arıza sunucuya bildirildi: %s (%u)", yt_fault_name(s_inflight), (unsigned)s_inflight_count);
+    else ESP_LOGE(TAG, "arıza bildirimi reddedildi (HTTP %d): %s", r->status, yt_fault_name(s_inflight));
     s_fails = 0;
     s_next_ms = t;
 }
