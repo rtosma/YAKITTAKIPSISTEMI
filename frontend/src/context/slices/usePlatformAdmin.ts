@@ -10,11 +10,10 @@ interface Deps {
   setCompanies: (companies: Company[]) => void;
 }
 
-/** Geliştirici (SUPER_ADMIN) paneli: firmalar, tüm cihazlar, sistem metrikleri. */
+/** Platform yönetimi (SUPER_ADMIN): firmalar, tüm cihazlar, sistem metrikleri. */
 export function usePlatformAdmin({ showToast, companies, setCompanies }: Deps) {
   const [hardwareDevices, setHardwareDevices] = useState<HardwareDevice[]>([]);
   const [systemMetrics, setSystemMetrics] = useState<SystemMetricsSnapshot | null>(null);
-  const [selectedTenantForDetail, setSelectedTenantForDetail] = useState<Company | null>(null);
 
   const fetchCompanies = async () => {
     try {
@@ -40,9 +39,6 @@ export function usePlatformAdmin({ showToast, companies, setCompanies }: Deps) {
         body: JSON.stringify({ modules: { [moduleKey]: updatedVal } })
       });
       await fetchCompanies();
-      if (selectedTenantForDetail?.id === companyId) {
-        setSelectedTenantForDetail({ ...target, modules: { ...target.modules, [moduleKey]: updatedVal } });
-      }
       showToast(`Modül durumu güncellendi: ${moduleKey} → ${updatedVal ? 'AKTİF' : 'PASİF'}`);
     } catch (err: any) {
       showToast(`Modül güncellenirken hata: ${err.message}`, 'error');
@@ -58,9 +54,6 @@ export function usePlatformAdmin({ showToast, companies, setCompanies }: Deps) {
         body: JSON.stringify({ licenseStatus: status })
       });
       await fetchCompanies();
-      if (selectedTenantForDetail?.id === companyId) {
-        setSelectedTenantForDetail({ ...target, licenseStatus: status });
-      }
       showToast(`${target.name} lisans durumu güncellendi: ${status}`);
     } catch (err: any) {
       showToast(`Lisans durumu güncellenirken hata: ${err.message}`, 'error');
@@ -103,7 +96,7 @@ export function usePlatformAdmin({ showToast, companies, setCompanies }: Deps) {
     }
   };
 
-  // FE-806: SystemHealthPage'in eskiden tamamen SABİT (uydurma "%99.98
+  // FE-806: Sistem sağlığı ekranının eskiden tamamen SABİT (uydurma "%99.98
   // uptime", "24/100 connection" vb.) olan verisini, OPS-1107'nin zaten var
   // olan Prometheus registry'sinden (GET /admin/system-metrics) gerçek bir
   // özetle değiştirir.
@@ -126,8 +119,6 @@ export function usePlatformAdmin({ showToast, companies, setCompanies }: Deps) {
     hardwareDevices,
     fetchHardwareDevices,
     systemMetrics,
-    fetchSystemMetrics,
-    selectedTenantForDetail,
-    setSelectedTenantForDetail
+    fetchSystemMetrics
   };
 }

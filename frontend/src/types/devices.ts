@@ -108,12 +108,3 @@ export interface SystemMetricsSnapshot {
   http: { totalRequests: number; errorRequests: number; errorRatePct: number };
   dbPool: Record<string, number>; // state -> count (total/idle/waiting)
 }
-
-export interface HardwareLog {
-  id: string;
-  timestamp: string;
-  deviceCode: string;
-  tag: 'MQTT' | 'RFID' | 'PUMP' | 'SENSOR' | 'WARN' | 'ERR' | string;
-  message: string;
-  siteName?: string;
-}

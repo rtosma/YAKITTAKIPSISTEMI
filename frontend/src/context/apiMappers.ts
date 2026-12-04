@@ -27,7 +27,7 @@ export function toCompanyProfile(d: any): Company {
     city: d.city || '',
     licenseStatus: d.licenseStatus || 'AKTİF',
     licenseExpiry: d.licenseExpiry || '',
-    lastActivityAt: null, // FE-805: yalnızca geliştirici panelinin firma listesinde kullanılır, /companies/me'de yok
+    lastActivityAt: null, // FE-805: yalnızca SUPER_ADMIN firma listesinde (GET /companies) dolar, /companies/me'de yok
     sites: Array.isArray(d.sites)
       ? d.sites.map((s: any) => ({
           id: s.id,

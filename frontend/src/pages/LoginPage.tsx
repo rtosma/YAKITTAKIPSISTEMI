@@ -188,13 +188,6 @@ export const LoginPage: React.FC = () => {
               >
                 {t('auth.login.siteLoginLink')}
               </button>
-              <button
-                type="button"
-                onClick={() => navigate('/admin')}
-                className="text-[10px] text-secondary font-bold uppercase tracking-widest hover:underline cursor-pointer"
-              >
-                {t('auth.login.developerPanelLink')}
-              </button>
             </div>
           </div>
         </div>

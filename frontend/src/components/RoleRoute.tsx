@@ -13,7 +13,7 @@ interface RoleRouteProps {
  * FE-803 — Rota Seviyesi Rol Koruması.
  *
  * Yetkisiz bir kullanıcı menüde linki görmese bile doğrudan URL yazarak
- * (`/panel/modules`, `/admin/tenants` ...) sayfaya erişmeye çalışırsa /403'e
+ * (`/panel/modules`, `/santiye-panel` ...) sayfaya erişmeye çalışırsa /403'e
  * yönlendirilir. Butonların DOM'dan kaldırılmasının rota karşılığıdır.
  *
  * `isAuthenticated` ve `mustChangePassword` kontrolleri de burada toplanır ki

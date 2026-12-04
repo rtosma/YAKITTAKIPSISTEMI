@@ -139,7 +139,7 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
           role: (user?.role as UserRole) || 'COMPANY_OWNER',
           // AUTH-204: true ise (geçici parolayla giriş) route guard'ları
           // kullanıcıyı doğrudan panele değil parola değiştirme ekranına
-          // yönlendirir — bkz. CustomerLayout/DeveloperLayout.
+          // yönlendirir — bkz. CustomerLayout.
           mustChangePassword: user?.mustChangePassword === true
         });
 

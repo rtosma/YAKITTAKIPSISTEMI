@@ -31,7 +31,6 @@ async function refreshStatus(page: Page, refreshToken: string): Promise<number> 
 
 const LOGOUT_CASES = [
   { role: 'COMPANY_OWNER', login: (p: Page) => loginCompanyUser(p, 'camsa') },
-  { role: 'SUPER_ADMIN', login: async (p: Page) => { await loginCompanyUser(p, 'admin'); await p.goto('/admin'); } },
   { role: 'SITE_MANAGER', login: (p: Page) => loginSiteUser(p, 'gebze-santiye') }
 ];
 
@@ -52,11 +51,6 @@ for (const { role, login } of LOGOUT_CASES) {
 }
 
 test('rol, kendi grubu dışındaki panele URL ile giremez (/403)', async ({ page }) => {
-  await loginCompanyUser(page, 'camsa');
-  await page.goto('/admin/overview');
-  await expect(page.getByText('Erişim Reddedildi')).toBeVisible();
-
-  await page.evaluate(() => localStorage.clear());
   await loginSiteUser(page, 'gebze-santiye');
   await page.goto('/panel/overview');
   await expect(page.getByText('Erişim Reddedildi')).toBeVisible();

@@ -56,19 +56,6 @@ test('firma sahibi (COMPANY_OWNER): tüm panel sayfaları başarısız API çağ
   expect(failures, `Başarısız API çağrıları:\n${failures.join('\n')}`).toEqual([]);
 });
 
-test('süper admin (SUPER_ADMIN): admin paneli sayfaları başarısız API çağrısı YAPMADAN yüklenir', async ({ page }) => {
-  test.setTimeout(120_000);
-  await loginCompanyUser(page, 'admin');
-  const failures = await collectFailedApiCalls(page, [
-    '/admin/overview',
-    '/admin/tenants',
-    '/admin/devices',
-    '/admin/logs',
-    '/admin/health'
-  ]);
-  expect(failures, `Başarısız API çağrıları:\n${failures.join('\n')}`).toEqual([]);
-});
-
 test('şantiye yöneticisi: operatör paneli başarısız API çağrısı YAPMADAN yüklenir', async ({ page }) => {
   test.setTimeout(60_000);
   await loginSiteUser(page, 'gebze-santiye');

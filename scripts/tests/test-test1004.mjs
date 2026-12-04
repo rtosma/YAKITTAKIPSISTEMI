@@ -23,14 +23,13 @@ const allSpecText = specFiles.map(spec).join('\n');
 
 // ── Kapsam: üç panel + kimlik ────────────────────────────────────────────────────────
 const need = {
-  'developer-panel.spec.ts': ['tenant-add-open', 'tenant-save', 'module-toggle-', 'license-status-', 'device-card', 'publishMqtt'],
   'manager-panel.spec.ts': ['site-save', 'driver-save', 'vehicle-save', 'crosssite-save', 'crosssite-row'],
   'site-panel.spec.ts': ['site-tank', 'site-tx-row', 'site-report-download', 'injectDispense', 'waitForLiveConnection', 'waitForEvent(\'download\')'],
   'identity.spec.ts': ['pwchange-current', 'pwchange-submit', 'forbidden-page', 'login-error', 'parola-degistir']
 };
 const missing = Object.entries(need).flatMap(([f, keys]) => (specFiles.includes(f) ? keys.filter((k) => !spec(f).includes(k)).map((k) => `${f}:${k}`) : [`${f}:DOSYA YOK`]));
-check('AC 1: üç panelin kritik akışları + kimlik akışları var — geliştirici (firma oluştur → modül aç/kapa → cihaz sağlığı), yönetici (şantiye → sürücü/araç → çapraz alım yetkisi), şantiye (canlı ikmal → hareket listesi → rapor indirme), kimlik (geçici parola, zorunlu değişiklik, yetkisiz erişim)', missing.length === 0 && specFiles.length >= 4, `eksik=[${missing}]`);
-check('Her spec KENDİ taze firmasını kurar (createTenant, rastgele son ek) ve tohum firmalarına/kullanıcılarına (comp-camsa, kusak, pompa-op-01…) dokunmaz — testler izole', specFiles.filter((f) => f !== 'developer-panel.spec.ts').every((f) => /createTenant\(/.test(spec(f))) && /createTenant\(/.test(spec('developer-panel.spec.ts')) && !/comp-camsa|comp-kusak|'kusak'|'camsa'|pompa-op-01/.test(allSpecText + support), '');
+check('AC 1: panellerin kritik akışları + kimlik akışları var — yönetici (şantiye → sürücü/araç → çapraz alım yetkisi), şantiye (canlı ikmal → hareket listesi → rapor indirme), kimlik (geçici parola, zorunlu değişiklik, yetkisiz erişim)', missing.length === 0 && specFiles.length >= 3, `eksik=[${missing}]`);
+check('Her spec KENDİ taze firmasını kurar (createTenant, rastgele son ek) ve tohum firmalarına/kullanıcılarına (comp-camsa, kusak, pompa-op-01…) dokunmaz — testler izole', specFiles.every((f) => /createTenant\(/.test(spec(f))) && !/comp-camsa|comp-kusak|'kusak'|'camsa'|pompa-op-01/.test(allSpecText + support), '');
 
 // ── Seçiciler: yalnızca data-testid ───────────────────────────────────────────────────
 const forbiddenSelectors = [...allSpecText.matchAll(/\.(getByText|getByRole|getByLabel|getByPlaceholder|getByTitle|getByAltText)\(/g)].map((m) => m[1]);
@@ -45,7 +44,7 @@ const cfg = read('frontend/playwright.critical.config.ts');
 const codeOnly = (t) => t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
 const sleeps = [...codeOnly(allSpecText + support).matchAll(/waitForTimeout|setTimeout\(|\bsleep\(|Math\.random|networkidle/g)].map((m) => m[0]);
 const skips = [...allSpecText.matchAll(/test\.(only|skip|fixme|fail)\b|\.only\(/g)].map((m) => m[0]);
-check('AC 3 (deterministik): uyku/rastgele bekleme YOK (waitForTimeout, setTimeout, sleep, networkidle, Math.random); test.only/skip/fixme YOK; beklemeler koşula bağlı (waitForResponse, expect.poll, öznitelik)', sleeps.length === 0 && skips.length === 0 && /waitForResponse/.test(allSpecText) && /expect\.poll/.test(allSpecText) && /toHaveAttribute/.test(allSpecText), `uyku=[${sleeps}] atlanan=[${skips}]`);
+check('AC 3 (deterministik): uyku/rastgele bekleme YOK (waitForTimeout, setTimeout, sleep, networkidle, Math.random); test.only/skip/fixme YOK; beklemeler koşula bağlı (waitForResponse, öznitelik)', sleeps.length === 0 && skips.length === 0 && /waitForResponse/.test(allSpecText) && /toHaveAttribute/.test(allSpecText), `uyku=[${sleeps}] atlanan=[${skips}]`);
 check('Yeniden deneme KAPALI (retries: 0 — rastgele başarısızlığı maskelemez), tek worker (paylaşılan login rate limit), forbidOnly CI\'da; nightly her testi 3× tekrar ederek flake avlar', /retries: 0/.test(cfg) && /workers: 1/.test(cfg) && /forbidOnly: !!process\.env\.CI/.test(cfg) && /repeat-each=3/.test(read('.github/workflows/e2e-nightly.yml')), '');
 check('Canlı akış deterministik: sentetik olay ENJEKSİYONU (cihaz olarak HMAC imzalı ikmal döngüsü + MQTT presence) tarayıcı WebSocket\'i bağlandıktan SONRA tetiklenir; uygulama bağlantıyı html[data-socket] ile işaretler', /waitForLiveConnection/.test(spec('site-panel.spec.ts')) && /data-socket/.test(support) && /dataset\.socket = 'connected'/.test(readFrontend('context')) && /X-Hardware-Signature/.test(support) && /createHmac\('sha256'/.test(support), '');
 

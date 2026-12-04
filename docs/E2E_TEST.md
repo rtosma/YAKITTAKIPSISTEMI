@@ -62,7 +62,6 @@ cd frontend && npx playwright show-report                            # son koşu
 
 | Dosya (`frontend/e2e/critical/`) | Akış |
 |---|---|
-| `developer-panel.spec.ts` | Geliştirici: **firma oluştur → modül aç/kapa (+ lisans, sunucuda kalıcı) → cihaz sağlığı** (cihaz MQTT ile ONLINE olur, panel gösterir) |
 | `manager-panel.spec.ts` | Yönetici: **iki şantiye → sürücü → araç (aynı plaka reddi) → çapraz alım yetkisi** |
 | `site-panel.spec.ts` | Şantiye: **canlı ikmal izleme** (sentetik ikmal enjekte edilir, tank 10000 → 9940 L sayfa yenilenmeden) **→ hareket listesi → rapor indirme** (CSV) |
 | `identity.spec.ts` | Kimlik: **geçici parola → zorunlu değişiklik → eski parola geçersiz**; **yetkisiz erişim** (oturumsuz / şantiye yöneticisi / firma sahibi → 403) |
@@ -76,4 +75,4 @@ cd frontend && npx playwright show-report                            # son koşu
 
 Eski `frontend/e2e/*.spec.ts` (docker-compose yığınına bağlı yerel paket, `npm run test:e2e`) değişmedi; `playwright.config.ts` artık `critical/` dizinini yok sayar.
 
-**Testin bulduğu (düzeltilmeyen) gözlemler:** SUPER_ADMIN girişi `/admin` yerine `/panel`'e iniyor (geliştirici paneline elle gidiliyor); şantiye panelinden çıkış `/santiye-login` yerine `/login`'e yönlendiriyor; site oluşturulurken sunucunun ürettiği geçici parola arayüzde gösterilmiyor (yalnızca API yanıtında var).
+**Testin bulduğu (düzeltilmeyen) gözlemler:** şantiye panelinden çıkış `/santiye-login` yerine `/login`'e yönlendiriyor; site oluşturulurken sunucunun ürettiği geçici parola arayüzde gösterilmiyor (yalnızca API yanıtında var).

@@ -6,7 +6,6 @@ import {
   Tank,
   CrossSitePermission,
   HardwareDevice,
-  HardwareLog,
   CompanyModule,
   UnmatchedRfidAlert,
   TenantProvisioningResult,
@@ -97,19 +96,12 @@ export interface AppContextType {
   transactions: FuelTransaction[];
   crossSitePermissions: CrossSitePermission[];
   hardwareDevices: HardwareDevice[];
-  hardwareLogs: HardwareLog[];
   systemMetrics: SystemMetricsSnapshot | null;
   fetchSystemMetrics: () => Promise<void>;
 
   // Refresh trigger for animations
   tankRefreshKey: number;
   triggerTankRefresh: () => Promise<void>;
-
-  // Latency & Terminal Stream
-  simulatedLatencyMs: number;
-  setSimulatedLatencyMs: (ms: number) => void;
-  isLogStreamActive: boolean;
-  setIsLogStreamActive: (active: boolean) => void;
 
   // Actions
   toggleCompanyModule: (companyId: string, moduleKey: keyof CompanyModule) => Promise<void>;
@@ -138,7 +130,7 @@ export interface AppContextType {
   replaceRfidCardByUid: (oldCardUid: string, newCardUid: string) => Promise<boolean>;
 
   // FE-809: tenant'ın KENDİ cihaz yönetimi (pompa-tank ilişkisi, provisioning/
-  // claim akışı) — SUPER_ADMIN'in çapraz-tenant geliştirici paneli (FE-806)
+  // claim akışı) — SUPER_ADMIN'in çapraz-tenant cihaz listesi (GET /devices)
   // İLE AYNI VERİ KAYNAĞI (hardware_devices/IOT-308) ama tenant'a kısıtlı.
   tenantHardwareDevices: TenantHardwareDevice[];
   fetchTenantHardwareDevices: () => Promise<void>;
@@ -215,8 +207,6 @@ export interface AppContextType {
   isLoadingInitialData: boolean;
   initialLoadError: string | null;
   retryInitialDataLoad: () => void;
-  addHardwareLog: (log: Omit<HardwareLog, 'id' | 'timestamp'>) => void;
-  clearHardwareLogs: () => void;
   toggleCrossSiteStatus: (id: string) => Promise<void>;
   addCrossSitePermission: (perm: Omit<CrossSitePermission, 'id' | 'usedLiters' | 'status'>) => Promise<void>;
   addCompany: (comp: NewCompany) => Promise<TenantProvisioningResult | null>;
@@ -225,10 +215,6 @@ export interface AppContextType {
   // Toast
   toast: ToastState | null;
   showToast: ShowToast;
-
-  // Selected Tenant for Admin Detail View
-  selectedTenantForDetail: Company | null;
-  setSelectedTenantForDetail: (company: Company | null) => void;
 
   // Pump Calibration Multiplier & EEPROM Persistence
   kFactor: number; // Pulse / Litre (Örn: 100.0)

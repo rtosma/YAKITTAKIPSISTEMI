@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Construction, Building2, Terminal, ArrowRight } from 'lucide-react';
+import { Construction, Building2, ArrowRight } from 'lucide-react';
 
 export const WelcomeScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -48,7 +48,7 @@ export const WelcomeScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 gap-8 max-w-xl w-full mx-auto">
           <motion.div
             whileHover={{ y: -4 }}
             transition={{ duration: 0.2 }}
@@ -81,42 +81,6 @@ export const WelcomeScreen: React.FC = () => {
 
             <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-between text-xs font-black uppercase tracking-widest text-primary">
               <span>{t('auth.welcome.customerCta')}</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </motion.div>
-
-          <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => navigate('/admin')}
-            className="bg-surface-container-low border border-outline-variant/20 hover:border-secondary border-l-4 border-l-secondary rounded-xl p-8 cursor-pointer flex flex-col justify-between space-y-8 group transition-all"
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-lg bg-secondary-container text-on-primary-container flex items-center justify-center shadow-inner">
-                  <Terminal className="w-6 h-6" />
-                </div>
-                <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded bg-secondary/10 text-secondary border border-secondary/20">
-                  {t('auth.welcome.developerBadge')}
-                </span>
-              </div>
-
-              <div>
-                <h3 className="text-xl font-black text-on-surface uppercase tracking-tight group-hover:text-secondary transition-colors">
-                  {t('auth.welcome.developerTitle')}
-                </h3>
-                <p className="text-xs text-on-surface-variant font-bold uppercase tracking-wider mt-1">
-                  {t('auth.welcome.developerSubtitle')}
-                </p>
-              </div>
-
-              <p className="text-xs text-on-surface-variant font-medium leading-relaxed">
-                {t('auth.welcome.developerDescription')}
-              </p>
-            </div>
-
-            <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-between text-xs font-black uppercase tracking-widest text-secondary">
-              <span>{t('auth.welcome.developerCta')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </motion.div>

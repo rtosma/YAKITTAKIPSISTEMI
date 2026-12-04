@@ -9,7 +9,6 @@ import { useFleetLists } from './slices/fleet/useFleetLists';
 import { useCompanies } from './slices/useCompanies';
 import { useCrossSite } from './slices/useCrossSite';
 import { useEepromCalibration } from './slices/useEepromCalibration';
-import { useHardwareLogs } from './slices/useHardwareLogs';
 import { useInitialLoad } from './slices/useInitialLoad';
 import { useLiveSocket } from './slices/useLiveSocket';
 import { usePlatformAdmin } from './slices/usePlatformAdmin';
@@ -32,8 +31,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const { toast, showToast } = useToast();
   const { companies, setCompanies, currentCompany, fetchCompanyProfile } = useCompanies();
   const session = useSession({ showToast, fetchCompanyProfile });
-  const { isLogStreamActiveRef, ...logs } = useHardwareLogs(showToast);
-  const calibration = useEepromCalibration({ showToast, addHardwareLog: logs.addHardwareLog });
+  const calibration = useEepromCalibration({ showToast });
 
   const fleet = useFleetLists(showToast);
   const { setTanks, setTransactions } = fleet;
@@ -52,9 +50,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setTanks,
     setTransactions,
     setUnmatchedRfidAlerts,
-    setQuotaExhaustedAlerts,
-    addHardwareLog: logs.addHardwareLog,
-    isLogStreamActiveRef
+    setQuotaExhaustedAlerts
   });
 
   const initialLoad = useInitialLoad({
@@ -71,7 +67,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         companies,
         currentCompany,
         ...session,
-        ...logs,
         ...calibration,
         ...fleet,
         ...createSiteActions(actionDeps),

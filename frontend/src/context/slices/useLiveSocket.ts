@@ -1,6 +1,6 @@
-import { Dispatch, RefObject, SetStateAction, useEffect, useRef, useState } from 'react';
+import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlarmRaisedEvent, FuelTransaction, HardwareLog, QuotaExhaustedAlert, Tank, UnmatchedRfidAlert } from '../../types';
+import { AlarmRaisedEvent, FuelTransaction, QuotaExhaustedAlert, Tank, UnmatchedRfidAlert } from '../../types';
 import { playAlertBeep } from '../../utils/alertSound';
 import { connectSocket, disconnectSocket, socket } from '../../utils/socket';
 import { toTank, toTransaction } from '../apiMappers';
@@ -13,8 +13,6 @@ interface Deps {
   setTransactions: Dispatch<SetStateAction<FuelTransaction[]>>;
   setUnmatchedRfidAlerts: Dispatch<SetStateAction<UnmatchedRfidAlert[]>>;
   setQuotaExhaustedAlerts: Dispatch<SetStateAction<QuotaExhaustedAlert[]>>;
-  addHardwareLog: (log: Omit<HardwareLog, 'id' | 'timestamp'>) => void;
-  isLogStreamActiveRef: RefObject<boolean>;
 }
 
 // FE-801: Socket.io canlı bağlantı. Bir ikmal tamamlandığında (başka bir
@@ -26,9 +24,7 @@ export function useLiveSocket({
   setTanks,
   setTransactions,
   setUnmatchedRfidAlerts,
-  setQuotaExhaustedAlerts,
-  addHardwareLog,
-  isLogStreamActiveRef
+  setQuotaExhaustedAlerts
 }: Deps) {
   // FE-802: TransactionsPage kendi TanStack Query önbelleğinden okuyor — bir
   // dispense olayı Socket.io üzerinden geldiğinde o önbelleği de geçersiz
@@ -128,22 +124,9 @@ export function useLiveSocket({
     // ekranlarının doğru sayıyı yine `dispense:completed`/REST'ten (mevcut,
     // doğrulanmış kaynak) aldığı, yalnızca CANLILIK sinyalinin buradan
     // geldiği bir model.
-    const handleTelemetryData = (payload: { deviceId?: string; siteId?: string; deviceType?: string }) => {
-      // FE-806 Kapsam: "Canlı log akışı (WebSocket)." Önceden bu terminal
-      // yalnızca UI'dan tetiklenen SAHTE olaylarla (ping butonu, kalibrasyon
-      // sihirbazı) doluyordu — GERÇEK bir WebSocket akışı yoktu. Artık
-      // backend'in zaten yayınladığı bu olay (FE-801'in tank/pompa
-      // canlılığı için kullandığı KAYNAK) log terminaline de yansıyor.
-      if (isLogStreamActiveRef.current && payload?.deviceId) {
-        addHardwareLog({ deviceCode: payload.deviceId, siteName: payload.siteId, tag: 'SENSOR', message: `[TELEMETRY] ${payload.deviceType || 'cihaz'} veri paketi alındı.` });
-      }
-    };
     const handleDeviceStatusChanged = (payload: { deviceId: string; status: 'ONLINE' | 'OFFLINE'; siteId?: string }) => {
       if (!payload?.deviceId) return;
       setDeviceOnlineStatus((prev) => ({ ...prev, [payload.deviceId]: payload.status === 'ONLINE' }));
-      if (isLogStreamActiveRef.current) {
-        addHardwareLog({ deviceCode: payload.deviceId, siteName: payload.siteId, tag: payload.status === 'ONLINE' ? 'MQTT' : 'WARN', message: `[DEVICE_STATUS] Cihaz durumu → ${payload.status}` });
-      }
     };
 
     socket.on('connect', handleConnect);
@@ -152,7 +135,6 @@ export function useLiveSocket({
     socket.on('rfid:unmatched', handleUnmatchedRfid);
     socket.on('quota:exhausted', handleQuotaExhausted);
     socket.on('alarm:raised', handleAlarmRaised);
-    socket.on('telemetry:data', handleTelemetryData);
     socket.on('device:status', handleDeviceStatusChanged);
 
     document.documentElement.dataset.socket = socket.connected ? 'connected' : 'connecting';
@@ -180,7 +162,6 @@ export function useLiveSocket({
       socket.off('rfid:unmatched', handleUnmatchedRfid);
       socket.off('quota:exhausted', handleQuotaExhausted);
       socket.off('alarm:raised', handleAlarmRaised);
-      socket.off('telemetry:data', handleTelemetryData);
       socket.off('device:status', handleDeviceStatusChanged);
       disconnectSocket();
       wasConnectedRef.current = false;

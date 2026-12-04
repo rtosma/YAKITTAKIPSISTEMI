@@ -135,31 +135,6 @@
       "managerPanelLabel": "Yönetici Paneli",
       "sitePanelLabel": "Şantiye Paneli",
       "footerCopyright": "© 2026 SAHA YAKIT — Tüm Hakları Saklıdır."
-    },
-    "developer": {
-      "centerTitle": "GELİŞTİRİCİ MERKEZİ",
-      "superAdminSubtitle": "SÜPER ADMİN PANELİ",
-      "brandInitials": "AŞ",
-      "headerTitle": "AKILLI ŞANTİYE — TEKTONİK PANOPTIKON",
-      "headerSubtitle": "GELİŞTİRİCİ ADMİN PANELİ",
-      "mqttBroker": "MQTT BROKER",
-      "mqttOnline": "ONLINE",
-      "mqttPort": "Port: {{port}}",
-      "latencyLabel": "Gecikme:",
-      "latencyMs": "{{value}} ms",
-      "logStreamOn": "Log Akışı AÇIK",
-      "logStreamOff": "Log Akışı KAPALI",
-      "switchToCustomer": "Müşteri Paneline Geç",
-      "nav": {
-        "overview": "Sistem Genel Bakış",
-        "tenants": "Tüm Firmalar",
-        "modules": "Lisanslar & Modüller",
-        "devices": "ESP32 Cihaz Yönetimi",
-        "logs": "Canlı Sistem Logları",
-        "health": "Sistem Sağlığı"
-      },
-      "latencyAriaLabel": "Simüle Gecikme",
-      "footerCopyright": "© 2026 SAHA YAKIT — Süper Admin Kontrol Merkezi"
     }
   },
   "auth": {
@@ -187,17 +162,12 @@
     "welcome": {
       "eyebrow": "KONTROL MERKEZİ SEÇİMİ",
       "title": "Giriş Yapmak İstediğiniz Paneli Seçin",
-      "description": "Müşteri firmalar kendi şantiyelerini ve araç ikmallerini yönetirken; geliştirici ekibi tüm sistemi ve IoT donanım loglarını denetler.",
+      "description": "Müşteri firmalar kendi şantiyelerini, tanklarını ve araç ikmallerini tek panelden yönetir.",
       "customerBadge": "FİRMA PORTALI",
       "customerTitle": "Müşteri Paneli",
       "customerDemoCompany": "ÇamSA Pelet & Enerji A.Ş.",
       "customerDescription": "Şantiye bazlı tank doluluk seviyelerini, araç ikmal kayıtlarını, debimetre hareketlerini ve çapraz şantiye yetkilendirmelerini inceleyin.",
       "customerCta": "Müşteri Paneline Giriş Yap",
-      "developerBadge": "SÜPER ADMİN",
-      "developerTitle": "Geliştirici Paneli",
-      "developerSubtitle": "Sistem Yönetimi & Donanım Telemetrisi",
-      "developerDescription": "Tüm kiracı (tenant) firmaları yönetin, e-İrsaliye / AI modül lisanslarını açıp kapatın ve ESP32 IoT cihazlarından gelen canlı MQTT loglarını izleyin.",
-      "developerCta": "Geliştirici Paneline Giriş Yap",
       "brandTagline": "Yakıt Takip & Şantiye Kontrol Sistemi",
       "customerSubtitle": "Yönetici & Şantiye Kontrolü",
       "footer": "© 2026 SAHA YAKIT — Endüstriyel Yakıt Takip Mimarisi"
@@ -214,7 +184,6 @@
       "submit": "SİSTEME GİRİŞ YAP",
       "siteLoginTitle": "Şantiye Saha Girişi",
       "siteLoginSubtitle": "Saha İkmal & Pompa Operatörü Girişi",
-      "developerPanelCta": "Geliştirici (Süper Admin) Paneline Geçiş Yap",
       "errors": {
         "usernameRequired": "Lütfen firma kullanıcı adını giriniz.",
         "passwordRequired": "Lütfen şifrenizi giriniz.",
@@ -222,8 +191,7 @@
       },
       "subtitle": "KONTROL MERKEZİ",
       "securityNotice": "Giriş yaparak <protocol>Güvenlik Protokollerini</protocol> kabul etmiş sayılırsınız.",
-      "siteLoginLink": "Şantiye Girişi →",
-      "developerPanelLink": "Geliştirici Paneli →"
+      "siteLoginLink": "Şantiye Girişi →"
     },
     "siteLogin": {
       "brandTagline": "Saha Operatörü & Pompa İkmal Girişi",
@@ -444,64 +412,6 @@
       "capacityLabel": "Kapasite",
       "uploadStrappingAriaLabel": "Daldırma Cetveli Yükle",
       "editTankAriaLabel": "Tankı Düzenle"
-    },
-    "tenantDetail": {
-      "modules": {
-        "eInvoice": {
-          "title": "e-İrsaliye Entegrasyonu",
-          "desc": "GİB UBL-TR e-İrsaliye otomatik bildirimi ve e-Fatura eşleme"
-        },
-        "aiAnomaly": {
-          "title": "AI Hırsızlık & Anomali Motoru",
-          "desc": "Debimetre vs ultrasonik seviye kaçak & hortum müdahale tespiti"
-        },
-        "smartWarehouse": {
-          "title": "Akıllı Ambar & Depo",
-          "desc": "Maden & şantiye ana stok, yedek parça ve malzeme takibi"
-        },
-        "maintenanceTrack": {
-          "title": "Bakım & Arıza Takibi",
-          "desc": "Çalışma saati / km bazlı periyodik servis ve filtre uyarıları"
-        },
-        "driverScore": {
-          "title": "Şoför Performans Skoru",
-          "desc": "Rolanti süresi, aşırı tüketim ve güvenli ikmal skorlaması"
-        },
-        "crossSiteAuth": {
-          "title": "Çapraz Şantiye İkmal Yetkisi",
-          "desc": "Konsorsiyum & partner şantiyelerden ortak akaryakıt alabilme"
-        }
-      },
-      "cityAndTaxNumber": "{{city}} / VKN: {{taxNumber}}",
-      "licenseStatusTitle": "Lisans & Abonelik Durumu",
-      "licenseExpiryLabel": "Bitiş:",
-      "licenseStatuses": {
-        "AKTİF": "AKTİF",
-        "ASKIDA": "ASKIDA",
-        "DENEME": "DENEME"
-      },
-      "modulePermissionsTitle": "Modül Yetkileri & Lisans İzinleri",
-      "instantToggleNote": "Anlık Aktif/Pasif Değişimi",
-      "moduleOn": "AÇIK",
-      "moduleOff": "KAPALI",
-      "registeredSitesTitle_one": "Kayıtlı Şantiyeler ({{count}})",
-      "registeredSitesTitle_other": "Kayıtlı Şantiyeler ({{count}})",
-      "siteVehiclesCount_one": "{{count}} Araç",
-      "siteVehiclesCount_other": "{{count}} Araç",
-      "siteTanksCount_one": "{{count}} Tank",
-      "siteTanksCount_other": "{{count}} Tank",
-      "fleetSizeLabel": "Filo Büyüklüğü",
-      "registeredVehiclesCount_one": "{{count}} Kayıtlı Araç",
-      "registeredVehiclesCount_other": "{{count}} Kayıtlı Araç",
-      "monthlyFuelVolumeLabel": "Aylık İkmal Hacmi",
-      "closePanel": "Detay Panelini Kapat",
-      "suspendWarningTitle": "FİRMAYI DONDURMA UYARISI",
-      "disableModuleWarningTitle": "MODÜL KAPATMA UYARISI",
-      "suspendWarningBody": "Bu firma <status>ASKIDA</status> durumuna alınacak. Firmanın TÜM kullanıcıları (COMPANY_OWNER, SITE_MANAGER, operatörler) oturum açamayacak ve API erişimi kesilecektir.",
-      "disableModuleWarningBody": "<title>{{title}}</title> modülü kapatılacak. Bu modüle bağlı ekranlar/menüler firmanın tüm kullanıcılarından ANINDA kaybolacak ve modülün ürettiği veriler artık görüntülenemeyecek.",
-      "cancelAction": "İptal / Vazgeç",
-      "confirmSuspend": "Evet, Dondur",
-      "confirmDisableModule": "Evet, Kapat"
     },
     "vehicleMaintenance": {
       "types": {
@@ -1683,212 +1593,6 @@
       "suspiciousEntry": "Şüpheli giriş: {{reasons}} — {{detail}}",
       "overrideReasonPlaceholder": "Onay gerekçesi (en az 3 karakter)...",
       "overrideConfirm": "Onayla ve Kaydet"
-    }
-  },
-  "developer": {
-    "overview": {
-      "metrics": {
-        "activeTenantsTitle": "Aktif Firma (Tenant)",
-        "companyCount_one": "{{count}} Firma",
-        "companyCount_other": "{{count}} Firma",
-        "activeTenantsSubtitle": "Multi-tenant B2B SaaS platformunda aktif",
-        "onlineDevicesTitle": "Yayındaki Cihaz Sayısı",
-        "deviceCount_one": "{{count}} ESP32 IoT",
-        "deviceCount_other": "{{count}} ESP32 IoT",
-        "onlineDevicesSubtitle": "Debimetre, RFID & Ultrasonik Modüller",
-        "latencyTitle": "Anlık Ağ Gecikmesi",
-        "latencyValue": "{{ms}} ms",
-        "latencySubtitle": "MQTT SSL Telemetri yanıt süresi mükemmel"
-      },
-      "terminal": {
-        "title": "IoT Canlı Telemetri Log Terminali (ESP32 C++ Stream)",
-        "stopStream": "AKISI DURDUR",
-        "startStream": "AKISI BAŞLAT",
-        "clear": "Temizle",
-        "waitingLogs": "Log akışı bekleniyor...",
-        "cliPlaceholder": "ESP32 CLI komutu girin (ping, status, clear)...",
-        "runButton": "ÇALIŞTIR"
-      },
-      "tenantCard": {
-        "siteCount_one": "{{count}} Şantiye",
-        "siteCount_other": "{{count}} Şantiye",
-        "vehicleCount_one": "{{count}} Araç",
-        "vehicleCount_other": "{{count}} Araç",
-        "openDetail": "Firma Detayını Aç"
-      },
-      "modules": {
-        "eyebrow": "SEÇİLİ FİRMA MODÜL YÖNETİMİ",
-        "subtitle": "Firmaya tanımlı B2B SaaS yetkilerini anlık olarak açıp kapatın",
-        "licenseExpiry": "Lisans: {{date}}",
-        "enabled": "AÇIK",
-        "disabled": "KAPALI",
-        "items": {
-          "eInvoice": {
-            "title": "e-İrsaliye Entegrasyonu",
-            "description": "GİB UBL-TR e-İrsaliye bildirimi"
-          },
-          "aiAnomaly": {
-            "title": "AI Hırsızlık & Anomali",
-            "description": "Debimetre vs tank kaçak tespiti"
-          },
-          "smartWarehouse": {
-            "title": "Akıllı Ambar & Depo",
-            "description": "Maden & şantiye stok yönetimi"
-          },
-          "maintenanceTrack": {
-            "title": "Bakım & Arıza Takibi",
-            "description": "Km & çalışma saati servis uyarısı"
-          },
-          "driverScore": {
-            "title": "Şoför Performans Skoru",
-            "description": "Sürüş verimliliği & rölanti"
-          },
-          "crossSiteAuth": {
-            "title": "Çapraz Şantiye İkmal",
-            "description": "Farklı şantiyelerden ikmal yetkisi"
-          }
-        }
-      },
-      "title": "SİSTEM GENEL BAKIŞ",
-      "subtitle": "Multi-tenant platform metrikleri, canlı ESP32 telemetri konsolu ve firma modül yönetimi"
-    },
-    "devices": {
-      "neverSeen": "Hiç görülmedi",
-      "pingToast": "Test sinyali gönderildi: {{deviceCode}}",
-      "eyebrow": "SAHA IOT DONANIMLARI",
-      "title": "ESP32 & Debimetre Cihaz Yönetimi",
-      "subtitle": "MQTT SSL Protokolü ile bağlı saha akışmetreleri, RFID okuyucular ve ultrasonik seviye sensörleri",
-      "brokerStatus": "MQTT Broker Port: 1883 ONLINE",
-      "unknown": "Bilinmiyor",
-      "noData": "Veri yok",
-      "notCalculatedYet": "Henüz hesaplanmadı",
-      "pingButton": "Test Sinyali Gönder (Ping)",
-      "fields": {
-        "ipAddress": "IP Adresi:",
-        "signalRssi": "Sinyal (RSSI):",
-        "firmware": "Firmware:",
-        "lastHeartbeat": "Son Heartbeat:",
-        "healthScore": "Sağlık Skoru:"
-      }
-    },
-    "liveLogs": {
-      "eyebrow": "SİSTEM TELEMETRİSİ",
-      "title": "Tam Ekran Canlı IoT Log Akışı",
-      "subtitle": "MQTT Broker, RFID Okuyucu ve Debimetre PUMP akış eventlerinin milisaniye detaylı log kaydı",
-      "stopStream": "AKISI DURDUR",
-      "startStream": "AKISI BAŞLAT",
-      "clearTerminal": "Terminali Temizle",
-      "levelFilterLabel": "Seviye:",
-      "deviceFilterLabel": "Cihaz:",
-      "allOption": "HEPSİ",
-      "logCount": "LOG SAYISI: {{filtered}} / {{total}} (tampon sınırı: {{bufferLimit}})"
-    },
-    "systemHealth": {
-      "loading": "Sistem metrikleri yükleniyor...",
-      "eyebrow": "MONİTÖR & SUNUCU METRİKLERİ",
-      "title": "Sistem Sağlığı & Sunucu Durumu",
-      "subtitle": "OPS-1107 Prometheus registry'sinden gerçek zamanlı özet (istek üzerine)",
-      "refresh": "Yenile",
-      "mqtt": {
-        "title": "MQTT Mesaj Hızı",
-        "statusError": "HATA VAR",
-        "statusHealthy": "SAĞLIKLI",
-        "description": "Süreç başlangıcından bu yana toplam sayaç",
-        "totalMessages": "Mesaj (toplam):",
-        "rejected": "Reddedilen:",
-        "processingErrors": "İşleme hatası:"
-      },
-      "dbPool": {
-        "title": "Veritabanı Bağlantı Havuzu",
-        "statusLive": "CANLI",
-        "description": "pg havuzu — anlık (scrape anında okunur)",
-        "total": "Toplam:",
-        "idle": "Boşta:",
-        "waiting": "Bekleyen istek:"
-      },
-      "despatch": {
-        "title": "e-İrsaliye İletim Kuyruğu",
-        "statusCircuitOpen": "DEVRE AÇIK",
-        "statusReady": "HAZIR",
-        "description": "GİB Entegratör devre kesici (COMP-602.2)",
-        "queued": "Bekleyen (QUEUED):",
-        "failed": "Başarısız (FAILED):",
-        "oldestAgeSeconds": "En eski (sn):"
-      },
-      "devices": {
-        "title": "Cihaz Envanteri",
-        "description": "Kayıtlı cihazların anlık durum dağılımı",
-        "registered": "Kayıtlı:",
-        "activeLast10Min": "Aktif (son 10 dk):",
-        "offline": "Çevrimdışı:",
-        "blocked": "Bloke:"
-      },
-      "notifications": {
-        "title": "Bildirim Yeniden Deneme Kuyruğu",
-        "description": "En yakın \"DLQ\" eşdeğeri — klasik mesaj kuyruğu altyapısı yok",
-        "retryQueue": "Beklemede:",
-        "circuitOpenChannels": "Devresi açık kanal:"
-      },
-      "http": {
-        "title": "REST API Hata Oranı",
-        "statusHigh": "YÜKSEK",
-        "statusNormal": "NORMAL",
-        "description": "Süreç başlangıcından bu yana, tüm uçlar",
-        "totalRequests": "Toplam istek:",
-        "errorRequests": "5xx hata:",
-        "errorRate": "Hata oranı:",
-        "errorRateValue": "%{{pct}}"
-      }
-    },
-    "tenants": {
-      "neverRefueled": "Hiç ikmal yapılmadı",
-      "eyebrow": "KİRACI FİRMA YÖNETİMİ",
-      "title": "Tüm B2B SaaS Müşteri Firmaları",
-      "subtitle": "Platformda kayıtlı tüm firmaların şantiye, araç sayıları ve lisanslı modül durumları",
-      "addButton": "Yeni Firma Ekle",
-      "searchPlaceholder": "Firma adı, kodu veya şehir ara...",
-      "siteCount_one": "{{count}} Şantiye",
-      "siteCount_other": "{{count}} Şantiye",
-      "vehicleCount_one": "{{count}} Araç",
-      "vehicleCount_other": "{{count}} Araç",
-      "detailAndModules": "Detay & Modüller",
-      "noMatches": "Aramayla eşleşen firma bulunamadı.",
-      "columns": {
-        "code": "Firma Kodu",
-        "name": "Firma Ünvanı",
-        "cityTax": "Şehir / Vergi No",
-        "sites": "Şantiye",
-        "fleetSize": "Filo Büyüklüğü",
-        "monthlyConsumption": "Aylık Tüketim",
-        "lastActivity": "Son Aktivite",
-        "licenseStatus": "Lisans Durumu",
-        "actions": "İşlemler"
-      },
-      "modal": {
-        "createdTitle": "Firma Oluşturuldu",
-        "createTitle": "Yeni Kiracı Firma Kaydı"
-      },
-      "credentials": {
-        "clipboardText": "Kullanıcı adı: {{username}}\nGeçici parola: {{password}}",
-        "copySuccess": "Kimlik bilgileri panoya kopyalandı.",
-        "copyError": "Kopyalama başarısız — elle kopyalayın.",
-        "oneTimeWarning": "⚠️ Bu parola yalnızca ŞİMDİ gösterilir, bir daha görüntülenemez. Kapatmadan önce kaydedin veya kopyalayın.",
-        "usernameLabel": "Kullanıcı Adı",
-        "tempPasswordLabel": "Geçici Parola",
-        "validityNotice": "Geçerlilik: {{expiresAt}}'e kadar — ilk girişte değiştirilmesi zorunludur.",
-        "copyButton": "Kopyala",
-        "doneButton": "Kaydettim, Kapat"
-      },
-      "form": {
-        "nameLabel": "Firma Ünvanı",
-        "namePlaceholder": "örn. Yılmaz İnşaat A.Ş.",
-        "cityLabel": "Şehir",
-        "cityPlaceholder": "örn. Ankara",
-        "taxNumberLabel": "Vergi Numarası",
-        "taxNumberPlaceholder": "10 haneli VKN",
-        "cancel": "İptal",
-        "submit": "Firmayı Kaydet"
-      }
     }
   }
 }

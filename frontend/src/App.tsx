@@ -32,7 +32,6 @@ import { WelcomeScreen } from './pages/WelcomeScreen';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { CustomerLayout } from './layouts/CustomerLayout';
-import { DeveloperLayout } from './layouts/DeveloperLayout';
 import { SiteOperatorPanel } from './pages/santiye/SiteOperatorPanel';
 import { RoleRoute } from './components/RoleRoute';
 import { ROLE_GROUPS } from './utils/permissions';
@@ -53,12 +52,6 @@ import { SettingsPage } from './pages/customer/SettingsPage';
 import { CrossSitePage } from './pages/customer/CrossSitePage';
 import { ModulesPage } from './pages/customer/ModulesPage';
 
-// Developer Pages
-import { DeveloperOverviewPage } from './pages/developer/DeveloperOverviewPage';
-import { TenantsPage } from './pages/developer/TenantsPage';
-import { DevicesPage } from './pages/developer/DevicesPage';
-import { LiveLogsPage } from './pages/developer/LiveLogsPage';
-import { SystemHealthPage } from './pages/developer/SystemHealthPage';
 
 /**
  * FE-817 — test seam for the error boundary (frontend/e2e/error-states.spec.ts).
@@ -156,27 +149,6 @@ export function App() {
             <Route path="cross-site" element={<CrossSitePage />} />
             <Route path="modules" element={<ModulesPage />} />
             {/* Unknown sub-route under /panel -> 404 */}
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-
-          {/* Developer Super Admin Panel Routes (/admin/*) — FE-803: SUPER_ADMIN only.
-              DeveloperLayout içinde de aynı kontrol var (defense-in-depth). */}
-          <Route
-            path="/admin"
-            element={
-              <RoleRoute allow={ROLE_GROUPS.ADMIN}>
-                <DeveloperLayout />
-              </RoleRoute>
-            }
-          >
-            <Route index element={<DeveloperOverviewPage />} />
-            <Route path="overview" element={<DeveloperOverviewPage />} />
-            <Route path="tenants" element={<TenantsPage />} />
-            <Route path="modules" element={<DeveloperOverviewPage />} />
-            <Route path="devices" element={<DevicesPage />} />
-            <Route path="logs" element={<LiveLogsPage />} />
-            <Route path="health" element={<SystemHealthPage />} />
-            {/* Unknown sub-route under /admin -> 404 */}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
 
