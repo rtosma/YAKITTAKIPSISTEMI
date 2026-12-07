@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Building2, Search, X, Copy } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { TenantDetailModal } from '../../components/TenantDetailModal';
@@ -7,13 +8,14 @@ import { formatLiters, formatDateTime, formatRelative } from '../../utils/format
 import { Field } from '../../components/ui/form';
 
 // FE-805 AC: "son aktivite" — göreli/okunur Türkçe biçim (FE-819: utils/format).
-function formatLastActivity(iso: string | null): string {
-  if (!iso) return 'Hiç ikmal yapılmadı';
-  return formatRelative(iso);
-}
-
 export const TenantsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { companies, addCompany, setSelectedTenantForDetail, showToast } = useApp();
+
+  const formatLastActivity = (iso: string | null): string => {
+    if (!iso) return t('developer.tenants.neverRefueled');
+    return formatRelative(iso);
+  };
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
@@ -59,10 +61,13 @@ export const TenantsPage: React.FC = () => {
 
   const copyCredentials = () => {
     if (!provisionResult) return;
-    const text = `Kullanıcı adı: ${provisionResult.ownerUsername}\nGeçici parola: ${provisionResult.temporaryPassword}`;
+    const text = t('developer.tenants.credentials.clipboardText', {
+      username: provisionResult.ownerUsername,
+      password: provisionResult.temporaryPassword
+    });
     navigator.clipboard?.writeText(text)
-      .then(() => showToast('Kimlik bilgileri panoya kopyalandı.'))
-      .catch(() => showToast('Kopyalama başarısız — elle kopyalayın.', 'error'));
+      .then(() => showToast(t('developer.tenants.credentials.copySuccess')))
+      .catch(() => showToast(t('developer.tenants.credentials.copyError'), 'error'));
   };
 
   return (
@@ -72,15 +77,15 @@ export const TenantsPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <span className="text-[10px] font-mono text-secondary font-black uppercase tracking-[0.2em]">
-            KİRACI FİRMA YÖNETİMİ
+            {t('developer.tenants.eyebrow')}
           </span>
           <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase mt-0.5">
-            Tüm B2B SaaS Müşteri Firmaları
+            {t('developer.tenants.title')}
           </h1>
           <div className="flex items-center gap-3">
             <div className="h-1 w-12 bg-primary-container" />
             <p className="text-xs font-medium text-on-surface-variant">
-              Platformda kayıtlı tüm firmaların şantiye, araç sayıları ve lisanslı modül durumları
+              {t('developer.tenants.subtitle')}
             </p>
           </div>
         </div>
@@ -92,7 +97,7 @@ export const TenantsPage: React.FC = () => {
           className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
         >
           <Building2 className="w-4 h-4" />
-          <span>Yeni Firma Ekle</span>
+          <span>{t('developer.tenants.addButton')}</span>
         </button>
       </div>
 
@@ -104,7 +109,7 @@ export const TenantsPage: React.FC = () => {
             data-testid="tenant-search-input"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Firma adı, kodu veya şehir ara..."
+            placeholder={t('developer.tenants.searchPlaceholder')}
             className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-9 pr-3 py-2.5 focus:outline-none focus:border-primary placeholder:text-on-surface-variant/50"
           />
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
@@ -117,15 +122,15 @@ export const TenantsPage: React.FC = () => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-mono">
-                <th className="py-3.5 px-4">Firma Kodu</th>
-                <th className="py-3.5 px-4">Firma Ünvanı</th>
-                <th className="py-3.5 px-4">Şehir / Vergi No</th>
-                <th className="py-3.5 px-4">Şantiye</th>
-                <th className="py-3.5 px-4">Filo Büyüklüğü</th>
-                <th className="py-3.5 px-4">Aylık Tüketim</th>
-                <th className="py-3.5 px-4">Son Aktivite</th>
-                <th className="py-3.5 px-4">Lisans Durumu</th>
-                <th className="py-3.5 px-4 text-right">İşlemler</th>
+                <th className="py-3.5 px-4">{t('developer.tenants.columns.code')}</th>
+                <th className="py-3.5 px-4">{t('developer.tenants.columns.name')}</th>
+                <th className="py-3.5 px-4">{t('developer.tenants.columns.cityTax')}</th>
+                <th className="py-3.5 px-4">{t('developer.tenants.columns.sites')}</th>
+                <th className="py-3.5 px-4">{t('developer.tenants.columns.fleetSize')}</th>
+                <th className="py-3.5 px-4">{t('developer.tenants.columns.monthlyConsumption')}</th>
+                <th className="py-3.5 px-4">{t('developer.tenants.columns.lastActivity')}</th>
+                <th className="py-3.5 px-4">{t('developer.tenants.columns.licenseStatus')}</th>
+                <th className="py-3.5 px-4 text-right">{t('developer.tenants.columns.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10 font-mono">
@@ -134,8 +139,8 @@ export const TenantsPage: React.FC = () => {
                   <td className="py-3.5 px-4 font-black text-secondary text-sm">{c.code}</td>
                   <td className="py-3.5 px-4 font-bold text-on-surface text-sm">{c.name}</td>
                   <td className="py-3.5 px-4 text-on-surface-variant">{c.city} / {c.taxNumber}</td>
-                  <td className="py-3.5 px-4 text-on-surface">{c.sites.length} Şantiye</td>
-                  <td className="py-3.5 px-4 text-primary font-bold">{c.activeVehiclesCount} Araç</td>
+                  <td className="py-3.5 px-4 text-on-surface">{t('developer.tenants.siteCount', { count: c.sites.length })}</td>
+                  <td className="py-3.5 px-4 text-primary font-bold">{t('developer.tenants.vehicleCount', { count: c.activeVehiclesCount })}</td>
                   <td className="py-3.5 px-4 text-emerald-700 font-bold">
                     {formatLiters(c.totalFuelThisMonth)}
                   </td>
@@ -154,7 +159,7 @@ export const TenantsPage: React.FC = () => {
                       onClick={() => setSelectedTenantForDetail(c)}
                       className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-primary font-bold text-xs rounded-lg transition-colors cursor-pointer"
                     >
-                      Detay & Modüller
+                      {t('developer.tenants.detailAndModules')}
                     </button>
                   </td>
                 </tr>
@@ -163,7 +168,7 @@ export const TenantsPage: React.FC = () => {
               {filteredCompanies.length === 0 && (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-on-surface-variant">
-                    Aramayla eşleşen firma bulunamadı.
+                    {t('developer.tenants.noMatches')}
                   </td>
                 </tr>
               )}
@@ -179,12 +184,12 @@ export const TenantsPage: React.FC = () => {
             <div className="flex items-center justify-between p-6 border-b border-outline-variant/10 bg-surface-container">
               <h3 className="text-base font-black text-primary uppercase tracking-wider flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-primary" />
-                <span>{provisionResult ? 'Firma Oluşturuldu' : 'Yeni Kiracı Firma Kaydı'}</span>
+                <span>{provisionResult ? t('developer.tenants.modal.createdTitle') : t('developer.tenants.modal.createTitle')}</span>
               </h3>
               <button
                 type="button"
                 onClick={closeWizard}
-                aria-label="Kapat"
+                aria-label={t('common.close')}
                 className="p-2 hover:bg-surface-bright rounded-full transition-colors text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -199,19 +204,19 @@ export const TenantsPage: React.FC = () => {
                 // kalıcılaştırılmıyor; kaybedilirse parola sıfırlama akışı kullanılır).
                 <div className="space-y-4" data-testid="tenant-credentials-panel">
                   <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-[11px] text-primary font-mono leading-relaxed">
-                    ⚠️ Bu parola yalnızca ŞİMDİ gösterilir, bir daha görüntülenemez. Kapatmadan önce kaydedin veya kopyalayın.
+                    {t('developer.tenants.credentials.oneTimeWarning')}
                   </div>
                   <div className="space-y-2 font-mono text-xs">
                     <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-3">
-                      <span className="text-[10px] text-on-surface-variant block mb-0.5 uppercase tracking-wider">Kullanıcı Adı</span>
+                      <span className="text-[10px] text-on-surface-variant block mb-0.5 uppercase tracking-wider">{t('developer.tenants.credentials.usernameLabel')}</span>
                       <span data-testid="tenant-owner-username" className="text-on-surface font-bold text-sm">{provisionResult.ownerUsername}</span>
                     </div>
                     <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-3">
-                      <span className="text-[10px] text-on-surface-variant block mb-0.5 uppercase tracking-wider">Geçici Parola</span>
+                      <span className="text-[10px] text-on-surface-variant block mb-0.5 uppercase tracking-wider">{t('developer.tenants.credentials.tempPasswordLabel')}</span>
                       <span data-testid="tenant-temp-password" className="text-emerald-700 font-black text-sm select-all">{provisionResult.temporaryPassword}</span>
                     </div>
                     <p className="text-[10px] text-on-surface-variant px-1">
-                      Geçerlilik: {formatDateTime(provisionResult.passwordExpiresAt)}'e kadar — ilk girişte değiştirilmesi zorunludur.
+                      {t('developer.tenants.credentials.validityNotice', { expiresAt: formatDateTime(provisionResult.passwordExpiresAt) })}
                     </p>
                   </div>
                   <div className="pt-4 border-t border-outline-variant/10 flex items-center justify-end gap-3">
@@ -222,7 +227,7 @@ export const TenantsPage: React.FC = () => {
                       className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-primary rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Copy className="w-4 h-4" />
-                      <span>Kopyala</span>
+                      <span>{t('developer.tenants.credentials.copyButton')}</span>
                     </button>
                     <button
                       type="button"
@@ -230,42 +235,42 @@ export const TenantsPage: React.FC = () => {
                       onClick={closeWizard}
                       className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
                     >
-                      Kaydettim, Kapat
+                      {t('developer.tenants.credentials.doneButton')}
                     </button>
                   </div>
                 </div>
               ) : (
                 <form onSubmit={handleSave} className="space-y-4">
-                  <Field label="Firma Ünvanı">
+                  <Field label={t('developer.tenants.form.nameLabel')}>
                     <input
                       type="text"
                       data-testid="tenant-name-input"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="örn. Yılmaz İnşaat A.Ş."
+                      placeholder={t('developer.tenants.form.namePlaceholder')}
                       className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-3 focus:outline-none focus:border-primary placeholder:text-on-surface-variant/40"
                       required
                     />
                   </Field>
 
-                  <Field label="Şehir">
+                  <Field label={t('developer.tenants.form.cityLabel')}>
                     <input
                       type="text"
                       data-testid="tenant-city-input"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="örn. Ankara"
+                      placeholder={t('developer.tenants.form.cityPlaceholder')}
                       className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-3 focus:outline-none focus:border-primary placeholder:text-on-surface-variant/40"
                     />
                   </Field>
 
-                  <Field label="Vergi Numarası">
+                  <Field label={t('developer.tenants.form.taxNumberLabel')}>
                     <input
                       type="text"
                       data-testid="tenant-tax-input"
                       value={taxNumber}
                       onChange={(e) => setTaxNumber(e.target.value)}
-                      placeholder="10 haneli VKN"
+                      placeholder={t('developer.tenants.form.taxNumberPlaceholder')}
                       className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface font-mono text-xs rounded-lg p-3 focus:outline-none focus:border-primary placeholder:text-on-surface-variant/40"
                     />
                   </Field>
@@ -276,14 +281,14 @@ export const TenantsPage: React.FC = () => {
                       onClick={closeWizard}
                       className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold transition-colors cursor-pointer"
                     >
-                      İptal
+                      {t('developer.tenants.form.cancel')}
                     </button>
                     <button
                       type="submit"
                       data-testid="tenant-save"
                       className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
                     >
-                      Firmayı Kaydet
+                      {t('developer.tenants.form.submit')}
                     </button>
                   </div>
                 </form>

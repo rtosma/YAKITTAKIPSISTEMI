@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Volume2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ALARM_STATUS_LABELS, fetchAlarm, fetchAlarms, fetchTenantUsers, snoozeAlarm, updateAlarm } from '../../hooks/useAlarms';
@@ -24,6 +25,7 @@ import { NotificationPreferencesCard } from './notifications/NotificationPrefere
  * hiç kullanmıyordu), Teknik Yığın'ın işaret ettiği ÜZERİNE yeniden yazıldı.
  */
 export const NotificationsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { showToast, sites, clearUnreadAlarmCount } = useApp();
 
   const [alarms, setAlarms] = useState<Alarm[]>([]);
@@ -62,7 +64,7 @@ export const NotificationsPage: React.FC = () => {
       });
       setAlarms(rows);
     } catch (err: any) {
-      showToast(`Alarmlar getirilirken hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.loadAlarmsError', { message: err.message }), 'error');
     } finally {
       setIsLoadingAlarms(false);
     }
@@ -75,7 +77,7 @@ export const NotificationsPage: React.FC = () => {
     // gösterdiğinden, aynı tutarlılık burada da uygulanıyor; kullanıcı en
     // azından bir şeyin başarısız olduğunu görür (örn. atama listesi boş
     // kalır ama neden boş olduğunu anlayamazdı).
-    fetchTenantUsers().then(setUsers).catch((err) => showToast(`Kullanıcı listesi getirilirken hata: ${err.message}`, 'error'));
+    fetchTenantUsers().then(setUsers).catch((err) => showToast(t('customer.notifications.toasts.loadUsersError', { message: err.message }), 'error'));
     fetchNotificationPreferences().then((rows) => {
       const map: Record<string, Record<string, boolean>> = {};
       for (const row of rows) {
@@ -83,8 +85,8 @@ export const NotificationsPage: React.FC = () => {
         map[row.eventType][row.channel] = row.enabled;
       }
       setPreferences(map);
-    }).catch((err) => showToast(`Bildirim tercihleri getirilirken hata: ${err.message}`, 'error'));
-    fetchActiveMutes().then(setMutes).catch((err) => showToast(`Sessize alınanlar getirilirken hata: ${err.message}`, 'error'));
+    }).catch((err) => showToast(t('customer.notifications.toasts.loadPreferencesError', { message: err.message }), 'error'));
+    fetchActiveMutes().then(setMutes).catch((err) => showToast(t('customer.notifications.toasts.loadMutesError', { message: err.message }), 'error'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -101,7 +103,7 @@ export const NotificationsPage: React.FC = () => {
     try {
       setSelectedAlarm(await fetchAlarm(alarm.id));
     } catch (err: any) {
-      showToast(`Alarm detayı getirilirken hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.loadDetailError', { message: err.message }), 'error');
     } finally {
       setIsLoadingDetail(false);
     }
@@ -114,9 +116,9 @@ export const NotificationsPage: React.FC = () => {
       const updated = await updateAlarm(selectedAlarm.id, { assigneeId: assigneeSelect || null });
       setSelectedAlarm(prev => prev ? { ...prev, ...updated } : updated);
       await loadAlarms();
-      showToast('Alarm atandı.');
+      showToast(t('customer.notifications.toasts.assigned'));
     } catch (err: any) {
-      showToast(`Atama sırasında hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.assignError', { message: err.message }), 'error');
     } finally {
       setIsSavingAlarm(false);
     }
@@ -129,7 +131,7 @@ export const NotificationsPage: React.FC = () => {
     if (!selectedAlarm) return;
     const terminal = status === 'RESOLVED' || status === 'FALSE_POSITIVE';
     if (terminal && resolutionNote.trim().length < 3) {
-      showToast('Çözüm notu en az 3 karakter olmalıdır.', 'error');
+      showToast(t('customer.notifications.toasts.resolutionNoteRequired'), 'error');
       return;
     }
     setIsSavingAlarm(true);
@@ -137,9 +139,9 @@ export const NotificationsPage: React.FC = () => {
       const updated = await updateAlarm(selectedAlarm.id, { status, resolutionNote: terminal ? resolutionNote.trim() : undefined });
       setSelectedAlarm(prev => prev ? { ...prev, ...updated } : updated);
       await loadAlarms();
-      showToast(`Alarm durumu güncellendi: ${ALARM_STATUS_LABELS[status]}`);
+      showToast(t('customer.notifications.toasts.statusUpdated', { status: ALARM_STATUS_LABELS[status] }));
     } catch (err: any) {
-      showToast(`Durum güncellenirken hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.statusUpdateError', { message: err.message }), 'error');
     } finally {
       setIsSavingAlarm(false);
     }
@@ -154,9 +156,9 @@ export const NotificationsPage: React.FC = () => {
       const updated = await snoozeAlarm(selectedAlarm.id, minutes);
       setSelectedAlarm(prev => prev ? { ...prev, ...updated } : updated);
       await loadAlarms();
-      showToast(`Alarm ${minutes} dakika susturuldu.`);
+      showToast(t('customer.notifications.toasts.snoozed', { count: minutes }));
     } catch (err: any) {
-      showToast(`Susturma sırasında hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.snoozeError', { message: err.message }), 'error');
     } finally {
       setIsSavingAlarm(false);
     }
@@ -167,7 +169,7 @@ export const NotificationsPage: React.FC = () => {
     try {
       await setNotificationPreference(eventType, channel as any, !current);
     } catch (err: any) {
-      showToast(`Tercih kaydedilirken hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.savePreferenceError', { message: err.message }), 'error');
       setPreferences(prev => ({ ...prev, [eventType]: { ...prev[eventType], [channel]: current } }));
     }
   };
@@ -185,16 +187,16 @@ export const NotificationsPage: React.FC = () => {
     try {
       await createMute(null, minutes);
       setMutes(await fetchActiveMutes());
-      showToast(`Tüm bildirimler ${minutes} dakika sessize alındı.`);
+      showToast(t('customer.notifications.toasts.mutedAll', { count: minutes }));
     } catch (err: any) {
-      showToast(`Sessize alma sırasında hata: ${err.message}`, 'error');
+      showToast(t('customer.notifications.toasts.muteError', { message: err.message }), 'error');
     }
   };
 
   const handleEnableSound = () => {
     enableAlertSound();
     setSoundEnabled(true);
-    showToast('Sesli uyarılar etkinleştirildi.');
+    showToast(t('customer.notifications.toasts.soundEnabled'));
   };
 
   const siteOptions = useMemo(() => ['TÜMÜ', ...sites], [sites]);
@@ -205,9 +207,9 @@ export const NotificationsPage: React.FC = () => {
       {/* Kompakt Üst Çubuk */}
       <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-base font-black text-on-surface tracking-tight uppercase">Bildirimler</h1>
+          <h1 className="text-base font-black text-on-surface tracking-tight uppercase">{t('customer.notifications.title')}</h1>
           <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
-            <strong className="text-primary">{openCount}</strong> açık alarm
+            {t('common.counts.openAlarm', { count: openCount })}
           </span>
         </div>
         {!soundEnabled && (
@@ -218,7 +220,7 @@ export const NotificationsPage: React.FC = () => {
             className="px-3 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           >
             <Volume2 className="w-3.5 h-3.5" />
-            <span>Sesli Uyarıları Etkinleştir</span>
+            <span>{t('customer.notifications.enableSoundBtn')}</span>
           </button>
         )}
       </div>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ShowToast } from '../../../context/appContextTypes';
 import { useEscapeToClose } from '../../../hooks/useEscapeToClose';
 import { BulkMeterReadingItem, recordMeterReadingsBulk } from '../../../hooks/useMeterReadings';
+import { t } from '../../../i18n';
 import { BulkMeterResultRow } from '../../../types';
 
 interface UseBulkMeterEntryDeps {
@@ -45,10 +46,10 @@ export function useBulkMeterEntry({ periodLabel, showToast, loadMissing }: UseBu
     try {
       const result = await recordMeterReadingsBulk(bulkPreview);
       setBulkResults(result.rows);
-      showToast(`${result.accepted}/${result.total} kayıt başarıyla eklendi.`);
+      showToast(t('customer.meterReadings.bulk.savedToast', { accepted: result.accepted, total: result.total, count: result.total }));
       await loadMissing(periodLabel);
     } catch (err: any) {
-      showToast(`Toplu giriş sırasında hata: ${err.message}`, 'error');
+      showToast(t('customer.meterReadings.bulk.saveErrorToast', { message: err.message }), 'error');
     } finally {
       setIsBulkSaving(false);
     }

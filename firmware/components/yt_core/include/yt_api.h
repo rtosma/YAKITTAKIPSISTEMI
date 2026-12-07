@@ -68,6 +68,7 @@ typedef struct {
     uint32_t count;             /* bildirilemeden biriken olay sayısı (≥ 1) */
     bool has_drift;             /* RTC_DRIFT: ölçülen kayma (FW-1312) */
     int64_t drift_ms;           /* RTC − ağ saati */
+    const char *reset_reason;   /* UNEXPECTED_RESET: yt_reset_name (FW-1313); NULL = yok */
 } yt_api_fault_t;
 
 /** POST /telemetry/device-fault (FW-1315). */

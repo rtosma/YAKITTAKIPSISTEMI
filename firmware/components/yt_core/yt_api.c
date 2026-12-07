@@ -214,6 +214,10 @@ size_t yt_api_body_device_fault(char *buf, size_t cap, const yt_api_fault_t *f)
         put(&w, ",\"clockDriftMs\":");
         put(&w, drift);
     }
+    if (f->reset_reason && f->reset_reason[0]) {
+        put(&w, ",\"resetReason\":");
+        put_str(&w, f->reset_reason);
+    }
     put(&w, "}");
     return finish(&w);
 }

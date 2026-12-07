@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
 import { ModuleDisabledNotice } from '../../components/ModuleDisabledNotice';
 import { useApp } from '../../context/AppContext';
@@ -10,6 +11,7 @@ import { SettlementSummaryCard } from './crossSite/SettlementSummaryCard';
 import { useQuotaForm } from './crossSite/useQuotaForm';
 
 export const CrossSitePage: React.FC = () => {
+  const { t } = useTranslation();
   const {
     crossSitePermissions, toggleCrossSiteStatus, vehicles, drivers, currentCompany, addCrossSitePermission, isManagerMode, currentUser, selectedSiteFilter,
     fuelQuotas, createFuelQuota, setFuelQuotaStatus, quotaBalances, fetchQuotaBalance,
@@ -60,7 +62,7 @@ export const CrossSitePage: React.FC = () => {
 
   // ARCH-106: modül kapalıysa (paket dışı) tablo yerine nedenini göster.
   if (currentCompany?.modules?.crossSiteAuth === false) {
-    return <ModuleDisabledNotice moduleLabel="Çapraz Şantiye İkmal Yetkisi" />;
+    return <ModuleDisabledNotice moduleLabel={t('customer.crossSite.moduleLabel')} />;
   }
 
   return (
@@ -68,7 +70,7 @@ export const CrossSitePage: React.FC = () => {
       {/* Kompakt Üst Çubuk */}
       <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
-          Yetkilendirme (Çapraz Şantiye)
+          {t('customer.crossSite.title')}
         </h1>
 
         <button
@@ -78,7 +80,7 @@ export const CrossSitePage: React.FC = () => {
           className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         >
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Geçici İkmal İzni Tanımla</span>
+          <span>{t('customer.crossSite.addPermissionBtn')}</span>
         </button>
       </div>
 

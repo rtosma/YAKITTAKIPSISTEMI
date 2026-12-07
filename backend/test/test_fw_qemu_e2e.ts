@@ -46,7 +46,7 @@ import { Client } from 'pg';
  *      secret hiçbir log satırında yok
  *
  * Girdiler (ortam):
- *   FW_E2E_GROUPS virgülle ayrılmış senaryo grupları: core (A–F, R), tls (I), setup (H), ota (G); varsayılan hepsi
+ *   FW_E2E_GROUPS virgülle ayrılmış senaryo grupları: core (A–F, R), tls (I), setup (H), reset (K), ota (G); varsayılan hepsi
  *   FW_E2E_FLASH  QEMU'nun göreceği flash imajı yolu (make_e2e_image.sh çıktısı)
  *   FW_E2E_TLS_FLASH / FW_E2E_TLS_EVIL_FLASH  broker adresi mqtts://10.0.2.2:<port> olan imajlar (imaj gömülü test CA'sıyla derlenir);
  *                 FW_E2E_TLS_EVIL_PORT + FW_E2E_TLS_DIR/evil/{cert,key}.pem: sahte broker
@@ -70,8 +70,8 @@ const BLANK = process.env.FW_E2E_BLANK;
 const TLS_FLASH = process.env.FW_E2E_TLS_FLASH;
 const PORTAL_PORT = 18080;
 /** Koşturulacak senaryo grupları (CI bunları ayrı, paralel işlerde koşar; her iş kendi veritabanı + cihazıyla):
- *  core = A–F + R, tls = I, setup = H, ota = G. Varsayılan: hepsi, bu sırayla. */
-const GROUP_NAMES = ['core', 'tls', 'setup', 'ota'] as const;
+ *  core = A–F + R, tls = I, setup = H, reset = K, ota = G. Varsayılan: hepsi, bu sırayla. */
+const GROUP_NAMES = ['core', 'tls', 'setup', 'reset', 'ota'] as const;
 const GROUPS = new Set((process.env.FW_E2E_GROUPS || GROUP_NAMES.join(',')).split(',').map((g) => g.trim()).filter(Boolean));
 for (const g of GROUPS) if (!(GROUP_NAMES as readonly string[]).includes(g)) throw new Error(`FW_E2E_GROUPS: bilinmeyen grup "${g}" (${GROUP_NAMES.join(', ')})`);
 const API_URL = 'http://localhost:5000/api/v1';
@@ -171,7 +171,7 @@ class Device {
             bootLagMs = Math.max(0, this.uptime.at - spawnedAt - this.uptime.ms);
           }
         }
-        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|yt_mqtt|\) saat:|Guru|abort|task_wdt/.test(line)) console.log(`   [${label}] ${line}`);
+        if (/yakittakip|yt_net|yt_http|konsol|cevrimdisi|ekran|ariza|\) ota:|kurulum|portal|yt_mqtt|\) saat:|Guru|abort|task_wdt|Backtrace:|EXCVADDR|^PC  |rst:0x|boot: (Loaded app|Partition|OTA)/.test(line)) console.log(`   [${label}] ${line}`);
       }
     };
     this.proc.stdout.on('data', onData);
@@ -538,6 +538,13 @@ async function run() {
       await dev.waitFor(/ağ hazır, IP/, 30000);
     }
 
+    if (GROUPS.has('reset')) {
+      if (dev) await dev.powerCut();
+      dev = new Device('K');
+      await dev.waitFor(/ağ hazır, IP/, 30000);
+      dev = await resetScenarios(dev, db, check, keys);
+    }
+
     if (MQTT_URL && OTA_DIR && GROUPS.has('ota')) {
       if (!dev) {
         dev = new Device('G0');
@@ -551,7 +558,7 @@ async function run() {
     if (offlineSeqs.length) {
       await db.query('DELETE FROM transactions WHERE device_id = $1 AND local_sequence_id = ANY($2)', [DEVICE_ID, offlineSeqs]);
     }
-    const faultCats = ['FLOW_METER_FAULT', 'UNAUTHORIZED_FLOW', 'DEVICE_CLOCK_FAULT'];
+    const faultCats = ['FLOW_METER_FAULT', 'UNAUTHORIZED_FLOW', 'DEVICE_CLOCK_FAULT', 'DEVICE_RESET'];
     await db.query('DELETE FROM alarm_events WHERE alarm_id IN (SELECT id FROM alarms WHERE subject_id = $1 AND category = ANY($2))', [DEVICE_ID, faultCats]);
     await db.query('DELETE FROM alarms WHERE subject_id = $1 AND category = ANY($2)', [DEVICE_ID, faultCats]);
     await api('POST', `/rfid-cards/${LOST_CARD}/unblock`, undefined, token).catch(() => undefined);
@@ -687,6 +694,71 @@ async function rtcScenarios(dev: Device, db: Client, check: Check): Promise<Devi
   await dev.powerCut();
   dev = new Device('R');
   await dev.waitFor(/ağ hazır, IP/, 30000);
+  return dev;
+}
+
+/**
+ * K) Anormal reset (FW-1313) — gerçek firmware gerçekten çöker / kilitlenir, QEMU yeniden başlatır:
+ *   K1 ikmal sürerken yazılım çökmesi (abort → panik) → açılışta yarım oturum kurtarılır, röle kapalı başlar, kayıt
+ *      operatör onayına düşer; reset PANIC olarak, oturumla birlikte sunucuya bildirilir (DEVICE_RESET:CRASH)
+ *   K2 denetim döngüsü kilitlenir → görev watchdog'u 5 sn'de cihazı yeniden başlatır → TASK_WATCHDOG aynı alarma
+ *   K3 olağan güç kesintisi (açılış = güç verme) alarm ÜRETMEZ
+ */
+async function resetScenarios(dev: Device, db: Client, check: Check, keys: string[]): Promise<Device> {
+  const crashAlarm = async () => (await db.query(
+    `SELECT id, severity, category, event_count FROM alarms WHERE tenant_id = 'comp-camsa' AND alarm_key = $1`,
+    [`DEVICE_RESET:CRASH:${DEVICE_ID}`])).rows[0];
+  const events = async (id: string) =>
+    (await db.query('SELECT detail FROM alarm_events WHERE alarm_id = $1 ORDER BY occurred_at, id', [id])).rows.map((r) => r.detail);
+
+  await dev.waitFor(/yeni karta hazır|ağ hazır, IP/, 20000).catch(() => undefined);
+  dev.send(`kart ${CARD}`);
+  const auth = await dev.waitFor(/yetki verildi: oturum (\S+),/, 30000);
+  const session = auth[1];
+  keys.push(`${DEVICE_ID}:${session}`);
+  dev.send('akis 100 120');
+  await new Promise((r) => setTimeout(r, 4000));
+  dev.send('cokert');
+  const why = await dev.skipTo(/ANORMAL RESET: (\w+)/, 60000);
+  const rec = await dev.seen(/oturum (\S+) kurtarıldı/, 30000); // açılışta reset satırından önce de gelebilir
+  dev.send('durum');
+  const relay = await dev.waitFor(/durum: .*röle (\S+),/, 5000);
+  const saved = await dev.seen(new RegExp(`ikmal kaydedildi: oturum ${session}, ([\\d.]+) L, (\\S+)`), 60000);
+  await dev.seen(/arıza sunucuya bildirildi: UNEXPECTED_RESET/, 60000);
+  const a1 = await crashAlarm();
+  const ev1 = a1 ? await events(a1.id) : [];
+  check('K1: FW-1313 — ikmal sırasında çökme: yeniden başladı, oturum kurtarıldı, röle kapalı, kayıt onaya düştü; sunucuda PANIC (oturumla)',
+    why[1] === 'PANIC' && rec[1] === session && relay[1] === 'KAPALI' && saved[2] === 'DOĞRULAMA_BEKLIYOR' &&
+      a1?.category === 'DEVICE_RESET' && a1.severity === 'WARNING' && ev1.length === 1 && ev1[0]?.resetReason === 'PANIC' &&
+      ev1[0]?.sessionId === session,
+    `sebep=${why[1]}, röle=${relay[1]}, kayıt=${saved[1]} L ${saved[2]}, olay=${JSON.stringify(ev1)}`);
+
+  await dev.idle(60000);
+  dev.send('kilitle');
+  const wd = await dev.skipTo(/ANORMAL RESET: (\w+)/, 60000);
+  await dev.waitFor(/ağ hazır, IP/, 30000);
+  await dev.waitFor(/arıza sunucuya bildirildi: UNEXPECTED_RESET/, 60000); // K1'in satırı değil: yeni açılıştan sonraki
+  const ev2deadline = Date.now() + 30000;
+  let ev2: any[] = [];
+  while (Date.now() < ev2deadline && ev2.length < 2) {
+    ev2 = a1 ? await events(a1.id) : [];
+    if (ev2.length < 2) await new Promise((r) => setTimeout(r, 1000));
+  }
+  const a2 = await crashAlarm();
+  check('K2: FW-1313 — kilitlenen denetim döngüsünü görev watchdog\'u yeniden başlattı; TASK_WATCHDOG aynı çökme alarmında',
+    wd[1] === 'TASK_WATCHDOG' && ev2.length === 2 && ev2[1]?.resetReason === 'TASK_WATCHDOG',
+    `sebep=${wd[1]}, olaylar=${ev2.map((e) => e?.resetReason).join(', ')}`);
+
+  await dev.powerCut();
+  dev = new Device('K3');
+  const boot = await dev.waitFor(/açılış sebebi: ESP-IDF (\d+)|ANORMAL RESET: (\w+)/, 30000);
+  await dev.waitFor(/ağ hazır, IP/, 30000);
+  await new Promise((r) => setTimeout(r, 8000)); // bekleyen bildirim olsaydı bu sürede giderdi
+  const a3 = await crashAlarm();
+  const others = await db.query(`SELECT count(*)::int AS n FROM alarms WHERE subject_id = $1 AND category = 'DEVICE_RESET'`, [DEVICE_ID]);
+  check('K3: Olağan güç kesintisi (güç verme) alarm üretmez',
+    !boot[2] && !dev.logged('arıza sunucuya bildirildi: UNEXPECTED_RESET') && a3?.event_count === a2?.event_count && others.rows[0].n === 1,
+    `açılış=${boot[0]}, çökme alarmı olay sayısı=${a3?.event_count}, DEVICE_RESET alarmı=${others.rows[0].n}`);
   return dev;
 }
 

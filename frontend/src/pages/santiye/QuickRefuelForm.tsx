@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Fuel, Lock, Play } from 'lucide-react';
 import { Driver, Vehicle } from '../../types';
 import { UseSiteRefuelState } from './useSiteRefuel';
@@ -26,6 +27,8 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
   canDispense,
   isPumpActive
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="bg-surface-container-low border border-outline-variant/10 rounded-lg p-6 space-y-4">
       <div className="flex items-center gap-3 pb-3 border-b border-outline-variant/10">
@@ -33,8 +36,8 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
           <Fuel className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="font-black text-xs text-on-surface uppercase tracking-widest">SAHA POMPA İKMALİ BAŞLAT</h3>
-          <p className="text-[10px] text-on-surface-variant font-medium">Manuel / Otomatik İkmal Kaydı</p>
+          <h3 className="font-black text-xs text-on-surface uppercase tracking-widest">{t('santiye.quickRefuel.title')}</h3>
+          <p className="text-[10px] text-on-surface-variant font-medium">{t('santiye.quickRefuel.subtitle')}</p>
         </div>
       </div>
 
@@ -42,7 +45,7 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
 
         <div className="space-y-1">
           <label htmlFor="dispense-vehicle" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
-            İkmal Yapılacak Araç
+            {t('santiye.quickRefuel.vehicleLabel')}
           </label>
           <select
             id="dispense-vehicle"
@@ -58,14 +61,14 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
           </select>
           {siteVehicles.length === 0 && (
             <p className="text-[10px] text-red-600 font-semibold" data-testid="site-vehicles-empty-hint">
-              Bu şantiyeye kayıtlı araç yok — ikmal kaydedilemez.
+              {t('santiye.quickRefuel.noVehiclesHint')}
             </p>
           )}
         </div>
 
         <div className="space-y-1">
           <label htmlFor="dispense-driver" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
-            İkmal Eden Şoför
+            {t('santiye.quickRefuel.driverLabel')}
           </label>
           <select
             id="dispense-driver"
@@ -81,7 +84,7 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
           </select>
           {siteDrivers.length === 0 && (
             <p className="text-[10px] text-red-600 font-semibold" data-testid="site-drivers-empty-hint">
-              Bu şantiyeye kayıtlı şoför yok — ikmal kaydedilemez.
+              {t('santiye.quickRefuel.noDriversHint')}
             </p>
           )}
         </div>
@@ -89,10 +92,10 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
         <div className="space-y-1">
           <div className="flex justify-between items-center">
             <label htmlFor="dispense-liters" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
-              Verilecek Yakıt (Ham Litre / Pulse)
+              {t('santiye.quickRefuel.amountLabel')}
             </label>
             <span className="text-[10px] font-mono font-bold text-primary bg-primary-container/10 px-1.5 py-0.5 rounded border border-primary/20">
-              Çarpan: x{calibrationMultiplier}
+              {t('santiye.quickRefuel.multiplier', { multiplier: calibrationMultiplier })}
             </span>
           </div>
           <input
@@ -105,9 +108,9 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
             className="w-full min-h-[44px] p-3 bg-surface-container-lowest border border-outline-variant/20 rounded-lg text-sm font-bold font-mono text-primary outline-none focus:ring-1 focus:ring-primary"
           />
           <div className="flex items-center justify-between text-[11px] font-mono pt-1 text-on-surface-variant">
-            <span>Net Pompa Çıkışı:</span>
+            <span>{t('santiye.quickRefuel.netOutputLabel')}</span>
             <span className="text-primary font-black">
-              {calculateCalibratedLiters(amountLiters)} Litre
+              {t('santiye.quickRefuel.netOutputValue', { count: calculateCalibratedLiters(amountLiters) })}
             </span>
           </div>
         </div>
@@ -121,19 +124,19 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
             {isPumpActive ? (
               <>
                 <span className="w-4 h-4 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
-                <span>Pompa Akışı Aktif...</span>
+                <span>{t('santiye.quickRefuel.pumpActive')}</span>
               </>
             ) : (
               <>
                 <Play className="w-4 h-4 fill-current" />
-                <span>Pompayı Başlat & İkmal Et</span>
+                <span>{t('santiye.quickRefuel.startButton')}</span>
               </>
             )}
           </button>
         ) : (
           <div className="w-full min-h-[44px] py-3 px-4 bg-surface-container-high border border-outline-variant/20 text-on-surface-variant font-bold text-xs rounded-lg flex items-center justify-center gap-2 mt-4 select-none">
             <Lock className="w-4 h-4" />
-            <span>İkmal başlatma yetkiniz yok</span>
+            <span>{t('santiye.quickRefuel.noPermission')}</span>
           </div>
         )}
 

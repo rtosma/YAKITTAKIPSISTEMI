@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { t } from './i18n';
 import { AppProvider } from './context/AppContext';
 import { Toast } from './components/Toast';
 import { RfidUnmatchedAlerts } from './components/RfidUnmatchedAlerts';
@@ -80,7 +81,7 @@ import { SystemHealthPage } from './pages/developer/SystemHealthPage';
  */
 function DevErrorTrigger() {
   if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('__e2e_throw') === '1') {
-    throw new Error('FE-817 E2E test tetikleyicisi: kasıtlı render hatası.');
+    throw new Error(t('errors.e2eRenderError'));
   }
   return null;
 }

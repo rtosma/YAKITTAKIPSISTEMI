@@ -1,4 +1,5 @@
 import React, { Dispatch, SetStateAction, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlignJustify, Columns3, Download, FileText, FilterX, List } from 'lucide-react';
 import { formatLiters } from '../../../utils/format';
 
@@ -35,18 +36,21 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
   toggleCol,
   handleClearFilters,
 }) => {
+  const { t } = useTranslation();
   const [colsOpen, setColsOpen] = useState(false);
 
   return (
     <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-3 min-w-0">
         <h1 className="text-base font-black text-on-surface uppercase tracking-tight">
-          Yakıt Hareketleri
+          {t('layout.nav.transactions')}
         </h1>
         <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15 inline-flex items-center gap-2">
-          <span>{totalCount} kayıt · <strong className="text-primary">{formatLiters(totalFilteredLiters)}</strong></span>
+          <span>
+            {t('common.counts.refuel', { count: totalCount })} · <strong className="text-primary">{formatLiters(totalFilteredLiters)}</strong>
+          </span>
           {isFetching && (
-            <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" title="Güncelleniyor..." />
+            <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" title={t('customer.transactions.filters.updating')} />
           )}
         </span>
       </div>
@@ -60,14 +64,14 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
             className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Columns3 className="w-3.5 h-3.5" />
-            <span>Sütunlar</span>
+            <span>{t('common.columns')}</span>
           </button>
           {colsOpen && (
             <div className="absolute right-0 mt-1 w-44 bg-surface-container-low border border-outline-variant/20 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
               {([
-                ['tank', 'Çekilen Tank'],
-                ['flowRate', 'Debi Hızı'],
-                ['type', 'İkmal Tipi'],
+                ['tank', t('customer.transactions.table.colTank')],
+                ['flowRate', t('customer.transactions.table.colFlowRate')],
+                ['type', t('customer.transactions.table.colType')],
               ] as const).map(([key, label]) => (
                 <label key={key} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-container cursor-pointer text-on-surface">
                   <input
@@ -88,20 +92,22 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
           data-testid="density-toggle"
           onClick={() => setIsCompactDensity((prev) => !prev)}
           className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-          title="Satır yüksekliğini değiştir"
+          title={t('customer.transactions.filters.toggleDensityTitle')}
         >
           {isCompactDensity ? <AlignJustify className="w-3.5 h-3.5" /> : <List className="w-3.5 h-3.5" />}
-          <span className="hidden sm:inline">{isCompactDensity ? 'Sıkı' : 'Rahat'}</span>
+          <span className="hidden sm:inline">
+            {isCompactDensity ? t('customer.transactions.density.compactShort') : t('customer.transactions.density.comfortableShort')}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={handleClearFilters}
           className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-          title="Filtreleri Temizle"
+          title={t('customer.transactions.filters.clearFilters')}
         >
           <FilterX className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Temizle</span>
+          <span className="hidden sm:inline">{t('common.clear')}</span>
         </button>
 
         <div className="h-5 w-px bg-outline-variant/20 mx-0.5 hidden sm:block" />
@@ -118,7 +124,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
           ) : (
             <Download className="w-3.5 h-3.5" />
           )}
-          <span>Excel</span>
+          <span>{t('customer.transactions.header.exportExcel')}</span>
         </button>
 
         <button
@@ -133,7 +139,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
           ) : (
             <FileText className="w-3.5 h-3.5" />
           )}
-          <span>CSV</span>
+          <span>{t('customer.transactions.header.exportCsv')}</span>
         </button>
 
         <button
@@ -148,7 +154,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
           ) : (
             <FileText className="w-3.5 h-3.5" />
           )}
-          <span>PDF</span>
+          <span>{t('customer.transactions.header.exportPdf')}</span>
         </button>
       </div>
     </div>

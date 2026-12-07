@@ -5,6 +5,11 @@ idf_component_register(
   PRIV_REQUIRES esp_timer
 )
 
+# QEMU: her resetten önce esp_timer alarmını sustur (bkz. yt_net.c, __wrap_esp_restart_noos).
+if(CONFIG_YT_NET_OPENETH)
+  target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_restart_noos")
+endif()
+
 # FW-1307: kurum içi (özel) CA — idf.py -D YT_TLS_CA_FILE=/yol/ca.pem build. Verilirse sunucu, broker ve
 # OTA sertifikaları YALNIZCA bu CA'ya göre doğrulanır; verilmezse ESP-IDF kök paketi (herkese açık CA'lar).
 # Önbellekte kalır: kaldırmak için -D YT_TLS_CA_FILE= ile derleyin.

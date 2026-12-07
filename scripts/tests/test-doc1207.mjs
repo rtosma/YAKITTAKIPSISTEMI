@@ -81,13 +81,27 @@ const avg = words.reduce((a, b) => a + b, 0) / words.length;
 const long = prose.filter((s) => s.split(/\s+/).length > 40).length;
 check('Sade dil (hedef okuyucu teknik değil, telefondan okur): ortalama cümle ≤ 14 kelime, 40 kelimeyi aşan cümle ≤ 3; teknik terim (HMAC, JWT, API, endpoint, RLS, MQTT) YOK', avg <= 14 && long <= 3 && !/\b(HMAC|JWT|API|endpoint|MQTT|RLS|nonce|payload)\b/i.test(manual), `ortalama=${avg.toFixed(1)}, uzun=${long}`);
 
-// ── Panel: belgedeki arayüz adları gerçek ─────────────────────────────────────
+// ── Panel: belgedeki arayüz adları gerçek (FE-820: sözlükten + bileşen anahtarından) ──
+const trDict = JSON.parse(read('frontend/src/i18n/locales/tr.json'));
+const flattenDict = (obj, prefix = '', out = []) => {
+  for (const [k, v] of Object.entries(obj)) {
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) flattenDict(v, key, out);
+    else out.push([key, String(v)]);
+  }
+  return out;
+};
+const trEntries = flattenDict(trDict);
+const labelInUi = (label, src) =>
+  src.includes(label) ||
+  trEntries.some(([k, v]) => v.includes(label) && src.includes(k.replace(/_(zero|one|two|few|many|other)$/, '')));
+
 const site = readFrontend('pages/santiye');
 const tx = readFrontend('pages/customer/TransactionsPage.tsx', 'pages/customer/transactions');
 const layout = readFrontend('layouts/CustomerLayout.tsx');
 const labels = [['Pompayı Başlat & İkmal Et', site], ['İkmal başlatma yetkiniz yok', site], ['Debi (L/dk)', site], ['Pompa Akışı Aktif', site], ['Excel', tx], ['Km / Motor-Saat Girişi', site], ['Onayla ve Kaydet', site], ['ACİL DURDUR', site], ['Evet, Acil Durdur', site], ['Devam Ettir', site], ['Filtreleri Temizle', tx], ['Yakıt Hareketleri', layout], ['Tank Durumu', layout], ['Bildirimler', layout]];
-const missingLabels = labels.filter(([l, src]) => !src.includes(l) || !manual.includes(l)).map(([l]) => l);
-check('Panel drift\'i: el kitabında anılan ekran/düğme adları arayüzde GERÇEKTEN var (ve belgede yazıldığı gibi)', missingLabels.length === 0, `uyuşmayan=[${missingLabels}]`);
+const missingLabels = labels.filter(([l, src]) => !labelInUi(l, src) || !manual.includes(l)).map(([l]) => l);
+check('Panel drift\'i: el kitabında anılan ekran/düğme adları arayüz sözlüğünde ve ilgili bileşende GERÇEKTEN var (ve belgede yazıldığı gibi)', missingLabels.length === 0, `uyuşmayan=[${missingLabels}]`);
 // FE-811/813/815 (1-2 Ekim) yayına girdi: el kitabı §4.3 artık bunları "henüz yok" diye
 // anmamalı, şantiye paneline gelen ikisini (km girişi, acil durdurma) §4.1'de anlatmalı
 // (düğme adları yukarıdaki drift kontrolünde). Alarm merkezi yönetici panelinde kalıyor.

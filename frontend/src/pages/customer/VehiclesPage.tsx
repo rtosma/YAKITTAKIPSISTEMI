@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Plus, Search, Wrench, Pencil, Radio, Ban, AlertCircle, Columns3 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Vehicle } from '../../types';
@@ -11,6 +12,7 @@ import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../.
 import { Modal } from '../../components/ui/Modal';
 
 export const VehiclesPage: React.FC = () => {
+  const { t } = useTranslation();
   const { vehicles, selectedSiteFilter, addVehicle, updateVehicle, deleteVehicle, currentCompany, drivers, sites, rfidDenylist } = useApp();
 
   const availableSites = Array.from(new Set([...sites, ...currentCompany.sites.map(s => s.name)])).filter(Boolean);
@@ -70,7 +72,7 @@ export const VehiclesPage: React.FC = () => {
     setPlateError('');
 
     if (!isValidPlate(plate)) {
-      setPlateError('Geçersiz plaka/tanım kodu formatı! (Örn: 34 CTP 82 ya da plakasız iş makineleri için EKS-04)');
+      setPlateError(t('customer.vehicles.errors.invalidPlate'));
       return;
     }
 
@@ -109,7 +111,7 @@ export const VehiclesPage: React.FC = () => {
     if (!editingVehicle) return;
 
     if (!isValidPlate(plate)) {
-      setPlateError('Geçersiz plaka/tanım kodu formatı! (Örn: 34 CTP 82 ya da plakasız iş makineleri için EKS-04)');
+      setPlateError(t('customer.vehicles.errors.invalidPlate'));
       return;
     }
 
@@ -140,10 +142,10 @@ export const VehiclesPage: React.FC = () => {
       <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
           <h1 className="text-base font-black text-on-surface uppercase tracking-tight">
-            Araç Yönetimi
+            {t('customer.vehicles.title')}
           </h1>
           <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
-            {filteredVehicles.length} Araç
+            {t('common.counts.vehicle', { count: filteredVehicles.length })}
           </span>
         </div>
 
@@ -153,21 +155,21 @@ export const VehiclesPage: React.FC = () => {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Plaka, marka veya şoför ara..."
+              placeholder={t('customer.vehicles.searchPlaceholder')}
               className="w-48 sm:w-56 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
             />
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
           </div>
 
           <select
-            aria-label="Durum Filtresi"
+            aria-label={t('customer.vehicles.statusFilter.aria')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'TÜMÜ' | 'AKTİF' | 'PASİF')}
             className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary"
           >
-            <option value="TÜMÜ">Tüm Durumlar</option>
-            <option value="AKTİF">Aktif Araçlar</option>
-            <option value="PASİF">Pasif / Bakımda</option>
+            <option value="TÜMÜ">{t('customer.vehicles.statusFilter.all')}</option>
+            <option value="AKTİF">{t('customer.vehicles.statusFilter.active')}</option>
+            <option value="PASİF">{t('customer.vehicles.statusFilter.passive')}</option>
           </select>
 
           <div className="relative">
@@ -177,7 +179,7 @@ export const VehiclesPage: React.FC = () => {
               className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Columns3 className="w-3.5 h-3.5" />
-              <span>Sütunlar</span>
+              <span>{t('common.columns')}</span>
             </button>
             {colsOpen && (
               <div className="absolute right-0 mt-1 w-40 bg-surface-container-low border border-outline-variant/20 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
@@ -188,7 +190,7 @@ export const VehiclesPage: React.FC = () => {
                     onChange={() => setVisibleCols((p) => ({ ...p, rfid: !p.rfid }))}
                     className="accent-primary-container rounded cursor-pointer"
                   />
-                  <span>RFID Tag</span>
+                  <span>{t('customer.vehicles.table.columns.rfidTag')}</span>
                 </label>
                 <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-container cursor-pointer text-on-surface">
                   <input
@@ -197,7 +199,7 @@ export const VehiclesPage: React.FC = () => {
                     onChange={() => setVisibleCols((p) => ({ ...p, capacity: !p.capacity }))}
                     className="accent-primary-container rounded cursor-pointer"
                   />
-                  <span>Depo Hacmi</span>
+                  <span>{t('customer.vehicles.table.columns.fuelCapacity')}</span>
                 </label>
               </div>
             )}
@@ -210,7 +212,7 @@ export const VehiclesPage: React.FC = () => {
             className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Yeni Araç Ekle</span>
+            <span>{t('customer.vehicles.addButton')}</span>
           </button>
         </div>
       </div>
@@ -221,15 +223,15 @@ export const VehiclesPage: React.FC = () => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface-container-lowest/70 border-b border-outline-variant/15 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <th className="py-2.5 px-3.5">Plaka</th>
-                <th className="py-2.5 px-3.5">Marka & Model</th>
-                <th className="py-2.5 px-3.5">Kategori</th>
-                <th className="py-2.5 px-3.5">Şantiye</th>
-                <th className="py-2.5 px-3.5">Şoför</th>
+                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.columns.plate')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.columns.brandModel')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.category')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.siteShort')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.driverShort')}</th>
                 {visibleCols.rfid && <th className="py-2.5 px-3.5">RFID</th>}
-                {visibleCols.capacity && <th className="py-2.5 px-3.5 text-right">Depo (L)</th>}
-                <th className="py-2.5 px-3.5">Durum</th>
-                <th className="py-2.5 px-3.5 text-right">İşlemler</th>
+                {visibleCols.capacity && <th className="py-2.5 px-3.5 text-right">{t('customer.vehicles.table.capacityShort')}</th>}
+                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.columns.status')}</th>
+                <th className="py-2.5 px-3.5 text-right">{t('customer.vehicles.table.columns.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
@@ -237,15 +239,15 @@ export const VehiclesPage: React.FC = () => {
                 <tr key={v.id} data-testid="vehicle-row" data-plate={v.plate} data-vehicle-status={v.status} className="hover:bg-surface-container/60 transition-colors">
                   <td className="py-2.5 px-3.5 font-mono font-bold text-primary whitespace-nowrap">{v.plate}</td>
                   <td className="py-2.5 px-3.5 text-on-surface font-semibold">{v.brandModel}</td>
-                  <td className="py-2.5 px-3.5 text-on-surface-variant">{v.type}</td>
+                  <td className="py-2.5 px-3.5 text-on-surface-variant">{t(`customer.vehicles.types.${v.type}`, { defaultValue: v.type })}</td>
                   <td className="py-2.5 px-3.5 text-on-surface-variant">{v.siteName}</td>
-                  <td className="py-2.5 px-3.5 text-on-surface">{v.assignedDriver}</td>
+                  <td className="py-2.5 px-3.5 text-on-surface">{v.assignedDriver === 'Atanmadı' ? t('customer.vehicles.unassigned') : v.assignedDriver}</td>
                   {visibleCols.rfid && (
                     <td className="py-2.5 px-3.5 font-mono text-secondary whitespace-nowrap">
                       {v.rfidTag}
                       {isCardBlocked(v.rfidTag) && (
                         <span data-testid="rfid-card-blocked-badge" className="ml-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 border border-red-500/20 align-middle">
-                          BLOKE
+                          {t('customer.vehicles.blockedShort')}
                         </span>
                       )}
                     </td>
@@ -261,21 +263,21 @@ export const VehiclesPage: React.FC = () => {
                         ? 'bg-red-500/10 text-red-600 border-red-500/20'
                         : 'bg-amber-500/10 text-secondary border-amber-500/20'
                     }`}>
-                      {v.status}
+                      {t(`customer.vehicles.statuses.${v.status}`, { defaultValue: v.status })}
                     </span>
                   </td>
                   <td className="py-2.5 px-3.5 text-right">
                     <div className="flex items-center justify-end gap-0.5">
                       <button
                         onClick={() => setMaintenanceVehicle(v)}
-                        title="Bakım Geçmişi"
+                        title={t('customer.vehicles.actions.maintenanceHistory')}
                         className="p-1.5 text-on-surface-variant hover:text-emerald-700 hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
                       >
                         <Wrench className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleOpenEdit(v)}
-                        title="Düzenle"
+                        title={t('customer.vehicles.actions.edit')}
                         className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -283,14 +285,14 @@ export const VehiclesPage: React.FC = () => {
                       <button
                         data-testid="rfid-card-status-open"
                         onClick={() => setRfidCardVehicle(v)}
-                        title="RFID Kart Durumu"
+                        title={t('customer.vehicles.actions.rfidStatus')}
                         className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
                       >
                         <Radio className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setDeletingVehicle(v)}
-                        title="Pasife Al"
+                        title={t('customer.vehicles.actions.deactivate')}
                         className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-500/10 rounded-md transition-colors cursor-pointer"
                       >
                         <Ban className="w-3.5 h-3.5" />
@@ -305,9 +307,9 @@ export const VehiclesPage: React.FC = () => {
                   <td colSpan={colSpan} className="py-6">
                     <EmptyState
                       icon="local_shipping"
-                      title={vehicles.length === 0 ? 'Henüz araç eklenmedi.' : 'Filtre kriterlerine uygun araç bulunamadı.'}
-                      description={vehicles.length === 0 ? 'İlk aracınızı ekleyerek başlayın.' : undefined}
-                      actionLabel={vehicles.length === 0 ? 'İlk Aracınızı Ekleyin' : undefined}
+                      title={vehicles.length === 0 ? t('customer.vehicles.empty.noVehiclesTitle') : t('customer.vehicles.empty.noMatchesTitle')}
+                      description={vehicles.length === 0 ? t('customer.vehicles.empty.noVehiclesDescription') : undefined}
+                      actionLabel={vehicles.length === 0 ? t('customer.vehicles.empty.addFirstAction') : undefined}
                       onAction={vehicles.length === 0 ? handleOpenAdd : undefined}
                       testId="vehicles-empty"
                     />
@@ -321,9 +323,9 @@ export const VehiclesPage: React.FC = () => {
 
       {/* MODAL 1: ADD VEHICLE */}
       {isAddOpen && (
-        <Modal icon="local_shipping" title="Yeni Araç Tanımla" onClose={() => setIsAddOpen(false)}>
+        <Modal icon="local_shipping" title={t('customer.vehicles.addModal.title')} onClose={() => setIsAddOpen(false)}>
           <form onSubmit={handleSaveAdd} className="space-y-4">
-            <Field label="Araç Plakası">
+            <Field label={t('customer.vehicles.form.plateLabel')}>
               <input
                 type="text"
                 value={plate}
@@ -332,7 +334,7 @@ export const VehiclesPage: React.FC = () => {
                   if (plateError) setPlateError('');
                 }}
                 data-testid="vehicle-plate-input"
-                placeholder="örn. 34 CTP 99 ya da EKS-04"
+                placeholder={t('customer.vehicles.form.platePlaceholder')}
                 className={`w-full bg-surface-container-lowest border ${plateError ? 'border-red-400' : 'border-outline-variant/20'} text-on-surface font-mono text-sm rounded-lg p-3 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all`}
                 required
               />
@@ -344,41 +346,41 @@ export const VehiclesPage: React.FC = () => {
               )}
             </Field>
 
-            <Field label="Marka & Model">
+            <Field label={t('customer.vehicles.form.brandModelLabel')}>
               <input
                 type="text"
                 value={brandModel}
                 onChange={(e) => setBrandModel(e.target.value)}
                 data-testid="vehicle-brand-input"
-                placeholder="örn. Volvo FMX 460 Damperli"
+                placeholder={t('customer.vehicles.form.brandModelPlaceholder')}
                 className={inputClass}
                 required
               />
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Araç Tipi">
+              <Field label={t('customer.vehicles.form.typeLabel')}>
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value as any)}
                   className={inputClass}
                 >
-                  <option value="Kamyon" className="bg-surface-container-low text-on-surface">Kamyon</option>
-                  <option value="Ekskavatör" className="bg-surface-container-low text-on-surface">Ekskavatör</option>
-                  <option value="Dozer" className="bg-surface-container-low text-on-surface">Dozer</option>
-                  <option value="Silindir" className="bg-surface-container-low text-on-surface">Silindir</option>
-                  <option value="Beton Mikseri" className="bg-surface-container-low text-on-surface">Beton Mikseri</option>
-                  <option value="Binek Hizmet" className="bg-surface-container-low text-on-surface">Binek Hizmet</option>
+                  <option value="Kamyon" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Kamyon')}</option>
+                  <option value="Ekskavatör" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Ekskavatör')}</option>
+                  <option value="Dozer" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Dozer')}</option>
+                  <option value="Silindir" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Silindir')}</option>
+                  <option value="Beton Mikseri" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Beton Mikseri')}</option>
+                  <option value="Binek Hizmet" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.types.Binek Hizmet')}</option>
                 </select>
               </Field>
 
-              <Field label="Bağlı Şantiye">
+              <Field label={t('customer.vehicles.form.siteLabel')}>
                 <SiteSelect testId="vehicle-site-select" value={siteName} onChange={setSiteName} sites={availableSites} />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Depo Hacmi (Litre)">
+              <Field label={t('customer.vehicles.form.fuelCapacityLabel')}>
                 <input
                   type="number"
                   value={fuelCapacityLiters}
@@ -388,14 +390,14 @@ export const VehiclesPage: React.FC = () => {
                 />
               </Field>
 
-              <Field label="Sorumlu Şoför">
+              <Field label={t('customer.vehicles.form.driverLabel')}>
                 <select
                   data-testid="vehicle-driver-select"
                   value={assignedDriver}
                   onChange={(e) => setAssignedDriver(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="Atanmadı" className="bg-surface-container-low text-on-surface">Atanmadı</option>
+                  <option value="Atanmadı" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.unassigned')}</option>
                   {drivers.map(d => (
                     <option key={d.id} value={d.name} className="bg-surface-container-low text-on-surface">
                       {d.name}
@@ -405,16 +407,16 @@ export const VehiclesPage: React.FC = () => {
               </Field>
             </div>
 
-            <FormActions testId="vehicle-save" onCancel={() => setIsAddOpen(false)} submitLabel="Aracı Kaydet" />
+            <FormActions testId="vehicle-save" onCancel={() => setIsAddOpen(false)} submitLabel={t('customer.vehicles.addModal.submit')} />
           </form>
         </Modal>
       )}
 
       {/* MODAL 2: EDIT VEHICLE */}
       {editingVehicle && (
-        <Modal icon="edit" title="Araç Bilgilerini Düzenle" onClose={() => setEditingVehicle(null)}>
+        <Modal icon="edit" title={t('customer.vehicles.editModal.title')} onClose={() => setEditingVehicle(null)}>
           <form onSubmit={handleSaveEdit} className="space-y-4">
-            <Field label="Araç Plakası">
+            <Field label={t('customer.vehicles.form.plateLabel')}>
               <input
                 type="text"
                 value={plate}
@@ -424,7 +426,7 @@ export const VehiclesPage: React.FC = () => {
               />
             </Field>
 
-            <Field label="Marka & Model">
+            <Field label={t('customer.vehicles.form.brandModelLabel')}>
               <input
                 type="text"
                 value={brandModel}
@@ -435,17 +437,17 @@ export const VehiclesPage: React.FC = () => {
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Bağlı Şantiye">
+              <Field label={t('customer.vehicles.form.siteLabel')}>
                 <SiteSelect value={siteName} onChange={setSiteName} sites={availableSites} />
               </Field>
 
-              <Field label="Sorumlu Şoför">
+              <Field label={t('customer.vehicles.form.driverLabel')}>
                 <select
                   value={assignedDriver}
                   onChange={(e) => setAssignedDriver(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="Atanmadı" className="bg-surface-container-low text-on-surface">Atanmadı</option>
+                  <option value="Atanmadı" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.unassigned')}</option>
                   {drivers.map(d => (
                     <option key={d.id} value={d.name} className="bg-surface-container-low text-on-surface">
                       {d.name}
@@ -456,7 +458,7 @@ export const VehiclesPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Depo Hacmi (Litre)">
+              <Field label={t('customer.vehicles.form.fuelCapacityLabel')}>
                 <input
                   type="number"
                   value={fuelCapacityLiters}
@@ -466,21 +468,21 @@ export const VehiclesPage: React.FC = () => {
                 />
               </Field>
 
-              <Field label="Durum">
+              <Field label={t('customer.vehicles.form.statusLabel')}>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as any)}
                   className={inputClass}
                 >
-                  <option value="AKTİF" className="bg-surface-container-low text-on-surface">AKTİF</option>
-                  <option value="BAKIMDA" className="bg-surface-container-low text-on-surface">BAKIMDA</option>
-                  <option value="PASİF" className="bg-surface-container-low text-on-surface">PASİF</option>
-                  <option value="BLOKE" className="bg-surface-container-low text-on-surface">BLOKE (yakıt alımı bloke)</option>
+                  <option value="AKTİF" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.statuses.AKTİF')}</option>
+                  <option value="BAKIMDA" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.statuses.BAKIMDA')}</option>
+                  <option value="PASİF" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.statuses.PASİF')}</option>
+                  <option value="BLOKE" className="bg-surface-container-low text-on-surface">{t('customer.vehicles.form.statusBlockedOption')}</option>
                 </select>
               </Field>
             </div>
 
-            <FormActions onCancel={() => setEditingVehicle(null)} submitLabel="Güncelle" />
+            <FormActions onCancel={() => setEditingVehicle(null)} submitLabel={t('customer.vehicles.editModal.submit')} />
           </form>
         </Modal>
       )}
@@ -490,13 +492,16 @@ export const VehiclesPage: React.FC = () => {
           "Düzenle" formundan durum tekrar AKTİF yapılarak geri alınabilir. */}
       {deletingVehicle && (
         <ConfirmDialog
-          title="Bu Aracı Pasife Almak İstediğinize Emin Misiniz?"
-          confirmLabel="Pasife Al"
+          title={t('customer.vehicles.deactivateModal.title')}
+          confirmLabel={t('customer.vehicles.deactivateModal.confirm')}
           onCancel={() => setDeletingVehicle(null)}
           onConfirm={handleConfirmDelete}
         >
-          <span className="font-bold text-on-surface">{deletingVehicle.plate} ({deletingVehicle.brandModel})</span> artık yakıt alamayacak.
-          Kayıt SİLİNMEZ — geçmiş ikmal/bakım/atama bilgileri korunur ve istendiğinde "Düzenle" ile tekrar aktif hale getirilebilir.
+          <Trans
+            i18nKey="customer.vehicles.deactivateModal.description"
+            values={{ plate: deletingVehicle.plate, brandModel: deletingVehicle.brandModel }}
+            components={{ vehicle: <span className="font-bold text-on-surface" /> }}
+          />
         </ConfirmDialog>
       )}
 

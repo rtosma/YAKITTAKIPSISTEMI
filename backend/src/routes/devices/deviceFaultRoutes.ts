@@ -21,7 +21,9 @@ const router = Router();
  *       pilli saatin yanıt vermemesi (RTC_NOT_RESPONDING), pilinin bitmesi
  *       (RTC_LOST_POWER), geçersiz zaman (RTC_INVALID_TIME) ya da ağ saatine
  *       göre tolerans dışı kayması (RTC_DRIFT, clockDriftMs ile) DEVICE_CLOCK_FAULT
- *       alarmına dönüşür. Aynı faultId ikinci kez gelirse DUPLICATE döner, alarm
+ *       alarmına dönüşür. FW-1313: açılışta görülen anormal reset (UNEXPECTED_RESET,
+ *       resetReason zorunlu: PANIC, TASK_WATCHDOG, INTERRUPT_WATCHDOG, OTHER_WATCHDOG, BROWNOUT) DEVICE_RESET alarmına
+ *       dönüşür; çökmeler ve düşük gerilim ayrı alarmlarda toplanır. Aynı faultId ikinci kez gelirse DUPLICATE döner, alarm
  *       sayacı artmaz.
  *     security: []
  *     responses:

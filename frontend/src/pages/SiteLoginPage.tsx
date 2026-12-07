@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Construction, Lock, User, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const SiteLoginPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { loginSiteOperator, isAuthenticated } = useApp();
 
@@ -23,12 +25,12 @@ export const SiteLoginPage: React.FC = () => {
     setErrorMessage(null);
 
     if (!username.trim()) {
-      setErrorMessage('Lütfen şantiye kullanıcı adını giriniz.');
+      setErrorMessage(t('auth.siteLogin.errors.usernameRequired'));
       return;
     }
 
     if (!password.trim()) {
-      setErrorMessage('Lütfen şantiye şifresini giriniz.');
+      setErrorMessage(t('auth.siteLogin.errors.passwordRequired'));
       return;
     }
 
@@ -41,11 +43,11 @@ export const SiteLoginPage: React.FC = () => {
       if (result.success) {
         navigate('/santiye-panel');
       } else {
-        setErrorMessage(result.error || 'Şantiye girişi yapılırken bir hata oluştu.');
+        setErrorMessage(result.error || t('auth.siteLogin.errors.loginFailed'));
       }
     } catch {
       setIsLoading(false);
-      setErrorMessage('Sistem hatası oluştu. Lütfen tekrar deneyin.');
+      setErrorMessage(t('auth.errors.systemError'));
     }
   };
 
@@ -67,9 +69,9 @@ export const SiteLoginPage: React.FC = () => {
             <div className="w-16 h-16 bg-primary-container flex items-center justify-center rounded-2xl shadow-inner mb-4">
               <Construction className="text-on-primary-container w-10 h-10" />
             </div>
-            <h1 className="text-2xl font-black text-primary tracking-tighter uppercase">SAHA YAKIT</h1>
+            <h1 className="text-2xl font-black text-primary tracking-tighter uppercase">{t('layout.brand.name')}</h1>
             <p className="text-[10px] text-on-surface-variant tracking-[0.3em] uppercase font-bold opacity-70 mt-1">
-              ŞANTİYE PANELİ
+              {t('auth.siteLogin.subtitle')}
             </p>
           </div>
 
@@ -88,7 +90,7 @@ export const SiteLoginPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <label htmlFor="site-login-username" className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest ml-1 block">
-                Şantiye Kullanıcı Adı
+                {t('auth.siteLogin.usernameLabel')}
               </label>
               <div className="relative group">
                 <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-on-surface-variant group-focus-within:text-primary transition-colors pointer-events-none" />
@@ -98,7 +100,7 @@ export const SiteLoginPage: React.FC = () => {
                   data-testid="login-username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Şantiye Adı"
+                  placeholder={t('auth.siteLogin.usernamePlaceholder')}
                   autoCapitalize="none"
                   autoCorrect="off"
                   className="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-xl py-4 pl-12 pr-4 text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-on-surface-variant/40 font-medium"
@@ -109,14 +111,14 @@ export const SiteLoginPage: React.FC = () => {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label htmlFor="site-login-password" className="text-[10px] font-black text-on-surface-variant uppercase tracking-widest ml-1">
-                  Güvenlik Anahtarı
+                  {t('auth.siteLogin.passwordLabel')}
                 </label>
                 <button
                   type="button"
                   onClick={() => navigate('/parola-unuttum')}
                   className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary hover:underline cursor-pointer"
                 >
-                  Parolamı Unuttum
+                  {t('auth.forgotPasswordLink')}
                 </button>
               </div>
               <div className="relative group">
@@ -133,7 +135,7 @@ export const SiteLoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                  aria-label={showPassword ? t('common.hidePassword') : t('common.showPassword')}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -151,7 +153,7 @@ export const SiteLoginPage: React.FC = () => {
                 <div className="w-5 h-5 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <span>ŞANTİYE PANELİNE GİR</span>
+                  <span>{t('auth.siteLogin.submit')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -160,20 +162,20 @@ export const SiteLoginPage: React.FC = () => {
 
           <div className="mt-8 pt-6 border-t border-outline-variant/10 text-center space-y-3">
             <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-widest">
-              Bu panelde yalnızca kendi şantiyenize ait veriler görüntülenir.
+              {t('auth.siteLogin.scopeNotice')}
             </p>
             <button
               type="button"
               onClick={() => navigate('/login')}
               className="inline-block text-[10px] text-primary font-bold uppercase tracking-widest hover:underline cursor-pointer"
             >
-              Yönetici Girişi →
+              {t('auth.siteLogin.backToCompanyLogin')}
             </button>
           </div>
         </div>
 
         <p className="text-center mt-8 text-[10px] text-on-surface-variant/50 font-bold uppercase tracking-[0.2em]">
-          © 2026 SAHA YAKIT TEKNOLOJİLERİ
+          {t('auth.footer')}
         </p>
       </motion.div>
     </main>

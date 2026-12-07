@@ -17,7 +17,7 @@ export const dispenseRequestSchema = z.object({
   amountLiters: z.coerce.number({ message: 'Yakıt miktarı zorunludur.' })
     .gt(0, 'Yakıt miktarı 0\'dan büyük pozitif bir sayı olmalıdır.'),
   flowRateLpm: z.coerce.number().positive().optional(),
-  pumpStatus: z.enum(['TAMAMLANTI', 'DURDURULDU', 'ANOMALİ']).optional(),
+  pumpStatus: z.enum(['TAMAMLANDI', 'DURDURULDU', 'ANOMALİ']).optional(),
   // 'Çevrimdışı Senkron' burada YOK — bu manuel/operatör tetiklemeli
   // formun kendi type'ı, bir insan operatör "offline sync" iddia edemez;
   // o değer yalnızca tenantDb.ts syncOfflineDispenseBatch'in kendi INSERT'i
@@ -52,7 +52,7 @@ export const transactionQuerySchema = z.object({
   vehiclePlate: z.string().min(1).max(32).optional(),
   driverName: z.string().min(1).optional(),
   tankName: z.string().min(1).optional(),
-  pumpStatus: z.enum(['TAMAMLANTI', 'DURDURULDU', 'ANOMALİ']).optional(),
+  pumpStatus: z.enum(['TAMAMLANDI', 'DURDURULDU', 'ANOMALİ']).optional(),
   type: z.enum(['Otomatik', 'Manuel', 'Çapraz Şantiye', 'Çevrimdışı Senkron']).optional(),
   search: z.string().min(1).max(128).optional(),
   sortBy: z.enum(TRANSACTION_SORT_COLUMNS).optional(),

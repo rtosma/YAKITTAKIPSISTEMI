@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BarChart3, Clock, FileBarChart } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { fetchReportCatalog } from '../../hooks/useReports';
@@ -38,6 +39,7 @@ import { useReportSchedules } from './reports/useReportSchedules';
  * UI'sini mobil-öncelikli saha paneline de taşımak orantısız olurdu.
  */
 export const ReportsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { showToast } = useApp();
   const [activeTab, setActiveTab] = useState<ReportTab>('dashboard');
 
@@ -75,31 +77,31 @@ export const ReportsPage: React.FC = () => {
   const scheduleTab = useReportSchedules({ showToast, activeTab });
 
   const TABS: Array<{ id: ReportTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'dashboard', label: 'Yönetici Özeti', icon: BarChart3 },
-    { id: 'catalog', label: 'Rapor Kataloğu', icon: FileBarChart },
-    { id: 'schedules', label: 'Zamanlanmış Raporlar', icon: Clock }
+    { id: 'dashboard', label: t('customer.reports.tabs.dashboard'), icon: BarChart3 },
+    { id: 'catalog', label: t('customer.reports.tabs.catalog'), icon: FileBarChart },
+    { id: 'schedules', label: t('customer.reports.tabs.schedules'), icon: Clock }
   ];
 
   return (
     <div className="space-y-4" data-testid="reports-page">
       <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">Rapor Merkezi</h1>
+        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">{t('layout.nav.reports')}</h1>
         <div className="flex flex-wrap gap-1.5">
-          {TABS.map((t) => {
-            const Icon = t.icon;
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
             return (
               <button
-                key={t.id}
-                data-testid={`reports-tab-${t.id}`}
-                onClick={() => setActiveTab(t.id)}
+                key={tab.id}
+                data-testid={`reports-tab-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  activeTab === t.id
+                  activeTab === tab.id
                     ? 'bg-primary-container text-on-primary-container'
                     : 'bg-surface-container border border-outline-variant/15 text-on-surface-variant hover:text-on-surface hover:bg-surface-bright'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
-                <span>{t.label}</span>
+                <span>{tab.label}</span>
               </button>
             );
           })}

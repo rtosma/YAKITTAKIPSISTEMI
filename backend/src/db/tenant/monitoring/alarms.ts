@@ -20,6 +20,8 @@ export type AlarmCategory =
   | 'FLOW_METER_FAULT'
   // FW-1312: cihazın harici pilli saati (RTC) arızalı / pili bitmiş / kaymış.
   | 'DEVICE_CLOCK_FAULT'
+  // FW-1313: cihaz anormal biçimde yeniden başladı (çökme / watchdog / düşük gerilim).
+  | 'DEVICE_RESET'
   // IOT-306: başarısızlık eşiği aşıldı, firmware dağıtımı kendiliğinden durdu.
   | 'FIRMWARE_ROLLOUT_HALTED'
   // FLEET-1406: araç bazlı yakıt limiti 'WARN' modunda dolduğunda.

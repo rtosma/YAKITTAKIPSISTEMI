@@ -1,50 +1,72 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Brain, FileText, Package, Wrench, Award, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export const ModulesPage: React.FC = () => {
+  const { t } = useTranslation();
   const { currentCompany } = useApp();
 
   const moduleList = [
     {
       key: 'aiAnomaly',
-      name: 'AI Hırsızlık Tespiti',
+      name: t('customer.modules.items.aiAnomaly.name'),
       Icon: Brain,
       active: currentCompany.modules.aiAnomaly,
-      desc: 'Anormal pompa çıkışı, gece saatlerinde beklenmeyen hareket tespiti ve debimetre-tank farkı analiz motoru.',
-      features: ['Otomatik SMS & E-Posta Uyarısı', 'Gece İkmal Blokajı', 'Debimetre Sensör Doğrulama']
+      desc: t('customer.modules.items.aiAnomaly.desc'),
+      features: [
+        t('customer.modules.items.aiAnomaly.feature1'),
+        t('customer.modules.items.aiAnomaly.feature2'),
+        t('customer.modules.items.aiAnomaly.feature3')
+      ]
     },
     {
       key: 'eInvoice',
-      name: 'e-İrsaliye Entegrasyonu',
+      name: t('customer.modules.items.eInvoice.name'),
       Icon: FileText,
       active: currentCompany.modules.eInvoice,
-      desc: 'Saha teslimatı anında GİB UBL-TR uyumlu e-İrsaliye otomatik oluşturulması ve entegratöre iletilmesi.',
-      features: ['GİB UBL-TR 1.2 Formatı', 'Dijital İrsaliye PDF Oluşturucu', 'Otomatik ERP Senkronizasyonu']
+      desc: t('customer.modules.items.eInvoice.desc'),
+      features: [
+        t('customer.modules.items.eInvoice.feature1'),
+        t('customer.modules.items.eInvoice.feature2'),
+        t('customer.modules.items.eInvoice.feature3')
+      ]
     },
     {
       key: 'smartWarehouse',
-      name: 'Akıllı Ambar & Depo',
+      name: t('customer.modules.items.smartWarehouse.name'),
       Icon: Package,
       active: currentCompany.modules.smartWarehouse,
-      desc: 'Saha yedek parça, madeni yağ, filtre ve şantiye ekipman stok takibi.',
-      features: ['Barkod/QR Stok Girişi', 'Kritik Stok Uyarısı', 'Şantiye Zimmet Takibi']
+      desc: t('customer.modules.items.smartWarehouse.desc'),
+      features: [
+        t('customer.modules.items.smartWarehouse.feature1'),
+        t('customer.modules.items.smartWarehouse.feature2'),
+        t('customer.modules.items.smartWarehouse.feature3')
+      ]
     },
     {
       key: 'maintenanceTrack',
-      name: 'Bakım & Arıza Takibi',
+      name: t('customer.modules.items.maintenanceTrack.name'),
       Icon: Wrench,
       active: currentCompany.modules.maintenanceTrack,
-      desc: 'Çalışma saati ve kilometre bazlı periyodik araç bakım hatırlatıcıları.',
-      features: ['Çalışma Saati Sayacı', 'Yedek Parça Aşınma Raporu', 'Servis Geçmişi Logları']
+      desc: t('customer.modules.items.maintenanceTrack.desc'),
+      features: [
+        t('customer.modules.items.maintenanceTrack.feature1'),
+        t('customer.modules.items.maintenanceTrack.feature2'),
+        t('customer.modules.items.maintenanceTrack.feature3')
+      ]
     },
     {
       key: 'driverScore',
-      name: 'Şoför Performans Skoru',
+      name: t('customer.modules.items.driverScore.name'),
       Icon: Award,
       active: currentCompany.modules.driverScore,
-      desc: 'Yakıt tüketim verimliliği ve rölatanti süresi analizine göre şoför sıralaması.',
-      features: ['Rölanti İsraf Tespiti', 'Aylık Liderlik Tablosu', 'Tasarruf Teşvik Skorlaması']
+      desc: t('customer.modules.items.driverScore.desc'),
+      features: [
+        t('customer.modules.items.driverScore.feature1'),
+        t('customer.modules.items.driverScore.feature2'),
+        t('customer.modules.items.driverScore.feature3')
+      ]
     }
   ];
 
@@ -54,11 +76,11 @@ export const ModulesPage: React.FC = () => {
       {/* Kompakt Üst Çubuk */}
       <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-black text-on-surface tracking-tight uppercase">
-          Modüllerim
+          {t('customer.modules.title')}
         </h2>
 
         <span className="text-xs font-mono font-bold text-primary bg-surface-container border border-outline-variant/15 px-3 py-1 rounded-lg shrink-0">
-          Lisans Bitiş: {currentCompany.licenseExpiry}
+          {t('customer.modules.licenseExpiry', { date: currentCompany.licenseExpiry })}
         </span>
       </div>
 
@@ -78,7 +100,7 @@ export const ModulesPage: React.FC = () => {
                       ? 'bg-green-500/10 text-emerald-700 border-green-500/20'
                       : 'bg-red-500/10 text-red-600 border-red-500/20'
                   }`}>
-                    {m.active ? 'PAKET AKTİF' : 'PASİF (SÜPER ADMİN YETKİSİ GEREKLİ)'}
+                    {m.active ? t('customer.modules.statusActive') : t('customer.modules.statusPassive')}
                   </span>
                 </div>
 
@@ -89,7 +111,7 @@ export const ModulesPage: React.FC = () => {
 
                 <div className="pt-3 border-t border-outline-variant/10 space-y-1.5">
                   <span className="text-[10px] font-mono text-primary font-black block uppercase tracking-wider">
-                    Modül Özellikleri:
+                    {t('customer.modules.featuresHeading')}
                   </span>
                   <ul className="space-y-1.5">
                     {m.features.map((f, idx) => (
@@ -103,7 +125,7 @@ export const ModulesPage: React.FC = () => {
               </div>
 
               <div className="pt-4 border-t border-outline-variant/10 text-[11px] font-mono text-on-surface-variant">
-                {m.active ? 'Sisteminizle tam senkronize çalışıyor.' : 'Aktivasyon için geliştirici ekibiyle iletişime geçin.'}
+                {m.active ? t('customer.modules.footerActive') : t('customer.modules.footerPassive')}
               </div>
             </div>
           );

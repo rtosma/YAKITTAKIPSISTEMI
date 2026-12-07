@@ -1,10 +1,12 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { homePathForRole } from '../utils/permissions';
 
 export const ForbiddenPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated, currentUser } = useApp();
 
@@ -20,13 +22,13 @@ export const ForbiddenPage: React.FC = () => {
 
         <div className="space-y-2">
           <span className="text-[10px] font-black text-red-500 uppercase tracking-widest bg-red-500/10 px-3 py-1 rounded border border-red-500/20 inline-block">
-            403 FORBIDDEN
+            {t('errors.forbiddenPage.badge')}
           </span>
           <h1 className="text-2xl font-black text-on-surface uppercase tracking-tight">
-            Erişim Reddedildi
+            {t('errors.forbiddenPage.title')}
           </h1>
           <p className="text-xs text-on-surface-variant font-medium leading-relaxed">
-            Bu sayfayı görüntülemek için gerekli yetkiye sahip değilsiniz. Hesabınızın rolü bu işlem için yeterli değil.
+            {t('errors.forbiddenPage.description')}
           </p>
         </div>
 
@@ -36,7 +38,7 @@ export const ForbiddenPage: React.FC = () => {
           className="w-full py-3.5 bg-primary text-on-primary-container hover:brightness-110 font-black rounded-xl text-xs uppercase tracking-widest transition-all shadow-lg shadow-primary/10 cursor-pointer flex items-center justify-center gap-2"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{isAuthenticated ? 'Yönetim Paneline Dön' : 'Giriş Sayfasına Dön'}</span>
+          <span>{isAuthenticated ? t('errors.backToPanel') : t('errors.backToLogin')}</span>
         </button>
       </div>
     </main>

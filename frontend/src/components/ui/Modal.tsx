@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   BadgeCheck,
   Building2,
@@ -37,6 +38,7 @@ interface ModalProps {
 
 /** Panelin standart modal çerçevesi (Tektonik Komuta teması): karartma + kart + başlık satırı. */
 export const Modal: React.FC<ModalProps> = ({ icon, title, onClose, sizeClass = 'max-w-lg w-full space-y-6', testId, children }) => {
+  const { t } = useTranslation();
   const IconComponent = typeof icon === 'string' ? (MODAL_ICON_MAP[icon] ?? Layers) : null;
 
   return (
@@ -56,7 +58,7 @@ export const Modal: React.FC<ModalProps> = ({ icon, title, onClose, sizeClass = 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={t('common.close')}
             className="p-2 hover:bg-surface-bright rounded-full transition-colors text-on-surface-variant cursor-pointer"
           >
             <X className="w-5 h-5" />

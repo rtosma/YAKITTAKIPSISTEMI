@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { UserPlus, Search, Pencil, Radio, Trash2, Columns3 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Driver } from '../../types';
@@ -9,6 +10,7 @@ import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../.
 import { Modal } from '../../components/ui/Modal';
 
 export const DriversPage: React.FC = () => {
+  const { t } = useTranslation();
   const { drivers, selectedSiteFilter, addDriver, updateDriver, deleteDriver, currentCompany, vehicles, isManagerMode, currentUser, sites, rfidDenylist } = useApp();
 
   const availableSites = Array.from(new Set([...sites, ...currentCompany.sites.map(s => s.name)])).filter(Boolean);
@@ -114,10 +116,10 @@ export const DriversPage: React.FC = () => {
       <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
           <h1 className="text-base font-black text-on-surface uppercase tracking-tight">
-            Şoför Yönetimi
+            {t('customer.drivers.title')}
           </h1>
           <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
-            {filteredDrivers.length} Şoför
+            {t('common.counts.driver', { count: filteredDrivers.length })}
           </span>
         </div>
 
@@ -127,7 +129,7 @@ export const DriversPage: React.FC = () => {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Ad soyad, telefon veya plaka ara..."
+              placeholder={t('customer.drivers.searchPlaceholder')}
               className="w-48 sm:w-56 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
             />
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
@@ -140,14 +142,14 @@ export const DriversPage: React.FC = () => {
               className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Columns3 className="w-3.5 h-3.5" />
-              <span>Sütunlar</span>
+              <span>{t('common.columns')}</span>
             </button>
             {colsOpen && (
               <div className="absolute right-0 mt-1 w-44 bg-surface-container-low border border-outline-variant/20 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
                 {([
-                  ['rfid', 'RFID Kart'],
-                  ['license', 'Ehliyet Sınıfı'],
-                  ['score', 'Performans Skoru'],
+                  ['rfid', t('customer.drivers.table.rfidShort')],
+                  ['license', t('customer.drivers.table.columns.licenseType')],
+                  ['score', t('customer.drivers.table.columns.performanceScore')],
                 ] as const).map(([key, label]) => (
                   <label key={key} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-container cursor-pointer text-on-surface">
                     <input
@@ -170,7 +172,7 @@ export const DriversPage: React.FC = () => {
             className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>Yeni Şoför Ekle</span>
+            <span>{t('customer.drivers.addButton')}</span>
           </button>
         </div>
       </div>
@@ -181,15 +183,15 @@ export const DriversPage: React.FC = () => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-surface-container-lowest/70 border-b border-outline-variant/15 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <th className="py-2.5 px-3.5">Ad Soyad</th>
-                <th className="py-2.5 px-3.5">Telefon</th>
-                <th className="py-2.5 px-3.5">Şantiye</th>
-                <th className="py-2.5 px-3.5">Araç</th>
-                {visibleCols.license && <th className="py-2.5 px-3.5">Ehliyet</th>}
-                {visibleCols.rfid && <th className="py-2.5 px-3.5">RFID Kart</th>}
-                {visibleCols.score && <th className="py-2.5 px-3.5 text-right">Performans</th>}
-                <th className="py-2.5 px-3.5">Durum</th>
-                <th className="py-2.5 px-3.5 text-right">İşlemler</th>
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.columns.fullName')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.columns.phone')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.siteShort')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.vehicleShort')}</th>
+                {visibleCols.license && <th className="py-2.5 px-3.5">{t('customer.drivers.table.licenseShort')}</th>}
+                {visibleCols.rfid && <th className="py-2.5 px-3.5">{t('customer.drivers.table.rfidShort')}</th>}
+                {visibleCols.score && <th className="py-2.5 px-3.5 text-right">{t('customer.drivers.table.scoreShort')}</th>}
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.columns.status')}</th>
+                <th className="py-2.5 px-3.5 text-right">{t('customer.drivers.table.columns.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
@@ -198,20 +200,20 @@ export const DriversPage: React.FC = () => {
                   <td className="py-2.5 px-3.5 font-semibold text-on-surface">{d.name}</td>
                   <td className="py-2.5 px-3.5 font-mono text-on-surface-variant whitespace-nowrap">{d.phone}</td>
                   <td className="py-2.5 px-3.5 text-on-surface-variant">{d.siteName}</td>
-                  <td className="py-2.5 px-3.5 font-mono font-bold text-primary whitespace-nowrap">{d.assignedVehiclePlate}</td>
+                  <td className="py-2.5 px-3.5 font-mono font-bold text-primary whitespace-nowrap">{d.assignedVehiclePlate === 'Yok' ? t('customer.drivers.none') : d.assignedVehiclePlate}</td>
                   {visibleCols.license && <td className="py-2.5 px-3.5 text-on-surface-variant">{d.licenseType}</td>}
                   {visibleCols.rfid && (
                     <td className="py-2.5 px-3.5 font-mono text-secondary whitespace-nowrap">
                       {d.rfidCardId}
                       {isCardBlocked(d.rfidCardId) && (
                         <span data-testid="rfid-card-blocked-badge" className="ml-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 border border-red-500/20 align-middle">
-                          BLOKE
+                          {t('customer.drivers.blockedShort')}
                         </span>
                       )}
                     </td>
                   )}
                   {visibleCols.score && (
-                    <td className="py-2.5 px-3.5 font-mono text-right font-bold text-emerald-700">{d.performanceScore}/100</td>
+                    <td className="py-2.5 px-3.5 font-mono text-right font-bold text-emerald-700">{t('customer.drivers.table.scoreOutOf', { score: d.performanceScore })}</td>
                   )}
                   <td className="py-2.5 px-3.5">
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
@@ -219,14 +221,14 @@ export const DriversPage: React.FC = () => {
                         ? 'bg-primary-container/10 text-primary border-primary/20'
                         : 'bg-amber-500/10 text-secondary border-amber-500/20'
                     }`}>
-                      {d.status}
+                      {t(`customer.drivers.statuses.${d.status}`, { defaultValue: d.status })}
                     </span>
                   </td>
                   <td className="py-2.5 px-3.5 text-right">
                     <div className="flex items-center justify-end gap-0.5">
                       <button
                         onClick={() => handleOpenEdit(d)}
-                        title="Düzenle"
+                        title={t('customer.drivers.actions.edit')}
                         className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -234,14 +236,14 @@ export const DriversPage: React.FC = () => {
                       <button
                         data-testid="rfid-card-status-open"
                         onClick={() => setRfidCardDriver(d)}
-                        title="RFID Kart Durumu"
+                        title={t('customer.drivers.actions.rfidStatus')}
                         className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
                       >
                         <Radio className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setDeletingDriver(d)}
-                        title="Sil"
+                        title={t('customer.drivers.actions.delete')}
                         className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-500/10 rounded-md transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -256,9 +258,9 @@ export const DriversPage: React.FC = () => {
                   <td colSpan={colSpan} className="py-6">
                     <EmptyState
                       icon="badge"
-                      title={drivers.length === 0 ? 'Henüz şoför eklenmedi.' : 'Filtre kriterlerine uygun şoför bulunamadı.'}
-                      description={drivers.length === 0 ? 'İlk şoförünüzü ekleyerek başlayın.' : undefined}
-                      actionLabel={drivers.length === 0 ? 'İlk Şoförünüzü Ekleyin' : undefined}
+                      title={drivers.length === 0 ? t('customer.drivers.empty.noDriversTitle') : t('customer.drivers.empty.noMatchesTitle')}
+                      description={drivers.length === 0 ? t('customer.drivers.empty.noDriversDescription') : undefined}
+                      actionLabel={drivers.length === 0 ? t('customer.drivers.empty.addFirstAction') : undefined}
                       onAction={drivers.length === 0 ? handleOpenAdd : undefined}
                       testId="drivers-empty"
                     />
@@ -272,71 +274,71 @@ export const DriversPage: React.FC = () => {
 
       {/* MODAL 1: ADD DRIVER */}
       {isAddOpen && (
-        <Modal icon="badge" title="Yeni Şoför Tanımla" onClose={() => setIsAddOpen(false)}>
+        <Modal icon="badge" title={t('customer.drivers.addModal.title')} onClose={() => setIsAddOpen(false)}>
           <form onSubmit={handleSaveAdd} className="space-y-4">
-            <Field label="Ad Soyad">
+            <Field label={t('customer.drivers.form.fullNameLabel')}>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 data-testid="driver-name-input"
-                placeholder="örn. Mustafa Demir"
+                placeholder={t('customer.drivers.form.fullNamePlaceholder')}
                 className={inputClass}
                 required
               />
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Telefon No">
+              <Field label={t('customer.drivers.form.phoneNumberLabel')}>
                 <input
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   data-testid="driver-phone-input"
-                  placeholder="0532 000 00 00"
+                  placeholder={t('customer.drivers.form.phonePlaceholder')}
                   className={monoInputClass}
                 />
               </Field>
-              <Field label="TC Kimlik No">
+              <Field label={t('customer.drivers.form.tcNoLabel')}>
                 <input
                   type="text"
                   value={tcNo}
                   onChange={(e) => setTcNo(e.target.value)}
                   data-testid="driver-tc-input"
-                  placeholder="11 haneli TC"
+                  placeholder={t('customer.drivers.form.tcNoPlaceholder')}
                   className={monoInputClass}
                 />
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Ehliyet Sınıfı">
+              <Field label={t('customer.drivers.form.licenseTypeLabel')}>
                 <select
                   value={licenseType}
                   onChange={(e) => setLicenseType(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="CE Sınıfı Ağır Vasıta" className="bg-surface-container-low text-on-surface">CE Sınıfı Ağır Vasıta</option>
-                  <option value="C Sınıfı Kamyon" className="bg-surface-container-low text-on-surface">C Sınıfı Kamyon</option>
-                  <option value="G Sınıfı İş Makinesi (Ekskavatör)" className="bg-surface-container-low text-on-surface">G Sınıfı (Ekskavatör)</option>
-                  <option value="G Sınıfı İş Makinesi (Dozer)" className="bg-surface-container-low text-on-surface">G Sınıfı (Dozer)</option>
-                  <option value="B Sınıfı Binek" className="bg-surface-container-low text-on-surface">B Sınıfı Binek</option>
+                  <option value="CE Sınıfı Ağır Vasıta" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.ce')}</option>
+                  <option value="C Sınıfı Kamyon" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.c')}</option>
+                  <option value="G Sınıfı İş Makinesi (Ekskavatör)" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.gExcavator')}</option>
+                  <option value="G Sınıfı İş Makinesi (Dozer)" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.gDozer')}</option>
+                  <option value="B Sınıfı Binek" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.b')}</option>
                 </select>
               </Field>
 
-              <Field label="Bağlı Şantiye">
+              <Field label={t('customer.drivers.form.siteLabel')}>
                 <SiteSelect testId="driver-site-select" value={siteName} onChange={setSiteName} sites={availableSites} />
               </Field>
             </div>
 
-            <Field label="Atanmış Araç Plakası">
+            <Field label={t('customer.drivers.form.assignedVehiclePlateLabel')}>
               <select
                 data-testid="driver-vehicle-select"
                 value={assignedVehiclePlate}
                 onChange={(e) => setAssignedVehiclePlate(e.target.value)}
                 className={monoInputClass}
               >
-                <option value="Yok" className="bg-surface-container-low text-on-surface">Yok / Atanmadı</option>
+                <option value="Yok" className="bg-surface-container-low text-on-surface">{t('customer.drivers.form.noVehicleAssigned')}</option>
                 {vehicles
                   .filter(v => isManagerMode || v.siteName === (currentUser?.siteName || siteName))
                   .map(v => (
@@ -347,16 +349,16 @@ export const DriversPage: React.FC = () => {
               </select>
             </Field>
 
-            <FormActions testId="driver-save" onCancel={() => setIsAddOpen(false)} submitLabel="Şoförü Kaydet" />
+            <FormActions testId="driver-save" onCancel={() => setIsAddOpen(false)} submitLabel={t('customer.drivers.addModal.submit')} />
           </form>
         </Modal>
       )}
 
       {/* MODAL 2: EDIT DRIVER */}
       {editingDriver && (
-        <Modal icon="edit" title="Şoför Bilgilerini Düzenle" onClose={() => setEditingDriver(null)}>
+        <Modal icon="edit" title={t('customer.drivers.editModal.title')} onClose={() => setEditingDriver(null)}>
           <form onSubmit={handleSaveEdit} className="space-y-4">
-            <Field label="Ad Soyad">
+            <Field label={t('customer.drivers.form.fullNameLabel')}>
               <input
                 type="text"
                 value={name}
@@ -367,7 +369,7 @@ export const DriversPage: React.FC = () => {
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Telefon">
+              <Field label={t('customer.drivers.form.phoneLabel')}>
                 <input
                   type="text"
                   value={phone}
@@ -375,7 +377,7 @@ export const DriversPage: React.FC = () => {
                   className={monoInputClass}
                 />
               </Field>
-              <Field label="Ehliyet Sınıfı">
+              <Field label={t('customer.drivers.form.licenseTypeLabel')}>
                 <input
                   type="text"
                   value={licenseType}
@@ -386,17 +388,17 @@ export const DriversPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Bağlı Şantiye">
+              <Field label={t('customer.drivers.form.siteLabel')}>
                 <SiteSelect value={siteName} onChange={setSiteName} sites={availableSites} />
               </Field>
 
-              <Field label="Atanmış Araç">
+              <Field label={t('customer.drivers.form.assignedVehicleLabel')}>
                 <select
                   value={assignedVehiclePlate}
                   onChange={(e) => setAssignedVehiclePlate(e.target.value)}
                   className={monoInputClass}
                 >
-                  <option value="Yok" className="bg-surface-container-low text-on-surface">Yok</option>
+                  <option value="Yok" className="bg-surface-container-low text-on-surface">{t('customer.drivers.none')}</option>
                   {vehicles
                     .filter(v => isManagerMode || v.siteName === (currentUser?.siteName || siteName))
                     .map(v => (
@@ -408,7 +410,7 @@ export const DriversPage: React.FC = () => {
               </Field>
             </div>
 
-            <FormActions onCancel={() => setEditingDriver(null)} submitLabel="Güncelle" />
+            <FormActions onCancel={() => setEditingDriver(null)} submitLabel={t('customer.drivers.editModal.submit')} />
           </form>
         </Modal>
       )}
@@ -416,15 +418,23 @@ export const DriversPage: React.FC = () => {
       {/* MODAL 3: DELETE CONFIRMATION */}
       {deletingDriver && (
         <ConfirmDialog
-          title="Şoför Silinsin mi?"
-          confirmLabel="Sil ve Kaldır"
+          title={t('customer.drivers.deleteModal.title')}
+          confirmLabel={t('customer.drivers.deleteModal.confirm')}
           onCancel={() => setDeletingDriver(null)}
           onConfirm={handleConfirmDelete}
           warning={deletingDriver.assignedVehiclePlate !== 'Yok' && (
-            <>⚠️ Uyarı: Bu şoför <span className="font-bold">{deletingDriver.assignedVehiclePlate}</span> plakalı araca tanımlıdır. Silindikten sonra araç şoförsüz kalacaktır.</>
+            <Trans
+              i18nKey="customer.drivers.deleteModal.warning"
+              values={{ plate: deletingDriver.assignedVehiclePlate }}
+              components={{ plate: <span className="font-bold" /> }}
+            />
           )}
         >
-          <span className="font-bold text-on-surface">{deletingDriver.name}</span> kaydı silinecektir.
+          <Trans
+            i18nKey="customer.drivers.deleteModal.description"
+            values={{ name: deletingDriver.name }}
+            components={{ name: <span className="font-bold text-on-surface" /> }}
+          />
         </ConfirmDialog>
       )}
 

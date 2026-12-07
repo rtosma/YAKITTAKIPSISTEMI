@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard,
   Building2,
@@ -15,6 +16,7 @@ import { useApp } from '../context/AppContext';
 import { ROLE_GROUPS, roleAllowed } from '../utils/permissions';
 
 export const DeveloperLayout: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const {
@@ -42,12 +44,12 @@ export const DeveloperLayout: React.FC = () => {
   }
 
   const navItems = [
-    { label: 'Sistem Genel Bakış', path: '/admin', icon: LayoutDashboard },
-    { label: 'Tüm Firmalar', path: '/admin/tenants', icon: Building2 },
-    { label: 'Lisanslar & Modüller', path: '/admin/modules', icon: Blocks },
-    { label: 'ESP32 Cihaz Yönetimi', path: '/admin/devices', icon: Cpu },
-    { label: 'Canlı Sistem Logları', path: '/admin/logs', icon: Terminal },
-    { label: 'Sistem Sağlığı', path: '/admin/health', icon: Activity },
+    { labelKey: 'layout.developer.nav.overview', path: '/admin', icon: LayoutDashboard },
+    { labelKey: 'layout.developer.nav.tenants', path: '/admin/tenants', icon: Building2 },
+    { labelKey: 'layout.developer.nav.modules', path: '/admin/modules', icon: Blocks },
+    { labelKey: 'layout.developer.nav.devices', path: '/admin/devices', icon: Cpu },
+    { labelKey: 'layout.developer.nav.logs', path: '/admin/logs', icon: Terminal },
+    { labelKey: 'layout.developer.nav.health', path: '/admin/health', icon: Activity },
   ];
 
   const currentPath = location.pathname;
@@ -72,8 +74,8 @@ export const DeveloperLayout: React.FC = () => {
             <Terminal className="text-on-primary-container w-7 h-7" />
           </div>
           <div className="text-center mt-2">
-            <h1 className="text-lg font-bold text-primary tracking-tight uppercase">SAHA YAKIT</h1>
-            <p className="text-[10px] text-on-surface-variant tracking-widest uppercase opacity-70">Süper Admin Paneli</p>
+            <h1 className="text-lg font-bold text-primary tracking-tight uppercase">{t('layout.brand.name')}</h1>
+            <p className="text-[10px] text-on-surface-variant tracking-widest uppercase opacity-70">{t('layout.developer.superAdminSubtitle')}</p>
           </div>
         </div>
 
@@ -97,7 +99,7 @@ export const DeveloperLayout: React.FC = () => {
                 }`}
               >
                 <Icon className="w-5 h-5 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="truncate">{t(item.labelKey)}</span>
               </button>
             );
           })}
@@ -107,10 +109,10 @@ export const DeveloperLayout: React.FC = () => {
         <div className="p-4 border-t border-outline-variant/10 space-y-3 shrink-0">
           <div className="bg-surface-container-low p-3 rounded-lg border border-outline-variant/10 text-xs font-mono space-y-1">
             <div className="flex items-center justify-between text-on-surface-variant font-bold text-[10px] tracking-wider">
-              <span>MQTT BROKER</span>
-              <span className="text-emerald-700">ONLINE</span>
+              <span>{t('layout.developer.mqttBroker')}</span>
+              <span className="text-emerald-700">{t('layout.developer.mqttOnline')}</span>
             </div>
-            <p className="text-[10px] text-on-surface-variant/70">{hardwareDevices.length} Cihaz Bağlı | Port: 1883</p>
+            <p className="text-[10px] text-on-surface-variant/70">{t('common.counts.deviceConnected', { count: hardwareDevices.length })} | {t('layout.developer.mqttPort', { port: 1883 })}</p>
           </div>
 
           <button
@@ -122,7 +124,7 @@ export const DeveloperLayout: React.FC = () => {
             className="w-full flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-red-500/10 hover:text-red-500 rounded-sm transition-all font-semibold text-sm cursor-pointer"
           >
             <LogOut className="w-5 h-5" aria-hidden="true" />
-            <span>Çıkış Yap</span>
+            <span>{t('common.logout')}</span>
           </button>
         </div>
       </aside>
@@ -137,19 +139,19 @@ export const DeveloperLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label="Menüyü aç"
+              aria-label={isMobileMenuOpen ? t('layout.menu.close') : t('layout.menu.open')}
               className="md:hidden p-2 text-on-surface hover:bg-surface-container rounded-lg cursor-pointer"
             >
               <Menu className="w-6 h-6" />
             </button>
 
             <span className="text-lg md:text-xl font-black text-primary tracking-tighter uppercase">
-              GELİŞTİRİCİ MERKEZİ
+              {t('layout.developer.centerTitle')}
             </span>
             <div className="h-4 w-px bg-outline-variant/30 hidden md:block" />
             <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-primary/20 rounded">
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-[10px] text-primary font-bold uppercase tracking-wider">PLATFORM ÇEVRİMİÇİ</span>
+              <span className="text-[10px] text-primary font-bold uppercase tracking-wider">{t('common.platformOnline')}</span>
             </div>
           </div>
 
@@ -157,17 +159,17 @@ export const DeveloperLayout: React.FC = () => {
 
             {/* Simüle Gecikme Dropdown */}
             <div className="hidden lg:flex items-center gap-2 bg-surface-container-low border border-outline-variant/10 px-3 py-1.5 rounded-lg text-xs font-mono">
-              <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Gecikme:</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{t('layout.developer.latencyLabel')}</span>
               <select
-                aria-label="Simüle Gecikme"
+                aria-label={t('layout.developer.latencyAriaLabel')}
                 value={simulatedLatencyMs}
                 onChange={(e) => setSimulatedLatencyMs(Number(e.target.value))}
                 className="bg-transparent text-primary font-bold outline-none cursor-pointer"
               >
-                <option value={50} className="bg-surface-container-low">50 ms</option>
-                <option value={200} className="bg-surface-container-low">200 ms</option>
-                <option value={500} className="bg-surface-container-low">500 ms</option>
-                <option value={1200} className="bg-surface-container-low">1200 ms</option>
+                <option value={50} className="bg-surface-container-low">{t('layout.developer.latencyMs', { value: 50 })}</option>
+                <option value={200} className="bg-surface-container-low">{t('layout.developer.latencyMs', { value: 200 })}</option>
+                <option value={500} className="bg-surface-container-low">{t('layout.developer.latencyMs', { value: 500 })}</option>
+                <option value={1200} className="bg-surface-container-low">{t('layout.developer.latencyMs', { value: 1200 })}</option>
               </select>
             </div>
 
@@ -182,7 +184,7 @@ export const DeveloperLayout: React.FC = () => {
               }`}
             >
               <span className={`w-2 h-2 rounded-full ${isLogStreamActive ? 'bg-green-500 animate-pulse' : 'bg-on-surface-variant/40'}`} />
-              <span>{isLogStreamActive ? 'Log Akışı AÇIK' : 'Log Akışı KAPALI'}</span>
+              <span>{isLogStreamActive ? t('layout.developer.logStreamOn') : t('layout.developer.logStreamOff')}</span>
             </button>
 
             {/* "Müşteri Paneline Geç" Primary Button */}
@@ -191,7 +193,7 @@ export const DeveloperLayout: React.FC = () => {
               onClick={() => navigate('/panel')}
               className="px-4 py-2 bg-primary-container text-on-primary-container font-black rounded-lg text-xs uppercase tracking-wider flex items-center gap-1.5 hover:brightness-110 transition-all cursor-pointer shadow-lg shadow-primary-container/10"
             >
-              <span>Müşteri Paneline Geç</span>
+              <span>{t('layout.developer.switchToCustomer')}</span>
               <ArrowUpRight className="w-4 h-4" />
             </button>
 
@@ -205,7 +207,7 @@ export const DeveloperLayout: React.FC = () => {
         </main>
 
         <footer className="px-8 py-6 border-t border-outline-variant/10 flex flex-col md:flex-row justify-between items-center gap-4 text-on-surface-variant text-[10px] font-bold uppercase tracking-[0.2em]">
-          <div>© 2026 SAHA YAKIT — Süper Admin Kontrol Merkezi</div>
+          <div>{t('layout.developer.footerCopyright')}</div>
         </footer>
 
       </div>

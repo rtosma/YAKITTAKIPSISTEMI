@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Radio } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRelative } from '../../utils/format';
@@ -6,13 +7,14 @@ import { formatRelative } from '../../utils/format';
 // FE-806 AC: "Cihaz sağlık tablosu canlı güncellenmelidir." — göreli/okunur
 // Türkçe biçim (TenantsPage.tsx'teki formatLastActivity İLE AYNI ilke, farklı
 // dosya — iki çağrı yeri için ayrı bir paylaşılan yardımcı modül eklemeye değmez).
-function formatRelativeTime(iso: string | null): string {
-  if (!iso) return 'Hiç görülmedi';
-  return formatRelative(iso);
-}
-
 export const DevicesPage: React.FC = () => {
+  const { t } = useTranslation();
   const { hardwareDevices, deviceOnlineStatus, addHardwareLog, showToast } = useApp();
+
+  const formatRelativeTime = (iso: string | null): string => {
+    if (!iso) return t('developer.devices.neverSeen');
+    return formatRelative(iso);
+  };
 
   const handlePingDevice = (deviceCode: string) => {
     addHardwareLog({
@@ -20,7 +22,7 @@ export const DevicesPage: React.FC = () => {
       tag: 'MQTT',
       message: `[PING_REQ] Topic: /devices/${deviceCode}/ping -> ACK 14ms (RSSI: -64dBm)`
     });
-    showToast(`Test sinyali gönderildi: ${deviceCode}`);
+    showToast(t('developer.devices.pingToast', { deviceCode }));
   };
 
   return (
@@ -30,22 +32,22 @@ export const DevicesPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <span className="text-[10px] font-mono text-secondary font-black uppercase tracking-[0.2em]">
-            SAHA IOT DONANIMLARI
+            {t('developer.devices.eyebrow')}
           </span>
           <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase mt-0.5">
-            ESP32 & Debimetre Cihaz Yönetimi
+            {t('developer.devices.title')}
           </h1>
           <div className="flex items-center gap-3">
             <div className="h-1 w-12 bg-primary-container" />
             <p className="text-xs font-medium text-on-surface-variant">
-              MQTT SSL Protokolü ile bağlı saha akışmetreleri, RFID okuyucular ve ultrasonik seviye sensörleri
+              {t('developer.devices.subtitle')}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 text-xs font-mono font-bold text-emerald-700 bg-green-500/10 border border-green-500/20 px-3.5 py-2 rounded-lg shrink-0">
           <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-          <span>MQTT Broker Port: 1883 ONLINE</span>
+          <span>{t('developer.devices.brokerStatus')}</span>
         </div>
       </div>
 
@@ -90,23 +92,23 @@ export const DevicesPage: React.FC = () => {
 
                 <div className="bg-surface-container-lowest border border-outline-variant/20 p-3.5 rounded-lg font-mono text-xs space-y-1.5">
                   <div className="flex justify-between">
-                    <span className="text-on-surface-variant">IP Adresi:</span>
-                    <span className="text-on-surface font-bold">{dev.ipAddress || 'Bilinmiyor'}</span>
+                    <span className="text-on-surface-variant">{t('developer.devices.fields.ipAddress')}</span>
+                    <span className="text-on-surface font-bold">{dev.ipAddress || t('developer.devices.unknown')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-on-surface-variant">Sinyal (RSSI):</span>
-                    <span className="text-emerald-700 font-bold">{dev.signalRssi != null ? `${dev.signalRssi} dBm` : 'Veri yok'}</span>
+                    <span className="text-on-surface-variant">{t('developer.devices.fields.signalRssi')}</span>
+                    <span className="text-emerald-700 font-bold">{dev.signalRssi != null ? `${dev.signalRssi} dBm` : t('developer.devices.noData')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-on-surface-variant">Firmware:</span>
-                    <span className="text-primary font-bold">{dev.firmwareVersion ? `v${dev.firmwareVersion}` : 'Bilinmiyor'}</span>
+                    <span className="text-on-surface-variant">{t('developer.devices.fields.firmware')}</span>
+                    <span className="text-primary font-bold">{dev.firmwareVersion ? `v${dev.firmwareVersion}` : t('developer.devices.unknown')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-on-surface-variant">Son Heartbeat:</span>
+                    <span className="text-on-surface-variant">{t('developer.devices.fields.lastHeartbeat')}</span>
                     <span className="text-on-surface-variant" data-testid="device-last-heartbeat">{formatRelativeTime(dev.lastHeartbeatAt)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-on-surface-variant">Sağlık Skoru:</span>
+                    <span className="text-on-surface-variant">{t('developer.devices.fields.healthScore')}</span>
                     <span
                       data-testid="device-health-score"
                       className={`font-bold ${
@@ -116,7 +118,7 @@ export const DevicesPage: React.FC = () => {
                           : 'text-red-600'
                       }`}
                     >
-                      {dev.healthScore != null ? `${dev.healthScore} / 100` : 'Henüz hesaplanmadı'}
+                      {dev.healthScore != null ? `${dev.healthScore} / 100` : t('developer.devices.notCalculatedYet')}
                     </span>
                   </div>
                 </div>
@@ -129,7 +131,7 @@ export const DevicesPage: React.FC = () => {
                 className="w-full bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-primary py-2.5 rounded-lg text-xs font-bold font-mono transition-colors cursor-pointer flex items-center justify-center gap-2"
               >
                 <Radio className="w-4 h-4" />
-                <span>Test Sinyali Gönder (Ping)</span>
+                <span>{t('developer.devices.pingButton')}</span>
               </button>
             </div>
           );

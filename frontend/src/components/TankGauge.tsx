@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Trash2, Upload, Edit3 } from 'lucide-react';
 import { Tank } from '../types';
-import { formatNumber, formatLiters } from '../utils/format';
+import { formatLiters } from '../utils/format';
 
 interface TankGaugeProps {
   tank: Tank;
@@ -25,6 +26,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
   onDelete,
   onUploadStrapping
 }) => {
+  const { t } = useTranslation();
   const [displayLiters, setDisplayLiters] = useState(tank.currentLevelLiters);
   const [displayPct, setDisplayPct] = useState(0);
 
@@ -80,7 +82,11 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
         ? 'from-sky-600 to-sky-400'
         : 'from-primary to-[#43a3be]';
 
-  const statusLabel = isCritical ? 'KRİTİK' : isWarning ? 'UYARI' : 'GÜVENLİ';
+  const statusLabel = isCritical
+    ? t('components.tankGauge.statusCriticalUpper')
+    : isWarning
+      ? t('components.tankGauge.statusWarningUpper')
+      : t('components.tankGauge.statusSafeUpper');
   const staggerDelaySec = (index * 80) / 1000;
 
   // COMPACT Variant — Kuşak Beton Dashboard Depo Rezerv Durumları stili
@@ -98,9 +104,9 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
           </motion.div>
           {/* Hover Overlay */}
           <div className="absolute inset-0 bg-black/85 opacity-0 group-hover/tank:opacity-100 transition-opacity flex flex-col items-center justify-center text-center p-1">
-            <p className="text-[8px] font-bold text-white/70 uppercase tracking-wider">Kapasite</p>
+            <p className="text-[8px] font-bold text-white/70 uppercase tracking-wider">{t('components.tankGauge.capacityLabel')}</p>
             <p className="text-[10px] font-black text-white">{formatLiters(tank.capacityLiters, 0)}</p>
-            <p className="text-[9px] font-bold text-primary mt-0.5">%{displayPct}</p>
+            <p className="text-[9px] font-bold text-primary mt-0.5">{t('components.tankGauge.percentValue', { value: displayPct })}</p>
           </div>
         </div>
         <div className="mt-3 text-center w-full">
@@ -108,7 +114,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
             {tank.name}
           </p>
           <p className={`text-sm font-black mt-0.5 ${isCritical ? 'text-red-500' : isAdblue ? 'text-sky-700' : 'text-primary'}`}>
-            {formatNumber(displayLiters, { digits: 0 })} L
+            {formatLiters(displayLiters, 0)}
           </p>
           <div className={`mt-1 px-1.5 py-0.5 text-[8px] font-black uppercase border tracking-widest inline-block rounded ${
             isCritical
@@ -163,8 +169,8 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
             <button
               type="button"
               onClick={() => onUploadStrapping(tank)}
-              title="Daldırma Cetveli (Strapping Table) Yükle"
-              aria-label="Daldırma Cetveli Yükle"
+              title={t('components.tankGauge.uploadStrappingTitle')}
+              aria-label={t('components.tankGauge.uploadStrappingAriaLabel')}
               data-testid="tank-strapping-upload-open"
               className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
             >
@@ -175,8 +181,8 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
             <button
               type="button"
               onClick={() => onEdit(tank)}
-              title="Tank Detayları / Düzenle"
-              aria-label="Tankı Düzenle"
+              title={t('components.tankGauge.editTankTitle')}
+              aria-label={t('components.tankGauge.editTankAriaLabel')}
               className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
@@ -186,8 +192,8 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
             <button
               type="button"
               onClick={() => onDelete(tank)}
-              title="Tankı Sil"
-              aria-label="Tankı Sil"
+              title={t('components.tankGauge.deleteTankTitle')}
+              aria-label={t('components.tankGauge.deleteTankTitle')}
               className="p-1.5 text-on-surface-variant hover:text-red-500 hover:bg-red-500/10 rounded-md transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -216,7 +222,7 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
                 {formatLiters(displayLiters, 0)}
               </span>
               <span className="mt-1 text-[11px] font-mono font-bold text-on-surface bg-surface-container-low/85 px-2 py-0.5 rounded-full">
-                %{displayPct}
+                {t('components.tankGauge.percentValue', { value: displayPct })}
               </span>
             </div>
           </div>
@@ -224,15 +230,15 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
           {/* Sağ: Kompakt Teknik Bilgi Şeridi */}
           <div className="w-32 shrink-0 bg-surface-container/95 border-l border-outline-variant/15 px-3 py-2 flex flex-col justify-between text-[11px] font-mono">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-on-surface-variant">Kap.</span>
-              <span className="font-bold text-on-surface">{formatNumber(tank.capacityLiters, { digits: 0 })} L</span>
+              <span className="text-on-surface-variant">{t('components.tankGauge.shortCapacity')}</span>
+              <span className="font-bold text-on-surface">{formatLiters(tank.capacityLiters, 0)}</span>
             </div>
             <div className="flex items-center justify-between gap-1">
-              <span className="text-on-surface-variant">Sıc.</span>
-              <span className="font-bold text-on-surface">{tank.temperatureC}°C</span>
+              <span className="text-on-surface-variant">{t('components.tankGauge.shortTemp')}</span>
+              <span className="font-bold text-on-surface">{t('components.tankGauge.temperatureValue', { value: tank.temperatureC })}</span>
             </div>
             <div className="flex items-center justify-between gap-1">
-              <span className="text-on-surface-variant">Dolum</span>
+              <span className="text-on-surface-variant">{t('components.tankGauge.shortRefill')}</span>
               <span className="font-semibold text-on-surface truncate">{tank.lastRefillDate}</span>
             </div>
             <div className="pt-1 border-t border-outline-variant/15 flex justify-end">
@@ -243,7 +249,11 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
                     ? 'bg-amber-500/10 border-amber-500/20 text-amber-700'
                     : 'bg-primary-container/10 border-primary/20 text-primary'
               }`}>
-                {isCritical ? 'Kritik' : isWarning ? 'Uyarı' : 'Normal'}
+                {isCritical
+                  ? t('components.tankGauge.statusCritical')
+                  : isWarning
+                    ? t('components.tankGauge.statusWarning')
+                    : t('components.tankGauge.statusNormal')}
               </span>
             </div>
           </div>

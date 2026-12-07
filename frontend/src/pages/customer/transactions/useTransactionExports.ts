@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ShowToast } from '../../../context/appContextTypes';
 import { fetchAllFilteredTransactions } from '../../../hooks/useTransactionsQuery';
+import { t } from '../../../i18n';
 import { FuelTransaction } from '../../../types';
 import { downloadAuthenticatedFile } from '../../../utils/api';
 import { exportToExcelWithTotals } from '../../../utils/excelExporter';
@@ -60,26 +61,26 @@ export function useTransactionExports({
 
       exportToExcelWithTotals<FuelTransaction>({
         data: allFiltered,
-        sheetName: 'Yakıt Hareketleri',
+        sheetName: t('customer.transactions.export.sheetName'),
         filename,
         totalLabelColumnIndex: 0,
-        totalLabel: 'GENEL TOPLAM',
+        totalLabel: t('customer.transactions.export.grandTotal'),
         columns: [
-          { header: 'İkmal Tarihi', key: t => t.timestamp.split(' ')[0] || t.timestamp, width: 14 },
-          { header: 'Saat', key: t => t.timestamp.split(' ')[1] || '', width: 10 },
-          { header: 'Şantiye Adı', key: 'siteName', width: 22 },
-          { header: 'Araç Plakası', key: 'vehiclePlate', width: 16 },
-          { header: 'Şoför Ad Soyad', key: 'driverName', width: 20 },
-          { header: 'Çekilen Tank', key: 'tankName', width: 24 },
-          { header: 'Debi Hızı (L/dk)', key: 'flowRateLpm', width: 16 },
-          { header: 'İkmal Tipi', key: 'type', width: 16 },
-          { header: 'RFID Onayı', key: t => t.rfidAuth ? 'Başarılı' : 'Manuel / Yok', width: 14 },
-          { header: 'Pompa Durumu', key: 'pumpStatus', width: 16 },
-          { header: 'Alınan Miktar (Litre)', key: 'amountLiters', isTotalable: true, format: 'number', width: 22 }
+          { header: t('customer.transactions.export.cols.date'), key: tx => tx.timestamp.split(' ')[0] || tx.timestamp, width: 14 },
+          { header: t('customer.transactions.export.cols.time'), key: tx => tx.timestamp.split(' ')[1] || '', width: 10 },
+          { header: t('customer.transactions.export.cols.site'), key: 'siteName', width: 22 },
+          { header: t('customer.transactions.export.cols.plate'), key: 'vehiclePlate', width: 16 },
+          { header: t('customer.transactions.export.cols.driver'), key: 'driverName', width: 20 },
+          { header: t('customer.transactions.export.cols.tank'), key: 'tankName', width: 24 },
+          { header: t('customer.transactions.export.cols.flowRate'), key: 'flowRateLpm', width: 16 },
+          { header: t('customer.transactions.export.cols.type'), key: 'type', width: 16 },
+          { header: t('customer.transactions.export.cols.rfidAuth'), key: tx => tx.rfidAuth ? t('customer.transactions.export.rfidSuccess') : t('customer.transactions.export.rfidManual'), width: 14 },
+          { header: t('customer.transactions.export.cols.pumpStatus'), key: 'pumpStatus', width: 16 },
+          { header: t('customer.transactions.export.cols.amountLiters'), key: 'amountLiters', isTotalable: true, format: 'number', width: 22 }
         ]
       });
     } catch (err: any) {
-      showToast(`Excel dışa aktarımı sırasında hata: ${err.message}`, 'error');
+      showToast(t('customer.transactions.export.excelError', { message: err.message }), 'error');
     } finally {
       setIsExportingFormat(null);
     }
@@ -115,9 +116,9 @@ export function useTransactionExports({
 
       const today = new Date().toISOString().split('T')[0];
       await downloadAuthenticatedFile(`/reports/rep-711/export?${params.toString()}`, `ikmal-hareketleri_${today}.${format}`);
-      showToast(`${format.toUpperCase()} dosyası indirildi.`);
+      showToast(t('customer.transactions.export.fileDownloaded', { format: format.toUpperCase() }));
     } catch (err: any) {
-      showToast(`${format.toUpperCase()} dışa aktarımı sırasında hata: ${err.message}`, 'error');
+      showToast(t('customer.transactions.export.fileError', { format: format.toUpperCase(), message: err.message }), 'error');
     } finally {
       setIsExportingFormat(null);
     }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { Field, inputClass, monoInputClass } from '../../../components/ui/form';
 import { Company, FuelQuota, Vehicle } from '../../../types';
@@ -31,18 +32,25 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
   setQuotaValidUntil,
   isSavingQuota
 }) => {
+  const { t } = useTranslation();
+  const scopeOptions = [
+    ['VEHICLE', t('customer.crossSite.quotaModal.scopeVehicle')],
+    ['SITE', t('customer.crossSite.quotaModal.scopeSite')],
+    ['ALL', t('customer.crossSite.quotaModal.scopeAll')]
+  ] as const;
+
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-surface-container-low border border-outline-variant/20 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden" data-testid="quota-create-modal">
         <div className="px-6 py-5 border-b border-outline-variant/10 bg-surface-container flex items-center justify-between">
           <h3 className="text-lg font-black text-primary tracking-tight uppercase flex items-center gap-2.5">
             <SlidersHorizontal className="w-5 h-5 text-primary" />
-            <span>Yakıt Kotası Tanımla</span>
+            <span>{t('customer.crossSite.quotaModal.title')}</span>
           </h3>
           <button
             type="button"
             onClick={() => setIsQuotaModalOpen(false)}
-            aria-label="Kapat"
+            aria-label={t('common.close')}
             className="p-2 hover:bg-surface-bright rounded-full transition-colors text-on-surface-variant cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -50,9 +58,9 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
         </div>
 
         <form onSubmit={handleCreateQuota} className="p-6 space-y-4">
-          <Field label="Kapsam">
+          <Field label={t('customer.crossSite.quotaModal.scope')}>
             <div className="flex gap-2">
-              {([['VEHICLE', 'Araç'], ['SITE', 'Şantiye'], ['ALL', 'Tüm Filo']] as const).map(([val, label]) => (
+              {scopeOptions.map(([val, label]) => (
                 <button
                   key={val}
                   type="button"
@@ -71,7 +79,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
           </Field>
 
           {quotaScope === 'VEHICLE' && (
-            <Field label="Araç Plakası">
+            <Field label={t('customer.crossSite.quotaModal.vehiclePlate')}>
               <select
                 data-testid="quota-vehicle-select"
                 value={quotaVehiclePlate}
@@ -86,7 +94,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
           )}
 
           {quotaScope === 'SITE' && (
-            <Field label="Şantiye">
+            <Field label={t('customer.crossSite.quotaModal.site')}>
               <select
                 data-testid="quota-site-select"
                 value={quotaSiteName}
@@ -101,7 +109,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Dönem">
+            <Field label={t('customer.crossSite.quotaModal.period')}>
               <select
                 data-testid="quota-period-select"
                 value={quotaPeriodType}
@@ -113,7 +121,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
                 ))}
               </select>
             </Field>
-            <Field label="Devir Politikası">
+            <Field label={t('customer.crossSite.quotaModal.carryoverPolicy')}>
               <select
                 data-testid="quota-carryover-select"
                 value={quotaCarryoverPolicy}
@@ -127,7 +135,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
             </Field>
           </div>
 
-          <Field label="Limit (Litre)">
+          <Field label={t('customer.crossSite.quotaModal.limitLiters')}>
             <input
               type="number"
               data-testid="quota-limit-input"
@@ -140,7 +148,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
             />
           </Field>
 
-          <Field label="Geçerlilik Sonu (opsiyonel)">
+          <Field label={t('customer.crossSite.quotaModal.validUntil')}>
             <input
               type="date"
               data-testid="quota-valid-until-input"
@@ -156,7 +164,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
               onClick={() => setIsQuotaModalOpen(false)}
               className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
             >
-              İptal
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -164,7 +172,7 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
               disabled={isSavingQuota}
               className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              {isSavingQuota ? 'Kaydediliyor...' : 'Kotayı Tanımla'}
+              {isSavingQuota ? t('common.saving') : t('customer.crossSite.quotaModal.submit')}
             </button>
           </div>
         </form>

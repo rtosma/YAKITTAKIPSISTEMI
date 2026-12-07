@@ -142,7 +142,7 @@ async function syncSingleOfflineRecord(deviceId: string, record: SyncBatchRecord
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`,
           [
             id, tenantId, record.siteName, record.vehiclePlate, record.driverName ?? null, record.tankName,
-            record.amountLiters, record.flowRateLpm ?? null, 'TAMAMLANTI', 'Çevrimdışı Senkron', true,
+            record.amountLiters, record.flowRateLpm ?? null, 'TAMAMLANDI', 'Çevrimdışı Senkron', true,
             deviceId, record.localSequenceId, hashSignature, 'DOĞRULAMA_BEKLIYOR', record.deviceTimestamp,
             syncCost?.unitCostLiters ?? null, syncCost?.totalCost ?? null,
             // IOT-307: created_at ZATEN cihaz zamanına backdate edilir (yukarıda) — device_reported_at bunu

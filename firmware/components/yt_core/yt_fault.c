@@ -98,6 +98,25 @@ const char *yt_fault_name(yt_fault_type_t t)
     case YT_FAULT_RTC_LOST_POWER: return "RTC_LOST_POWER";
     case YT_FAULT_RTC_INVALID: return "RTC_INVALID_TIME";
     case YT_FAULT_RTC_DRIFT: return "RTC_DRIFT";
+    case YT_FAULT_UNEXPECTED_RESET: return "UNEXPECTED_RESET";
     default: return "NONE";
+    }
+}
+
+bool yt_reset_is_abnormal(yt_reset_cause_t c)
+{
+    return c != YT_RESET_NORMAL && c != YT_RESET_UNKNOWN;
+}
+
+const char *yt_reset_name(yt_reset_cause_t c)
+{
+    switch (c) {
+    case YT_RESET_NORMAL: return "NORMAL";
+    case YT_RESET_PANIC: return "PANIC";
+    case YT_RESET_TASK_WDT: return "TASK_WATCHDOG";
+    case YT_RESET_INT_WDT: return "INTERRUPT_WATCHDOG";
+    case YT_RESET_OTHER_WDT: return "OTHER_WATCHDOG";
+    case YT_RESET_BROWNOUT: return "BROWNOUT";
+    default: return "UNKNOWN";
     }
 }

@@ -7,7 +7,7 @@ export interface FuelTransaction {
   tankName: string;
   amountLiters: number;
   flowRateLpm: number;
-  pumpStatus: 'TAMAMLANTI' | 'DURDURULDU' | 'ANOMALİ';
+  pumpStatus: 'TAMAMLANDI' | 'DURDURULDU' | 'ANOMALİ';
   type: 'Otomatik' | 'Manuel' | 'Çapraz Şantiye';
   rfidAuth: boolean;
 }

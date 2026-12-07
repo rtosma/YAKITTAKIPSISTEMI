@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Fuel, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatTime } from '../utils/format';
@@ -17,6 +18,7 @@ import { formatTime } from '../utils/format';
  * Rol kısıtı backend QUOTA_MANAGER_ROLES İLE AYNI.
  */
 export const QuotaExhaustedAlerts: React.FC = () => {
+  const { t } = useTranslation();
   const { quotaExhaustedAlerts, dismissQuotaExhaustedAlert, currentUser } = useApp();
 
   if (!currentUser || !['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'].includes(currentUser.role)) return null;
@@ -34,19 +36,23 @@ export const QuotaExhaustedAlerts: React.FC = () => {
             <div className="flex items-start gap-2 min-w-0">
               <Fuel className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <div className="min-w-0">
-                <p className="font-bold text-red-600">Çapraz Şantiye Kotası Tükendi</p>
+                <p className="font-bold text-red-600">{t('components.quotaExhausted.title')}</p>
                 <p className="text-on-surface-variant mt-0.5 truncate">
-                  {alert.vehiclePlate} — {alert.homeSite || 'Bilinmeyen'} → {alert.targetSite}
+                  {alert.vehiclePlate} — {alert.homeSite || t('components.quotaExhausted.unknownSite')} → {alert.targetSite}
                 </p>
                 <p className="text-on-surface-variant/70 text-[10px] mt-0.5">
-                  {alert.usedLiters ?? '-'} / {alert.allowedLiters ?? '-'} L — {formatTime(alert.occurredAt, { seconds: true })}
+                  {t('components.quotaExhausted.usageSummary', {
+                    used: alert.usedLiters ?? '-',
+                    allowed: alert.allowedLiters ?? '-',
+                    time: formatTime(alert.occurredAt, { seconds: true })
+                  })}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => dismissQuotaExhaustedAlert(alert.permissionId, alert.occurredAt)}
-              aria-label="Kapat"
+              aria-label={t('common.close')}
               className="text-on-surface-variant hover:text-red-600 transition-colors cursor-pointer shrink-0"
               data-testid="quota-exhausted-alert-dismiss"
             >

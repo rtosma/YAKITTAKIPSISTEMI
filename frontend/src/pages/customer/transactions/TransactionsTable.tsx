@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
 import { ListSkeleton } from '../../../components/ListSkeleton';
@@ -44,6 +45,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   totalCount,
   setCurrentPage
 }) => {
+  const { t } = useTranslation();
   const colSpan = 6 + (visibleCols.tank ? 1 : 0) + (visibleCols.flowRate ? 1 : 0) + (visibleCols.type ? 1 : 0);
 
   return (
@@ -52,15 +54,15 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
         <table className="w-full text-left text-xs border-collapse" data-testid="transactions-table" data-density={isCompactDensity ? 'compact' : 'comfortable'}>
           <thead>
             <tr className="bg-surface-container-lowest/70 border-b border-outline-variant/15 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-              <SortableHeader column="created_at" label="Tarih & Saat" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
-              <SortableHeader column="site_name" label="Şantiye" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
-              <SortableHeader column="vehicle_plate" label="Plaka" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
-              <SortableHeader column="driver_name" label="Şoför" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
-              {visibleCols.tank && <SortableHeader column="tank_name" label="Tank" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />}
-              {visibleCols.flowRate && <th className="py-2.5 px-3">Debi</th>}
-              {visibleCols.type && <SortableHeader column="type" label="Tip" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />}
-              <SortableHeader column="pump_status" label="Durum" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
-              <SortableHeader column="amount_liters" label="Miktar (L)" sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} align="right" />
+              <SortableHeader column="created_at" label={t('customer.transactions.table.colDateTime')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
+              <SortableHeader column="site_name" label={t('customer.transactions.table.colSite')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
+              <SortableHeader column="vehicle_plate" label={t('customer.transactions.table.plateShort')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
+              <SortableHeader column="driver_name" label={t('customer.transactions.table.colDriver')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
+              {visibleCols.tank && <SortableHeader column="tank_name" label={t('customer.transactions.table.tankShort')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />}
+              {visibleCols.flowRate && <th className="py-2.5 px-3">{t('customer.transactions.table.flowShort')}</th>}
+              {visibleCols.type && <SortableHeader column="type" label={t('customer.transactions.table.typeShort')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />}
+              <SortableHeader column="pump_status" label={t('customer.transactions.table.statusShort')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
+              <SortableHeader column="amount_liters" label={t('customer.transactions.table.amountShort')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} align="right" />
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/10 font-mono">
@@ -76,42 +78,42 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
               </tr>
             )}
 
-            {!isLoading && !isError && transactions.map(t => {
+            {!isLoading && !isError && transactions.map(tx => {
               const cellPad = isCompactDensity ? 'py-1.5 px-3' : 'py-2.5 px-3';
-              const isExpanded = expandedRowId === t.id;
+              const isExpanded = expandedRowId === tx.id;
               return (
-                <React.Fragment key={t.id}>
+                <React.Fragment key={tx.id}>
                   <tr
                     data-testid="transaction-row"
-                    onClick={() => handleToggleRowDetail(t.id)}
+                    onClick={() => handleToggleRowDetail(tx.id)}
                     className={`hover:bg-surface-container/60 transition-colors cursor-pointer ${isExpanded ? 'bg-surface-container-high/50' : ''}`}
                   >
-                    <td className={`${cellPad} text-on-surface-variant whitespace-nowrap`}>{t.timestamp}</td>
-                    <td className={`${cellPad} font-sans font-semibold text-on-surface`}>{t.siteName}</td>
-                    <td className={`${cellPad} font-bold text-primary`}>{t.vehiclePlate}</td>
-                    <td className={`${cellPad} font-sans text-on-surface`}>{t.driverName}</td>
-                    {visibleCols.tank && <td className={`${cellPad} font-sans text-on-surface-variant`}>{t.tankName}</td>}
-                    {visibleCols.flowRate && <td className={`${cellPad} text-emerald-700 whitespace-nowrap`}>{t.flowRateLpm} L/dk</td>}
+                    <td className={`${cellPad} text-on-surface-variant whitespace-nowrap`}>{tx.timestamp}</td>
+                    <td className={`${cellPad} font-sans font-semibold text-on-surface`}>{tx.siteName}</td>
+                    <td className={`${cellPad} font-bold text-primary`}>{tx.vehiclePlate}</td>
+                    <td className={`${cellPad} font-sans text-on-surface`}>{tx.driverName}</td>
+                    {visibleCols.tank && <td className={`${cellPad} font-sans text-on-surface-variant`}>{tx.tankName}</td>}
+                    {visibleCols.flowRate && <td className={`${cellPad} text-emerald-700 whitespace-nowrap`}>{t('customer.transactions.table.flowRateValue', { rate: tx.flowRateLpm })}</td>}
                     {visibleCols.type && (
                       <td className={cellPad}>
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-outline-variant/20">
-                          {t.type}
+                          {tx.type}
                         </span>
                       </td>
                     )}
                     <td className={cellPad}>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                        t.pumpStatus === 'TAMAMLANTI'
+                        tx.pumpStatus === 'TAMAMLANDI'
                           ? 'bg-primary-container/10 text-primary border-primary-container/30'
-                          : t.pumpStatus === 'ANOMALİ'
+                          : tx.pumpStatus === 'ANOMALİ'
                           ? 'bg-red-500/10 text-red-600 border-red-500/20'
                           : 'bg-amber-500/10 text-amber-700 border-amber-500/20'
                       }`}>
-                        {t.pumpStatus}
+                        {tx.pumpStatus}
                       </span>
                     </td>
                     <td className={`${cellPad} text-right font-bold text-secondary whitespace-nowrap`}>
-                      {formatLiters(t.amountLiters)}
+                      {formatLiters(tx.amountLiters)}
                     </td>
                   </tr>
                   {isExpanded && (
@@ -119,30 +121,30 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
                       <td colSpan={colSpan} className="bg-surface-container-lowest px-5 py-3">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-sans">
                           <div>
-                            <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">E-İrsaliye Durumu</span>
+                            <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">{t('customer.transactions.table.despatchStatusTitle')}</span>
                             {despatchStatus === 'loading' ? (
                               <span className="text-on-surface-variant inline-flex items-center gap-2">
-                                <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" /> Yükleniyor...
+                                <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" /> {t('customer.transactions.table.loading')}
                               </span>
                             ) : despatchStatus === 'forbidden' ? (
-                              <span className="text-on-surface-variant/70" data-testid="despatch-status-forbidden">Bu bilgiyi görüntüleme yetkiniz yok.</span>
+                              <span className="text-on-surface-variant/70" data-testid="despatch-status-forbidden">{t('customer.transactions.table.despatchForbidden')}</span>
                             ) : despatchStatus === null ? (
-                              <span className="text-on-surface-variant/70" data-testid="despatch-status-none">Bu ikmal için henüz e-İrsaliye oluşturulmadı.</span>
+                              <span className="text-on-surface-variant/70" data-testid="despatch-status-none">{t('customer.transactions.table.despatchNone')}</span>
                             ) : (
                               <div className="space-y-1" data-testid="despatch-status-value">
                                 <p className="text-on-surface font-bold">{despatchStatus.documentNumber} — {despatchStatus.status}</p>
-                                {despatchStatus.rejectReason && <p className="text-red-600">Red sebebi: {despatchStatus.rejectReason}</p>}
-                                {despatchStatus.cancelReason && <p className="text-red-600">İptal sebebi: {despatchStatus.cancelReason}</p>}
+                                {despatchStatus.rejectReason && <p className="text-red-600">{t('customer.transactions.table.despatchRejectReason', { reason: despatchStatus.rejectReason })}</p>}
+                                {despatchStatus.cancelReason && <p className="text-red-600">{t('customer.transactions.table.despatchCancelReason', { reason: despatchStatus.cancelReason })}</p>}
                               </div>
                             )}
                           </div>
                           <div>
-                            <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">İkmal Detayı</span>
+                            <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">{t('customer.transactions.detail.summaryTitle')}</span>
                             <p className="text-on-surface-variant">
-                              Tip: <strong className="text-on-surface">{t.type}</strong> · Debi: <strong className="text-on-surface">{t.flowRateLpm} L/dk</strong> · Tank: <strong className="text-on-surface">{t.tankName}</strong>
+                              {t('customer.transactions.detail.typeLabel')} <strong className="text-on-surface">{tx.type}</strong> · {t('customer.transactions.detail.flowLabel')} <strong className="text-on-surface">{t('customer.transactions.table.flowRateValue', { rate: tx.flowRateLpm })}</strong> · {t('customer.transactions.detail.tankLabel')} <strong className="text-on-surface">{tx.tankName}</strong>
                             </p>
                             <span className="text-[11px] text-on-surface-variant/70 block mt-1" data-testid="telemetry-chart-unavailable">
-                              Geçmişe dönük telemetri örneklemesi saklanmıyor.
+                              {t('customer.transactions.detail.telemetryUnavailableShort')}
                             </span>
                           </div>
                         </div>
@@ -155,7 +157,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
 
             {!isLoading && !isError && transactions.length === 0 && (
               <tr>
-                <td colSpan={colSpan}><EmptyState icon="receipt_long" title="Filtre kriterlerine uygun yakıt hareketi bulunamadı." testId="transactions-empty" /></td>
+                <td colSpan={colSpan}><EmptyState icon="receipt_long" title={t('customer.transactions.table.emptyTitle')} testId="transactions-empty" /></td>
               </tr>
             )}
           </tbody>
@@ -166,7 +168,11 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-6 py-4 border-t border-outline-variant/10 bg-surface-container-lowest/30 font-mono text-xs">
           <span className="text-on-surface-variant">
-            Sayfa {currentPage} / {totalPages} (Toplam {totalCount} Kayıt)
+            {t('customer.transactions.table.paginationSummary', {
+              currentPage,
+              totalPages,
+              total: t('customer.transactions.table.totalRecords', { count: totalCount })
+            })}
           </span>
 
           <div className="flex items-center gap-2">
@@ -175,14 +181,14 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 disabled:opacity-40 text-on-surface rounded-lg text-xs font-bold transition-colors cursor-pointer"
             >
-              Önceki
+              {t('customer.transactions.table.previous')}
             </button>
             <button
               disabled={currentPage === totalPages || isPlaceholderData}
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 disabled:opacity-40 text-on-surface rounded-lg text-xs font-bold transition-colors cursor-pointer"
             >
-              Sonraki
+              {t('customer.transactions.table.next')}
             </button>
           </div>
         </div>

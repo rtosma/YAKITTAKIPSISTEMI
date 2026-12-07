@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ShieldAlert, WifiOff } from 'lucide-react';
 import { ErrorState } from '../../components/ErrorState';
@@ -30,6 +31,7 @@ export const SiteOperatorPanel: React.FC = () => {
 };
 
 const SiteOperatorPanelContent: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const {
     currentUser,
@@ -61,7 +63,7 @@ const SiteOperatorPanelContent: React.FC = () => {
       const res = await fetch(`${API_BASE_URL}/reports/rep-711/export?format=csv`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('YAKIT_ACCESS_TOKEN') ?? ''}` }
       });
-      if (!res.ok) throw new Error(`Rapor indirilemedi (HTTP ${res.status}).`);
+      if (!res.ok) throw new Error(t('santiye.panel.reportDownloadHttpError', { status: res.status }));
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = url;
@@ -71,7 +73,7 @@ const SiteOperatorPanelContent: React.FC = () => {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      setReportError(err?.message ?? 'Rapor indirilemedi.');
+      setReportError(err?.message ?? t('santiye.panel.reportDownloadError'));
     }
   };
 
@@ -120,7 +122,7 @@ const SiteOperatorPanelContent: React.FC = () => {
           {!isSocketConnected && (
             <div data-testid="site-connection-lost-warning" className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 flex items-center gap-3 text-xs font-bold text-red-500 uppercase tracking-wider">
               <WifiOff className="w-5 h-5 shrink-0" />
-              <span>Bağlantı yenileniyor — tank/pompa verileri ESKİ (doğrulanmamış) olabilir.</span>
+              <span>{t('santiye.panel.connectionLostWarning')}</span>
             </div>
           )}
 
@@ -129,7 +131,7 @@ const SiteOperatorPanelContent: React.FC = () => {
               <div className="flex items-center gap-3 text-red-500">
                 <ShieldAlert className="w-5 h-5 shrink-0" />
                 <span className="text-xs font-black uppercase tracking-wider">
-                  ŞANTİYE ACİL DURDURULDU — {siteEmergencyStatus.blockedDeviceCount} cihaz bloke.
+                  {t('santiye.panel.emergencyStoppedBanner', { count: siteEmergencyStatus.blockedDeviceCount })}
                 </span>
               </div>
               <button
@@ -139,7 +141,7 @@ const SiteOperatorPanelContent: React.FC = () => {
                 disabled={isStopActionBusy}
                 className="min-h-[44px] px-5 py-2.5 bg-primary text-on-primary-container font-black text-xs uppercase tracking-widest rounded-lg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
               >
-                {isStopActionBusy ? 'İşleniyor...' : 'Devam Ettir'}
+                {isStopActionBusy ? t('santiye.panel.processing') : t('santiye.panel.resume')}
               </button>
             </div>
           )}
@@ -153,7 +155,7 @@ const SiteOperatorPanelContent: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3">
                 <div className="h-1 w-12 bg-primary-container" />
                 <span className="text-[10px] font-black px-2.5 py-0.5 rounded border uppercase tracking-widest bg-primary-container/10 border-primary/20 text-primary">
-                  SAHA İKMAL & POMPA TERMİNALİ
+                  {t('santiye.panel.terminalBadge')}
                 </span>
               </div>
             </div>
@@ -162,7 +164,7 @@ const SiteOperatorPanelContent: React.FC = () => {
               {!siteEmergencyStatus?.isStopped && (
                 <div className="flex items-center gap-2 px-3.5 py-2 bg-surface-container-low border border-outline-variant/20 rounded-lg">
                   <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-primary">POMPA SOLENOİD: HAZIR</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-primary">{t('santiye.panel.solenoidReady')}</span>
                 </div>
               )}
               <button
@@ -173,7 +175,7 @@ const SiteOperatorPanelContent: React.FC = () => {
                 className="min-h-[44px] px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase tracking-widest rounded-lg flex items-center gap-2 shadow-lg shadow-red-600/20 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-all"
               >
                 <ShieldAlert className="w-4 h-4" />
-                <span>ACİL DURDUR</span>
+                <span>{t('santiye.panel.emergencyStopButton')}</span>
               </button>
             </div>
           </div>
@@ -204,7 +206,7 @@ const SiteOperatorPanelContent: React.FC = () => {
       </main>
 
       <footer className="px-8 py-6 border-t border-outline-variant/10 flex flex-col md:flex-row justify-between items-center gap-4 text-on-surface-variant text-[10px] font-bold uppercase tracking-[0.2em]">
-        <div>© 2026 SAHA YAKIT — Tüm Hakları Saklıdır.</div>
+        <div>{t('santiye.panel.footer')}</div>
         <div>{activeSiteName}</div>
       </footer>
 
