@@ -5,7 +5,6 @@ import { formatNumber } from '../../utils/format';
 
 export const SettingsPage: React.FC = () => {
   const { 
-    currentCompany, 
     kFactor, 
     calibrationMultiplier, 
     setCalibrationMultiplier, 
@@ -81,31 +80,18 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="space-y-4 max-w-4xl">
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
-            FİRMA YAPILANDIRMASI & IOT DONANIM HASSASİYETİ
-          </span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
-            SİSTEM VE KALİBRASYON AYARLARI
-          </h1>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">
-              {currentCompany.name} firmasına özel donanım kalibrasyon modu (EEPROM saklama) ve alarm tercihleri.
-            </p>
-          </div>
-        </div>
+      {/* Kompakt Üst Çubuk */}
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
+          Sistem Ayarları
+        </h1>
 
-        <div className="flex items-center gap-3 bg-surface-container-low border-l-4 border-green-500 px-4 py-2.5 rounded-r-lg shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-green-400 animate-pulse shrink-0"></span>
-          <div className="text-left font-mono">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant block">EEPROM K-FAKTÖRÜ</span>
-            <span className="text-xs font-bold text-emerald-700">{formatNumber(kFactor, { digits: 2 })} Pulse/L (x{calibrationMultiplier})</span>
-          </div>
+        <div className="flex items-center gap-2 bg-surface-container border border-outline-variant/15 px-3 py-1.5 rounded-lg text-xs font-mono shrink-0">
+          <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+          <span className="text-on-surface-variant">K-Faktörü:</span>
+          <span className="font-bold text-emerald-700">{formatNumber(kFactor, { digits: 2 })} Pulse/L (x{calibrationMultiplier})</span>
         </div>
       </div>
 

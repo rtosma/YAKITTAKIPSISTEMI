@@ -81,17 +81,10 @@ export const ReportsPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8" data-testid="reports-page">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-widest">RAPOR MERKEZİ</span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">13 Rapor, Tek Yerden Filtre ve İndirme</h1>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">Yönetici özeti, tüm raporların kataloğu ve zamanlanmış gönderimler</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className="space-y-4" data-testid="reports-page">
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">Rapor Merkezi</h1>
+        <div className="flex flex-wrap gap-1.5">
           {TABS.map((t) => {
             const Icon = t.icon;
             return (
@@ -99,13 +92,13 @@ export const ReportsPage: React.FC = () => {
                 key={t.id}
                 data-testid={`reports-tab-${t.id}`}
                 onClick={() => setActiveTab(t.id)}
-                className={`px-4 py-2.5 rounded-lg text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activeTab === t.id
-                    ? 'bg-primary-container text-on-primary-container shadow-lg shadow-primary-container/10'
-                    : 'bg-surface-container-low border border-outline-variant/10 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+                    ? 'bg-primary-container text-on-primary-container'
+                    : 'bg-surface-container border border-outline-variant/15 text-on-surface-variant hover:text-on-surface hover:bg-surface-bright'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5" />
                 <span>{t.label}</span>
               </button>
             );

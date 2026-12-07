@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { Fuel, Truck, Database, TrendingUp, History, PlusCircle, X, Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { TankGauge } from '../../components/TankGauge';
 import { FleetComplianceWidget } from '../../components/FleetComplianceWidget';
 import { useEscapeToClose } from '../../hooks/useEscapeToClose';
 import { formatNumber, formatLiters } from '../../utils/format';
@@ -94,67 +93,57 @@ export const OverviewPage: React.FC = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-8"
+      className="space-y-4"
     >
-      {/* Kuşak Beton Dashboard Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
-            {selectedSiteFilter === 'TÜMÜ' ? 'SİSTEM ÖZETİ' : `${selectedSiteFilter} ÖZETİ`}
-          </h2>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <span className="text-xs font-medium text-on-surface-variant">
-              Anlık debimetre akış verileri, tank sensör seviyeleri ve araç ikmal geçmişi
-            </span>
-          </div>
-        </div>
+      {/* Kompakt Üst Çubuk */}
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-black text-on-surface tracking-tight uppercase">
+          {selectedSiteFilter === 'TÜMÜ' ? 'Sistem Özeti' : `${selectedSiteFilter} Özeti`}
+        </h2>
 
         <button
           type="button"
           onClick={() => setIsRefuelModalOpen(true)}
-          className="bg-primary text-on-primary-container hover:brightness-110 font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-primary/10 shrink-0"
+          className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         >
-          <PlusCircle className="w-4 h-4" />
+          <PlusCircle className="w-3.5 h-3.5" />
           <span>Hızlı İkmal Kaydı Gir</span>
         </button>
       </div>
 
-      {/* 3 STAT CARDS (Kuşak Beton border-l-4 stili) */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        {/* Metric 1: Bugün Verilen Yakıt */}
-        <div className="col-span-12 md:col-span-4 bg-surface-container-low p-6 border-l-4 border-primary shadow-sm">
-          <div className="flex justify-between items-start mb-4">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant">Bugünkü Pompa Çıkışı</span>
-            <Fuel className="text-primary w-5 h-5" />
+      {/* 3 Kompakt KPI Kartı */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-surface-container-low rounded-xl border border-outline-variant/15 border-l-4 border-l-primary p-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Bugünkü Pompa Çıkışı</span>
+            <Fuel className="text-primary w-4 h-4" />
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-black text-on-surface font-mono">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-black text-on-surface font-mono">
               {formatNumber(todayOutputLiters, { digits: 0 })}
             </span>
-            <span className="text-lg font-bold text-primary-container">LİTRE</span>
-          </div>
-          <div className="mt-4 flex items-center text-xs text-emerald-700 font-bold">
-            <TrendingUp className="w-4 h-4 mr-1" />
-            <span>{filteredTransactions.length} işlem gerçekleştirildi</span>
+            <span className="text-xs font-bold text-primary">L</span>
+            <span className="ml-auto inline-flex items-center text-[11px] text-emerald-700 font-semibold">
+              <TrendingUp className="w-3.5 h-3.5 mr-1" />
+              {filteredTransactions.length} işlem
+            </span>
           </div>
         </div>
 
-        {/* Metric 2: Tank Doluluk Oranı */}
-        <div className="col-span-12 md:col-span-4 bg-surface-container-low p-6 border-l-4 border-primary-container shadow-sm">
-          <div className="flex justify-between items-start mb-4">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant">Tank Doluluk Oranı</span>
-            <Database className="text-primary-container w-5 h-5" />
+        <div className="bg-surface-container-low rounded-xl border border-outline-variant/15 border-l-4 border-l-primary-container p-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Tank Doluluk Oranı</span>
+            <Database className="text-primary-container w-4 h-4" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-black text-on-surface font-mono">%{tankPercentage}</span>
-            <span className="text-xs font-bold text-on-surface-variant font-mono">
-              ({formatNumber(currentTankTotal, { digits: 0 })} / {formatLiters(totalTankCapacity, 0)})
+            <span className="text-2xl font-black text-on-surface font-mono">%{tankPercentage}</span>
+            <span className="text-[11px] text-on-surface-variant font-mono">
+              {formatNumber(currentTankTotal, { digits: 0 })} / {formatLiters(totalTankCapacity, 0)}
             </span>
           </div>
-          <div className="mt-4 w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+          <div className="mt-2.5 w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
             <div
               className={`h-full transition-all duration-500 ${
                 tankPercentage < 20 ? 'bg-red-500' : tankPercentage < 40 ? 'bg-secondary' : 'bg-primary-container'
@@ -164,18 +153,14 @@ export const OverviewPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Metric 3: Kayıtlı Araç Sayısı */}
-        <div className="col-span-12 md:col-span-4 bg-surface-container-low p-6 border-l-4 border-secondary shadow-sm">
-          <div className="flex justify-between items-start mb-4">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant">KAYITLI ARAÇ SAYISI</span>
-            <Truck className="text-secondary w-5 h-5" />
+        <div className="bg-surface-container-low rounded-xl border border-outline-variant/15 border-l-4 border-l-secondary p-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Kayıtlı Araç</span>
+            <Truck className="text-secondary w-4 h-4" />
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-black text-on-surface font-mono">{activeVehiclesCount}</span>
-            <span className="text-lg font-bold text-secondary">ARAÇ</span>
-          </div>
-          <div className="mt-4 flex items-center text-xs text-on-surface-variant font-medium">
-            <span>Aktif şantiye araç filosu</span>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-black text-on-surface font-mono">{activeVehiclesCount}</span>
+            <span className="text-xs font-bold text-secondary">Araç</span>
           </div>
         </div>
       </div>
@@ -183,19 +168,16 @@ export const OverviewPage: React.FC = () => {
       {/* Filo Uygunluk Durumu */}
       <FleetComplianceWidget />
 
-      {/* CHART & TANK RESERVES GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Grafik & Tank Özet Tablosu */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Consumption Chart */}
-        <div className="lg:col-span-8 bg-surface-container-low p-6 rounded-lg border border-outline-variant/10">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">GÜNLÜK TÜKETİM TRENDİ</h3>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-primary-container rounded-full" />
-              <span className="text-[10px] font-bold text-on-surface-variant uppercase">Litre / Saat</span>
-            </div>
+        <div className="lg:col-span-7 bg-surface-container-low p-4 rounded-xl border border-outline-variant/15">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Günlük Tüketim Trendi</h3>
+            <span className="text-[10px] font-semibold text-on-surface-variant uppercase">Litre / Saat</span>
           </div>
 
-          <div className="h-[300px] w-full">
+          <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={hourlyConsumptionData}>
                 <defs>
@@ -225,86 +207,97 @@ export const OverviewPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Depo Rezerv Durumları */}
-        <div className="lg:col-span-4 bg-surface-container-low p-6 flex flex-col border border-outline-variant/10 rounded-lg justify-between">
-          <h3 className="text-xs font-black uppercase tracking-widest text-on-surface mb-6 text-center">
-            DEPO REZERV DURUMLARI
-          </h3>
-
-          <div className="flex flex-wrap gap-6 w-full justify-center overflow-x-auto py-2 custom-scrollbar my-auto">
-            {filteredTanks.length > 0 ? (
-              filteredTanks.map((t, idx) => (
-                <TankGauge
-                  key={`${t.id}-${selectedSiteFilter}`}
-                  tank={t}
-                  index={idx}
-                  variant="compact"
-                  siteFilter={selectedSiteFilter}
-                />
-              ))
-            ) : (
-              <div className="py-12 text-center w-full flex flex-col items-center justify-center text-on-surface-variant">
-                <p className="text-xs font-bold uppercase tracking-wider italic opacity-60">Şantiyeye ait tank bulunamadı</p>
-              </div>
-            )}
+        {/* Depo Rezerv Özeti (12.4 yatay çubuk listesi düzeni) */}
+        <div className="lg:col-span-5 bg-surface-container-low p-4 flex flex-col border border-outline-variant/15 rounded-xl">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface">
+              Depo Rezervleri
+            </h3>
+            <span className="text-[10px] font-mono text-on-surface-variant">{filteredTanks.length} Tank</span>
           </div>
 
-          <div className="text-[10px] text-on-surface-variant font-bold uppercase tracking-widest text-center pt-4 border-t border-outline-variant/10">
-            Ultrasonik Seviye Sensörleri Aktif
+          <div className="flex-1 overflow-y-auto max-h-[240px] custom-scrollbar divide-y divide-outline-variant/10">
+            {filteredTanks.length > 0 ? (
+              filteredTanks.map((t) => {
+                const pct = t.capacityLiters > 0 ? Math.min(100, Math.round((t.currentLevelLiters / t.capacityLiters) * 100)) : 0;
+                const isCritical = pct < 20;
+                const isWarning = pct >= 20 && pct < 40;
+                return (
+                  <div key={t.id} className="py-2.5 flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-on-surface truncate" title={t.name}>{t.name}</p>
+                      <p className="text-[10px] text-on-surface-variant truncate">{t.siteName}</p>
+                    </div>
+                    <div className="w-24 h-4 bg-surface-container-lowest border border-outline-variant/20 rounded-full overflow-hidden relative shrink-0">
+                      <div
+                        className={`h-full rounded-full ${isCritical ? 'bg-red-500' : isWarning ? 'bg-amber-500' : 'bg-primary-container'}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center text-[9px] font-mono font-bold text-on-surface">
+                        %{pct}
+                      </span>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-on-surface w-20 text-right shrink-0">
+                      {formatNumber(t.currentLevelLiters, { digits: 0 })} L
+                    </span>
+                  </div>
+                );
+              })
+            ) : (
+              <p className="py-10 text-center text-xs text-on-surface-variant">Şantiyeye ait tank bulunamadı.</p>
+            )}
           </div>
         </div>
       </div>
 
       {/* SON YAKIT HAREKETLERİ */}
-      <div className="bg-surface-container-low p-6 rounded-lg border border-outline-variant/10 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">SON AKTİVİTE GÜNLÜĞÜ</h3>
-          </div>
-          <div className="flex items-center gap-2 text-on-surface-variant">
-            <span className="text-[10px] font-bold uppercase tracking-widest">
-              Görüntülenen: {filteredTransactions.length} Kayıt
-            </span>
-            <History className="w-4 h-4" />
-          </div>
+      <div className="bg-surface-container-low rounded-xl border border-outline-variant/15 overflow-hidden">
+        <div className="px-4 py-3 border-b border-outline-variant/10 flex items-center justify-between">
+          <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-2">
+            <History className="w-3.5 h-3.5 text-primary" />
+            <span>Son Yakıt Hareketleri</span>
+          </h3>
+          <span className="text-[11px] font-mono text-on-surface-variant">
+            {filteredTransactions.length} Kayıt
+          </span>
         </div>
 
-        <div className="bg-surface-container-lowest overflow-x-auto rounded-lg border border-outline-variant/10">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-surface-container-high/30 text-on-surface-variant uppercase text-[10px] font-bold tracking-widest">
-                <th className="py-3.5 px-4">Tarih & Saat</th>
-                <th className="py-3.5 px-4">Şantiye</th>
-                <th className="py-3.5 px-4">Plaka</th>
-                <th className="py-3.5 px-4">Şoför</th>
-                <th className="py-3.5 px-4">Pompa Durumu</th>
-                <th className="py-3.5 px-4 text-right">Alınan Litre</th>
+              <tr className="bg-surface-container-lowest/70 border-b border-outline-variant/15 text-on-surface-variant uppercase text-[10px] font-bold tracking-wider">
+                <th className="py-2.5 px-3.5">Tarih & Saat</th>
+                <th className="py-2.5 px-3.5">Şantiye</th>
+                <th className="py-2.5 px-3.5">Plaka</th>
+                <th className="py-2.5 px-3.5">Şoför</th>
+                <th className="py-2.5 px-3.5">Durum</th>
+                <th className="py-2.5 px-3.5 text-right">Miktar (L)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/5">
-              {filteredTransactions.map((tx) => (
-                <tr key={tx.id} className="hover:bg-surface-container-low transition-colors">
-                  <td className="py-3.5 px-4 font-mono text-on-surface-variant">{tx.timestamp}</td>
-                  <td className="py-3.5 px-4 font-semibold text-on-surface">{tx.siteName}</td>
-                  <td className="py-3.5 px-4 font-bold text-primary font-mono">{tx.vehiclePlate}</td>
-                  <td className="py-3.5 px-4 font-medium text-on-surface">{tx.driverName}</td>
-                  <td className="py-3.5 px-4">
-                    <span className={`inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded font-black uppercase tracking-wider ${
+            <tbody className="divide-y divide-outline-variant/10">
+              {filteredTransactions.slice(0, 12).map((tx) => (
+                <tr key={tx.id} className="hover:bg-surface-container/60 transition-colors">
+                  <td className="py-2 px-3.5 font-mono text-on-surface-variant whitespace-nowrap">{tx.timestamp}</td>
+                  <td className="py-2 px-3.5 font-semibold text-on-surface">{tx.siteName}</td>
+                  <td className="py-2 px-3.5 font-bold text-primary font-mono whitespace-nowrap">{tx.vehiclePlate}</td>
+                  <td className="py-2 px-3.5 text-on-surface">{tx.driverName}</td>
+                  <td className="py-2 px-3.5">
+                    <span className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded font-bold uppercase ${
                       tx.pumpStatus === 'ANOMALİ'
-                        ? 'bg-red-500/10 text-red-500'
+                        ? 'bg-red-500/10 text-red-600'
                         : 'bg-primary-container/10 text-primary'
                     }`}>
-                      <span>{tx.pumpStatus}</span>
+                      {tx.pumpStatus}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono font-bold text-secondary">
+                  <td className="py-2 px-3.5 text-right font-mono font-bold text-secondary whitespace-nowrap">
                     {tx.amountLiters} L
                   </td>
                 </tr>
               ))}
               {filteredTransactions.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-xs text-on-surface-variant italic">
+                  <td colSpan={6} className="py-6 text-center text-xs text-on-surface-variant">
                     Henüz bir aktivite kaydı bulunmuyor.
                   </td>
                 </tr>

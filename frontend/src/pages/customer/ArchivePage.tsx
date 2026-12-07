@@ -108,28 +108,18 @@ export const ArchivePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
-      {/* HEADER & YEAR SELECT */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
-            DİJİTAL ARŞİV
-          </span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
-            VERİ ARŞİVLEME & GEÇMİŞ RAPORLAR
-          </h1>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">
-              Mali yıl bazlı ikmal verileri, geçmiş telemetri logları, e-İrsaliye dökümleri ve isteğe bağlı manuel yedekleme.
-            </p>
-          </div>
-        </div>
+    <div className="space-y-4">
+      {/* Kompakt Üst Çubuk */}
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
+          Veri Arşivleme
+        </h1>
 
         <select
+          aria-label="Mali Yıl"
           value={selectedYear}
           onChange={(e) => setSelectedYear(e.target.value)}
-          className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs font-mono font-bold rounded-lg px-4 py-3 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all shrink-0"
+          className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs font-mono font-bold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary shrink-0"
         >
           <option value="2026" className="bg-surface-container-low text-on-surface">2026 Mali Yılı</option>
           <option value="2025" className="bg-surface-container-low text-on-surface">2025 Mali Yılı</option>
