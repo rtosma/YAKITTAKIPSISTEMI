@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Building2, MapPin, PlusCircle, Search, Trash2, Printer, Copy, AlertTriangle } from 'lucide-react';
+import { MapPin, PlusCircle, Search, Trash2, Printer, Copy, AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SiteProvisioningResult } from '../../types';
 import { EmptyState } from '../../components/EmptyState';
@@ -108,63 +108,44 @@ export const SitesPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
-            {t('customer.sites.eyebrow')}
-          </span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
+      {/* Kompakt Üst Araç Çubuğu */}
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
             {t('customer.sites.title')}
           </h1>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">
-              {t('customer.sites.subtitle', { company: currentCompany.name })}
-            </p>
-          </div>
+          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
+            {t('common.counts.siteFacility', { count: dynamicSites.length })}
+          </span>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="bg-surface-container-low border-l-4 border-primary px-4 py-2.5 rounded-r-lg flex items-center gap-3">
-            <Building2 className="w-5 h-5 text-primary shrink-0" />
-            <div>
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant block">
-                {t('customer.sites.totalActiveLabel')}
-              </span>
-              <span className="text-lg font-black font-mono text-on-surface">
-                {t('customer.sites.facilityCount', { count: dynamicSites.length })}
-              </span>
-            </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder={t('customer.sites.searchPlaceholder')}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-48 sm:w-56 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+            />
           </div>
 
           {isManagerMode && (
             <button
+              type="button"
               data-testid="site-add-open"
               onClick={() => setIsAddModalOpen(true)}
-              className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
+              className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
-              <PlusCircle className="w-4 h-4" />
+              <PlusCircle className="w-3.5 h-3.5" />
               <span>{t('customer.sites.addButton')}</span>
             </button>
           )}
         </div>
       </div>
-
-      {/* Search Bar */}
-      <div className="bg-surface-container-low border border-outline-variant/10 p-4 rounded-xl flex items-center gap-3">
-        <Search className="w-4 h-4 text-on-surface-variant shrink-0" />
-        <input
-          type="text"
-          placeholder={t('customer.sites.searchPlaceholder')}
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="bg-transparent border-none outline-none text-on-surface text-sm w-full font-mono placeholder:text-on-surface-variant/50"
-        />
-      </div>
-
       {/* Sites Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredSites.map(site => (

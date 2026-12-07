@@ -1,95 +1,161 @@
-import React from 'react';
+import React, { Dispatch, SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Droplets, FileText } from 'lucide-react';
+import { AlignJustify, Columns3, Download, FileText, FilterX, List } from 'lucide-react';
 import { formatLiters } from '../../../utils/format';
+
+export interface TransactionVisibleCols {
+  tank: boolean;
+  flowRate: boolean;
+  type: boolean;
+}
 
 interface TransactionsHeaderProps {
   totalFilteredLiters: number;
   handleExportExcel: () => Promise<void>;
-  isExportingFormat: 'csv' | 'pdf' | 'xlsx';
+  isExportingFormat: 'csv' | 'pdf' | 'xlsx' | null;
   totalCount: number;
+  isFetching: boolean;
   handleExportReport: (format: 'csv' | 'pdf') => Promise<void>;
+  isCompactDensity: boolean;
+  setIsCompactDensity: Dispatch<SetStateAction<boolean>>;
+  visibleCols: TransactionVisibleCols;
+  toggleCol: (key: keyof TransactionVisibleCols) => void;
+  handleClearFilters: () => void;
 }
 
-export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({ totalFilteredLiters, handleExportExcel, isExportingFormat, totalCount, handleExportReport }) => {
+export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
+  totalFilteredLiters,
+  handleExportExcel,
+  isExportingFormat,
+  totalCount,
+  isFetching,
+  handleExportReport,
+  isCompactDensity,
+  setIsCompactDensity,
+  visibleCols,
+  toggleCol,
+  handleClearFilters,
+}) => {
   const { t } = useTranslation();
+  const [colsOpen, setColsOpen] = useState(false);
 
   return (
-    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-      <div>
-        <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] block mb-1">
-          {t('customer.transactions.header.eyebrow')}
-        </span>
-        <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
-          {t('customer.transactions.header.title')}
+    <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-3 min-w-0">
+        <h1 className="text-base font-black text-on-surface uppercase tracking-tight">
+          {t('layout.nav.transactions')}
         </h1>
-        <div className="flex items-center gap-3">
-          <div className="h-1 w-12 bg-primary-container" />
-          <p className="text-xs font-medium text-on-surface-variant">
-            {t('customer.transactions.header.subtitle')}
-          </p>
-        </div>
+        <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15 inline-flex items-center gap-2">
+          <span>
+            {t('common.counts.refuel', { count: totalCount })} · <strong className="text-primary">{formatLiters(totalFilteredLiters)}</strong>
+          </span>
+          {isFetching && (
+            <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" title={t('customer.transactions.filters.updating')} />
+          )}
+        </span>
       </div>
 
-      {/* Liters Total & Excel Export Button */}
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="bg-surface-container-low border-l-4 border-primary px-4 py-2.5 rounded-r-lg flex items-center gap-3 shadow-sm">
-          <Droplets className="w-5 h-5 text-primary shrink-0" />
-          <div>
-            <span className="text-[10px] text-on-surface-variant font-black uppercase tracking-[0.2em] block">{t('customer.transactions.header.filteredTotalVolume')}</span>
-            <span className="text-lg font-black font-mono text-on-surface">
-              {formatLiters(totalFilteredLiters)}
-            </span>
-          </div>
+      {/* Tek Satır Araç Çubuğu (12.2 Rapor Ekranı stili) */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setColsOpen((v) => !v)}
+            className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Columns3 className="w-3.5 h-3.5" />
+            <span>{t('common.columns')}</span>
+          </button>
+          {colsOpen && (
+            <div className="absolute right-0 mt-1 w-44 bg-surface-container-low border border-outline-variant/20 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
+              {([
+                ['tank', t('customer.transactions.table.colTank')],
+                ['flowRate', t('customer.transactions.table.colFlowRate')],
+                ['type', t('customer.transactions.table.colType')],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-container cursor-pointer text-on-surface">
+                  <input
+                    type="checkbox"
+                    checked={visibleCols[key]}
+                    onChange={() => toggleCol(key)}
+                    className="accent-primary-container rounded cursor-pointer"
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Section 6.3 Export Buttons — Excel (zaten var, dokunulmadı) + FE-812: YENİ CSV/PDF */}
-        <div className="flex items-center gap-2">
-          <button
-            data-testid="export-excel"
-            onClick={handleExportExcel}
-            disabled={isExportingFormat !== null || totalCount === 0}
-            className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer disabled:opacity-50"
-          >
-            {isExportingFormat === 'xlsx' ? (
-              <>
-                <span className="w-4 h-4 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
-                <span>{t('customer.transactions.header.preparing')}</span>
-              </>
-            ) : (
-              <>
-                <Download className="w-4 h-4" />
-                <span>{t('customer.transactions.header.exportExcel')}</span>
-              </>
-            )}
-          </button>
-          <button
-            data-testid="export-csv"
-            onClick={() => handleExportReport('csv')}
-            disabled={isExportingFormat !== null || totalCount === 0}
-            className="px-4 py-3 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-bold rounded-lg text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
-          >
-            {isExportingFormat === 'csv' ? (
-              <span className="w-4 h-4 border-2 border-on-surface border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <FileText className="w-4 h-4" />
-            )}
-            <span>{t('customer.transactions.header.exportCsv')}</span>
-          </button>
-          <button
-            data-testid="export-pdf"
-            onClick={() => handleExportReport('pdf')}
-            disabled={isExportingFormat !== null || totalCount === 0}
-            className="px-4 py-3 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-bold rounded-lg text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
-          >
-            {isExportingFormat === 'pdf' ? (
-              <span className="w-4 h-4 border-2 border-on-surface border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <FileText className="w-4 h-4" />
-            )}
-            <span>{t('customer.transactions.header.exportPdf')}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          data-testid="density-toggle"
+          onClick={() => setIsCompactDensity((prev) => !prev)}
+          className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          title={t('customer.transactions.filters.toggleDensityTitle')}
+        >
+          {isCompactDensity ? <AlignJustify className="w-3.5 h-3.5" /> : <List className="w-3.5 h-3.5" />}
+          <span className="hidden sm:inline">
+            {isCompactDensity ? t('customer.transactions.density.compactShort') : t('customer.transactions.density.comfortableShort')}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleClearFilters}
+          className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          title={t('customer.transactions.filters.clearFilters')}
+        >
+          <FilterX className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">{t('common.clear')}</span>
+        </button>
+
+        <div className="h-5 w-px bg-outline-variant/20 mx-0.5 hidden sm:block" />
+
+        <button
+          type="button"
+          data-testid="export-excel"
+          onClick={handleExportExcel}
+          disabled={isExportingFormat !== null || totalCount === 0}
+          className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+        >
+          {isExportingFormat === 'xlsx' ? (
+            <span className="w-3.5 h-3.5 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <Download className="w-3.5 h-3.5" />
+          )}
+          <span>{t('customer.transactions.header.exportExcel')}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="export-csv"
+          onClick={() => handleExportReport('csv')}
+          disabled={isExportingFormat !== null || totalCount === 0}
+          className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-semibold rounded-lg text-xs flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+        >
+          {isExportingFormat === 'csv' ? (
+            <span className="w-3.5 h-3.5 border-2 border-on-surface border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <FileText className="w-3.5 h-3.5" />
+          )}
+          <span>{t('customer.transactions.header.exportCsv')}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="export-pdf"
+          onClick={() => handleExportReport('pdf')}
+          disabled={isExportingFormat !== null || totalCount === 0}
+          className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-semibold rounded-lg text-xs flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+        >
+          {isExportingFormat === 'pdf' ? (
+            <span className="w-3.5 h-3.5 border-2 border-on-surface border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <FileText className="w-3.5 h-3.5" />
+          )}
+          <span>{t('customer.transactions.header.exportPdf')}</span>
+        </button>
       </div>
     </div>
   );

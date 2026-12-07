@@ -77,31 +77,26 @@ export const DeviceManagementPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
-            {t('customer.devices.eyebrow')}
-          </span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
+      {/* Kompakt Üst Çubuk */}
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
             {t('customer.devices.title')}
           </h1>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">
-              {t('customer.devices.subtitle')}
-            </p>
-          </div>
+          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
+            {t('common.counts.device', { count: tenantHardwareDevices.length })}
+          </span>
         </div>
 
         <button
+          type="button"
           data-testid="device-claim-open"
           onClick={openClaimModal}
-          className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
+          className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         >
-          <QrCode className="w-4 h-4" />
+          <QrCode className="w-3.5 h-3.5" />
           <span>{t('customer.devices.pairButton')}</span>
         </button>
       </div>

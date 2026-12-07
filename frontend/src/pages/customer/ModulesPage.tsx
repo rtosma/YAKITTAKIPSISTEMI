@@ -71,28 +71,17 @@ export const ModulesPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
-            {t('customer.modules.eyebrow')}
-          </span>
-          <h2 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
-            {t('customer.modules.title')}
-          </h2>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">
-              {t('customer.modules.subtitle', { company: currentCompany.name })}
-            </p>
-          </div>
-        </div>
+      {/* Kompakt Üst Çubuk */}
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-black text-on-surface tracking-tight uppercase">
+          {t('customer.modules.title')}
+        </h2>
 
-        <div className="text-xs font-mono font-bold text-primary bg-surface-container-low border-l-4 border-primary px-4 py-2.5 rounded-r-lg shrink-0">
+        <span className="text-xs font-mono font-bold text-primary bg-surface-container border border-outline-variant/15 px-3 py-1 rounded-lg shrink-0">
           {t('customer.modules.licenseExpiry', { date: currentCompany.licenseExpiry })}
-        </div>
+        </span>
       </div>
 
       {/* Modules Grid */}

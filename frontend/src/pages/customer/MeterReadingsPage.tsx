@@ -119,36 +119,26 @@ export const MeterReadingsPage: React.FC = () => {
   const canRemind = currentUser && ['SUPER_ADMIN', 'COMPANY_OWNER'].includes(currentUser.role);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div>
-          <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] block mb-1">
-            {t('customer.meterReadings.eyebrow')}
-          </span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">{t('customer.meterReadings.title')}</h1>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">{t('customer.meterReadings.subtitle')}</p>
-          </div>
-        </div>
-        <div className="flex items-end gap-3">
-          <div>
-            <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-1.5">{t('customer.meterReadings.periodLabel')}</label>
-            <input
-              type="month"
-              data-testid="period-select"
-              value={periodLabel}
-              onChange={(e) => setPeriodLabel(e.target.value)}
-              className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs font-mono rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
-            />
-          </div>
+    <div className="space-y-4">
+      {/* Kompakt Üst Çubuk */}
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">{t('customer.meterReadings.title')}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="month"
+            aria-label={t('customer.meterReadings.periodLabel')}
+            data-testid="period-select"
+            value={periodLabel}
+            onChange={(e) => setPeriodLabel(e.target.value)}
+            className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs font-mono rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+          />
           <button
+            type="button"
             data-testid="bulk-open"
             onClick={() => { setIsBulkModalOpen(true); setBulkPasteText(''); setBulkResults(null); }}
-            className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-bold rounded-lg text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer"
+            className="px-3 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-semibold rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <ClipboardPaste className="w-4 h-4 text-primary" />
+            <ClipboardPaste className="w-3.5 h-3.5 text-primary" />
             <span>{t('customer.meterReadings.bulkPasteBtn')}</span>
           </button>
         </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { UserPlus, Search, Pencil, Radio, Trash2 } from 'lucide-react';
+import { UserPlus, Search, Pencil, Radio, Trash2, Columns3 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Driver } from '../../types';
 import { RfidCardStatusModal } from '../../components/RfidCardStatusModal';
@@ -16,6 +16,8 @@ export const DriversPage: React.FC = () => {
   const availableSites = Array.from(new Set([...sites, ...currentCompany.sites.map(s => s.name)])).filter(Boolean);
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [colsOpen, setColsOpen] = useState(false);
+  const [visibleCols, setVisibleCols] = useState({ license: true, rfid: true, score: true });
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
   const [deletingDriver, setDeletingDriver] = useState<Driver | null>(null);
@@ -105,92 +107,116 @@ export const DriversPage: React.FC = () => {
     }
   };
 
-  return (
-    <div className="space-y-8">
+  const colSpan = 6 + (visibleCols.license ? 1 : 0) + (visibleCols.rfid ? 1 : 0) + (visibleCols.score ? 1 : 0);
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
-            {t('customer.drivers.eyebrow')}
-          </span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
+  return (
+    <div className="space-y-3">
+
+      {/* Tek Satır Araç Çubuğu (12.7 Kullanıcılar Ekranı düzeni) */}
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <h1 className="text-base font-black text-on-surface uppercase tracking-tight">
             {t('customer.drivers.title')}
           </h1>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">
-              {t('customer.drivers.subtitle')}
-            </p>
+          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
+            {t('common.counts.driver', { count: filteredDrivers.length })}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={t('customer.drivers.searchPlaceholder')}
+              className="w-48 sm:w-56 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+            />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
           </div>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setColsOpen((v) => !v)}
+              className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Columns3 className="w-3.5 h-3.5" />
+              <span>{t('common.columns')}</span>
+            </button>
+            {colsOpen && (
+              <div className="absolute right-0 mt-1 w-44 bg-surface-container-low border border-outline-variant/20 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
+                {([
+                  ['rfid', t('customer.drivers.table.rfidShort')],
+                  ['license', t('customer.drivers.table.columns.licenseType')],
+                  ['score', t('customer.drivers.table.columns.performanceScore')],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-container cursor-pointer text-on-surface">
+                    <input
+                      type="checkbox"
+                      checked={visibleCols[key]}
+                      onChange={() => setVisibleCols((p) => ({ ...p, [key]: !p[key] }))}
+                      className="accent-primary-container rounded cursor-pointer"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            data-testid="driver-add-open"
+            onClick={handleOpenAdd}
+            className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>{t('customer.drivers.addButton')}</span>
+          </button>
         </div>
-
-        <button
-          data-testid="driver-add-open"
-          onClick={handleOpenAdd}
-          className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>{t('customer.drivers.addButton')}</span>
-        </button>
-      </div>
-
-      {/* Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-low border border-outline-variant/10 p-4 rounded-xl">
-        <div className="relative w-full sm:w-80">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder={t('customer.drivers.searchPlaceholder')}
-            className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-9 pr-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all placeholder:text-on-surface-variant/50"
-          />
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-        </div>
-
-        <span className="text-xs font-mono text-primary font-black uppercase tracking-wider">
-          {t('customer.drivers.registeredCount', { count: filteredDrivers.length })}
-        </span>
       </div>
 
       {/* Table */}
-      <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden">
+      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-mono">
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.fullName')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.phone')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.site')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.assignedVehicle')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.licenseType')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.rfidCardId')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.performanceScore')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.status')}</th>
-                <th className="py-3.5 px-4 text-right">{t('customer.drivers.table.columns.actions')}</th>
+              <tr className="bg-surface-container-lowest/70 border-b border-outline-variant/15 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.columns.fullName')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.columns.phone')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.siteShort')}</th>
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.vehicleShort')}</th>
+                {visibleCols.license && <th className="py-2.5 px-3.5">{t('customer.drivers.table.licenseShort')}</th>}
+                {visibleCols.rfid && <th className="py-2.5 px-3.5">{t('customer.drivers.table.rfidShort')}</th>}
+                {visibleCols.score && <th className="py-2.5 px-3.5 text-right">{t('customer.drivers.table.scoreShort')}</th>}
+                <th className="py-2.5 px-3.5">{t('customer.drivers.table.columns.status')}</th>
+                <th className="py-2.5 px-3.5 text-right">{t('customer.drivers.table.columns.actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10 font-mono">
+            <tbody className="divide-y divide-outline-variant/10">
               {filteredDrivers.map(d => (
-                <tr key={d.id} data-testid="driver-row" data-driver-name={d.name} className="hover:bg-surface-container/50 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-on-surface">{d.name}</td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{d.phone}</td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{d.siteName}</td>
-                  <td className="py-3.5 px-4 font-black text-primary text-sm">{d.assignedVehiclePlate === 'Yok' ? t('customer.drivers.none') : d.assignedVehiclePlate}</td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{d.licenseType}</td>
-                  <td className="py-3.5 px-4 text-secondary">
-                    {d.rfidCardId}
-                    {isCardBlocked(d.rfidCardId) && (
-                      <span data-testid="rfid-card-blocked-badge" className="ml-2 text-[9px] font-black px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 border border-red-500/20 align-middle">
-                        {t('customer.drivers.cardBlockedBadge')}
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span className="font-bold text-emerald-700">{t('customer.drivers.table.scoreOutOf', { score: d.performanceScore })}</span>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span className={`text-[10px] font-black px-2.5 py-1 rounded border ${
+                <tr key={d.id} data-testid="driver-row" data-driver-name={d.name} className="hover:bg-surface-container/60 transition-colors">
+                  <td className="py-2.5 px-3.5 font-semibold text-on-surface">{d.name}</td>
+                  <td className="py-2.5 px-3.5 font-mono text-on-surface-variant whitespace-nowrap">{d.phone}</td>
+                  <td className="py-2.5 px-3.5 text-on-surface-variant">{d.siteName}</td>
+                  <td className="py-2.5 px-3.5 font-mono font-bold text-primary whitespace-nowrap">{d.assignedVehiclePlate === 'Yok' ? t('customer.drivers.none') : d.assignedVehiclePlate}</td>
+                  {visibleCols.license && <td className="py-2.5 px-3.5 text-on-surface-variant">{d.licenseType}</td>}
+                  {visibleCols.rfid && (
+                    <td className="py-2.5 px-3.5 font-mono text-secondary whitespace-nowrap">
+                      {d.rfidCardId}
+                      {isCardBlocked(d.rfidCardId) && (
+                        <span data-testid="rfid-card-blocked-badge" className="ml-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 border border-red-500/20 align-middle">
+                          {t('customer.drivers.blockedShort')}
+                        </span>
+                      )}
+                    </td>
+                  )}
+                  {visibleCols.score && (
+                    <td className="py-2.5 px-3.5 font-mono text-right font-bold text-emerald-700">{t('customer.drivers.table.scoreOutOf', { score: d.performanceScore })}</td>
+                  )}
+                  <td className="py-2.5 px-3.5">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
                       d.status === 'SAHADA' || d.status === 'AKTİF'
                         ? 'bg-primary-container/10 text-primary border-primary/20'
                         : 'bg-amber-500/10 text-secondary border-amber-500/20'
@@ -198,29 +224,29 @@ export const DriversPage: React.FC = () => {
                       {t(`customer.drivers.statuses.${d.status}`, { defaultValue: d.status })}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
+                  <td className="py-2.5 px-3.5 text-right">
+                    <div className="flex items-center justify-end gap-0.5">
                       <button
                         onClick={() => handleOpenEdit(d)}
                         title={t('customer.drivers.actions.edit')}
-                        className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-highest rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
                       >
-                        <Pencil className="w-4 h-4" />
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
                         data-testid="rfid-card-status-open"
                         onClick={() => setRfidCardDriver(d)}
                         title={t('customer.drivers.actions.rfidStatus')}
-                        className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-surface-container-highest rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
                       >
-                        <Radio className="w-4 h-4" />
+                        <Radio className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setDeletingDriver(d)}
                         title={t('customer.drivers.actions.delete')}
-                        className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-500/20 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-500/10 rounded-md transition-colors cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </td>
@@ -229,7 +255,7 @@ export const DriversPage: React.FC = () => {
 
               {filteredDrivers.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="py-6">
+                  <td colSpan={colSpan} className="py-6">
                     <EmptyState
                       icon="badge"
                       title={drivers.length === 0 ? t('customer.drivers.empty.noDriversTitle') : t('customer.drivers.empty.noMatchesTitle')}

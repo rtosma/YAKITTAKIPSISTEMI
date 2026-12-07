@@ -57,8 +57,18 @@
       "overdue_one": "{{count}} GECİKMİŞ",
       "overdue_other": "{{count}} GECİKMİŞ",
       "upcoming_one": "{{count}} YAKLAŞAN",
-      "upcoming_other": "{{count}} YAKLAŞAN"
-    }
+      "upcoming_other": "{{count}} YAKLAŞAN",
+      "tank_one": "{{count}} Tank",
+      "tank_other": "{{count}} Tank",
+      "driver_one": "{{count}} Şoför",
+      "driver_other": "{{count}} Şoför",
+      "device_one": "{{count}} Cihaz",
+      "device_other": "{{count}} Cihaz",
+      "recordLower_one": "{{count}} kayıt",
+      "recordLower_other": "{{count}} kayıt"
+    },
+    "columns": "Sütunlar",
+    "clear": "Temizle"
   },
   "errors": {
     "unknown": "Bilinmeyen bir hata oluştu.",
@@ -134,7 +144,9 @@
       "siteOperatorRole": "Şantiye Saha Operatörü",
       "managerPanelLabel": "Yönetici Paneli",
       "sitePanelLabel": "Şantiye Paneli",
-      "footerCopyright": "© 2026 SAHA YAKIT — Tüm Hakları Saklıdır."
+      "footerCopyright": "© 2026 SAHA YAKIT — Tüm Hakları Saklıdır.",
+      "managerShort": "Yönetici",
+      "siteShort": "Şantiye"
     },
     "developer": {
       "centerTitle": "GELİŞTİRİCİ MERKEZİ",
@@ -160,6 +172,12 @@
       },
       "latencyAriaLabel": "Simüle Gecikme",
       "footerCopyright": "© 2026 SAHA YAKIT — Süper Admin Kontrol Merkezi"
+    },
+    "groups": {
+      "reports": "Raporlar",
+      "equipment": "Ekipman Yönetimi",
+      "stock": "Stok Yönetimi",
+      "settings": "Genel Ayarlar"
     }
   },
   "auth": {
@@ -443,7 +461,10 @@
       "statusSafeUpper": "GÜVENLİ",
       "capacityLabel": "Kapasite",
       "uploadStrappingAriaLabel": "Daldırma Cetveli Yükle",
-      "editTankAriaLabel": "Tankı Düzenle"
+      "editTankAriaLabel": "Tankı Düzenle",
+      "shortCapacity": "Kap.",
+      "shortTemp": "Sıc.",
+      "shortRefill": "Dolum"
     },
     "tenantDetail": {
       "modules": {
@@ -592,7 +613,9 @@
           "amountLiters": "Alınan Litre"
         },
         "activityLogTitle": "SON AKTİVİTE GÜNLÜĞÜ",
-        "emptyActivity": "Henüz bir aktivite kaydı bulunmuyor."
+        "emptyActivity": "Henüz bir aktivite kaydı bulunmuyor.",
+        "statusShort": "Durum",
+        "amountShort": "Miktar (L)"
       },
       "pumpStatus": {
         "TAMAMLANDI": "TAMAMLANDI",
@@ -611,7 +634,15 @@
         "saving": "Kaydediliyor…",
         "submit": "İkmalı Kaydet"
       },
-      "siteSummaryTitle": "{{site}} ÖZETİ"
+      "siteSummaryTitle": "{{site}} ÖZETİ",
+      "kpis": {
+        "vehiclesShort": "Kayıtlı Araç",
+        "unitVehicle": "Araç",
+        "txShort_one": "{{count}} işlem",
+        "txShort_other": "{{count}} işlem"
+      },
+      "tankReservesShort": "Depo Rezervleri",
+      "recentTransactionsShort": "Son Yakıt Hareketleri"
     },
     "sites": {
       "eyebrow": "SAHA ALTYAPISI",
@@ -709,7 +740,11 @@
           "fuelCapacity": "Depo Hacmi",
           "status": "Durum",
           "actions": "İşlemler"
-        }
+        },
+        "category": "Kategori",
+        "siteShort": "Şantiye",
+        "driverShort": "Şoför",
+        "capacityShort": "Depo (L)"
       },
       "types": {
         "Kamyon": "Kamyon",
@@ -761,7 +796,14 @@
         "title": "Bu Aracı Pasife Almak İstediğinize Emin Misiniz?",
         "confirm": "Pasife Al",
         "description": "<vehicle>{{plate}} ({{brandModel}})</vehicle> artık yakıt alamayacak. Kayıt SİLİNMEZ — geçmiş ikmal/bakım/atama bilgileri korunur ve istendiğinde \"Düzenle\" ile tekrar aktif hale getirilebilir."
-      }
+      },
+      "statusFilter": {
+        "aria": "Durum Filtresi",
+        "all": "Tüm Durumlar",
+        "active": "Aktif Araçlar",
+        "passive": "Pasif / Bakımda"
+      },
+      "blockedShort": "BLOKE"
     },
     "drivers": {
       "eyebrow": "PERSONEL KADROSU",
@@ -785,7 +827,12 @@
           "performanceScore": "Performans Skoru",
           "status": "Durum",
           "actions": "İşlemler"
-        }
+        },
+        "siteShort": "Şantiye",
+        "vehicleShort": "Araç",
+        "licenseShort": "Ehliyet",
+        "rfidShort": "RFID Kart",
+        "scoreShort": "Performans"
       },
       "statuses": {
         "SAHADA": "SAHADA",
@@ -838,7 +885,8 @@
         "confirm": "Sil ve Kaldır",
         "warning": "⚠️ Uyarı: Bu şoför <plate>{{plate}}</plate> plakalı araca tanımlıdır. Silindikten sonra araç şoförsüz kalacaktır.",
         "description": "<name>{{name}}</name> kaydı silinecektir."
-      }
+      },
+      "blockedShort": "BLOKE"
     },
     "tanks": {
       "staleDataBanner": "Canlı bağlantı kesik — aşağıdaki tank seviyeleri ESKİ (doğrulanmamış) olabilir.",
@@ -890,6 +938,20 @@
         "cancel": "İptal",
         "uploading": "Yükleniyor...",
         "upload": "Yükle"
+      },
+      "viewCards": "Kart Görünümü",
+      "viewList": "Liste Görünümü",
+      "searchPlaceholder": "Tank ara...",
+      "emptyFiltered": "Filtreye uygun tank bulunamadı.",
+      "table": {
+        "name": "Tank Adı",
+        "site": "Şantiye",
+        "fuelType": "Yakıt Türü",
+        "current": "Mevcut (L)",
+        "capacity": "Kapasite (L)",
+        "fill": "Doluluk",
+        "temp": "Sıcaklık",
+        "actions": "İşlemler"
       }
     },
     "devices": {
@@ -1024,7 +1086,8 @@
           "OTOMATİK": "OTOMATİK ARŞİV"
         },
         "downloadButton": "PAKETİ İNDİR (.{{format}})"
-      }
+      },
+      "fiscalYearAria": "Mali Yıl"
     },
     "modules": {
       "eyebrow": "FİRMA LİSANSLI PAKETLER",
@@ -1161,7 +1224,8 @@
         "warning": "⚠️ Hacmi kesin olarak bilinen test kabınızın (Örn: 10 Litre) hazır olduğundan emin misiniz?",
         "cancel": "İptal / Vazgeç",
         "confirm": "Evet, Kalibrasyonu Başlat"
-      }
+      },
+      "kFactorShort": "K-Faktörü:"
     },
     "crossSite": {
       "moduleLabel": "Çapraz Şantiye İkmal Yetkisi",
@@ -1543,7 +1607,11 @@
         "toggleDensityTitle": "Satır yüksekliğini değiştir",
         "compactView": "Sıkı Görünüm",
         "comfortableView": "Geniş Görünüm",
-        "clearFilters": "Filtreleri Temizle"
+        "clearFilters": "Filtreleri Temizle",
+        "allStatuses": "Tüm Durumlar",
+        "allTypes": "Tüm Tipler",
+        "searchAria": "Plaka veya Ara",
+        "searchShortPlaceholder": "Plaka veya ara..."
       },
       "table": {
         "colDateTime": "Tarih & Saat",
@@ -1569,7 +1637,13 @@
         "totalRecords_one": "Toplam {{count}} Kayıt",
         "totalRecords_other": "Toplam {{count}} Kayıt",
         "previous": "Önceki",
-        "next": "Sonraki"
+        "next": "Sonraki",
+        "plateShort": "Plaka",
+        "tankShort": "Tank",
+        "flowShort": "Debi",
+        "typeShort": "Tip",
+        "statusShort": "Durum",
+        "amountShort": "Miktar (L)"
       },
       "export": {
         "sheetName": "Yakıt Hareketleri",
@@ -1592,6 +1666,17 @@
           "pumpStatus": "Pompa Durumu",
           "amountLiters": "Alınan Miktar (Litre)"
         }
+      },
+      "density": {
+        "compactShort": "Sıkı",
+        "comfortableShort": "Rahat"
+      },
+      "detail": {
+        "summaryTitle": "İkmal Detayı",
+        "typeLabel": "Tip:",
+        "flowLabel": "Debi:",
+        "tankLabel": "Tank:",
+        "telemetryUnavailableShort": "Geçmişe dönük telemetri örneklemesi saklanmıyor."
       }
     }
   },
