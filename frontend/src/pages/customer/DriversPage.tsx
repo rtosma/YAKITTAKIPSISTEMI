@@ -15,7 +15,7 @@ export const DriversPage: React.FC = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [colsOpen, setColsOpen] = useState(false);
-  const [visibleCols, setVisibleCols] = useState({ license: false, rfid: true, score: false });
+  const [visibleCols, setVisibleCols] = useState({ license: true, rfid: true, score: true });
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
   const [deletingDriver, setDeletingDriver] = useState<Driver | null>(null);

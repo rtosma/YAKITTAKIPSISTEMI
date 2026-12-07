@@ -28,8 +28,6 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
   currentCompany,
   currentUser,
   selectedSiteFilter,
-  vehicleFilter,
-  setVehicleFilter,
   driverFilter,
   setDriverFilter,
   drivers,
@@ -45,7 +43,7 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
 }) => {
   return (
     <div className="bg-surface-container-low border border-outline-variant/15 px-3.5 py-2.5 rounded-xl">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2 items-center">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 items-center">
         <input
           type="date"
           aria-label="Başlangıç Tarihi"
@@ -84,16 +82,6 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
             <span className="truncate">{currentUser?.siteName || selectedSiteFilter}</span>
           </div>
         )}
-
-        <input
-          type="text"
-          aria-label="Araç Plakası"
-          data-testid="filter-vehicle"
-          value={vehicleFilter}
-          onChange={(e) => { setVehicleFilter(e.target.value); setCurrentPage(1); }}
-          placeholder="Plaka..."
-          className={`${filterFieldClass} font-mono`}
-        />
 
         <select
           aria-label="Şoför"
@@ -153,10 +141,10 @@ export const TransactionFiltersBar: React.FC<TransactionFiltersBarProps> = ({
         <div className="relative">
           <input
             type="text"
-            aria-label="Ara"
+            aria-label="Plaka veya Ara"
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-            placeholder="Ara..."
+            placeholder="Plaka veya ara..."
             className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-7 pr-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
           />
           <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
