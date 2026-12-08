@@ -113,12 +113,12 @@ export const DriversPage: React.FC = () => {
     <div className="space-y-3">
 
       {/* Tek Satır Araç Çubuğu (12.7 Kullanıcılar Ekranı düzeni) */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 min-w-0">
-          <h1 className="text-base font-black text-on-surface uppercase tracking-tight">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <h1 className="text-base font-semibold text-on-surface tracking-tight">
             {t('customer.drivers.title')}
           </h1>
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
+          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-slate-100 text-on-surface-variant tabular-nums">
             {t('common.counts.driver', { count: filteredDrivers.length })}
           </span>
         </div>
@@ -130,7 +130,7 @@ export const DriversPage: React.FC = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={t('customer.drivers.searchPlaceholder')}
-              className="w-48 sm:w-56 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+              className="w-48 sm:w-56 bg-white border border-slate-200 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
             />
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
           </div>
@@ -139,13 +139,13 @@ export const DriversPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setColsOpen((v) => !v)}
-              className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Columns3 className="w-3.5 h-3.5" />
               <span>{t('common.columns')}</span>
             </button>
             {colsOpen && (
-              <div className="absolute right-0 mt-1 w-44 bg-surface-container-low border border-outline-variant/20 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
+              <div className="absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
                 {([
                   ['rfid', t('customer.drivers.table.rfidShort')],
                   ['license', t('customer.drivers.table.columns.licenseType')],
@@ -169,7 +169,7 @@ export const DriversPage: React.FC = () => {
             type="button"
             data-testid="driver-add-open"
             onClick={handleOpenAdd}
-            className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            className="bg-primary text-on-primary-container hover:bg-primary-container font-medium px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-xs"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>{t('customer.drivers.addButton')}</span>
@@ -178,53 +178,56 @@ export const DriversPage: React.FC = () => {
       </div>
 
       {/* Table */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl overflow-hidden">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-surface-container-lowest/70 border-b border-outline-variant/15 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <th className="py-2.5 px-3.5">{t('customer.drivers.table.columns.fullName')}</th>
-                <th className="py-2.5 px-3.5">{t('customer.drivers.table.columns.phone')}</th>
-                <th className="py-2.5 px-3.5">{t('customer.drivers.table.siteShort')}</th>
-                <th className="py-2.5 px-3.5">{t('customer.drivers.table.vehicleShort')}</th>
-                {visibleCols.license && <th className="py-2.5 px-3.5">{t('customer.drivers.table.licenseShort')}</th>}
-                {visibleCols.rfid && <th className="py-2.5 px-3.5">{t('customer.drivers.table.rfidShort')}</th>}
-                {visibleCols.score && <th className="py-2.5 px-3.5 text-right">{t('customer.drivers.table.scoreShort')}</th>}
-                <th className="py-2.5 px-3.5">{t('customer.drivers.table.columns.status')}</th>
-                <th className="py-2.5 px-3.5 text-right">{t('customer.drivers.table.columns.actions')}</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-xs font-medium text-on-surface-variant">
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.columns.fullName')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.columns.phone')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.siteShort')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.vehicleShort')}</th>
+                {visibleCols.license && <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.licenseShort')}</th>}
+                {visibleCols.rfid && <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.rfidShort')}</th>}
+                {visibleCols.score && <th className="py-2.5 px-4 font-medium text-right">{t('customer.drivers.table.scoreShort')}</th>}
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.columns.status')}</th>
+                <th className="py-2.5 px-4 font-medium text-right">{t('customer.drivers.table.columns.actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10">
+            <tbody className="divide-y divide-slate-100">
               {filteredDrivers.map(d => (
-                <tr key={d.id} data-testid="driver-row" data-driver-name={d.name} className="hover:bg-surface-container/60 transition-colors">
-                  <td className="py-2.5 px-3.5 font-semibold text-on-surface">{d.name}</td>
-                  <td className="py-2.5 px-3.5 font-mono text-on-surface-variant whitespace-nowrap">{d.phone}</td>
-                  <td className="py-2.5 px-3.5 text-on-surface-variant">{d.siteName}</td>
-                  <td className="py-2.5 px-3.5 font-mono font-bold text-primary whitespace-nowrap">{d.assignedVehiclePlate === 'Yok' ? t('customer.drivers.none') : d.assignedVehiclePlate}</td>
-                  {visibleCols.license && <td className="py-2.5 px-3.5 text-on-surface-variant">{d.licenseType}</td>}
+                <tr key={d.id} data-testid="driver-row" data-driver-name={d.name} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-4 font-medium text-on-surface">{d.name}</td>
+                  <td className="py-3 px-4 font-mono text-on-surface-variant whitespace-nowrap tabular-nums">{d.phone}</td>
+                  <td className="py-3 px-4 text-on-surface-variant">{d.siteName}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-on-surface whitespace-nowrap">{d.assignedVehiclePlate === 'Yok' ? t('customer.drivers.none') : d.assignedVehiclePlate}</td>
+                  {visibleCols.license && <td className="py-3 px-4 text-on-surface-variant">{d.licenseType}</td>}
                   {visibleCols.rfid && (
-                    <td className="py-2.5 px-3.5 font-mono text-secondary whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-on-surface-variant whitespace-nowrap">
                       {d.rfidCardId}
                       {isCardBlocked(d.rfidCardId) && (
-                        <span data-testid="rfid-card-blocked-badge" className="ml-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 border border-red-500/20 align-middle">
+                        <span data-testid="rfid-card-blocked-badge" className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200/70 align-middle">
                           {t('customer.drivers.blockedShort')}
                         </span>
                       )}
                     </td>
                   )}
                   {visibleCols.score && (
-                    <td className="py-2.5 px-3.5 font-mono text-right font-bold text-emerald-700">{t('customer.drivers.table.scoreOutOf', { score: d.performanceScore })}</td>
+                    <td className="py-3 px-4 font-mono text-right font-semibold text-emerald-700 tabular-nums">{t('customer.drivers.table.scoreOutOf', { score: d.performanceScore })}</td>
                   )}
-                  <td className="py-2.5 px-3.5">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                  <td className="py-3 px-4">
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                       d.status === 'SAHADA' || d.status === 'AKTİF'
-                        ? 'bg-primary-container/10 text-primary border-primary/20'
-                        : 'bg-amber-500/10 text-secondary border-amber-500/20'
+                        ? 'text-emerald-700'
+                        : 'text-amber-700'
                     }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${
+                        d.status === 'SAHADA' || d.status === 'AKTİF' ? 'bg-emerald-500' : 'bg-amber-500'
+                      }`} />
                       {t(`customer.drivers.statuses.${d.status}`, { defaultValue: d.status })}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3.5 text-right">
+                  <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-0.5">
                       <button
                         onClick={() => handleOpenEdit(d)}

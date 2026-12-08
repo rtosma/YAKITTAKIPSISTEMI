@@ -205,10 +205,10 @@ export const NotificationsPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Kompakt Üst Çubuk */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-base font-black text-on-surface tracking-tight uppercase">{t('customer.notifications.title')}</h1>
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-base font-semibold text-on-surface tracking-tight">{t('customer.notifications.title')}</h1>
+          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-slate-100 text-on-surface-variant tabular-nums">
             {t('common.counts.openAlarm', { count: openCount })}
           </span>
         </div>
@@ -217,7 +217,7 @@ export const NotificationsPage: React.FC = () => {
             type="button"
             data-testid="enable-sound"
             onClick={handleEnableSound}
-            className="px-3 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-primary rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-primary rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           >
             <Volume2 className="w-3.5 h-3.5" />
             <span>{t('customer.notifications.enableSoundBtn')}</span>

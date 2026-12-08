@@ -34,21 +34,21 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ icon, title, description
   return (
     <div
       data-testid={testId ?? 'empty-state'}
-      className="py-16 px-6 bg-surface-container-low rounded-xl border border-dashed border-outline-variant/40 flex flex-col items-center text-center gap-3"
+      className="py-14 px-6 bg-surface-container-low rounded-xl border border-dashed border-slate-300 flex flex-col items-center text-center gap-3"
     >
-      <div className="w-12 h-12 rounded-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface-variant/60 flex items-center justify-center">
-        {IconComponent ? <IconComponent className="w-6 h-6" aria-hidden="true" /> : icon}
+      <div className="w-11 h-11 rounded-full bg-slate-50 border border-slate-200 text-slate-400 flex items-center justify-center">
+        {IconComponent ? <IconComponent className="w-5 h-5" aria-hidden="true" /> : icon}
       </div>
       <div className="space-y-1">
-        <p className="text-sm font-bold text-on-surface uppercase tracking-wider">{title}</p>
-        {description && <p className="text-xs text-on-surface-variant font-medium">{description}</p>}
+        <p className="text-sm font-semibold text-on-surface">{title}</p>
+        {description && <p className="text-xs text-on-surface-variant">{description}</p>}
       </div>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
           data-testid={`${testId ?? 'empty-state'}-action`}
-          className="mt-2 px-5 py-2.5 bg-primary text-on-primary-container rounded-lg text-xs font-black uppercase tracking-widest hover:brightness-110 transition-all cursor-pointer"
+          className="mt-1 px-4 py-2 bg-primary text-on-primary-container rounded-lg text-xs font-medium hover:bg-primary-container transition-colors cursor-pointer"
         >
           {actionLabel}
         </button>

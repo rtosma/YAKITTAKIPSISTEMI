@@ -129,8 +129,8 @@ export const ArchivePage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Kompakt Üst Çubuk */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-base font-semibold text-on-surface tracking-tight">
           {t('customer.archive.title')}
         </h1>
 
@@ -138,7 +138,7 @@ export const ArchivePage: React.FC = () => {
           aria-label={t('customer.archive.fiscalYearAria')}
           value={selectedYear}
           onChange={(e) => setSelectedYear(e.target.value)}
-          className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs font-mono font-bold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary shrink-0"
+          className="bg-slate-50 border border-slate-200 text-on-surface text-xs font-mono font-medium rounded-lg px-3 py-1.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary shrink-0"
         >
           <option value="2026" className="bg-surface-container-low text-on-surface">{t('customer.archive.fiscalYearOption', { year: 2026 })}</option>
           <option value="2025" className="bg-surface-container-low text-on-surface">{t('customer.archive.fiscalYearOption', { year: 2025 })}</option>
@@ -150,11 +150,11 @@ export const ArchivePage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         {/* CONFIG: Automatic Frequency */}
-        <div className="bg-surface-container-low border border-outline-variant/10 p-6 rounded-xl space-y-4 flex flex-col justify-between">
+        <div className="bg-surface-container-low border border-slate-200/90 p-5 rounded-xl space-y-4 flex flex-col justify-between">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-primary">
-              <Clock className="w-5 h-5 shrink-0" />
-              <h3 className="font-black text-xs uppercase tracking-[0.15em]">{t('customer.archive.autoConfig.title')}</h3>
+              <Clock className="w-4 h-4 shrink-0" />
+              <h3 className="font-semibold text-sm text-on-surface">{t('customer.archive.autoConfig.title')}</h3>
             </div>
             <p className="text-xs text-on-surface-variant leading-relaxed">
               {t('customer.archive.autoConfig.description')}
@@ -163,7 +163,7 @@ export const ArchivePage: React.FC = () => {
 
           <div className="space-y-3 pt-2">
             <div>
-              <label className="text-[10px] font-mono font-black uppercase tracking-wider text-on-surface-variant block mb-1.5">
+              <label className="text-xs font-medium text-on-surface-variant block mb-1.5">
                 {t('customer.archive.autoConfig.periodLabel')}
               </label>
               <select
@@ -172,16 +172,16 @@ export const ArchivePage: React.FC = () => {
                   setAutoArchiveDays(e.target.value);
                   showToast(t('customer.archive.toast.periodUpdated', { count: Number(e.target.value) }));
                 }}
-                className="w-full bg-surface-container-lowest border border-outline-variant/20 text-primary text-xs font-mono font-bold rounded-lg p-3 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                className="w-full bg-white border border-slate-200 text-on-surface text-xs font-medium rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
               >
-                <option value="7" className="bg-surface-container-low text-on-surface">{t('customer.archive.autoConfig.options.weekly')}</option>
-                <option value="15" className="bg-surface-container-low text-on-surface">{t('customer.archive.autoConfig.options.biweekly')}</option>
-                <option value="30" className="bg-surface-container-low text-on-surface">{t('customer.archive.autoConfig.options.monthly')}</option>
-                <option value="90" className="bg-surface-container-low text-on-surface">{t('customer.archive.autoConfig.options.quarterly')}</option>
+                <option value="7" className="bg-white text-on-surface">{t('customer.archive.autoConfig.options.weekly')}</option>
+                <option value="15" className="bg-white text-on-surface">{t('customer.archive.autoConfig.options.biweekly')}</option>
+                <option value="30" className="bg-white text-on-surface">{t('customer.archive.autoConfig.options.monthly')}</option>
+                <option value="90" className="bg-white text-on-surface">{t('customer.archive.autoConfig.options.quarterly')}</option>
               </select>
             </div>
 
-            <div className="bg-surface-container-lowest border border-outline-variant/20 p-3 rounded-lg font-mono text-[11px] text-emerald-700 flex items-center gap-2">
+            <div className="bg-emerald-50/70 border border-emerald-200/70 p-3 rounded-lg text-xs text-emerald-700 flex items-center gap-2">
               <Info className="w-4 h-4 shrink-0" />
               <span>{getNextArchiveText()}</span>
             </div>
@@ -189,14 +189,14 @@ export const ArchivePage: React.FC = () => {
         </div>
 
         {/* ACTION: Manual Archiving On Demand */}
-        <div className="lg:col-span-2 bg-surface-container-low border border-outline-variant/10 p-6 rounded-xl space-y-4 flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-surface-container-low border border-slate-200/90 p-5 rounded-xl space-y-4 flex flex-col justify-between">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-primary">
-                <CloudDownload className="w-5 h-5 shrink-0" />
-                <h3 className="font-black text-xs uppercase tracking-[0.15em]">{t('customer.archive.manualSection.title')}</h3>
+                <CloudDownload className="w-4 h-4 shrink-0" />
+                <h3 className="font-semibold text-sm text-on-surface">{t('customer.archive.manualSection.title')}</h3>
               </div>
-              <span className="bg-primary-container/10 border border-primary/20 text-primary text-[10px] font-mono font-black px-2.5 py-1 rounded uppercase tracking-wider shrink-0">
+              <span className="bg-primary/8 text-primary text-[11px] font-medium px-2.5 py-0.5 rounded-full shrink-0">
                 {t('customer.archive.manualSection.badge')}
               </span>
             </div>
@@ -207,26 +207,26 @@ export const ArchivePage: React.FC = () => {
 
           <div className="space-y-3 pt-2">
             {isArchiving ? (
-              <div className="bg-surface-container-lowest border border-primary/30 p-4 rounded-xl space-y-2.5 animate-pulse">
-                <div className="flex items-center gap-3 text-primary">
-                  <RefreshCw className="w-5 h-5 animate-spin shrink-0" />
-                  <span className="font-mono text-xs font-bold">{archiveProgressText}</span>
+              <div className="bg-slate-50 border border-primary/25 p-4 rounded-xl space-y-2.5">
+                <div className="flex items-center gap-2.5 text-primary">
+                  <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                  <span className="font-mono text-xs font-medium">{archiveProgressText}</span>
                 </div>
-                <div className="w-full bg-surface-container-highest h-2 rounded-full overflow-hidden">
-                  <div className="bg-primary-container h-full w-2/3 animate-pulse"></div>
+                <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                  <div className="bg-primary h-full w-2/3 animate-pulse"></div>
                 </div>
               </div>
             ) : (
               <div className="flex flex-col sm:flex-row items-center gap-3">
                 <button
                   onClick={handleTriggerManualArchive}
-                  className="w-full sm:w-auto px-6 py-3.5 bg-primary-container text-on-primary-container hover:bg-primary font-black text-xs uppercase tracking-widest rounded-lg transition-all active:scale-95 cursor-pointer shadow-lg shadow-primary-container/10 flex items-center justify-center gap-2 shrink-0"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-primary text-on-primary-container hover:bg-primary-container font-medium text-xs rounded-lg transition-colors cursor-pointer shadow-xs flex items-center justify-center gap-2 shrink-0"
                 >
-                  <Archive className="w-4 h-4" />
+                  <Archive className="w-3.5 h-3.5" />
                   <span>{t('customer.archive.manualSection.triggerButton')}</span>
                 </button>
 
-                <p className="text-[11px] font-mono text-on-surface-variant text-center sm:text-left">
+                <p className="text-xs text-on-surface-variant text-center sm:text-left">
                   {t('customer.archive.manualSection.note')}
                 </p>
               </div>
@@ -237,15 +237,15 @@ export const ArchivePage: React.FC = () => {
       </div>
 
       {/* ARCHIVE PACKAGES LIST */}
-      <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-6 space-y-5">
-        <div className="flex items-center justify-between border-b border-outline-variant/10 pb-4">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
-            <Package className="w-5 h-5 text-primary shrink-0" />
-            <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">
+            <Package className="w-4 h-4 text-primary shrink-0" />
+            <h3 className="text-sm font-semibold text-on-surface">
               {t('customer.archive.packages.title', { count: archivesList.length })}
             </h3>
           </div>
-          <span className="text-xs font-mono font-bold text-on-surface-variant">{t('customer.archive.packages.fiscalYearLabel', { year: selectedYear })}</span>
+          <span className="text-xs font-mono text-on-surface-variant tabular-nums">{t('customer.archive.packages.fiscalYearLabel', { year: selectedYear })}</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -255,27 +255,27 @@ export const ArchivePage: React.FC = () => {
             return (
               <div
                 key={arc.id}
-                className="bg-surface-container-lowest border border-outline-variant/20 hover:border-primary/40 rounded-xl p-5 space-y-3 transition-colors flex flex-col justify-between"
+                className="bg-slate-50/60 border border-slate-200/80 hover:border-slate-300 rounded-xl p-4 space-y-3 transition-colors flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-[10px] font-mono font-black px-2 py-0.5 rounded border ${
+                    <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full ${
                       arc.type === 'MANUEL'
-                        ? 'bg-green-500/10 border-green-500/20 text-emerald-700'
-                        : 'bg-primary-container/10 border-primary/20 text-primary'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-primary/8 text-primary'
                     }`}>
                       {t(`customer.archive.packages.typeBadge.${arc.type}`, { defaultValue: arc.type })}
                     </span>
-                    <span className="text-[10px] font-mono text-on-surface-variant">{arc.date}</span>
+                    <span className="text-[11px] font-mono text-on-surface-variant tabular-nums">{arc.date}</span>
                   </div>
 
-                  <h4 className="text-xs font-bold text-on-surface leading-snug line-clamp-2">
+                  <h4 className="text-xs font-semibold text-on-surface leading-snug line-clamp-2">
                     {arcName}
                   </h4>
 
-                  <div className="flex items-center justify-between text-[11px] font-mono text-on-surface-variant pt-1">
+                  <div className="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1 tabular-nums">
                     <span>{arcRecords}</span>
-                    <span className="font-bold text-on-surface">{arc.size}</span>
+                    <span className="font-semibold text-on-surface">{arc.size}</span>
                   </div>
                 </div>
 
@@ -286,9 +286,9 @@ export const ArchivePage: React.FC = () => {
                     'text/csv',
                     t('customer.archive.toast.downloaded', { name: arcName })
                   )}
-                  className="w-full py-2.5 bg-surface-container-low hover:bg-surface-bright text-primary hover:text-on-surface text-xs font-bold font-mono rounded-lg border border-outline-variant/20 transition-colors cursor-pointer flex items-center justify-center gap-2 mt-2"
+                  className="w-full py-2 bg-white hover:bg-slate-50 text-on-surface text-xs font-medium rounded-lg border border-slate-200 transition-colors cursor-pointer flex items-center justify-center gap-1.5 mt-1"
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-3.5 h-3.5 text-primary" />
                   <span>{t('customer.archive.packages.downloadButton', { format: arc.fileFormat.toUpperCase() })}</span>
                 </button>
               </div>

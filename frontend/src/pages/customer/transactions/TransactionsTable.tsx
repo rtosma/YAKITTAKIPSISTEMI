@@ -49,11 +49,11 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
   const colSpan = 6 + (visibleCols.tank ? 1 : 0) + (visibleCols.flowRate ? 1 : 0) + (visibleCols.type ? 1 : 0);
 
   return (
-    <div className={`bg-surface-container-low border border-outline-variant/15 rounded-xl overflow-hidden transition-opacity ${isPlaceholderData ? 'opacity-60' : 'opacity-100'}`}>
+    <div className={`bg-surface-container-low border border-slate-200/90 rounded-xl overflow-hidden transition-opacity ${isPlaceholderData ? 'opacity-60' : 'opacity-100'}`}>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse" data-testid="transactions-table" data-density={isCompactDensity ? 'compact' : 'comfortable'}>
           <thead>
-            <tr className="bg-surface-container-lowest/70 border-b border-outline-variant/15 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+            <tr className="bg-slate-50/80 border-b border-slate-100 text-xs font-medium text-on-surface-variant">
               <SortableHeader column="created_at" label={t('customer.transactions.table.colDateTime')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
               <SortableHeader column="site_name" label={t('customer.transactions.table.colSite')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
               <SortableHeader column="vehicle_plate" label={t('customer.transactions.table.plateShort')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} />
@@ -65,7 +65,7 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
               <SortableHeader column="amount_liters" label={t('customer.transactions.table.amountShort')} sortBy={sortBy} sortDir={sortDir} onSort={handleSortClick} align="right" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant/10 font-mono">
+          <tbody className="divide-y divide-slate-100 font-mono">
             {isLoading && (
               <tr>
                 <td colSpan={colSpan} className="py-4 px-6"><ListSkeleton rows={6} columns={colSpan} testId="transactions-skeleton" /></td>
@@ -79,40 +79,47 @@ export const TransactionsTable: React.FC<TransactionsTableProps> = ({
             )}
 
             {!isLoading && !isError && transactions.map(tx => {
-              const cellPad = isCompactDensity ? 'py-1.5 px-3' : 'py-2.5 px-3';
+              const cellPad = isCompactDensity ? 'py-2 px-3.5' : 'py-3 px-4';
               const isExpanded = expandedRowId === tx.id;
               return (
                 <React.Fragment key={tx.id}>
                   <tr
                     data-testid="transaction-row"
                     onClick={() => handleToggleRowDetail(tx.id)}
-                    className={`hover:bg-surface-container/60 transition-colors cursor-pointer ${isExpanded ? 'bg-surface-container-high/50' : ''}`}
+                    className={`hover:bg-slate-50/70 transition-colors cursor-pointer ${isExpanded ? 'bg-slate-50' : ''}`}
                   >
-                    <td className={`${cellPad} text-on-surface-variant whitespace-nowrap`}>{tx.timestamp}</td>
-                    <td className={`${cellPad} font-sans font-semibold text-on-surface`}>{tx.siteName}</td>
-                    <td className={`${cellPad} font-bold text-primary`}>{tx.vehiclePlate}</td>
-                    <td className={`${cellPad} font-sans text-on-surface`}>{tx.driverName}</td>
+                    <td className={`${cellPad} text-on-surface-variant whitespace-nowrap tabular-nums`}>{tx.timestamp}</td>
+                    <td className={`${cellPad} font-sans font-medium text-on-surface`}>{tx.siteName}</td>
+                    <td className={`${cellPad} font-semibold text-on-surface`}>{tx.vehiclePlate}</td>
+                    <td className={`${cellPad} font-sans text-on-surface-variant`}>{tx.driverName}</td>
                     {visibleCols.tank && <td className={`${cellPad} font-sans text-on-surface-variant`}>{tx.tankName}</td>}
-                    {visibleCols.flowRate && <td className={`${cellPad} text-emerald-700 whitespace-nowrap`}>{t('customer.transactions.table.flowRateValue', { rate: tx.flowRateLpm })}</td>}
+                    {visibleCols.flowRate && <td className={`${cellPad} text-emerald-700 whitespace-nowrap tabular-nums`}>{t('customer.transactions.table.flowRateValue', { rate: tx.flowRateLpm })}</td>}
                     {visibleCols.type && (
                       <td className={cellPad}>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-outline-variant/20">
+                        <span className="text-[11px] font-sans font-medium px-2 py-0.5 rounded-full bg-slate-100 text-on-surface-variant">
                           {tx.type}
                         </span>
                       </td>
                     )}
                     <td className={cellPad}>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                      <span className={`inline-flex items-center gap-1.5 font-sans text-xs font-medium ${
                         tx.pumpStatus === 'TAMAMLANDI'
-                          ? 'bg-primary-container/10 text-primary border-primary-container/30'
+                          ? 'text-emerald-700'
                           : tx.pumpStatus === 'ANOMALİ'
-                          ? 'bg-red-500/10 text-red-600 border-red-500/20'
-                          : 'bg-amber-500/10 text-amber-700 border-amber-500/20'
+                          ? 'text-red-600'
+                          : 'text-amber-700'
                       }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          tx.pumpStatus === 'TAMAMLANDI'
+                            ? 'bg-emerald-500'
+                            : tx.pumpStatus === 'ANOMALİ'
+                            ? 'bg-red-500'
+                            : 'bg-amber-500'
+                        }`} />
                         {tx.pumpStatus}
                       </span>
                     </td>
-                    <td className={`${cellPad} text-right font-bold text-secondary whitespace-nowrap`}>
+                    <td className={`${cellPad} text-right font-semibold text-on-surface whitespace-nowrap tabular-nums`}>
                       {formatLiters(tx.amountLiters)}
                     </td>
                   </tr>

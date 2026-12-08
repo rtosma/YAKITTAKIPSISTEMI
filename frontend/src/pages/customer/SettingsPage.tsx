@@ -85,15 +85,15 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-4 max-w-4xl">
 
       {/* Kompakt Üst Çubuk */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-base font-semibold text-on-surface tracking-tight">
           {t('customer.settings.title')}
         </h1>
 
-        <div className="flex items-center gap-2 bg-surface-container border border-outline-variant/15 px-3 py-1.5 rounded-lg text-xs font-mono shrink-0">
-          <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+        <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg text-xs font-mono shrink-0">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
           <span className="text-on-surface-variant">{t('customer.settings.kFactorShort')}</span>
-          <span className="font-bold text-emerald-700">
+          <span className="font-semibold text-emerald-700 tabular-nums">
             {t('customer.settings.eepromBadgeValue', {
               kFactor: formatNumber(kFactor, { digits: 2 }),
               multiplier: calibrationMultiplier
@@ -104,15 +104,15 @@ export const SettingsPage: React.FC = () => {
 
       {/* Main Calibration Wizard Box (ONLY VISIBLE IN MANAGER MODE) */}
       {isManagerMode ? (
-        <div className="bg-surface-container-low border border-primary-container/30 rounded-xl p-6 space-y-6 shadow-xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 bg-primary-container/10 text-primary-container text-[10px] font-mono font-black px-3 py-1.5 rounded-bl-xl border-l border-b border-primary-container/30 flex items-center gap-1.5">
+        <div className="bg-surface-container-low border border-slate-200/90 rounded-xl p-6 space-y-6 relative overflow-hidden">
+          <div className="absolute top-0 right-0 bg-primary/8 text-primary text-[11px] font-medium px-3 py-1.5 rounded-bl-xl border-l border-b border-slate-200 flex items-center gap-1.5">
             <Zap className="w-3.5 h-3.5" />
             <span>{t('customer.settings.wizard.interruptBadge')}</span>
           </div>
 
-          <div className="border-b border-outline-variant/10 pb-4 pt-2 sm:pt-0">
-            <h2 className="text-sm font-black text-primary uppercase font-mono flex items-center gap-2 tracking-wide">
-              <Wrench className="w-4 h-4 text-primary-container shrink-0" />
+          <div className="border-b border-slate-100 pb-4 pt-2 sm:pt-0">
+            <h2 className="text-sm font-semibold text-on-surface flex items-center gap-2">
+              <Wrench className="w-4 h-4 text-primary shrink-0" />
               <span>{t('customer.settings.wizard.title')}</span>
             </h2>
             <p className="text-xs text-on-surface-variant mt-1.5">
@@ -163,9 +163,9 @@ export const SettingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowConfirmModal(true)}
-                className="px-8 py-3 bg-primary-container text-on-primary-container hover:bg-primary font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg shadow-primary-container/10 inline-flex items-center gap-2"
+                className="px-5 py-2.5 bg-primary text-on-primary-container hover:bg-primary-container font-medium rounded-lg text-xs transition-colors cursor-pointer shadow-xs inline-flex items-center gap-2"
               >
-                <Power className="w-4 h-4" />
+                <Power className="w-3.5 h-3.5" />
                 <span>{t('customer.settings.wizard.step1.startButton')}</span>
               </button>
             </div>
@@ -173,53 +173,53 @@ export const SettingsPage: React.FC = () => {
 
           {/* STEP 2: FLOWING / ACCUMULATING PULSES */}
           {calibState === 'FLOWING' && (
-            <div className="bg-surface-container-lowest border border-green-500/30 rounded-xl p-6 space-y-5 text-center">
-              <div className="flex flex-wrap justify-between items-center gap-2 bg-surface-container-low px-4 py-2.5 rounded-lg border border-outline-variant/20">
-                <span className="text-xs font-mono text-emerald-700 flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-green-400 animate-ping"></span>
+            <div className="bg-slate-50/70 border border-emerald-200 rounded-xl p-6 space-y-5 text-center">
+              <div className="flex flex-wrap justify-between items-center gap-2 bg-white px-4 py-2.5 rounded-lg border border-slate-200">
+                <span className="text-xs font-medium text-emerald-700 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                   <span>{t('customer.settings.wizard.step2.flowActiveBanner')}</span>
                 </span>
-                <span className="text-[11px] font-mono text-on-surface-variant">{t('customer.settings.wizard.step2.missedPulses')}</span>
+                <span className="text-xs font-mono text-on-surface-variant">{t('customer.settings.wizard.step2.missedPulses')}</span>
               </div>
 
               <div className="space-y-2 py-4">
-                <span className="text-xs font-mono text-on-surface-variant uppercase block">{t('customer.settings.wizard.step2.accumulatedLabel')}</span>
-                <div className="text-5xl font-black font-mono text-emerald-700 tracking-wider bg-surface border border-green-500/30 py-4 px-6 rounded-xl inline-block min-w-[240px] shadow-inner">
-                  {pulsSayaci} <span className="text-base text-on-surface-variant">{t('customer.settings.wizard.step2.pulseUnitLower')}</span>
+                <span className="text-xs font-medium text-on-surface-variant block">{t('customer.settings.wizard.step2.accumulatedLabel')}</span>
+                <div className="text-4xl font-semibold font-mono text-emerald-700 tracking-tight bg-white border border-emerald-200 py-4 px-6 rounded-xl inline-block min-w-[240px] tabular-nums">
+                  {pulsSayaci} <span className="text-sm font-normal text-on-surface-variant">{t('customer.settings.wizard.step2.pulseUnitLower')}</span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setPulsSayaci(prev => prev + 100)}
-                  className="px-4 py-2 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-mono text-xs rounded-lg transition-colors cursor-pointer"
+                  className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface font-medium text-xs rounded-lg transition-colors cursor-pointer"
                 >
                   {t('customer.settings.wizard.step2.addPulsesTestButton')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsFlowSimulating(!isFlowSimulating)}
-                  className={`px-4 py-2 font-mono text-xs rounded-lg border transition-colors cursor-pointer ${
+                  className={`px-3.5 py-2 font-medium text-xs rounded-lg border transition-colors cursor-pointer ${
                     isFlowSimulating
-                      ? 'bg-red-500/10 border-red-500/30 text-red-600 hover:bg-red-500/20'
-                      : 'bg-green-500/10 border-green-500/30 text-emerald-700 hover:bg-green-500/20'
+                      ? 'bg-red-50 border-red-200 text-red-600 hover:bg-red-100/70'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100/70'
                   }`}
                 >
                   {isFlowSimulating ? t('customer.settings.wizard.step2.pauseFlowButton') : t('customer.settings.wizard.step2.resumeFlowButton')}
                 </button>
               </div>
 
-              <p className="text-xs text-on-surface-variant/80 max-w-md mx-auto">
+              <p className="text-xs text-on-surface-variant max-w-md mx-auto">
                 {t('customer.settings.wizard.step2.hint')}
               </p>
 
               <button
                 type="button"
                 onClick={handleStopFlow}
-                className="px-8 py-3 bg-red-600 hover:bg-red-700 text-white font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg inline-flex items-center gap-2"
+                className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg text-xs transition-colors cursor-pointer shadow-xs inline-flex items-center gap-2"
               >
-                <Square className="w-4 h-4" />
+                <Square className="w-3.5 h-3.5" />
                 <span>{t('customer.settings.wizard.step2.stopButton')}</span>
               </button>
             </div>
@@ -227,22 +227,22 @@ export const SettingsPage: React.FC = () => {
 
           {/* STEP 3: INPUT ACTUAL VOLUME & CALCULATE */}
           {calibState === 'INPUT_VOLUME' && (
-            <div className="bg-surface-container-lowest border border-primary/30 rounded-xl p-6 space-y-6">
+            <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-5 space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                 {/* Left Column: Input Question */}
                 <div className="space-y-4">
-                  <h3 className="text-xs font-mono font-black text-primary uppercase tracking-wider border-b border-outline-variant/10 pb-2">
+                  <h3 className="text-sm font-semibold text-on-surface border-b border-slate-200/80 pb-2">
                     {t('customer.settings.wizard.step3.inputTitle')}
                   </h3>
 
-                  <div className="bg-surface-container-low border border-outline-variant/20 p-3 rounded-lg flex justify-between items-center font-mono">
-                    <span className="text-xs text-on-surface-variant">{t('customer.settings.wizard.step3.measuredPulsesLabel')}</span>
-                    <span className="text-base text-emerald-700 font-bold">{t('customer.settings.wizard.step3.pulsesValue', { pulses: pulsSayaci })}</span>
+                  <div className="bg-white border border-slate-200 p-3 rounded-lg flex justify-between items-center font-mono">
+                    <span className="text-xs font-sans text-on-surface-variant">{t('customer.settings.wizard.step3.measuredPulsesLabel')}</span>
+                    <span className="text-sm text-emerald-700 font-semibold tabular-nums">{t('customer.settings.wizard.step3.pulsesValue', { pulses: pulsSayaci })}</span>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-xs font-mono font-bold text-on-surface block">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-on-surface block">
                       {t('customer.settings.wizard.step3.actualVolumeLabel')}
                     </label>
                     <div className="relative">
@@ -252,49 +252,49 @@ export const SettingsPage: React.FC = () => {
                         min="0.1"
                         value={actualVolumeLiters}
                         onChange={(e) => setActualVolumeLiters(Number(e.target.value))}
-                        className="w-full bg-surface border border-primary/40 text-primary font-mono text-lg font-bold rounded-lg p-3 pr-16 outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                        className="w-full bg-white border border-slate-200 text-on-surface font-mono text-base font-semibold rounded-lg px-3 py-2.5 pr-16 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors tabular-nums"
                       />
-                      <span className="absolute right-3 top-4 text-xs font-mono text-on-surface-variant">{t('customer.settings.wizard.step3.literUnit')}</span>
+                      <span className="absolute right-3 top-3 text-xs font-mono text-on-surface-variant">{t('customer.settings.wizard.step3.literUnit')}</span>
                     </div>
-                    <p className="text-[11px] text-on-surface-variant/70 font-mono">
+                    <p className="text-xs text-on-surface-variant">
                       {t('customer.settings.wizard.step3.actualVolumeHint')}
                     </p>
                   </div>
                 </div>
 
                 {/* Right Column: Calculated Results */}
-                <div className="bg-surface-container-low border border-outline-variant/20 rounded-xl p-4 space-y-3">
-                  <h3 className="text-xs font-mono font-black text-emerald-700 uppercase tracking-wider border-b border-outline-variant/10 pb-2">
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                  <h3 className="text-sm font-semibold text-on-surface border-b border-slate-100 pb-2">
                     {t('customer.settings.wizard.step3.calculatedTitle')}
                   </h3>
 
-                  <div className="space-y-2 font-mono text-xs">
+                  <div className="space-y-2 text-xs">
                     <div className="flex justify-between">
                       <span className="text-on-surface-variant">{t('customer.settings.wizard.step3.formulaLabel')}</span>
-                      <span className="text-on-surface">{t('customer.settings.wizard.step3.formulaValue')}</span>
+                      <span className="font-mono text-on-surface">{t('customer.settings.wizard.step3.formulaValue')}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-on-surface-variant">{t('customer.settings.wizard.step3.currentKFactorLabel')}</span>
-                      <span className="text-on-surface-variant">{t('customer.settings.wizard.pulsePerLiter', { value: formatNumber(kFactor, { digits: 2 }) })}</span>
+                      <span className="font-mono text-on-surface-variant tabular-nums">{t('customer.settings.wizard.pulsePerLiter', { value: formatNumber(kFactor, { digits: 2 }) })}</span>
                     </div>
-                    <div className="pt-2 border-t border-outline-variant/20 flex justify-between items-center">
-                      <span className="text-primary font-bold">{t('customer.settings.wizard.step3.newKFactorLabel')}</span>
-                      <span className="text-base text-emerald-700 font-black bg-green-500/10 px-2 py-0.5 rounded border border-green-500/20">
+                    <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
+                      <span className="text-on-surface font-medium">{t('customer.settings.wizard.step3.newKFactorLabel')}</span>
+                      <span className="text-sm font-mono text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md tabular-nums">
                         {t('customer.settings.wizard.pulsePerLiter', { value: calculatedNewKFactor })}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center text-[11px]">
+                    <div className="flex justify-between items-center text-xs">
                       <span className="text-on-surface-variant">{t('customer.settings.wizard.step3.calculatedMultiplierLabel')}</span>
-                      <span className="text-primary">{t('customer.settings.wizard.multiplierValue', { value: calculatedNewMultiplier })}</span>
+                      <span className="font-mono text-primary font-medium tabular-nums">{t('customer.settings.wizard.multiplierValue', { value: calculatedNewMultiplier })}</span>
                     </div>
                   </div>
 
                   <button
                     type="button"
                     onClick={handleSaveToEEPROM}
-                    className="w-full py-3 bg-primary-container text-on-primary-container hover:bg-primary font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg shadow-primary-container/10 mt-2 flex items-center justify-center gap-2"
+                    className="w-full py-2.5 bg-primary text-on-primary-container hover:bg-primary-container font-medium rounded-lg text-xs transition-colors cursor-pointer shadow-xs mt-2 flex items-center justify-center gap-2"
                   >
-                    <Cpu className="w-4 h-4" />
+                    <Cpu className="w-3.5 h-3.5" />
                     <span>{t('customer.settings.wizard.step3.saveEepromButton')}</span>
                   </button>
                 </div>
@@ -305,13 +305,13 @@ export const SettingsPage: React.FC = () => {
 
           {/* STEP 4: EEPROM SAVED CONFIRMATION */}
           {calibState === 'SAVED' && (
-            <div className="bg-surface-container-lowest border border-green-500/30 rounded-xl p-6 space-y-4 text-center">
-              <div className="w-12 h-12 bg-green-500/10 border border-green-500/30 text-emerald-700 rounded-xl flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-6 h-6" />
+            <div className="bg-slate-50/70 border border-emerald-200 rounded-xl p-6 space-y-4 text-center">
+              <div className="w-11 h-11 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-5 h-5" />
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-base font-black text-emerald-700 uppercase font-mono">
+                <h3 className="text-sm font-semibold text-emerald-700">
                   {t('customer.settings.wizard.step4.title')}
                 </h3>
                 <p className="text-xs text-on-surface-variant max-w-lg mx-auto">
@@ -323,21 +323,21 @@ export const SettingsPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="bg-surface-container-low border border-outline-variant/20 rounded-xl p-4 max-w-md mx-auto grid grid-cols-2 gap-4 font-mono text-xs">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 max-w-md mx-auto grid grid-cols-2 gap-4 text-xs">
                 <div>
-                  <span className="text-[10px] font-black tracking-wider text-on-surface-variant block uppercase">{t('customer.settings.wizard.step4.newKFactorLabel')}</span>
-                  <span className="text-sm font-bold text-emerald-700">{t('customer.settings.wizard.pulsePerLiter', { value: kFactor })}</span>
+                  <span className="text-[11px] font-medium text-on-surface-variant block">{t('customer.settings.wizard.step4.newKFactorLabel')}</span>
+                  <span className="text-sm font-mono font-semibold text-emerald-700 tabular-nums">{t('customer.settings.wizard.pulsePerLiter', { value: kFactor })}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] font-black tracking-wider text-on-surface-variant block uppercase">{t('customer.settings.wizard.step4.multiplierLabel')}</span>
-                  <span className="text-sm font-bold text-primary">{t('customer.settings.wizard.multiplierValue', { value: calibrationMultiplier })}</span>
+                  <span className="text-[11px] font-medium text-on-surface-variant block">{t('customer.settings.wizard.step4.multiplierLabel')}</span>
+                  <span className="text-sm font-mono font-semibold text-primary tabular-nums">{t('customer.settings.wizard.multiplierValue', { value: calibrationMultiplier })}</span>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setCalibState('IDLE')}
-                className="px-6 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-mono text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
+                className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface text-xs font-medium rounded-lg transition-colors cursor-pointer"
               >
                 {t('customer.settings.wizard.step4.restartButton')}
               </button>
@@ -346,12 +346,12 @@ export const SettingsPage: React.FC = () => {
 
         </div>
       ) : (
-        <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-6 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-green-500/10 border border-green-500/20 text-emerald-700 flex items-center justify-center shrink-0">
-            <Lock className="w-5 h-5" />
+        <div className="bg-surface-container-low border border-slate-200/90 rounded-xl p-5 flex items-center gap-3.5">
+          <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+            <Lock className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-xs font-black text-on-surface font-mono uppercase tracking-wider">
+            <h3 className="text-sm font-semibold text-on-surface">
               {t('customer.settings.fieldModeLocked.title')}
             </h3>
             <p className="text-xs text-on-surface-variant mt-0.5">
@@ -365,19 +365,19 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* Manual Fine-Tuning & Notification Channels */}
-      <form onSubmit={handleManualSave} className="bg-surface-container-low border border-outline-variant/10 rounded-xl p-6 space-y-6">
+      <form onSubmit={handleManualSave} className="bg-surface-container-low border border-slate-200/90 rounded-xl p-5 space-y-5">
 
         {/* Manuel Çarpan Ayarı (Sadece Yönetici Modunda Görünür) */}
         {isManagerMode && (
           <div className="space-y-4">
-            <h3 className="text-xs font-black text-primary uppercase font-mono tracking-[0.15em] border-b border-outline-variant/10 pb-2.5 flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-primary-container" />
+            <h3 className="text-sm font-semibold text-on-surface border-b border-slate-100 pb-2.5 flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-primary" />
               <span>{t('customer.settings.manualSection.title')}</span>
             </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2.5">
-                <label className="text-xs font-mono font-bold text-on-surface-variant block">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-on-surface-variant block">
                   {t('customer.settings.manualSection.multiplierLabel')}
                 </label>
                 <input
@@ -387,54 +387,54 @@ export const SettingsPage: React.FC = () => {
                   max="10.0000"
                   value={manualMultiplier}
                   onChange={(e) => setManualMultiplier(Number(e.target.value))}
-                  className="w-full bg-surface-container-lowest border border-outline-variant/20 text-primary font-mono text-base font-bold rounded-lg p-3 outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                  className="w-full bg-white border border-slate-200 text-on-surface font-mono text-sm font-semibold rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors tabular-nums"
                 />
               </div>
-              <div className="text-xs text-on-surface-variant/80 font-mono space-y-1 bg-surface-container-lowest p-4 rounded-lg border border-outline-variant/20">
-                <span className="text-primary font-bold block">{t('customer.settings.manualSection.tipHeading')}</span>
-                <p>{t('customer.settings.manualSection.tipText')}</p>
+              <div className="text-xs text-on-surface-variant space-y-1 bg-slate-50/70 p-3.5 rounded-lg border border-slate-200/80">
+                <span className="text-on-surface font-semibold block">{t('customer.settings.manualSection.tipHeading')}</span>
+                <p className="leading-relaxed">{t('customer.settings.manualSection.tipText')}</p>
               </div>
             </div>
           </div>
         )}
 
         {/* Otomatik Alarm Kanalları */}
-        <div className="space-y-4 pt-4 border-t border-outline-variant/10">
-          <h3 className="text-xs font-black text-primary uppercase font-mono tracking-[0.15em] border-b border-outline-variant/10 pb-2.5">
+        <div className="space-y-3 pt-4 border-t border-slate-100">
+          <h3 className="text-sm font-semibold text-on-surface border-b border-slate-100 pb-2.5">
             {t('customer.settings.alertsSection.title')}
           </h3>
 
-          <div className="space-y-3">
-            <label className="flex items-center gap-3 cursor-pointer">
+          <div className="space-y-2.5">
+            <label className="flex items-center gap-2.5 cursor-pointer">
               <input
                 type="checkbox"
                 checked={smsAlerts}
                 onChange={(e) => setSmsAlerts(e.target.checked)}
-                className="w-4 h-4 accent-primary-container"
+                className="w-4 h-4 accent-primary rounded"
               />
-              <span className="text-xs font-mono text-on-surface">
+              <span className="text-xs text-on-surface">
                 {t('customer.settings.alertsSection.smsLabel')}
               </span>
             </label>
 
-            <label className="flex items-center gap-3 cursor-pointer">
+            <label className="flex items-center gap-2.5 cursor-pointer">
               <input
                 type="checkbox"
                 checked={emailAlerts}
                 onChange={(e) => setEmailAlerts(e.target.checked)}
-                className="w-4 h-4 accent-primary-container"
+                className="w-4 h-4 accent-primary rounded"
               />
-              <span className="text-xs font-mono text-on-surface">
+              <span className="text-xs text-on-surface">
                 {t('customer.settings.alertsSection.emailLabel')}
               </span>
             </label>
           </div>
         </div>
 
-        <div className="pt-4 border-t border-outline-variant/10 flex justify-end">
+        <div className="pt-4 border-t border-slate-100 flex justify-end">
           <button
             type="submit"
-            className="px-6 py-3 bg-primary-container text-on-primary-container hover:bg-primary font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg shadow-primary-container/10"
+            className="px-4 py-2 bg-primary text-on-primary-container hover:bg-primary-container font-medium rounded-lg text-xs transition-colors cursor-pointer shadow-xs"
           >
             {t('customer.settings.manualSection.saveButton')}
           </button>
@@ -444,41 +444,41 @@ export const SettingsPage: React.FC = () => {
 
       {/* Confirmation Warning Modal */}
       {showConfirmModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface-container-low border border-primary-container/40 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl">
 
-            <div className="flex items-center gap-3 text-primary-container">
-              <div className="w-10 h-10 rounded-xl bg-primary-container/10 border border-primary-container/30 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-black text-sm text-on-surface uppercase font-mono tracking-wide">
+                <h3 className="font-semibold text-sm text-on-surface">
                   {t('customer.settings.confirmModal.title')}
                 </h3>
-                <span className="text-[10px] text-primary font-mono">{t('customer.settings.confirmModal.subtitle')}</span>
+                <span className="text-xs text-on-surface-variant">{t('customer.settings.confirmModal.subtitle')}</span>
               </div>
             </div>
 
-            <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-4 space-y-3 text-xs text-on-surface-variant font-mono">
+            <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3.5 space-y-2.5 text-xs text-on-surface-variant">
               <p className="leading-relaxed">
                 <Trans
                   i18nKey="customer.settings.confirmModal.description"
                   components={{
                     strong: <strong className="text-emerald-700" />,
-                    highlight: <span className="text-primary" />
+                    highlight: <span className="text-primary font-medium" />
                   }}
                 />
               </p>
-              <div className="p-2.5 bg-primary-container/10 border border-primary-container/30 rounded-lg text-[11px] text-primary font-bold">
+              <div className="p-2.5 bg-amber-50/70 border border-amber-200/70 rounded-lg text-xs text-amber-800 font-medium">
                 {t('customer.settings.confirmModal.warning')}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-1">
+            <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setShowConfirmModal(false)}
-                className="px-4 py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-mono text-xs rounded-lg transition-colors cursor-pointer font-bold uppercase tracking-wider"
+                className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface text-xs rounded-lg transition-colors cursor-pointer font-medium"
               >
                 {t('customer.settings.confirmModal.cancel')}
               </button>
@@ -488,9 +488,9 @@ export const SettingsPage: React.FC = () => {
                   setShowConfirmModal(false);
                   handleStartCalibration();
                 }}
-                className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary font-black rounded-lg text-xs uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-lg shadow-primary-container/10 flex items-center gap-1.5"
+                className="px-4 py-2 bg-primary text-on-primary-container hover:bg-primary-container font-medium rounded-lg text-xs transition-colors cursor-pointer shadow-xs flex items-center gap-1.5"
               >
-                <CheckCircle2 className="w-4 h-4" />
+                <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{t('customer.settings.confirmModal.confirm')}</span>
               </button>
             </div>

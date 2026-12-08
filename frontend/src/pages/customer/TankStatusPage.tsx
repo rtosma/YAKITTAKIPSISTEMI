@@ -182,13 +182,13 @@ export const TankStatusPage: React.FC = () => {
         </div>
       )}
 
-      {/* Kompakt Üst Araç Çubuğu (12.8 & 12.4 düzeni) */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      {/* Kompakt Üst Araç Çubuğu */}
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
-          <h1 className="text-base font-black text-on-surface uppercase tracking-tight">
+          <h1 className="text-base font-semibold text-on-surface tracking-tight">
             {t('layout.nav.tanks')}
           </h1>
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
+          <span className="text-xs font-mono font-medium px-2.5 py-1 rounded-lg bg-slate-50 text-on-surface-variant border border-slate-200 tabular-nums">
             {t('common.counts.tank', { count: filteredTanks.length })} · {formatLiters(totalCurrent, 0)} / {formatLiters(totalCapacity, 0)} ({t('components.tankGauge.percentValue', { value: totalPct })})
           </span>
         </div>
@@ -200,20 +200,20 @@ export const TankStatusPage: React.FC = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={t('customer.tanks.searchPlaceholder')}
-              className="w-40 sm:w-48 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+              className="w-40 sm:w-48 bg-slate-50 border border-slate-200 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary"
             />
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
           </div>
 
           {/* Kart / Liste Görünüm Geçişi */}
-          <div className="flex items-center bg-surface-container-lowest border border-outline-variant/20 rounded-lg p-0.5">
+          <div className="flex items-center bg-slate-100 border border-slate-200/80 rounded-lg p-0.5">
             <button
               type="button"
               onClick={() => setViewMode('cards')}
               title={t('customer.tanks.viewCards')}
               aria-label={t('customer.tanks.viewCards')}
               className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                viewMode === 'cards' ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:text-on-surface'
+                viewMode === 'cards' ? 'bg-white text-primary shadow-xs' : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -224,7 +224,7 @@ export const TankStatusPage: React.FC = () => {
               title={t('customer.tanks.viewList')}
               aria-label={t('customer.tanks.viewList')}
               className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                viewMode === 'list' ? 'bg-primary-container text-on-primary-container' : 'text-on-surface-variant hover:text-on-surface'
+                viewMode === 'list' ? 'bg-white text-primary shadow-xs' : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -235,7 +235,7 @@ export const TankStatusPage: React.FC = () => {
             type="button"
             onClick={triggerTankRefresh}
             title={t('customer.tanks.refreshButton')}
-            className="px-3 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t('common.refresh')}</span>
@@ -244,7 +244,7 @@ export const TankStatusPage: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenAddModal}
-            className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="bg-primary text-on-primary-container hover:bg-primary-container font-medium px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t('customer.tanks.addModal.title')}</span>
@@ -279,22 +279,22 @@ export const TankStatusPage: React.FC = () => {
           ))}
         </div>
       ) : (
-        <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl overflow-hidden">
+        <div className="bg-surface-container-low border border-slate-200/90 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-surface-container-lowest/70 border-b border-outline-variant/15 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                  <th className="py-2.5 px-4">{t('customer.tanks.table.name')}</th>
-                  <th className="py-2.5 px-4">{t('customer.tanks.table.site')}</th>
-                  <th className="py-2.5 px-4">{t('customer.tanks.table.fuelType')}</th>
-                  <th className="py-2.5 px-4 text-right">{t('customer.tanks.table.current')}</th>
-                  <th className="py-2.5 px-4 text-right">{t('customer.tanks.table.capacity')}</th>
-                  <th className="py-2.5 px-4 w-44">{t('customer.tanks.table.fill')}</th>
-                  <th className="py-2.5 px-4 text-right">{t('customer.tanks.table.temp')}</th>
-                  <th className="py-2.5 px-4 text-right">{t('customer.tanks.table.actions')}</th>
+                <tr className="bg-slate-50/80 border-b border-slate-100 text-xs font-medium text-on-surface-variant">
+                  <th className="py-2.5 px-4 font-medium">{t('customer.tanks.table.name')}</th>
+                  <th className="py-2.5 px-4 font-medium">{t('customer.tanks.table.site')}</th>
+                  <th className="py-2.5 px-4 font-medium">{t('customer.tanks.table.fuelType')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('customer.tanks.table.current')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('customer.tanks.table.capacity')}</th>
+                  <th className="py-2.5 px-4 font-medium w-44">{t('customer.tanks.table.fill')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('customer.tanks.table.temp')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('customer.tanks.table.actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/10 font-mono">
+              <tbody className="divide-y divide-slate-100 font-mono">
                 {filteredTanks.map((tank) => {
                   const pct = tank.capacityLiters > 0
                     ? Math.min(100, Math.max(0, Math.round((tank.currentLevelLiters / tank.capacityLiters) * 100)))
@@ -306,35 +306,35 @@ export const TankStatusPage: React.FC = () => {
                       key={tank.id}
                       data-testid="tank-card"
                       data-tank-name={tank.name}
-                      className="hover:bg-surface-container/60 transition-colors"
+                      className="hover:bg-slate-50/70 transition-colors"
                     >
-                      <td className="py-2.5 px-4 font-sans font-bold text-on-surface">{tank.name}</td>
-                      <td className="py-2.5 px-4 font-sans text-on-surface-variant">{tank.siteName}</td>
-                      <td className="py-2.5 px-4 font-sans text-on-surface-variant">{tank.fuelType}</td>
-                      <td className="py-2.5 px-4 text-right font-bold text-on-surface">{formatNumber(tank.currentLevelLiters, { digits: 0 })}</td>
-                      <td className="py-2.5 px-4 text-right text-on-surface-variant">{formatNumber(tank.capacityLiters, { digits: 0 })}</td>
-                      <td className="py-2.5 px-4">
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 h-5 bg-surface-container-lowest border border-outline-variant/20 rounded-full overflow-hidden relative">
+                      <td className="py-3 px-4 font-sans font-semibold text-on-surface">{tank.name}</td>
+                      <td className="py-3 px-4 font-sans text-on-surface-variant">{tank.siteName}</td>
+                      <td className="py-3 px-4 font-sans text-on-surface-variant">{tank.fuelType}</td>
+                      <td className="py-3 px-4 text-right font-semibold text-on-surface tabular-nums">{formatNumber(tank.currentLevelLiters, { digits: 0 })}</td>
+                      <td className="py-3 px-4 text-right text-on-surface-variant tabular-nums">{formatNumber(tank.capacityLiters, { digits: 0 })}</td>
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full ${isCritical ? 'bg-red-500' : isWarning ? 'bg-amber-500' : 'bg-primary-container'}`}
+                              className={`h-full rounded-full ${isCritical ? 'bg-red-500' : isWarning ? 'bg-amber-500' : 'bg-primary'}`}
                               style={{ width: `${pct}%` }}
                             />
-                            <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-on-surface">
-                              {t('components.tankGauge.percentValue', { value: pct })}
-                            </span>
                           </div>
+                          <span className="text-[11px] font-semibold text-on-surface tabular-nums w-9 text-right">
+                            {t('components.tankGauge.percentValue', { value: pct })}
+                          </span>
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-right text-on-surface-variant">{t('components.tankGauge.temperatureValue', { value: tank.temperatureC })}</td>
-                      <td className="py-2.5 px-4 text-right">
+                      <td className="py-3 px-4 text-right text-on-surface-variant tabular-nums">{t('components.tankGauge.temperatureValue', { value: tank.temperatureC })}</td>
+                      <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
                             onClick={() => openStrappingModal(tank)}
                             title={t('components.tankGauge.uploadStrappingAriaLabel')}
                             data-testid="tank-strapping-upload-open"
-                            className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md cursor-pointer"
+                            className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-slate-100 rounded-md cursor-pointer transition-colors"
                           >
                             <Upload className="w-3.5 h-3.5" />
                           </button>
@@ -342,7 +342,7 @@ export const TankStatusPage: React.FC = () => {
                             type="button"
                             onClick={() => handleOpenEditModal(tank)}
                             title={t('common.edit')}
-                            className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md cursor-pointer"
+                            className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-slate-100 rounded-md cursor-pointer transition-colors"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -350,7 +350,7 @@ export const TankStatusPage: React.FC = () => {
                             type="button"
                             onClick={() => setDeletingTank(tank)}
                             title={t('common.delete')}
-                            className="p-1.5 text-on-surface-variant hover:text-red-500 hover:bg-red-500/10 rounded-md cursor-pointer"
+                            className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

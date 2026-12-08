@@ -40,14 +40,14 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
   const [colsOpen, setColsOpen] = useState(false);
 
   return (
-    <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-3 min-w-0">
-        <h1 className="text-base font-black text-on-surface uppercase tracking-tight">
+        <h1 className="text-base font-semibold text-on-surface tracking-tight">
           {t('layout.nav.transactions')}
         </h1>
-        <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15 inline-flex items-center gap-2">
+        <span className="text-xs font-mono font-medium px-2.5 py-1 rounded-lg bg-slate-50 text-on-surface-variant border border-slate-200 inline-flex items-center gap-2 tabular-nums">
           <span>
-            {t('common.counts.refuel', { count: totalCount })} · <strong className="text-primary">{formatLiters(totalFilteredLiters)}</strong>
+            {t('common.counts.refuel', { count: totalCount })} · <strong className="text-primary font-semibold">{formatLiters(totalFilteredLiters)}</strong>
           </span>
           {isFetching && (
             <span className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" title={t('customer.transactions.filters.updating')} />
@@ -55,30 +55,30 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
         </span>
       </div>
 
-      {/* Tek Satır Araç Çubuğu (12.2 Rapor Ekranı stili) */}
+      {/* Tek Satır Araç Çubuğu */}
       <div className="flex flex-wrap items-center gap-1.5">
         <div className="relative">
           <button
             type="button"
             onClick={() => setColsOpen((v) => !v)}
-            className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Columns3 className="w-3.5 h-3.5" />
             <span>{t('common.columns')}</span>
           </button>
           {colsOpen && (
-            <div className="absolute right-0 mt-1 w-44 bg-surface-container-low border border-outline-variant/20 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
+            <div className="absolute right-0 mt-1 w-44 bg-surface-container-low border border-slate-200 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
               {([
                 ['tank', t('customer.transactions.table.colTank')],
                 ['flowRate', t('customer.transactions.table.colFlowRate')],
                 ['type', t('customer.transactions.table.colType')],
               ] as const).map(([key, label]) => (
-                <label key={key} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-container cursor-pointer text-on-surface">
+                <label key={key} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer text-on-surface">
                   <input
                     type="checkbox"
                     checked={visibleCols[key]}
                     onChange={() => toggleCol(key)}
-                    className="accent-primary-container rounded cursor-pointer"
+                    className="accent-primary rounded cursor-pointer"
                   />
                   <span>{label}</span>
                 </label>
@@ -91,7 +91,7 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
           type="button"
           data-testid="density-toggle"
           onClick={() => setIsCompactDensity((prev) => !prev)}
-          className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
           title={t('customer.transactions.filters.toggleDensityTitle')}
         >
           {isCompactDensity ? <AlignJustify className="w-3.5 h-3.5" /> : <List className="w-3.5 h-3.5" />}
@@ -103,21 +103,21 @@ export const TransactionsHeader: React.FC<TransactionsHeaderProps> = ({
         <button
           type="button"
           onClick={handleClearFilters}
-          className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
           title={t('customer.transactions.filters.clearFilters')}
         >
           <FilterX className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">{t('common.clear')}</span>
         </button>
 
-        <div className="h-5 w-px bg-outline-variant/20 mx-0.5 hidden sm:block" />
+        <div className="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block" />
 
         <button
           type="button"
           data-testid="export-excel"
           onClick={handleExportExcel}
           disabled={isExportingFormat !== null || totalCount === 0}
-          className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+          className="bg-primary text-on-primary-container hover:bg-primary-container font-medium px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
         >
           {isExportingFormat === 'xlsx' ? (
             <span className="w-3.5 h-3.5 border-2 border-on-primary-container border-t-transparent rounded-full animate-spin" />
