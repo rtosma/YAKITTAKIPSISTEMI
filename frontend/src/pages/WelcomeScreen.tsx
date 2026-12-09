@@ -1,15 +1,36 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
 import { Construction, Building2, Terminal, ArrowRight } from 'lucide-react';
+import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../utils/gsap';
+import { SpotlightCard } from '../components/reactbits';
 
 export const WelcomeScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const scopeRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      if (!scopeRef.current || prefersReducedMotion() || isJsdomEnv()) return;
+      gsap.fromTo(
+        '[data-welcome-card]',
+        { opacity: 0, y: 10 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.25,
+          stagger: 0.06,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity'
+        }
+      );
+    },
+    { scope: scopeRef }
+  );
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col justify-between p-6 md:p-12 font-sans antialiased relative overflow-hidden">
+    <div ref={scopeRef} className="min-h-screen bg-surface text-on-surface flex flex-col justify-between p-6 md:p-12 font-sans antialiased relative overflow-hidden">
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-50" />
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-secondary/5 rounded-full blur-3xl pointer-events-none" />
@@ -49,12 +70,13 @@ export const WelcomeScreen: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.2 }}
+          <SpotlightCard
+            data-welcome-card=""
+            spotlightColor="rgba(46, 135, 164, 0.18)"
             onClick={() => navigate('/panel')}
-            className="bg-surface-container-low border border-outline-variant/20 hover:border-primary border-l-4 border-l-primary rounded-xl p-8 cursor-pointer flex flex-col justify-between space-y-8 group transition-all"
+            className="bg-surface-container-low border border-outline-variant/20 hover:border-primary hover:-translate-y-1 border-l-4 border-l-primary rounded-xl p-8 cursor-pointer group transition-all duration-200 shadow-xs hover:shadow-lg"
           >
+            <div className="flex flex-col justify-between space-y-8 h-full">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center shadow-inner">
@@ -83,14 +105,16 @@ export const WelcomeScreen: React.FC = () => {
               <span>{t('auth.welcome.customerCta')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
-          </motion.div>
+            </div>
+          </SpotlightCard>
 
-          <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.2 }}
+          <SpotlightCard
+            data-welcome-card=""
+            spotlightColor="rgba(224, 109, 6, 0.18)"
             onClick={() => navigate('/admin')}
-            className="bg-surface-container-low border border-outline-variant/20 hover:border-secondary border-l-4 border-l-secondary rounded-xl p-8 cursor-pointer flex flex-col justify-between space-y-8 group transition-all"
+            className="bg-surface-container-low border border-outline-variant/20 hover:border-secondary hover:-translate-y-1 border-l-4 border-l-secondary rounded-xl p-8 cursor-pointer group transition-all duration-200 shadow-xs hover:shadow-lg"
           >
+            <div className="flex flex-col justify-between space-y-8 h-full">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-lg bg-secondary-container text-on-primary-container flex items-center justify-center shadow-inner">
@@ -119,7 +143,8 @@ export const WelcomeScreen: React.FC = () => {
               <span>{t('auth.welcome.developerCta')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
-          </motion.div>
+            </div>
+          </SpotlightCard>
         </div>
       </main>
 

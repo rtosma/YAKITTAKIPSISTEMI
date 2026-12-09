@@ -1,10 +1,23 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../utils/gsap';
 
 export const Toast: React.FC = () => {
   const { toast } = useApp();
+  const toastRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      if (!toast || !toastRef.current || prefersReducedMotion() || isJsdomEnv()) return;
+      gsap.fromTo(
+        toastRef.current,
+        { opacity: 0, y: 16, scale: 0.97 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: 'power3.out', clearProps: 'transform,opacity' }
+      );
+    },
+    { scope: toastRef, dependencies: [toast?.message, toast?.type] }
+  );
 
   if (!toast) return null;
 
@@ -25,16 +38,14 @@ export const Toast: React.FC = () => {
   const Icon = icons[toast.type];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
+    <div
+      ref={toastRef}
       className="fixed bottom-6 right-6 z-50"
     >
       <div className={`flex items-center gap-3 px-4 py-3 rounded-lg border shadow-2xl ${bgColors[toast.type]} text-xs font-bold uppercase tracking-wider`}>
         <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span>{toast.message}</span>
       </div>
-    </motion.div>
+    </div>
   );
 };

@@ -68,8 +68,8 @@ export const CrossSitePage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Kompakt Üst Çubuk */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-base font-semibold text-on-surface tracking-tight">
           {t('customer.crossSite.title')}
         </h1>
 
@@ -77,7 +77,7 @@ export const CrossSitePage: React.FC = () => {
           type="button"
           data-testid="crosssite-add-open"
           onClick={() => setIsModalOpen(true)}
-          className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          className="bg-primary text-on-primary-container hover:bg-primary-container font-medium px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-xs"
         >
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>{t('customer.crossSite.addPermissionBtn')}</span>

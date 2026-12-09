@@ -121,8 +121,8 @@ export const MeterReadingsPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Kompakt Üst Çubuk */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">{t('customer.meterReadings.title')}</h1>
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-base font-semibold text-on-surface tracking-tight">{t('customer.meterReadings.title')}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="month"
@@ -130,13 +130,13 @@ export const MeterReadingsPage: React.FC = () => {
             data-testid="period-select"
             value={periodLabel}
             onChange={(e) => setPeriodLabel(e.target.value)}
-            className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs font-mono rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+            className="bg-white border border-slate-200 text-on-surface text-xs font-mono rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           />
           <button
             type="button"
             data-testid="bulk-open"
             onClick={() => { setIsBulkModalOpen(true); setBulkPasteText(''); setBulkResults(null); }}
-            className="px-3 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface font-semibold rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface font-medium rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <ClipboardPaste className="w-3.5 h-3.5 text-primary" />
             <span>{t('customer.meterReadings.bulkPasteBtn')}</span>
@@ -146,9 +146,9 @@ export const MeterReadingsPage: React.FC = () => {
 
       {/* FE-813 Kapsam: "Eksik giriş yapılan araçların vurgulanması ve hatırlatma." */}
       {missing && missing.missingCount > 0 && (
-        <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 flex items-center justify-between gap-4" data-testid="missing-banner">
-          <div className="flex items-center gap-2.5 text-xs text-primary">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+        <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl px-4 py-3 flex items-center justify-between gap-4" data-testid="missing-banner">
+          <div className="flex items-center gap-2.5 text-xs text-amber-900">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
             <span>
               <Trans
                 i18nKey="customer.meterReadings.missingBanner"
@@ -162,7 +162,7 @@ export const MeterReadingsPage: React.FC = () => {
             <button
               data-testid="remind-missing"
               onClick={handleRemind}
-              className="px-4 py-2 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shrink-0"
+              className="px-3.5 py-1.5 bg-primary text-on-primary-container hover:bg-primary-container rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0 shadow-xs"
             >
               {t('customer.meterReadings.remindBtn')}
             </button>
@@ -171,28 +171,28 @@ export const MeterReadingsPage: React.FC = () => {
       )}
 
       {/* FE-813 Kapsam: "Dönem seçimi ve araç listesi üzerinde satır içi değer girişi." */}
-      <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse" data-testid="meter-table">
             <thead>
-              <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
-                <th className="py-3.5 px-4">{t('customer.meterReadings.table.plate')}</th>
-                <th className="py-3.5 px-4">{t('customer.meterReadings.table.vehicleType')}</th>
-                <th className="py-3.5 px-4">{t('customer.meterReadings.table.unit')}</th>
-                <th className="py-3.5 px-4">{t('customer.meterReadings.table.periodValue', { period: periodLabel })}</th>
-                <th className="py-3.5 px-4">{t('customer.meterReadings.table.status')}</th>
-                <th className="py-3.5 px-4 text-right">{t('customer.meterReadings.table.action')}</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-xs font-medium text-on-surface-variant">
+                <th className="py-2.5 px-4 font-medium">{t('customer.meterReadings.table.plate')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.meterReadings.table.vehicleType')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.meterReadings.table.unit')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.meterReadings.table.periodValue', { period: periodLabel })}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.meterReadings.table.status')}</th>
+                <th className="py-2.5 px-4 font-medium text-right">{t('customer.meterReadings.table.action')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10 font-mono">
+            <tbody className="divide-y divide-slate-100">
               {activeVehicles.map((v) => {
                 const unit = resolveMeterTypeForVehicleType(v.type);
                 const isMissing = missingPlates.has(v.plate);
                 const isConfirming = suspiciousConfirm?.vehicleId === v.id;
                 return (
                   <React.Fragment key={v.id}>
-                    <tr data-testid="meter-row" data-plate={v.plate} className={`hover:bg-surface-container/50 transition-colors ${isMissing ? 'bg-amber-500/5' : ''}`}>
-                      <td className="py-3 px-4 font-black text-primary text-sm">{v.plate}</td>
+                    <tr data-testid="meter-row" data-plate={v.plate} className={`hover:bg-slate-50/70 transition-colors ${isMissing ? 'bg-amber-50/40' : ''}`}>
+                      <td className="py-3 px-4 font-mono font-semibold text-on-surface whitespace-nowrap">{v.plate}</td>
                       <td className="py-3 px-4 text-on-surface">{v.type}</td>
                       <td className="py-3 px-4 text-on-surface-variant">{unit === 'KM' ? t('customer.meterReadings.unitKm') : t('customer.meterReadings.unitEngineHours')}</td>
                       <td className="py-3 px-4">
@@ -202,29 +202,35 @@ export const MeterReadingsPage: React.FC = () => {
                           value={entries[v.id] ?? ''}
                           onChange={(e) => setEntries(prev => ({ ...prev, [v.id]: e.target.value }))}
                           placeholder={unit === 'KM' ? t('customer.meterReadings.placeholderKm') : t('customer.meterReadings.placeholderHours')}
-                          className="w-28 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                          className="w-28 bg-white border border-slate-200 text-on-surface font-mono text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors tabular-nums"
                         />
                       </td>
                       <td className="py-3 px-4">
                         {isMissing ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 border border-amber-500/20">{t('customer.meterReadings.statusMissing')}</span>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                            {t('customer.meterReadings.statusMissing')}
+                          </span>
                         ) : (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-green-500/10 text-emerald-700 border border-green-500/20">{t('customer.meterReadings.statusEntered')}</span>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            {t('customer.meterReadings.statusEntered')}
+                          </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right space-x-2">
+                      <td className="py-3 px-4 text-right space-x-1.5">
                         <button
                           data-testid="meter-save"
                           onClick={() => handleSave(v)}
                           disabled={savingVehicleId === v.id || !entries[v.id]}
-                          className="px-3 py-1.5 bg-primary text-on-primary-container hover:brightness-110 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-40"
+                          className="px-3 py-1.5 bg-primary text-on-primary-container hover:bg-primary-container rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 shadow-xs"
                         >
                           {savingVehicleId === v.id ? t('common.saving') : t('common.save')}
                         </button>
                         <button
                           data-testid="meter-history-open"
                           onClick={() => openHistory(v)}
-                          className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+                          className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium transition-colors cursor-pointer"
                         >
                           {t('customer.meterReadings.historyBtn')}
                         </button>
@@ -232,11 +238,11 @@ export const MeterReadingsPage: React.FC = () => {
                     </tr>
                     {isConfirming && suspiciousConfirm && (
                       <tr data-testid="suspicion-confirm-row">
-                        <td colSpan={6} className="bg-amber-500/10 border-t border-amber-500/20 px-6 py-4">
+                        <td colSpan={6} className="bg-amber-50/70 border-t border-amber-200/80 px-5 py-3.5">
                           <div className="flex flex-col md:flex-row md:items-center gap-3 text-xs">
-                            <ShieldAlert className="w-5 h-5 text-red-600 shrink-0" />
+                            <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
                             <div className="flex-1">
-                              <p className="text-red-600 font-bold" data-testid="suspicion-reasons">
+                              <p className="text-red-600 font-semibold" data-testid="suspicion-reasons">
                                 {t('customer.meterReadings.suspiciousEntry', { reasons: suspiciousConfirm.reasons.map(r => REASON_LABELS[r] || r).join(', ') })}
                               </p>
                               <p className="text-on-surface-variant mt-0.5">{suspiciousConfirm.detail}</p>
@@ -247,12 +253,12 @@ export const MeterReadingsPage: React.FC = () => {
                               value={overrideReasonInput}
                               onChange={(e) => setOverrideReasonInput(e.target.value)}
                               placeholder={t('customer.meterReadings.overrideReasonPlaceholder')}
-                              className="w-full md:w-64 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                              className="w-full md:w-64 bg-white border border-slate-200 text-on-surface text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                             />
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => { setSuspiciousConfirm(null); setOverrideReasonInput(''); }}
-                                className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+                                className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium transition-colors cursor-pointer"
                               >
                                 {t('common.cancel')}
                               </button>
@@ -260,7 +266,7 @@ export const MeterReadingsPage: React.FC = () => {
                                 data-testid="override-confirm"
                                 onClick={handleConfirmOverride}
                                 disabled={overrideReasonInput.trim().length < 3 || savingVehicleId === v.id}
-                                className="px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg text-[11px] font-black uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-40"
+                                className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-40"
                               >
                                 {t('customer.meterReadings.confirmAndSave')}
                               </button>

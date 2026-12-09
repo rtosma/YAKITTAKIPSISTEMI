@@ -84,9 +84,9 @@ export const ReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-4" data-testid="reports-page">
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-base font-black text-on-surface tracking-tight uppercase">{t('layout.nav.reports')}</h1>
-        <div className="flex flex-wrap gap-1.5">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-base font-semibold text-on-surface tracking-tight">{t('layout.nav.reports')}</h1>
+        <div className="flex flex-wrap gap-1 bg-slate-100/90 p-1 rounded-lg">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             return (
@@ -94,10 +94,10 @@ export const ReportsPage: React.FC = () => {
                 key={tab.id}
                 data-testid={`reports-tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activeTab === tab.id
-                    ? 'bg-primary-container text-on-primary-container'
-                    : 'bg-surface-container border border-outline-variant/15 text-on-surface-variant hover:text-on-surface hover:bg-surface-bright'
+                    ? 'bg-white text-on-surface shadow-xs'
+                    : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />

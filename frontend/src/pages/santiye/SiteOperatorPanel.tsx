@@ -16,6 +16,7 @@ import { SiteTankCards } from './SiteTankCards';
 import { useEmergencyStop } from './useEmergencyStop';
 import { useSiteMeterEntry } from './useSiteMeterEntry';
 import { useSiteRefuel } from './useSiteRefuel';
+import { AnimatedContent } from '../../components/reactbits';
 
 export const SiteOperatorPanel: React.FC = () => {
   const { isAuthenticated, currentUser } = useApp();
@@ -112,7 +113,7 @@ const SiteOperatorPanelContent: React.FC = () => {
         navigate={navigate}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6 md:p-8 space-y-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-5 md:p-7 space-y-6">
         {initialLoadError ? (
           <ErrorState error={{ message: initialLoadError }} onRetry={retryInitialDataLoad} testId="site-panel-initial-load-error" />
         ) : isLoadingInitialData ? (
@@ -120,17 +121,17 @@ const SiteOperatorPanelContent: React.FC = () => {
         ) : (
         <>
           {!isSocketConnected && (
-            <div data-testid="site-connection-lost-warning" className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 flex items-center gap-3 text-xs font-bold text-red-500 uppercase tracking-wider">
-              <WifiOff className="w-5 h-5 shrink-0" />
+            <div data-testid="site-connection-lost-warning" className="bg-red-50 border border-red-200 rounded-xl p-3.5 flex items-center gap-3 text-xs font-medium text-red-700">
+              <WifiOff className="w-4 h-4 shrink-0" />
               <span>{t('santiye.panel.connectionLostWarning')}</span>
             </div>
           )}
 
           {siteEmergencyStatus?.isStopped && (
-            <div data-testid="site-emergency-stopped-banner" className="bg-red-500/15 border border-red-500/30 rounded-lg p-4 flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3 text-red-500">
+            <div data-testid="site-emergency-stopped-banner" className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-3 text-red-700">
                 <ShieldAlert className="w-5 h-5 shrink-0" />
-                <span className="text-xs font-black uppercase tracking-wider">
+                <span className="text-xs font-semibold">
                   {t('santiye.panel.emergencyStoppedBanner', { count: siteEmergencyStatus.blockedDeviceCount })}
                 </span>
               </div>
@@ -139,32 +140,29 @@ const SiteOperatorPanelContent: React.FC = () => {
                 data-testid="site-emergency-resume"
                 onClick={handleResume}
                 disabled={isStopActionBusy}
-                className="min-h-[44px] px-5 py-2.5 bg-primary text-on-primary-container font-black text-xs uppercase tracking-widest rounded-lg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-4 py-2 bg-primary hover:bg-primary-container text-on-primary-container font-medium text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
               >
                 {isStopActionBusy ? t('santiye.panel.processing') : t('santiye.panel.resume')}
               </button>
             </div>
           )}
 
-          {/* Kuşak Beton SiteDashboard tarzı başlık + Acil Durdurma */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
+          {/* Başlık + Acil Durdurma */}
+          <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-5 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-lg font-semibold text-on-surface tracking-tight">
                 {activeSiteName}
               </h1>
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="h-1 w-12 bg-primary-container" />
-                <span className="text-[10px] font-black px-2.5 py-0.5 rounded border uppercase tracking-widest bg-primary-container/10 border-primary/20 text-primary">
-                  {t('santiye.panel.terminalBadge')}
-                </span>
-              </div>
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-primary/8 text-primary">
+                {t('santiye.panel.terminalBadge')}
+              </span>
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 flex-wrap">
               {!siteEmergencyStatus?.isStopped && (
-                <div className="flex items-center gap-2 px-3.5 py-2 bg-surface-container-low border border-outline-variant/20 rounded-lg">
-                  <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-primary">{t('santiye.panel.solenoidReady')}</span>
+                <div className="inline-flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200/80 rounded-lg">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="text-xs font-medium text-emerald-700">{t('santiye.panel.solenoidReady')}</span>
                 </div>
               )}
               <button
@@ -172,7 +170,7 @@ const SiteOperatorPanelContent: React.FC = () => {
                 data-testid="site-emergency-stop-open"
                 onClick={() => setIsStopConfirmOpen(true)}
                 disabled={siteEmergencyStatus?.isStopped}
-                className="min-h-[44px] px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase tracking-widest rounded-lg flex items-center gap-2 shadow-lg shadow-red-600/20 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                className="min-h-[44px] px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-lg flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <ShieldAlert className="w-4 h-4" />
                 <span>{t('santiye.panel.emergencyStopButton')}</span>
@@ -181,7 +179,7 @@ const SiteOperatorPanelContent: React.FC = () => {
           </div>
 
           {/* Top Grid: Tank Status & Quick Refuel Activation */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <AnimatedContent distance={8} duration={0.22} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <SiteTankCards siteTanks={siteTanks} />
             <QuickRefuelForm
               {...refuel}
@@ -191,7 +189,7 @@ const SiteOperatorPanelContent: React.FC = () => {
               calculateCalibratedLiters={calculateCalibratedLiters}
               canDispense={canDispense}
             />
-          </div>
+          </AnimatedContent>
 
           <RecentSiteTransactions
             siteTransactions={siteTransactions}
@@ -205,9 +203,9 @@ const SiteOperatorPanelContent: React.FC = () => {
         )}
       </main>
 
-      <footer className="px-8 py-6 border-t border-outline-variant/10 flex flex-col md:flex-row justify-between items-center gap-4 text-on-surface-variant text-[10px] font-bold uppercase tracking-[0.2em]">
+      <footer className="px-6 py-4 border-t border-slate-200/80 flex flex-col md:flex-row justify-between items-center gap-3 text-on-surface-variant text-xs">
         <div>{t('santiye.panel.footer')}</div>
-        <div>{activeSiteName}</div>
+        <div className="font-medium text-on-surface">{activeSiteName}</div>
       </footer>
 
       {isStopConfirmOpen && (

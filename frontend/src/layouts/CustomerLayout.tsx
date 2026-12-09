@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../utils/gsap';
 import {
   LayoutDashboard,
   Building2,
@@ -20,8 +21,7 @@ import {
   Construction,
   Menu,
   Lock,
-  Plus,
-  Minus
+  ChevronDown
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ListSkeleton } from '../components/ListSkeleton';
@@ -113,8 +113,21 @@ export const CustomerLayout: React.FC = () => {
   } = useApp();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
 
   const currentPath = location.pathname;
+
+  useGSAP(
+    () => {
+      if (!mainRef.current || prefersReducedMotion() || isJsdomEnv()) return;
+      gsap.fromTo(
+        mainRef.current,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.28, ease: 'power2.out', clearProps: 'transform,opacity' }
+      );
+    },
+    { scope: mainRef, dependencies: [currentPath] }
+  );
 
   const activeGroupId =
     NAV_GROUPS.find((g) => g.items.some((item) => isItemActive(item.path, currentPath)))?.id ?? 'reports';
@@ -158,17 +171,19 @@ export const CustomerLayout: React.FC = () => {
       )}
 
       {/* COMPACT ACCORDION SIDEBAR */}
-      <aside className={`fixed left-0 top-0 h-screen w-60 bg-surface-container-lowest border-r border-outline-variant/20 flex flex-col z-50 select-none transition-transform duration-200 md:translate-x-0 ${
+      <aside
+        data-lenis-prevent=""
+        className={`fixed left-0 top-0 h-screen w-60 bg-surface-container-low border-r border-slate-200/80 flex flex-col z-50 select-none transition-transform duration-200 md:translate-x-0 ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         {/* Compact Brand Header */}
-        <div className="h-14 px-4 border-b border-outline-variant/15 flex items-center gap-2.5 shrink-0">
-          <div className="w-8 h-8 bg-primary-container flex items-center justify-center rounded-lg shrink-0">
-            <Construction className="text-on-primary-container w-4 h-4" />
+        <div className="h-14 px-4 border-b border-slate-200/80 flex items-center gap-2.5 shrink-0">
+          <div className="w-8 h-8 bg-primary text-on-primary-container flex items-center justify-center rounded-lg shrink-0 shadow-xs">
+            <Construction className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm font-black text-primary tracking-tight uppercase leading-tight truncate">{t('layout.brand.name')}</h1>
-            <p className="text-[10px] text-on-surface-variant truncate leading-tight" title={currentCompany.name}>
+            <h1 className="text-sm font-semibold text-on-surface tracking-tight leading-tight truncate">{t('layout.brand.name')}</h1>
+            <p className="text-[11px] text-on-surface-variant truncate leading-tight" title={currentCompany.name}>
               {isLoadingInitialData ? t('layout.brand.subtitle') : currentCompany.name}
             </p>
           </div>
@@ -186,19 +201,21 @@ export const CustomerLayout: React.FC = () => {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenGroupId((prev) => (prev === group.id ? '' : group.id))}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                    hasActiveChild || isOpen
-                      ? 'bg-primary-container text-on-primary-container'
-                      : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    hasActiveChild
+                      ? 'bg-primary/8 text-primary'
+                      : isOpen
+                        ? 'bg-slate-100/90 text-on-surface'
+                        : 'text-on-surface-variant hover:bg-slate-100/70 hover:text-on-surface'
                   }`}
                 >
                   <GroupIcon className="w-4 h-4 shrink-0" />
                   <span className="truncate flex-1 text-left">{t(group.labelKey)}</span>
-                  {isOpen ? <Minus className="w-3.5 h-3.5 shrink-0 opacity-80" /> : <Plus className="w-3.5 h-3.5 shrink-0 opacity-60" />}
+                  <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 opacity-80' : 'opacity-50'}`} />
                 </button>
 
                 {isOpen && (
-                  <div className="pl-3 py-1 space-y-0.5 border-l border-outline-variant/20 ml-4">
+                  <div className="pl-3 py-1 space-y-0.5 border-l border-slate-200 ml-4">
                     {group.items.map((item) => {
                       const active = isItemActive(item.path, currentPath);
                       return (
@@ -209,14 +226,14 @@ export const CustomerLayout: React.FC = () => {
                             navigate(item.path);
                             setIsMobileMenuOpen(false);
                           }}
-                          className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                             active
-                              ? 'text-primary font-bold bg-primary-container/10'
-                              : 'text-on-surface-variant font-medium hover:text-on-surface hover:bg-surface-container-low/80'
+                              ? 'text-primary font-semibold bg-primary/8'
+                              : 'text-on-surface-variant font-medium hover:text-on-surface hover:bg-slate-100/70'
                           }`}
                         >
-                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${active ? 'bg-primary' : 'bg-transparent'}`} />
                           <span className="truncate text-left">{t(item.labelKey)}</span>
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${active ? 'bg-primary' : 'bg-transparent'}`} />
                         </button>
                       );
                     })}
@@ -227,17 +244,17 @@ export const CustomerLayout: React.FC = () => {
           })}
 
           {/* Direct Top-Level Notifications Item (unread badge always visible) */}
-          <div className="pt-1 border-t border-outline-variant/15 mt-2">
+          <div className="pt-2 border-t border-slate-100 mt-2">
             <button
               type="button"
               onClick={() => {
                 navigate('/panel/notifications');
                 setIsMobileMenuOpen(false);
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 isNotificationsActive
-                  ? 'bg-primary-container text-on-primary-container'
-                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+                  ? 'bg-primary/8 text-primary'
+                  : 'text-on-surface-variant hover:bg-slate-100/70 hover:text-on-surface'
               }`}
             >
               <Bell className="w-4 h-4 shrink-0" />
@@ -245,7 +262,7 @@ export const CustomerLayout: React.FC = () => {
               {unreadAlarmCount > 0 && (
                 <span
                   data-testid="unread-alarm-badge"
-                  className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-red-500 text-white min-w-[18px] text-center shrink-0"
+                  className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-red-500 text-white min-w-[18px] text-center shrink-0 tabular-nums"
                 >
                   {unreadAlarmCount > 99 ? '99+' : unreadAlarmCount}
                 </span>
@@ -255,14 +272,14 @@ export const CustomerLayout: React.FC = () => {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="p-2.5 border-t border-outline-variant/15 shrink-0">
+        <div className="p-2.5 border-t border-slate-100 shrink-0">
           <button
             type="button"
             onClick={() => {
               logoutCompany();
               navigate('/');
             }}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-on-surface-variant hover:bg-red-500/10 hover:text-red-500 rounded-lg transition-colors font-semibold text-xs cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-on-surface-variant hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors font-medium text-xs cursor-pointer"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
             <span>{t('common.logout')}</span>
@@ -274,7 +291,7 @@ export const CustomerLayout: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 md:ml-60 min-h-screen">
 
         {/* SLIM TOP BAR */}
-        <header className="h-14 bg-surface-container-low/95 backdrop-blur-md border-b border-outline-variant/15 flex justify-between items-center px-4 md:px-6 sticky top-0 z-30 select-none">
+        <header className="h-14 bg-surface-container-low/95 backdrop-blur-md border-b border-slate-200/80 flex justify-between items-center px-4 md:px-6 sticky top-0 z-30 select-none">
 
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -282,14 +299,14 @@ export const CustomerLayout: React.FC = () => {
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? t('layout.menu.close') : t('layout.menu.open')}
               aria-expanded={isMobileMenuOpen}
-              className="md:hidden p-1.5 text-on-surface hover:bg-surface-container rounded-lg cursor-pointer"
+              className="md:hidden p-1.5 text-on-surface hover:bg-slate-100 rounded-lg cursor-pointer"
             >
               <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
 
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" title={t('common.systemOnline')} />
-              <span className="text-sm font-black text-on-surface tracking-tight uppercase truncate max-w-[200px] sm:max-w-xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title={t('common.systemOnline')} />
+              <span className="text-sm font-semibold text-on-surface tracking-tight truncate max-w-[200px] sm:max-w-xs">
                 {isLoadingInitialData ? t('layout.brand.shortName') : currentCompany.name}
               </span>
             </div>
@@ -298,8 +315,8 @@ export const CustomerLayout: React.FC = () => {
           <div className="flex items-center gap-3">
             {/* Şantiye Filtresi */}
             {isManagerMode ? (
-              <div className="hidden sm:flex items-center gap-2 bg-surface-container border border-outline-variant/20 px-3 py-1.5 rounded-lg">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant" id="site-filter-label">
+              <div className="hidden sm:flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
+                <span className="text-[11px] font-medium text-on-surface-variant" id="site-filter-label">
                   {t('layout.customer.siteFilterLabel')}
                 </span>
                 <select
@@ -320,27 +337,27 @@ export const CustomerLayout: React.FC = () => {
               </div>
             ) : (
               <div
-                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-surface-container border border-outline-variant/20 rounded-lg select-none"
+                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg select-none"
                 title={t('layout.customer.siteSessionLocked')}
               >
                 <Lock className="w-3 h-3 text-primary" />
-                <span className="text-xs font-semibold text-primary">
+                <span className="text-xs font-medium text-primary">
                   {currentUser?.siteName || selectedSiteFilter}
                 </span>
               </div>
             )}
 
             {/* Compact User Profile */}
-            <div className="flex items-center gap-2.5 pl-3 border-l border-outline-variant/20">
+            <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
               <div className="text-right hidden md:block">
-                <p className="text-xs text-on-surface font-semibold leading-tight">
+                <p className="text-xs text-on-surface font-medium leading-tight">
                   {currentUser?.username ? currentUser.username : t('layout.customer.defaultUserName')}
                 </p>
-                <p className="text-[10px] text-on-surface-variant leading-tight">
+                <p className="text-[11px] text-on-surface-variant leading-tight">
                   {isManagerMode ? t('layout.customer.managerShort') : t('layout.customer.siteShort')}
                 </p>
               </div>
-              <div className="w-8 h-8 rounded-lg bg-primary-container/15 border border-outline-variant/20 flex items-center justify-center text-primary font-bold text-xs uppercase">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/15 flex items-center justify-center text-primary font-semibold text-xs uppercase">
                 {currentUser?.username ? currentUser.username.substring(0, 2) : t('layout.customer.defaultAvatarInitials')}
               </div>
             </div>
@@ -349,7 +366,7 @@ export const CustomerLayout: React.FC = () => {
         </header>
 
         {/* PAGE CONTENT ROUTER OUTLET */}
-        <main className="p-4 md:p-6 flex-1 overflow-y-auto custom-scrollbar space-y-5">
+        <main ref={mainRef} className="p-4 md:p-6 flex-1 space-y-5 max-w-[1440px] w-full mx-auto">
           {initialLoadError ? (
             <ErrorState error={{ message: initialLoadError }} onRetry={retryInitialDataLoad} testId="panel-initial-load-error" />
           ) : isLoadingInitialData ? (

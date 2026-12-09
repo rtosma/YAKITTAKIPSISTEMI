@@ -139,12 +139,12 @@ export const VehiclesPage: React.FC = () => {
     <div className="space-y-3">
 
       {/* Tek Satır Araç Çubuğu (12.5 Araçlar Ekranı düzeni) */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 min-w-0">
-          <h1 className="text-base font-black text-on-surface uppercase tracking-tight">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <h1 className="text-base font-semibold text-on-surface tracking-tight">
             {t('customer.vehicles.title')}
           </h1>
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
+          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-slate-100 text-on-surface-variant tabular-nums">
             {t('common.counts.vehicle', { count: filteredVehicles.length })}
           </span>
         </div>
@@ -156,7 +156,7 @@ export const VehiclesPage: React.FC = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={t('customer.vehicles.searchPlaceholder')}
-              className="w-48 sm:w-56 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+              className="w-48 sm:w-56 bg-white border border-slate-200 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
             />
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
           </div>
@@ -165,7 +165,7 @@ export const VehiclesPage: React.FC = () => {
             aria-label={t('customer.vehicles.statusFilter.aria')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'TÜMÜ' | 'AKTİF' | 'PASİF')}
-            className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary"
+            className="bg-white border border-slate-200 text-on-surface text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           >
             <option value="TÜMÜ">{t('customer.vehicles.statusFilter.all')}</option>
             <option value="AKTİF">{t('customer.vehicles.statusFilter.active')}</option>
@@ -176,28 +176,28 @@ export const VehiclesPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setColsOpen((v) => !v)}
-              className="px-2.5 py-1.5 bg-surface-container hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Columns3 className="w-3.5 h-3.5" />
               <span>{t('common.columns')}</span>
             </button>
             {colsOpen && (
-              <div className="absolute right-0 mt-1 w-40 bg-surface-container-low border border-outline-variant/20 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
-                <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-container cursor-pointer text-on-surface">
+              <div className="absolute right-0 mt-1 w-40 bg-white border border-slate-200 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
+                <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer text-on-surface">
                   <input
                     type="checkbox"
                     checked={visibleCols.rfid}
                     onChange={() => setVisibleCols((p) => ({ ...p, rfid: !p.rfid }))}
-                    className="accent-primary-container rounded cursor-pointer"
+                    className="accent-primary rounded cursor-pointer"
                   />
                   <span>{t('customer.vehicles.table.columns.rfidTag')}</span>
                 </label>
-                <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-container cursor-pointer text-on-surface">
+                <label className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 cursor-pointer text-on-surface">
                   <input
                     type="checkbox"
                     checked={visibleCols.capacity}
                     onChange={() => setVisibleCols((p) => ({ ...p, capacity: !p.capacity }))}
-                    className="accent-primary-container rounded cursor-pointer"
+                    className="accent-primary rounded cursor-pointer"
                   />
                   <span>{t('customer.vehicles.table.columns.fuelCapacity')}</span>
                 </label>
@@ -209,7 +209,7 @@ export const VehiclesPage: React.FC = () => {
             type="button"
             data-testid="vehicle-add-open"
             onClick={handleOpenAdd}
-            className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            className="bg-primary text-on-primary-container hover:bg-primary-container font-medium px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t('customer.vehicles.addButton')}</span>
@@ -218,51 +218,58 @@ export const VehiclesPage: React.FC = () => {
       </div>
 
       {/* Table */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl overflow-hidden">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-surface-container-lowest/70 border-b border-outline-variant/15 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.columns.plate')}</th>
-                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.columns.brandModel')}</th>
-                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.category')}</th>
-                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.siteShort')}</th>
-                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.driverShort')}</th>
-                {visibleCols.rfid && <th className="py-2.5 px-3.5">RFID</th>}
-                {visibleCols.capacity && <th className="py-2.5 px-3.5 text-right">{t('customer.vehicles.table.capacityShort')}</th>}
-                <th className="py-2.5 px-3.5">{t('customer.vehicles.table.columns.status')}</th>
-                <th className="py-2.5 px-3.5 text-right">{t('customer.vehicles.table.columns.actions')}</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-xs font-medium text-on-surface-variant">
+                <th className="py-2.5 px-4 font-medium">{t('customer.vehicles.table.columns.plate')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.vehicles.table.columns.brandModel')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.vehicles.table.category')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.vehicles.table.siteShort')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.vehicles.table.driverShort')}</th>
+                {visibleCols.rfid && <th className="py-2.5 px-4 font-medium">RFID</th>}
+                {visibleCols.capacity && <th className="py-2.5 px-4 font-medium text-right">{t('customer.vehicles.table.capacityShort')}</th>}
+                <th className="py-2.5 px-4 font-medium">{t('customer.vehicles.table.columns.status')}</th>
+                <th className="py-2.5 px-4 font-medium text-right">{t('customer.vehicles.table.columns.actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10">
+            <tbody className="divide-y divide-slate-100">
               {filteredVehicles.map(v => (
-                <tr key={v.id} data-testid="vehicle-row" data-plate={v.plate} data-vehicle-status={v.status} className="hover:bg-surface-container/60 transition-colors">
-                  <td className="py-2.5 px-3.5 font-mono font-bold text-primary whitespace-nowrap">{v.plate}</td>
-                  <td className="py-2.5 px-3.5 text-on-surface font-semibold">{v.brandModel}</td>
-                  <td className="py-2.5 px-3.5 text-on-surface-variant">{t(`customer.vehicles.types.${v.type}`, { defaultValue: v.type })}</td>
-                  <td className="py-2.5 px-3.5 text-on-surface-variant">{v.siteName}</td>
-                  <td className="py-2.5 px-3.5 text-on-surface">{v.assignedDriver === 'Atanmadı' ? t('customer.vehicles.unassigned') : v.assignedDriver}</td>
+                <tr key={v.id} data-testid="vehicle-row" data-plate={v.plate} data-vehicle-status={v.status} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-4 font-mono font-semibold text-on-surface whitespace-nowrap">{v.plate}</td>
+                  <td className="py-3 px-4 text-on-surface font-medium">{v.brandModel}</td>
+                  <td className="py-3 px-4 text-on-surface-variant">{t(`customer.vehicles.types.${v.type}`, { defaultValue: v.type })}</td>
+                  <td className="py-3 px-4 text-on-surface-variant">{v.siteName}</td>
+                  <td className="py-3 px-4 text-on-surface">{v.assignedDriver === 'Atanmadı' ? t('customer.vehicles.unassigned') : v.assignedDriver}</td>
                   {visibleCols.rfid && (
-                    <td className="py-2.5 px-3.5 font-mono text-secondary whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-on-surface-variant whitespace-nowrap">
                       {v.rfidTag}
                       {isCardBlocked(v.rfidTag) && (
-                        <span data-testid="rfid-card-blocked-badge" className="ml-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 border border-red-500/20 align-middle">
+                        <span data-testid="rfid-card-blocked-badge" className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200/70 align-middle">
                           {t('customer.vehicles.blockedShort')}
                         </span>
                       )}
                     </td>
                   )}
                   {visibleCols.capacity && (
-                    <td className="py-2.5 px-3.5 font-mono text-right text-on-surface font-semibold whitespace-nowrap">{v.fuelCapacityLiters} L</td>
+                    <td className="py-3 px-4 font-mono text-right text-on-surface font-medium whitespace-nowrap tabular-nums">{v.fuelCapacityLiters} L</td>
                   )}
-                  <td className="py-2.5 px-3.5">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                  <td className="py-3 px-4">
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                       v.status === 'AKTİF'
-                        ? 'bg-primary-container/10 text-primary border-primary/20'
+                        ? 'text-emerald-700'
                         : v.status === 'BLOKE'
-                        ? 'bg-red-500/10 text-red-600 border-red-500/20'
-                        : 'bg-amber-500/10 text-secondary border-amber-500/20'
+                        ? 'text-red-600'
+                        : 'text-amber-700'
                     }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${
+                        v.status === 'AKTİF'
+                          ? 'bg-emerald-500'
+                          : v.status === 'BLOKE'
+                          ? 'bg-red-500'
+                          : 'bg-amber-500'
+                      }`} />
                       {t(`customer.vehicles.statuses.${v.status}`, { defaultValue: v.status })}
                     </span>
                   </td>

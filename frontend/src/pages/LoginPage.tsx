@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
 import { Construction, Lock, User, ArrowRight, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { AnimatedContent, SpotlightCard } from '../components/reactbits';
 
 export const LoginPage: React.FC = () => {
   const { t } = useTranslation();
@@ -60,13 +60,13 @@ export const LoginPage: React.FC = () => {
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-secondary/5 rounded-full blur-3xl pointer-events-none" />
 
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.25 }}
+      <AnimatedContent
+        distance={10}
+        scale={0.99}
+        duration={0.22}
         className="w-full max-w-md relative z-10"
       >
-        <div className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-8 shadow-2xl relative">
+        <SpotlightCard className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-8 shadow-2xl relative">
           <div className="flex flex-col items-center mb-8">
             <div className="w-16 h-16 bg-primary-container flex items-center justify-center rounded-2xl shadow-inner mb-4">
               <Construction className="text-on-primary-container w-10 h-10" />
@@ -78,26 +78,28 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {resetSuccess && !errorMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
+            <AnimatedContent
+              distance={10}
+              reverse
+              duration={0.25}
               className="mb-6 p-4 bg-green-500/10 border border-green-500/20 rounded-xl flex items-center gap-3 text-emerald-700"
             >
               <CheckCircle2 className="w-5 h-5 shrink-0" />
               <p className="text-xs font-bold">{t('auth.login.resetSuccess')}</p>
-            </motion.div>
+            </AnimatedContent>
           )}
 
           {errorMessage && (
-            <motion.div
+            <AnimatedContent
               data-testid="login-error"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
+              distance={10}
+              reverse
+              duration={0.25}
               className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center gap-3 text-red-500"
             >
               <AlertCircle className="w-5 h-5 shrink-0" />
               <p className="text-xs font-bold uppercase tracking-wider">{errorMessage}</p>
-            </motion.div>
+            </AnimatedContent>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -197,12 +199,12 @@ export const LoginPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </SpotlightCard>
 
         <p className="text-center mt-8 text-[10px] text-on-surface-variant/50 font-bold uppercase tracking-[0.2em]">
           {t('auth.footer')}
         </p>
-      </motion.div>
+      </AnimatedContent>
     </main>
   );
 };

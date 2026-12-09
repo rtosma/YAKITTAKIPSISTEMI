@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
 import { Construction, User, ArrowRight, AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
 import { apiFetch } from '../utils/api';
+import { AnimatedContent, SpotlightCard } from '../components/reactbits';
 
 export const ForgotPasswordPage: React.FC = () => {
   const { t } = useTranslation();
@@ -45,13 +45,13 @@ export const ForgotPasswordPage: React.FC = () => {
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-secondary/5 rounded-full blur-3xl pointer-events-none" />
 
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.25 }}
+      <AnimatedContent
+        distance={10}
+        scale={0.99}
+        duration={0.22}
         className="w-full max-w-md relative z-10"
       >
-        <div className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-8 shadow-2xl space-y-6 relative">
+        <SpotlightCard className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-8 shadow-2xl space-y-6 relative">
           <div className="flex flex-col items-center">
             <div className="w-16 h-16 bg-primary-container flex items-center justify-center rounded-2xl shadow-inner mb-4">
               <Construction className="text-on-primary-container w-10 h-10" />
@@ -149,8 +149,8 @@ export const ForgotPasswordPage: React.FC = () => {
               </button>
             </div>
           )}
-        </div>
-      </motion.div>
+        </SpotlightCard>
+      </AnimatedContent>
     </main>
   );
 };

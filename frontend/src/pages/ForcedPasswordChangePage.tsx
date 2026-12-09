@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
 import { KeyRound, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../utils/api';
+import { AnimatedContent, SpotlightCard } from '../components/reactbits';
 
 export const ForcedPasswordChangePage: React.FC = () => {
   const { t } = useTranslation();
@@ -68,12 +68,13 @@ export const ForcedPasswordChangePage: React.FC = () => {
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-secondary/5 rounded-full blur-3xl pointer-events-none" />
 
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.25 }}
-        className="max-w-md w-full bg-surface-container-low border border-outline-variant/20 rounded-2xl p-8 shadow-2xl space-y-6 relative z-10"
+      <AnimatedContent
+        distance={10}
+        scale={0.99}
+        duration={0.22}
+        className="max-w-md w-full relative z-10"
       >
+        <SpotlightCard className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-8 shadow-2xl space-y-6">
         <div className="flex flex-col items-center text-center">
           <div className="w-16 h-16 bg-primary-container flex items-center justify-center rounded-2xl shadow-xs mb-4">
             <KeyRound className="text-on-primary-container w-9 h-9" />
@@ -189,7 +190,8 @@ export const ForcedPasswordChangePage: React.FC = () => {
             {t('auth.forcedPasswordChange.logout')}
           </button>
         </div>
-      </motion.div>
+        </SpotlightCard>
+      </AnimatedContent>
     </main>
   );
 };

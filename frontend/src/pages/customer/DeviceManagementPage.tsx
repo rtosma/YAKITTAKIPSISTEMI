@@ -80,12 +80,12 @@ export const DeviceManagementPage: React.FC = () => {
     <div className="space-y-4">
 
       {/* Kompakt Üst Çubuk */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-base font-semibold text-on-surface tracking-tight">
             {t('customer.devices.title')}
           </h1>
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
+          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-slate-100 text-on-surface-variant tabular-nums">
             {t('common.counts.device', { count: tenantHardwareDevices.length })}
           </span>
         </div>
@@ -94,7 +94,7 @@ export const DeviceManagementPage: React.FC = () => {
           type="button"
           data-testid="device-claim-open"
           onClick={openClaimModal}
-          className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          className="bg-primary text-on-primary-container hover:bg-primary-container font-medium px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-xs"
         >
           <QrCode className="w-3.5 h-3.5" />
           <span>{t('customer.devices.pairButton')}</span>
@@ -102,70 +102,74 @@ export const DeviceManagementPage: React.FC = () => {
       </div>
 
       {/* Devices Table */}
-      <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-mono">
-                <th className="py-3.5 px-4">{t('customer.devices.table.columns.deviceId')}</th>
-                <th className="py-3.5 px-4">{t('customer.devices.table.columns.name')}</th>
-                <th className="py-3.5 px-4">{t('customer.devices.table.columns.site')}</th>
-                <th className="py-3.5 px-4">{t('customer.devices.table.columns.status')}</th>
-                <th className="py-3.5 px-4">{t('customer.devices.table.columns.lastSeen')}</th>
-                <th className="py-3.5 px-4">{t('customer.devices.table.columns.firmware')}</th>
-                <th className="py-3.5 px-4">{t('customer.devices.table.columns.connectedTank')}</th>
-                <th className="py-3.5 px-4">{t('customer.devices.table.columns.kFactor')}</th>
-                <th className="py-3.5 px-4 text-right">{t('customer.devices.table.columns.action')}</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-xs font-medium text-on-surface-variant">
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.table.columns.deviceId')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.table.columns.name')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.table.columns.site')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.table.columns.status')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.table.columns.lastSeen')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.table.columns.firmware')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.table.columns.connectedTank')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.table.columns.kFactor')}</th>
+                <th className="py-2.5 px-4 font-medium text-right">{t('customer.devices.table.columns.action')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10 font-mono">
+            <tbody className="divide-y divide-slate-100">
               {tenantHardwareDevices.map((d) => {
                 const liveOnline = deviceOnlineStatus[d.deviceId];
                 const liveStatus = liveOnline === undefined ? null : (liveOnline ? 'ONLINE' : 'OFFLINE');
                 return (
-                  <tr key={d.id} data-testid="device-row" data-device-id={d.deviceId} className="hover:bg-surface-container/50 transition-colors">
-                    <td className="py-3.5 px-4 font-black text-primary">{d.deviceId}</td>
-                    <td className="py-3.5 px-4 text-on-surface font-bold">{d.name}</td>
-                    <td className="py-3.5 px-4 text-on-surface-variant">{d.siteName}</td>
-                    <td className="py-3.5 px-4">
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded border mr-1.5 ${
-                        d.status === 'BLOKE'
-                          ? 'bg-red-500/10 text-red-600 border-red-500/20'
-                          : 'bg-surface-container-high text-on-surface-variant border-outline-variant/20'
-                      }`}>
-                        {t(`customer.devices.statuses.${d.status}`, { defaultValue: d.status })}
-                      </span>
-                      {liveStatus && (
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded border ${
-                          liveStatus === 'ONLINE'
-                            ? 'bg-green-500/10 text-emerald-700 border-green-500/20'
-                            : 'bg-red-500/10 text-red-600 border-red-500/20'
+                  <tr key={d.id} data-testid="device-row" data-device-id={d.deviceId} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3 px-4 font-mono font-semibold text-primary whitespace-nowrap">{d.deviceId}</td>
+                    <td className="py-3 px-4 text-on-surface font-medium">{d.name}</td>
+                    <td className="py-3 px-4 text-on-surface-variant">{d.siteName}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                          d.status === 'BLOKE'
+                            ? 'text-red-600'
+                            : 'text-on-surface-variant'
                         }`}>
-                          {t(`customer.devices.liveStatus.${liveStatus}`, { defaultValue: liveStatus })}
+                          <span className={`w-1.5 h-1.5 rounded-full ${d.status === 'BLOKE' ? 'bg-red-500' : 'bg-slate-400'}`} />
+                          {t(`customer.devices.statuses.${d.status}`, { defaultValue: d.status })}
                         </span>
-                      )}
+                        {liveStatus && (
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                            liveStatus === 'ONLINE'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-red-50 text-red-600'
+                          }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${liveStatus === 'ONLINE' ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                            {t(`customer.devices.liveStatus.${liveStatus}`, { defaultValue: liveStatus })}
+                          </span>
+                        )}
+                      </div>
                     </td>
-                    <td className="py-3.5 px-4 text-on-surface-variant">{formatRelativeTime(d.lastSeenAt, t('customer.devices.neverSeen'))}</td>
-                    <td className="py-3.5 px-4 text-on-surface-variant">{d.firmwareVersion ? t('customer.devices.firmwareVersion', { version: d.firmwareVersion }) : t('customer.devices.unknown')}</td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4 font-mono text-on-surface-variant tabular-nums">{formatRelativeTime(d.lastSeenAt, t('customer.devices.neverSeen'))}</td>
+                    <td className="py-3 px-4 font-mono text-on-surface-variant">{d.firmwareVersion ? t('customer.devices.firmwareVersion', { version: d.firmwareVersion }) : t('customer.devices.unknown')}</td>
+                    <td className="py-3 px-4">
                       <select
                         data-testid="device-tank-select"
                         value={d.tankName || ''}
                         onChange={(e) => assignDeviceTank(d.deviceId, e.target.value || null)}
-                        className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                        className="bg-white border border-slate-200 text-on-surface text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                       >
-                        <option value="" className="bg-surface-container-low text-on-surface">{t('customer.devices.table.unassignedTank')}</option>
+                        <option value="" className="bg-white text-on-surface">{t('customer.devices.table.unassignedTank')}</option>
                         {tanks.map((tank) => (
-                          <option key={tank.id} value={tank.name} className="bg-surface-container-low text-on-surface">{tank.name}</option>
+                          <option key={tank.id} value={tank.name} className="bg-white text-on-surface">{tank.name}</option>
                         ))}
                       </select>
                     </td>
-                    <td className="py-3.5 px-4 text-on-surface-variant" data-testid="device-k-factor">{formatNumber(d.kFactor, { digits: 4 })}</td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-4 font-mono text-on-surface-variant tabular-nums" data-testid="device-k-factor">{formatNumber(d.kFactor, { digits: 4 })}</td>
+                    <td className="py-3 px-4 text-right">
                       <button
                         data-testid="device-calibration-open"
                         onClick={() => setCalibratingDevice(d)}
-                        className="px-3 py-1.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant hover:text-primary rounded-lg text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                        className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-primary rounded-lg text-xs font-medium transition-colors cursor-pointer"
                       >
                         {t('customer.devices.table.calibrateButton')}
                       </button>
@@ -176,7 +180,7 @@ export const DeviceManagementPage: React.FC = () => {
 
               {tenantHardwareDevices.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-on-surface-variant">
+                  <td colSpan={9} className="py-10 text-center text-on-surface-variant">
                     {t('customer.devices.table.empty')}
                   </td>
                 </tr>
@@ -187,39 +191,46 @@ export const DeviceManagementPage: React.FC = () => {
       </div>
 
       {/* Pending/Recent Claim Codes */}
-      <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-outline-variant/10">
-          <h3 className="text-xs font-black text-on-surface uppercase tracking-[0.2em]">{t('customer.devices.claimCodes.title')}</h3>
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-100">
+          <h3 className="text-sm font-semibold text-on-surface">{t('customer.devices.claimCodes.title')}</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-mono">
-                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.code')}</th>
-                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.site')}</th>
-                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.deviceName')}</th>
-                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.status')}</th>
-                <th className="py-3 px-4">{t('customer.devices.claimCodes.columns.expiresAt')}</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-xs font-medium text-on-surface-variant">
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.claimCodes.columns.code')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.claimCodes.columns.site')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.claimCodes.columns.deviceName')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.claimCodes.columns.status')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.devices.claimCodes.columns.expiresAt')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10 font-mono">
+            <tbody className="divide-y divide-slate-100">
               {deviceClaimCodes.map((c) => (
-                <tr key={c.id} data-testid="claim-code-row" className="hover:bg-surface-container/50 transition-colors">
-                  <td className="py-3 px-4 text-secondary font-bold">{c.code}</td>
+                <tr key={c.id} data-testid="claim-code-row" className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-4 font-mono text-secondary font-semibold">{c.code}</td>
                   <td className="py-3 px-4 text-on-surface-variant">{c.siteName}</td>
-                  <td className="py-3 px-4 text-on-surface">{c.deviceName}</td>
+                  <td className="py-3 px-4 text-on-surface font-medium">{c.deviceName}</td>
                   <td className="py-3 px-4">
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded border ${
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                       c.status === 'REDEEMED'
-                        ? 'bg-green-500/10 text-emerald-700 border-green-500/20'
+                        ? 'text-emerald-700'
                         : c.status === 'EXPIRED'
-                        ? 'bg-surface-container-high text-on-surface-variant border-outline-variant/20'
-                        : 'bg-primary-container/10 text-primary border-primary/20'
+                        ? 'text-on-surface-variant'
+                        : 'text-primary'
                     }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${
+                        c.status === 'REDEEMED'
+                          ? 'bg-emerald-500'
+                          : c.status === 'EXPIRED'
+                          ? 'bg-slate-400'
+                          : 'bg-primary'
+                      }`} />
                       {t(`customer.devices.claimCodes.statuses.${c.status}`, { defaultValue: c.status })}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-on-surface-variant">{formatDateTime(c.expiresAt)}</td>
+                  <td className="py-3 px-4 font-mono text-on-surface-variant tabular-nums">{formatDateTime(c.expiresAt)}</td>
                 </tr>
               ))}
               {deviceClaimCodes.length === 0 && (
@@ -267,7 +278,7 @@ export const DeviceManagementPage: React.FC = () => {
                   {tanks.filter((tank) => tank.siteName === claimSiteName).map((tank) => <option key={tank.id} value={tank.name} className="bg-surface-container-low text-on-surface">{tank.name}</option>)}
                 </select>
               </Field>
-              <p className="text-[10px] text-on-surface-variant/70 font-mono">
+              <p className="text-xs text-on-surface-variant">
                 {t('customer.devices.claimModal.hint')}
               </p>
               <div className="pt-2 flex items-center justify-end">
@@ -275,7 +286,7 @@ export const DeviceManagementPage: React.FC = () => {
                   type="submit"
                   data-testid="device-claim-generate"
                   disabled={isGenerating || !claimDeviceName.trim()}
-                  className="px-5 py-2.5 bg-primary-container text-on-primary-container hover:bg-primary rounded-lg text-xs font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-40"
+                  className="px-4 py-2 bg-primary text-on-primary-container hover:bg-primary-container rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 shadow-xs"
                 >
                   {isGenerating ? t('customer.devices.claimModal.generating') : t('customer.devices.claimModal.generateButton')}
                 </button>
@@ -285,15 +296,15 @@ export const DeviceManagementPage: React.FC = () => {
             <div className="space-y-4 flex flex-col items-center" data-testid="device-claim-result">
               <ClaimQrCode code={generatedCode.code} />
               <div className="text-center">
-                <p className="text-[10px] text-on-surface-variant font-mono">{t('customer.devices.claimModal.codeLabel')}</p>
-                <p data-testid="device-claim-code-text" className="text-lg font-black text-secondary font-mono select-all">{generatedCode.code}</p>
-                <p className="text-[10px] text-on-surface-variant font-mono mt-1">
+                <p className="text-xs text-on-surface-variant">{t('customer.devices.claimModal.codeLabel')}</p>
+                <p data-testid="device-claim-code-text" className="text-lg font-semibold text-secondary font-mono select-all">{generatedCode.code}</p>
+                <p className="text-xs text-on-surface-variant font-mono mt-1 tabular-nums">
                   {t('customer.devices.claimModal.expiresAtLabel', { date: formatDateTime(generatedCode.expiresAt) })}
                 </p>
               </div>
               <button
                 onClick={() => setIsClaimOpen(false)}
-                className="w-full py-2.5 bg-surface-container-high hover:bg-surface-bright border border-outline-variant/20 text-on-surface rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                className="w-full py-2 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface rounded-lg text-xs font-medium transition-colors cursor-pointer"
               >
                 {t('customer.devices.claimModal.close')}
               </button>

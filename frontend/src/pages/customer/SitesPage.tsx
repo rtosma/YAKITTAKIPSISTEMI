@@ -111,12 +111,12 @@ export const SitesPage: React.FC = () => {
     <div className="space-y-4">
 
       {/* Kompakt Üst Araç Çubuğu */}
-      <div className="bg-surface-container-low border border-outline-variant/15 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-base font-black text-on-surface tracking-tight uppercase">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-base font-semibold text-on-surface tracking-tight">
             {t('customer.sites.title')}
           </h1>
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-surface-container text-on-surface-variant border border-outline-variant/15">
+          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-slate-100 text-on-surface-variant tabular-nums">
             {t('common.counts.siteFacility', { count: dynamicSites.length })}
           </span>
         </div>
@@ -129,7 +129,7 @@ export const SitesPage: React.FC = () => {
               placeholder={t('customer.sites.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-48 sm:w-56 bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+              className="w-48 sm:w-56 bg-white border border-slate-200 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
             />
           </div>
 
@@ -138,7 +138,7 @@ export const SitesPage: React.FC = () => {
               type="button"
               data-testid="site-add-open"
               onClick={() => setIsAddModalOpen(true)}
-              className="bg-primary-container text-on-primary-container hover:bg-primary font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="bg-primary text-on-primary-container hover:bg-primary-container font-medium px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-xs"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>{t('customer.sites.addButton')}</span>
@@ -147,18 +147,19 @@ export const SitesPage: React.FC = () => {
         </div>
       </div>
       {/* Sites Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredSites.map(site => (
           <div
             key={site.id}
             data-testid="site-card"
             data-site-name={site.name}
-            className="bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/10 hover:border-outline-variant/30 rounded-xl p-6 space-y-4 transition-all duration-150 flex flex-col justify-between"
+            className="bg-surface-container-low border border-slate-200/90 hover:border-slate-300 rounded-xl p-5 space-y-4 transition-colors flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono font-black uppercase tracking-wider text-primary px-2.5 py-1 rounded bg-primary-container/10 border border-primary/20">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 px-2.5 py-0.5 rounded-full bg-emerald-50">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     {t('customer.sites.card.activeLocationBadge')}
                   </span>
                 </div>
@@ -167,7 +168,7 @@ export const SitesPage: React.FC = () => {
                   {isManagerMode && (
                     <button
                       onClick={() => setSiteToDelete(site.name)}
-                      className="p-1.5 text-red-600 hover:bg-red-500/20 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                       title={t('customer.sites.card.deleteTitle')}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -178,25 +179,25 @@ export const SitesPage: React.FC = () => {
               </div>
 
               <div>
-                <h3 className="text-lg font-black text-on-surface">{site.name}</h3>
-                <p className="text-xs font-mono text-on-surface-variant mt-1">{site.location}</p>
+                <h3 className="text-base font-semibold text-on-surface">{site.name}</h3>
+                <p className="text-xs text-on-surface-variant mt-0.5">{site.location}</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-outline-variant/10 text-xs font-mono">
-              <div className="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/20">
-                <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant block">{t('customer.sites.card.activeTanksLabel')}</span>
-                <span className="text-base font-black text-on-surface">{t('customer.sites.card.tankCount', { count: site.activeTanksCount })}</span>
+            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+                <span className="text-[11px] font-medium text-on-surface-variant block">{t('customer.sites.card.activeTanksLabel')}</span>
+                <span className="text-base font-semibold font-mono text-on-surface tabular-nums mt-0.5 block">{t('customer.sites.card.tankCount', { count: site.activeTanksCount })}</span>
               </div>
-              <div className="bg-surface-container-lowest p-3 rounded-lg border border-outline-variant/20">
-                <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant block">{t('customer.sites.card.assignedVehiclesLabel')}</span>
-                <span className="text-base font-black text-primary">{t('customer.sites.card.vehicleCount', { count: site.activeVehiclesCount })}</span>
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+                <span className="text-[11px] font-medium text-on-surface-variant block">{t('customer.sites.card.assignedVehiclesLabel')}</span>
+                <span className="text-base font-semibold font-mono text-primary tabular-nums mt-0.5 block">{t('customer.sites.card.vehicleCount', { count: site.activeVehiclesCount })}</span>
               </div>
             </div>
 
             <button
               onClick={() => setSelectedSiteFilter(site.name)}
-              className="w-full mt-2 py-2.5 bg-surface-container-lowest hover:bg-surface-bright border border-outline-variant/20 text-on-surface hover:text-primary rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              className="w-full py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-on-surface hover:text-primary rounded-lg text-xs font-medium transition-colors cursor-pointer"
             >
               {t('customer.sites.card.filterButton')}
             </button>

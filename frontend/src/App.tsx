@@ -5,6 +5,7 @@ import { AppProvider } from './context/AppContext';
 import { Toast } from './components/Toast';
 import { RfidUnmatchedAlerts } from './components/RfidUnmatchedAlerts';
 import { QuotaExhaustedAlerts } from './components/QuotaExhaustedAlerts';
+import { SmoothScrollProvider } from './components/motion/SmoothScrollProvider';
 
 // FE-802 — TransactionsPage'in sunucu taraflı sayfalı/filtreli sorguları
 // için tek bir global QueryClient. staleTime > 0: aynı filtre/sayfa
@@ -91,6 +92,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
     <AppProvider>
       <BrowserRouter>
+        <SmoothScrollProvider>
         <Toast />
         <DevErrorTrigger />
         <RfidUnmatchedAlerts />
@@ -183,6 +185,7 @@ export function App() {
           {/* Global Fallback Catch-All -> Modern 404 Page */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </SmoothScrollProvider>
       </BrowserRouter>
     </AppProvider>
     </QueryClientProvider>

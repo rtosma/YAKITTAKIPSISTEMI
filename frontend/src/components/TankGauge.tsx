@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
 import { Trash2, Upload, Edit3 } from 'lucide-react';
 import { Tank } from '../types';
 import { formatLiters } from '../utils/format';
+import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../utils/gsap';
+import { SpotlightCard } from './reactbits';
 
 interface TankGaugeProps {
   tank: Tank;
@@ -27,8 +28,15 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
   onUploadStrapping
 }) => {
   const { t } = useTranslation();
+  const skipAnim = prefersReducedMotion() || isJsdomEnv();
   const [displayLiters, setDisplayLiters] = useState(tank.currentLevelLiters);
-  const [displayPct, setDisplayPct] = useState(0);
+  const [displayPct, setDisplayPct] = useState(() =>
+    tank.capacityLiters > 0
+      ? Math.min(100, Math.max(0, Math.round((tank.currentLevelLiters / tank.capacityLiters) * 100)))
+      : 0
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
+  const fluidRef = useRef<HTMLDivElement>(null);
 
   const pct = tank.capacityLiters > 0
     ? Math.min(100, Math.max(0, Math.round((tank.currentLevelLiters / tank.capacityLiters) * 100)))
@@ -36,43 +44,64 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
   const isCritical = pct < 20;
   const isWarning = pct >= 20 && pct < 40;
   const isAdblue = tank.name.toLowerCase().includes('adblue') || tank.fuelType.toLowerCase().includes('adblue');
+  const staggerDelaySec = (index * 80) / 1000;
 
-  useEffect(() => {
-    setDisplayLiters(0);
-    setDisplayPct(0);
-
-    const staggerDelayMs = index * 80;
-    const durationMs = 800;
-    const startTime = performance.now();
-    let animationFrameId: number;
-
-    const timeoutId = setTimeout(() => {
-      const targetLiters = tank.currentLevelLiters;
-      const targetPct = pct;
-
-      const step = (currentTime: number) => {
-        const elapsed = currentTime - (startTime + staggerDelayMs);
-        if (elapsed <= 0) {
-          animationFrameId = requestAnimationFrame(step);
-          return;
+  useGSAP(
+    () => {
+      if (skipAnim) {
+        setDisplayLiters(tank.currentLevelLiters);
+        setDisplayPct(pct);
+        if (fluidRef.current) {
+          if (variant === 'compact') {
+            fluidRef.current.style.height = `${pct}%`;
+          } else {
+            fluidRef.current.style.width = `${pct}%`;
+          }
         }
-        const progress = Math.min(1, elapsed / durationMs);
-        const easedProgress = 1 - Math.pow(1 - progress, 3);
-        setDisplayLiters(Math.round(targetLiters * easedProgress));
-        setDisplayPct(Math.round(targetPct * easedProgress));
-        if (progress < 1) {
-          animationFrameId = requestAnimationFrame(step);
+        return;
+      }
+
+      if (containerRef.current && variant === 'detailed') {
+        gsap.fromTo(
+          containerRef.current,
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0, duration: 0.35, delay: staggerDelaySec, ease: 'power3.out', clearProps: 'transform,opacity' }
+        );
+      }
+
+      if (fluidRef.current) {
+        if (variant === 'compact') {
+          gsap.fromTo(
+            fluidRef.current,
+            { height: '0%' },
+            { height: `${pct}%`, duration: 0.55, delay: staggerDelaySec, ease: 'power2.out' }
+          );
+        } else {
+          gsap.fromTo(
+            fluidRef.current,
+            { width: '0%' },
+            { width: `${pct}%`, duration: 0.55, delay: staggerDelaySec, ease: 'power2.out' }
+          );
         }
-      };
+      }
 
-      animationFrameId = requestAnimationFrame(step);
-    }, staggerDelayMs);
-
-    return () => {
-      clearTimeout(timeoutId);
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
-    };
-  }, [tank.currentLevelLiters, tank.capacityLiters, siteFilter, index, pct, refreshKey]);
+      const counter = { liters: 0, pct: 0 };
+      setDisplayLiters(0);
+      setDisplayPct(0);
+      gsap.to(counter, {
+        liters: tank.currentLevelLiters,
+        pct,
+        duration: 0.55,
+        delay: staggerDelaySec,
+        ease: 'power2.out',
+        onUpdate: () => {
+          setDisplayLiters(Math.round(counter.liters));
+          setDisplayPct(Math.round(counter.pct));
+        }
+      });
+    },
+    { scope: containerRef, dependencies: [tank.currentLevelLiters, tank.capacityLiters, siteFilter, index, pct, refreshKey, variant] }
+  );
 
   const fluidGradient = isCritical
     ? 'from-red-600 to-red-400'
@@ -87,21 +116,19 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
     : isWarning
       ? t('components.tankGauge.statusWarningUpper')
       : t('components.tankGauge.statusSafeUpper');
-  const staggerDelaySec = (index * 80) / 1000;
 
   // COMPACT Variant — Kuşak Beton Dashboard Depo Rezerv Durumları stili
   if (variant === 'compact') {
     return (
-      <div className="flex flex-col items-center shrink-0 min-w-[96px] group/tank">
+      <div ref={containerRef} className="flex flex-col items-center shrink-0 min-w-[96px] group/tank">
         <div className="relative w-16 h-36 bg-surface-container-lowest border-4 border-surface-container-highest rounded-b-xl flex items-end overflow-hidden p-0.5 cursor-help">
-          <motion.div
-            initial={{ height: '0%' }}
-            animate={{ height: `${pct}%` }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: staggerDelaySec }}
-            className={`w-full bg-gradient-to-t transition-all duration-1000 relative ${fluidGradient}`}
+          <div
+            ref={fluidRef}
+            style={{ height: `${pct}%` }}
+            className={`w-full bg-gradient-to-t relative ${fluidGradient}`}
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-white/20" />
-          </motion.div>
+          </div>
           {/* Hover Overlay */}
           <div className="absolute inset-0 bg-black/85 opacity-0 group-hover/tank:opacity-100 transition-opacity flex flex-col items-center justify-center text-center p-1">
             <p className="text-[8px] font-bold text-white/70 uppercase tracking-wider">{t('components.tankGauge.capacityLabel')}</p>
@@ -132,133 +159,129 @@ export const TankGauge: React.FC<TankGaugeProps> = ({
     );
   }
 
-  // DETAILED Variant — Sadeleştirilmiş yatay tank kartı (12.8 Tanklar Ekranı düzeni)
-  const accentColor = isCritical
+  // DETAILED Variant — Sade B2B SaaS yatay seviye çubuklu tank kartı
+  const barColor = isCritical
     ? 'bg-red-500'
     : isWarning
       ? 'bg-amber-500'
       : isAdblue
-        ? 'bg-sky-500'
-        : 'bg-primary-container';
+        ? 'bg-sky-600'
+        : 'bg-primary';
+
+  const statusPillClass = isCritical
+    ? 'bg-red-50 text-red-700'
+    : isWarning
+      ? 'bg-amber-50 text-amber-700'
+      : 'bg-emerald-50 text-emerald-700';
+
+  const statusDotClass = isCritical
+    ? 'bg-red-500'
+    : isWarning
+      ? 'bg-amber-500'
+      : 'bg-emerald-500';
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: staggerDelaySec }}
-      data-testid="tank-card"
-      data-tank-name={tank.name}
-      className="bg-surface-container-low rounded-xl border border-outline-variant/15 hover:border-outline-variant/30 transition-colors overflow-hidden flex flex-col"
-    >
-      {/* Kart Başlığı */}
-      <div className="px-4 py-3 border-b border-outline-variant/10 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className={`w-1 h-4 rounded-full shrink-0 ${accentColor}`} />
+    <div ref={containerRef}>
+      <SpotlightCard
+        spotlightColor={isCritical ? 'rgba(220, 38, 38, 0.08)' : 'rgba(15, 76, 92, 0.07)'}
+        data-testid="tank-card"
+        data-tank-name={tank.name}
+        className={`bg-surface-container-low rounded-xl border transition-colors overflow-hidden flex flex-col p-5 space-y-4 ${
+          isCritical ? 'border-red-200 hover:border-red-300' : 'border-slate-200/90 hover:border-slate-300'
+        }`}
+      >
+        {/* Kart Başlığı */}
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-on-surface truncate leading-tight" title={tank.name}>
+            <h3 className="text-sm font-semibold text-on-surface truncate leading-tight" title={tank.name}>
               {tank.name}
             </h3>
-            <p className="text-[11px] text-on-surface-variant truncate leading-tight">
+            <p className="text-xs text-on-surface-variant truncate mt-0.5">
               {tank.siteName} · {tank.fuelType}
             </p>
           </div>
-        </div>
 
-        <div className="flex items-center gap-0.5 shrink-0">
-          {onUploadStrapping && (
-            <button
-              type="button"
-              onClick={() => onUploadStrapping(tank)}
-              title={t('components.tankGauge.uploadStrappingTitle')}
-              aria-label={t('components.tankGauge.uploadStrappingAriaLabel')}
-              data-testid="tank-strapping-upload-open"
-              className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" />
-            </button>
-          )}
-          {onEdit && (
-            <button
-              type="button"
-              onClick={() => onEdit(tank)}
-              title={t('components.tankGauge.editTankTitle')}
-              aria-label={t('components.tankGauge.editTankAriaLabel')}
-              className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              onClick={() => onDelete(tank)}
-              title={t('components.tankGauge.deleteTankTitle')}
-              aria-label={t('components.tankGauge.deleteTankTitle')}
-              className="p-1.5 text-on-surface-variant hover:text-red-500 hover:bg-red-500/10 rounded-md transition-colors cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Yatay Tank Gösterimi */}
-      <div className="p-4">
-        <div className="relative h-28 rounded-xl border border-outline-variant/25 bg-surface-container-lowest overflow-hidden flex">
-          {/* Sol: Sıvı Doluluk Alanı */}
-          <div className="relative flex-1 flex items-end overflow-hidden">
-            <motion.div
-              initial={{ height: 0 }}
-              animate={{ height: `${pct}%` }}
-              transition={{ duration: 0.8, ease: 'easeOut', delay: staggerDelaySec }}
-              className={`w-full bg-gradient-to-t ${fluidGradient} relative`}
-            >
-              <div className="absolute top-0 left-0 w-full h-0.5 bg-white/30" />
-            </motion.div>
-
-            {/* Ortalanmış Litre ve Yüzde */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-2">
-              <span className="font-mono font-black text-lg text-on-surface bg-surface-container-low/90 border border-outline-variant/20 px-2.5 py-0.5 rounded-lg shadow-xs">
-                {formatLiters(displayLiters, 0)}
-              </span>
-              <span className="mt-1 text-[11px] font-mono font-bold text-on-surface bg-surface-container-low/85 px-2 py-0.5 rounded-full">
-                {t('components.tankGauge.percentValue', { value: displayPct })}
-              </span>
-            </div>
-          </div>
-
-          {/* Sağ: Kompakt Teknik Bilgi Şeridi */}
-          <div className="w-32 shrink-0 bg-surface-container/95 border-l border-outline-variant/15 px-3 py-2 flex flex-col justify-between text-[11px] font-mono">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-on-surface-variant">{t('components.tankGauge.shortCapacity')}</span>
-              <span className="font-bold text-on-surface">{formatLiters(tank.capacityLiters, 0)}</span>
-            </div>
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-on-surface-variant">{t('components.tankGauge.shortTemp')}</span>
-              <span className="font-bold text-on-surface">{t('components.tankGauge.temperatureValue', { value: tank.temperatureC })}</span>
-            </div>
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-on-surface-variant">{t('components.tankGauge.shortRefill')}</span>
-              <span className="font-semibold text-on-surface truncate">{tank.lastRefillDate}</span>
-            </div>
-            <div className="pt-1 border-t border-outline-variant/15 flex justify-end">
-              <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
-                isCritical
-                  ? 'bg-red-500/10 border-red-500/20 text-red-600'
-                  : isWarning
-                    ? 'bg-amber-500/10 border-amber-500/20 text-amber-700'
-                    : 'bg-primary-container/10 border-primary/20 text-primary'
-              }`}>
-                {isCritical
-                  ? t('components.tankGauge.statusCritical')
-                  : isWarning
-                    ? t('components.tankGauge.statusWarning')
-                    : t('components.tankGauge.statusNormal')}
-              </span>
-            </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full ${statusPillClass}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
+              {isCritical
+                ? t('components.tankGauge.statusCritical')
+                : isWarning
+                  ? t('components.tankGauge.statusWarning')
+                  : t('components.tankGauge.statusNormal')}
+            </span>
+            {onUploadStrapping && (
+              <button
+                type="button"
+                onClick={() => onUploadStrapping(tank)}
+                title={t('components.tankGauge.uploadStrappingTitle')}
+                aria-label={t('components.tankGauge.uploadStrappingAriaLabel')}
+                data-testid="tank-strapping-upload-open"
+                className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(tank)}
+                title={t('components.tankGauge.editTankTitle')}
+                aria-label={t('components.tankGauge.editTankAriaLabel')}
+                className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(tank)}
+                title={t('components.tankGauge.deleteTankTitle')}
+                aria-label={t('components.tankGauge.deleteTankTitle')}
+                className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
-      </div>
-    </motion.div>
+
+        {/* Yatay Doluluk Metriği + Bar */}
+        <div>
+          <div className="flex items-baseline justify-between gap-2 mb-2">
+            <span className={`font-mono font-semibold text-2xl tracking-tight tabular-nums ${isCritical ? 'text-red-600' : 'text-on-surface'}`}>
+              {formatLiters(displayLiters, 0)}
+            </span>
+            <span className="text-xs font-mono text-on-surface-variant tabular-nums">
+              {t('components.tankGauge.percentValue', { value: displayPct })} · {formatLiters(tank.capacityLiters, 0)}
+            </span>
+          </div>
+          <div className={`w-full h-2.5 rounded-full overflow-hidden ${isCritical ? 'bg-red-50' : 'bg-slate-100'}`}>
+            <div
+              ref={fluidRef}
+              style={{ width: `${pct}%` }}
+              className={`h-full rounded-full ${barColor}`}
+            />
+          </div>
+        </div>
+
+        {/* Sade 3 Sütunlu Teknik Alt Bilgi */}
+        <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-xs">
+          <div>
+            <div className="text-[11px] text-on-surface-variant">{t('components.tankGauge.shortCapacity')}</div>
+            <div className="font-mono font-medium text-on-surface tabular-nums mt-0.5">{formatLiters(tank.capacityLiters, 0)}</div>
+          </div>
+          <div>
+            <div className="text-[11px] text-on-surface-variant">{t('components.tankGauge.shortTemp')}</div>
+            <div className="font-mono font-medium text-on-surface tabular-nums mt-0.5">{t('components.tankGauge.temperatureValue', { value: tank.temperatureC })}</div>
+          </div>
+          <div>
+            <div className="text-[11px] text-on-surface-variant">{t('components.tankGauge.shortRefill')}</div>
+            <div className="font-mono font-medium text-on-surface truncate mt-0.5">{tank.lastRefillDate}</div>
+          </div>
+        </div>
+      </SpotlightCard>
+    </div>
   );
 };
