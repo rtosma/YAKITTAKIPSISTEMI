@@ -27,6 +27,7 @@ import {
 } from '../../middleware/rateLimitMiddleware';
 import { checkLockout, recordFailedLogin, clearFailedLogins } from '../../services/accountLockoutService';
 import { REQUIRED_2FA_ROLES } from '../shared/accessRules';
+import { permissionsOf } from '../../auth/resolvePermissions';
 
 const router = Router();
 
@@ -378,7 +379,8 @@ router.get('/auth/me', authenticateJWT, (req: AuthenticatedRequest, res: Respons
   res.json({
     success: true,
     message: 'Kimlik bilgileri doğrulandı.',
-    user: req.user
+    user: req.user,
+    permissions: [...permissionsOf(req.user!.role)].sort()
   });
 });
 
