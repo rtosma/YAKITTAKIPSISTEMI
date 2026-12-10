@@ -12,6 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "authz:snapshot": "node --env-file=.env --import tsx scripts/authzSnapshot.ts",
+    "authz:check": "node --env-file=.env --import tsx scripts/authzSnapshot.ts --check",
     "clean": "rm -rf dist"
   },
   "dependencies": {

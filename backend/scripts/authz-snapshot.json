@@ -1,0 +1,1332 @@
+{
+  "DELETE /auth/2fa/users/:userId": [
+    "SUPER_ADMIN"
+  ],
+  "DELETE /auth/sessions/:sessionId": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "DELETE /companies/:id/module-addons/:moduleName": [
+    "SUPER_ADMIN"
+  ],
+  "DELETE /drivers/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "DELETE /fuel-budgets/:budgetId": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "DELETE /report-schedules/:scheduleId": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "DELETE /sites/:siteName": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "DELETE /tanks/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "DELETE /vehicles/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /admin/companies/:id/export": [
+    "SUPER_ADMIN"
+  ],
+  "GET /admin/companies/:id/lifecycle": [
+    "SUPER_ADMIN"
+  ],
+  "GET /admin/module-catalog": [
+    "SUPER_ADMIN"
+  ],
+  "GET /admin/system-metrics": [
+    "SUPER_ADMIN"
+  ],
+  "GET /ai/consumption-anomaly-reports": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /alarms": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /alarms/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /alarms/false-positive-feedback": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /anomaly-flags": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /anomaly-flags/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /archives": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /archives/:archiveId/download/:token": "PUBLIC",
+  "GET /audit-logs": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /auth/2fa/status": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /auth/me": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /auth/sessions": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /companies": [
+    "SUPER_ADMIN"
+  ],
+  "GET /companies/:id/module-addons": [
+    "SUPER_ADMIN"
+  ],
+  "GET /companies/me": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /companies/me/archive-settings": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /companies/me/fuel-cost-settings": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /cross-site-permissions": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /dashboard/executive": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /despatch-advice-documents/:documentId/download": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /despatch-advice-transmissions": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /despatch-advice-transmissions/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /despatch-advice-transmissions/circuit-status": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /devices": [
+    "SUPER_ADMIN"
+  ],
+  "GET /devices/:deviceId/calibration-history": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /devices/:deviceId/test-intakes": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /devices/claim-codes": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /drivers": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /drivers/:driverName/behavior-scores/history": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /drivers/behavior-scores": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fire-records": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fire-records/site-comparison": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /firmware-artifacts": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /firmware-rollouts": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /firmware-rollouts/:id": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fleet/compliance/dashboard": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fleet/consumption": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fleet/consumption/anomaly": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fleet/consumption/comparison": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fleet/consumption/trend": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fleet/maintenance/upcoming": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fuel-budgets": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fuel-intakes": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fuel-intakes/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fuel-stock-summary": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /fuel-waybills/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /hardware-devices": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /hardware-devices/:deviceId/health-score/history": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /hardware-devices/:deviceId/online-sla": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /hardware-devices/firmware-inventory": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /hardware-devices/health-scores": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /health": "PUBLIC",
+  "GET /health/live": "PUBLIC",
+  "GET /health/ready": "PUBLIC",
+  "GET /inventory-items": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /inventory-items/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /inventory-items/:id/movements": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /inventory/critical-stock": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /lab-samples": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /lab-samples/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /lab-samples/:id/results": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /lab/nonconforming-results": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /leave-calendar": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /leave-requests/pending": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /maintenance-records/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /maintenance-records/:id/consumption-impact": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /management-reports": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /management-reports/:month": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /management-reports/:month/pdf": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /manual-dispense-requests": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /manual-dispense-requests/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /manual-dispense-requests/ratio": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /meter-readings/missing": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /notifications": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /notifications/channels": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /notifications/mute": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /notifications/preferences": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /notifications/sms-usage": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /personnel": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /personnel/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /personnel/:id/leave-balance": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /personnel/:id/leave-requests": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /policies/fail-open": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /policies/fail-open/deployment-status": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /policies/fail-open/offline-ratio-alerts": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /privacy/inventory": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /privacy/requests": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /quotas": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /quotas/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /quotas/:id/balance": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /quotas/:id/history": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /recipients": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /recipients/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /report-deliveries/:deliveryId/download/:token": "PUBLIC",
+  "GET /report-schedules": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /report-schedules/:scheduleId": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /report-schedules/:scheduleId/deliveries": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /reports": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /reports/:reportId": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /reports/:reportId/export": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /retention/archives": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /retention/policies": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /rfid-cards/denylist": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /rfid-cards/denylist-deployment-status": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /sites": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /sites/:siteName/emergency-status": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /sites/:siteName/working-hours": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /sites/details": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /stock-reconciliations": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /stock-reconciliations/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /suppliers": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /suppliers/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /suppliers/:id/purchase-history": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /tanks": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /tanks/:id/intakes": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /tanks/:id/reconciliations": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /tanks/:id/strapping-table": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /tanks/:id/volume": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /tanks/stock-forecast": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /telemetry/fail-open-policy": "hardwareAuthMiddleware",
+  "GET /telemetry/rfid-denylist": "hardwareAuthMiddleware",
+  "GET /telemetry/rfid-whitelist": "hardwareAuthMiddleware",
+  "GET /tenant-info": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /tires/:id/status": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /transactions": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /transactions/:id/e-irsaliye": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /transactions/:id/e-irsaliye/status": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /transactions/export": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /usage-metering": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "GET /users": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicle-documents/:id/content": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicle-documents/:id/download/:token": "PUBLIC",
+  "GET /vehicles": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicles/:id/assignment-history": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicles/:id/compliance-deadlines": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicles/:id/compliance-deadlines/current": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicles/:id/documents": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicles/:id/fuel-limit": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicles/:id/maintenance-records": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicles/:id/meter-readings": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicles/:id/tires": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /vehicles/:id/total-cost-of-ownership": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /alarms/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /anomaly-flags/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /companies/:id": [
+    "SUPER_ADMIN"
+  ],
+  "PATCH /companies/me/archive-settings": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /companies/me/fuel-cost-settings": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /cross-site-permissions/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /hardware-devices/:deviceId/tank": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /quotas/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /report-schedules/:scheduleId": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /retention/policies/:dataClass": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "PATCH /tires/:id/tread-depth": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /admin/companies/:id/approve-deletion": [
+    "SUPER_ADMIN"
+  ],
+  "POST /admin/companies/:id/cancel-deletion": [
+    "SUPER_ADMIN"
+  ],
+  "POST /admin/companies/:id/freeze": [
+    "SUPER_ADMIN"
+  ],
+  "POST /admin/companies/:id/schedule-deletion": [
+    "SUPER_ADMIN"
+  ],
+  "POST /admin/companies/:id/unfreeze": [
+    "SUPER_ADMIN"
+  ],
+  "POST /admin/license-expiry-sweep": [
+    "SUPER_ADMIN"
+  ],
+  "POST /admin/package-defaults/:package/reapply": [
+    "SUPER_ADMIN"
+  ],
+  "POST /admin/privacy/anonymize-expired": [
+    "SUPER_ADMIN"
+  ],
+  "POST /admin/retention/run": [
+    "SUPER_ADMIN"
+  ],
+  "POST /ai/consumption-anomaly-reports": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /alarms/:id/snooze": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /alarms/run-escalation": [
+    "SUPER_ADMIN"
+  ],
+  "POST /anomaly-flags/scan": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /archives": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /auth/2fa/disable": "PUBLIC",
+  "POST /auth/2fa/enable": "PUBLIC",
+  "POST /auth/2fa/setup": "PUBLIC",
+  "POST /auth/2fa/verify": "PUBLIC",
+  "POST /auth/change-password": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /auth/forgot-password": "PUBLIC",
+  "POST /auth/login": "PUBLIC",
+  "POST /auth/logout": "PUBLIC",
+  "POST /auth/refresh": "PUBLIC",
+  "POST /auth/reset-password": "PUBLIC",
+  "POST /auth/sessions/logout-others": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /companies": [
+    "SUPER_ADMIN"
+  ],
+  "POST /companies/:id/module-addons": [
+    "SUPER_ADMIN"
+  ],
+  "POST /cross-site-permissions": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /despatch-advice-transmissions/bulk-resend": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /despatch-advice-transmissions/status-poll": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /despatch-advice-transmissions/stuck-scan": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /despatch-advice-transmissions/sweep": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /devices/:deviceId/calibration": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /devices/:deviceId/calibration/:commandId/approve": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /devices/:deviceId/calibration/rollback": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /devices/:deviceId/test-intake": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /devices/claim": "PUBLIC",
+  "POST /devices/claim-codes": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /dispense": [
+    "COMPANY_OWNER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /dispense/finalize": "hardwareAuthMiddleware",
+  "POST /dispense/heartbeat": "hardwareAuthMiddleware",
+  "POST /dispense/request-auth": "hardwareAuthMiddleware",
+  "POST /drivers": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /drivers/behavior-scores/compute": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /fire-records": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /fire-records/:id/approve": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /fire-records/:id/reject": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /firmware-artifacts": [
+    "SUPER_ADMIN"
+  ],
+  "POST /firmware-rollouts": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /firmware-rollouts/:id/devices/:deviceId/report-rollback": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /firmware-rollouts/:id/halt": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /fleet/compliance/scan": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /fleet/consumption/anomaly-scan": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /fleet/maintenance/reminder-scan": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /fuel-waybills": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /hardware-devices": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /hardware-devices/:deviceId/block": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /hardware-devices/:deviceId/relocate": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /hardware-devices/:deviceId/rotate-secret": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /hardware-devices/:deviceId/unblock": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /hardware-devices/health-scores/compute": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /internal/mqtt/auth": "PUBLIC",
+  "POST /inventory-items": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /inventory-items/:id/count": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /inventory-items/:id/movements": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /inventory/critical-stock-scan": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /lab-samples": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /lab-samples/:id/cancel": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /lab-samples/:id/results": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /leave-requests/:id/approve-company": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /leave-requests/:id/approve-site": [
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /leave-requests/:id/cancel": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /leave-requests/:id/reject": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /lorawan/uplink": "lorawanWebhookAuth",
+  "POST /management-reports": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /manual-dispense-requests": [
+    "COMPANY_OWNER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /manual-dispense-requests/:id/approve": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /manual-dispense-requests/:id/reject": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /meter-readings/bulk": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /meter-readings/missing/remind": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /notifications/:id/read": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /notifications/channels/test-send": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /notifications/mute": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /personnel": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /personnel/:id/leave-requests": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /policies/fail-open": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /privacy/requests": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /privacy/requests/:id/access-export": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /privacy/requests/:id/erase": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /privacy/requests/:id/reject": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /quotas": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /quotas/reset-due": [
+    "SUPER_ADMIN"
+  ],
+  "POST /recipients": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /recipients/:id/refresh-obligation": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /report-schedules": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /rfid-cards/:cardUid/block": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /rfid-cards/:cardUid/unblock": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /rfid-cards/replace": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /sites": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /sites/:siteName/emergency-resume": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /sites/:siteName/emergency-stop": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /suppliers": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /tanks": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /tanks/:id/intakes": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /tanks/:id/reconciliations": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /tanks/:id/strapping-table": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /tanks/stock-forecast-scan": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /taxpayers/validate": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /telemetry/calibration-ack": "hardwareAuthMiddleware",
+  "POST /telemetry/device-fault": "hardwareAuthMiddleware",
+  "POST /telemetry/firmware-status": "hardwareAuthMiddleware",
+  "POST /telemetry/hardware-data": "hardwareAuthMiddleware",
+  "POST /telemetry/sync-batch": "hardwareAuthMiddleware",
+  "POST /transactions/:id/e-irsaliye/cancel": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /transactions/:id/e-irsaliye/reject": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /transactions/:id/e-irsaliye/resubmit": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /transactions/:id/e-irsaliye/transmit": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /usage-metering/compute-now": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /vehicle-documents/:id/download-link": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /vehicles": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /vehicles/:id/compliance-deadlines": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /vehicles/:id/documents": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /vehicles/:id/fuel-limit/temporary-increase": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /vehicles/:id/maintenance-records": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /vehicles/:id/meter-readings": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "POST /vehicles/:id/tires": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /drivers/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /fuel-budgets": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /notifications/channels": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /notifications/preferences": [
+    "COMPANY_OWNER",
+    "DRIVER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /sites/:siteName/working-hours": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /suppliers/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /tanks/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /vehicles/:id": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /vehicles/:id/fuel-limit": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ]
+}

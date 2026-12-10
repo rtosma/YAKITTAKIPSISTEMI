@@ -3,6 +3,7 @@ import { verifyAccessToken, isSessionDenied, JwtUserPayload, UserRole } from '..
 import { tenantStorage, TenantStore } from '../context/tenantContext';
 import { getCompanyLicenseSnapshot } from '../db/adminDb';
 import { isModuleOn, moduleDisabledBody, moduleForPath } from '../modules/moduleGate';
+import { tagAuthz } from '../auth/authzMeta';
 
 export interface AuthenticatedRequest extends Request {
   user?: JwtUserPayload;
@@ -181,7 +182,7 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
  * Role-Based Access Control (RBAC) Guard
  */
 export function authorizeRoles(...allowedRoles: UserRole[]) {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const middleware =  (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({
         success: false,
@@ -200,4 +201,5 @@ export function authorizeRoles(...allowedRoles: UserRole[]) {
 
     next();
   };
+  return tagAuthz(middleware, { kind: 'roles', roles: allowedRoles });
 }
