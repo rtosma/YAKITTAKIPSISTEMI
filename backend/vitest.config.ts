@@ -38,7 +38,10 @@ export const OTHER_UNIT_FILES = [
   'src/iot/firmwareRolloutPlan.ts',
   'src/iot/mqttIdentity.ts',
   'src/iot/tlsInspect.ts',
-  'src/auth/resolvePermissions.ts'
+  'src/auth/resolvePermissions.ts',
+  'src/auth/resolvePermissions.ts',
+  'src/auth/requirePermission.ts',
+  'src/auth/authzMeta.ts'
 ];
 export const UNIT_SCOPE = [...ENGINE_FILES, ...OTHER_UNIT_FILES];
 
