@@ -65,3 +65,8 @@ export function isPlatformRole(role: string): boolean {
   if (!Object.hasOwn(ROLE_DEFINITIONS, role)) return false;
   return ROLE_DEFINITIONS[role as UserRole].scope === 'platform';
 }
+
+/** API cevapları için: rolün çözülmüş izinleri, sıralı dizi (Set JSON'a çevrilemez). */
+export function permissionListOf(role: string): Permission[] {
+  return [...permissionsOf(role)].sort();
+}

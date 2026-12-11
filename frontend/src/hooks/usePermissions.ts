@@ -1,5 +1,5 @@
 import { useApp } from '../context/AppContext';
-import { ACTIONS, ActionKey, ROLE_GROUPS, roleAllowed } from '../utils/permissions';
+import { ACTIONS, ActionKey, ROLE_GROUPS, roleAllowed, permissionGranted, type Permission } from '../utils/permissions';
 import type { UserRole } from '../context/AppContext';
 
 /**
@@ -21,5 +21,7 @@ export function usePermissions() {
     can: (action: ActionKey): boolean => roleAllowed(role, ACTIONS[action]),
     /** Rota/panel grubu yetkisi. */
     canAccess: (group: keyof typeof ROLE_GROUPS): boolean => roleAllowed(role, ROLE_GROUPS[group]),
+    /** İzin tabanlı yetki (yeni sistem). Backend'in requirePermission'ı ile aynı ad. */
+    hasPermission: (permission: Permission): boolean => permissionGranted(currentUser?.permissions, permission),
   };
 }

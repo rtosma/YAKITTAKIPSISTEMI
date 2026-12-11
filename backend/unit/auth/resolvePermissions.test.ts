@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveRoles, permissionsOf, hasPermission, isPlatformRole } from '../../src/auth/resolvePermissions';
+import { resolveRoles, permissionsOf, hasPermission, isPlatformRole, permissionListOf } from '../../src/auth/resolvePermissions';
 import { PERMISSIONS } from '../../src/auth/permissions';
 import { ROLE_DEFINITIONS } from '../../src/auth/roles';
 
@@ -155,5 +155,12 @@ describe('gerçek rol tanımları', () => {
         expect(ROLE_DEFINITIONS[parent].scope, `${def.label} → ${parent}`).toBe('tenant');
       }
     }
+  });
+
+  it('permissionListOf sıralı dizi döndürür, bilinmeyen rol için boş dizi', () => {
+    const list = permissionListOf('SUPER_ADMIN');
+    expect(list).toEqual([...list].sort());
+    expect(list).toHaveLength(PERMISSIONS.length);
+    expect(permissionListOf('HACKER')).toEqual([]);
   });
 });

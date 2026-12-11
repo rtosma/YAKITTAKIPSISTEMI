@@ -140,7 +140,8 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
           // AUTH-204: true ise (geçici parolayla giriş) route guard'ları
           // kullanıcıyı doğrudan panele değil parola değiştirme ekranına
           // yönlendirir — bkz. CustomerLayout/DeveloperLayout.
-          mustChangePassword: user?.mustChangePassword === true
+          mustChangePassword: user?.mustChangePassword === true,
+          permissions: Array.isArray(user?.permissions) ? user.permissions : []
         });
 
         showToast(`PostgreSQL Giriş Başarılı: ${companyName} Yönetici paneline yönlendiriliyorsunuz`, 'success');
@@ -173,7 +174,8 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
           // AUTH-204: şantiye yöneticisi hesapları hep geçici parolayla
           // provizyonlanır (bkz. backend createSiteWithManager) — bu akış
           // gerçekte en sık BURADA tetiklenir.
-          mustChangePassword: user?.mustChangePassword === true
+          mustChangePassword: user?.mustChangePassword === true,
+          permissions: Array.isArray(user?.permissions) ? user.permissions : []
         });
 
         showToast(`PostgreSQL Şantiye Girişi Başarılı: ${activeSiteName || companyName} modunda panele yönlendiriliyorsunuz`, 'success');

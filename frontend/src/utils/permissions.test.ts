@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ACTIONS, ActionKey, ROLE_GROUPS, homePathForRole, roleAllowed } from './permissions';
+import { ACTIONS, ActionKey, ROLE_GROUPS, homePathForRole, roleAllowed, permissionGranted } from './permissions';
 
 /**
  * TEST_PLAN.md §3.2 — FE-803 yetki matrisi ↔ backend sözleşmesi.
@@ -93,5 +93,12 @@ describe('roleAllowed / homePathForRole', () => {
       expect(groupOfPath[home], `${role} → ${home}`).toContain(role);
     }
     expect(homePathForRole(undefined)).toBe('/');
+  });
+
+  it('permissionGranted: liste yoksa (eski oturum) reddeder, varsa içeriğe bakar', () => {
+    expect(permissionGranted(undefined, 'companies.view')).toBe(false);
+    expect(permissionGranted([], 'companies.view')).toBe(false);
+    expect(permissionGranted(['system.view'], 'companies.view')).toBe(false);
+    expect(permissionGranted(['companies.view'], 'companies.view')).toBe(true);
   });
 });

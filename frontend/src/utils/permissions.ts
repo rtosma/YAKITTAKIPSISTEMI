@@ -1,4 +1,7 @@
 import type { UserRole } from '../context/AppContext';
+import type { Permission } from '../../../backend/src/auth/permissions';
+
+export type { Permission };
 
 /**
  * FE-803 — Rol Bazlı Yetki Matrisi (TEK doğruluk kaynağı).
@@ -51,6 +54,11 @@ export type ActionKey = keyof typeof ACTIONS;
 /** `role` verilen listede mi? (rol yoksa her zaman false). */
 export function roleAllowed(role: UserRole | undefined, allowed: readonly UserRole[]): boolean {
   return !!role && allowed.includes(role);
+}
+
+/** Kullanıcının izin listesinde bu izin var mı? (liste yoksa — eski oturum — her zaman false). */
+export function permissionGranted(granted: readonly string[] | undefined, permission: Permission): boolean {
+  return !!granted && granted.includes(permission);
 }
 
 /**

@@ -27,7 +27,7 @@ import {
 } from '../../middleware/rateLimitMiddleware';
 import { checkLockout, recordFailedLogin, clearFailedLogins } from '../../services/accountLockoutService';
 import { REQUIRED_2FA_ROLES } from '../shared/accessRules';
-import { permissionsOf, isPlatformRole } from '../../auth/resolvePermissions';
+import { isPlatformRole, permissionListOf } from '../../auth/resolvePermissions';
 
 const router = Router();
 
@@ -199,7 +199,8 @@ router.post(
           username: dbUser.username,
           role: dbUser.role,
           siteName: dbUser.site_name || undefined,
-          mustChangePassword: dbUser.must_change_password === true
+          mustChangePassword: dbUser.must_change_password === true,
+          permissions: permissionListOf(dbUser.role)
         }
       });
     } catch (err: any) {
@@ -380,7 +381,7 @@ router.get('/auth/me', authenticateJWT, (req: AuthenticatedRequest, res: Respons
     success: true,
     message: 'Kimlik bilgileri doğrulandı.',
     user: req.user,
-    permissions: [...permissionsOf(req.user!.role)].sort()
+    permissions: permissionListOf(req.user!.role)
   });
 });
 
