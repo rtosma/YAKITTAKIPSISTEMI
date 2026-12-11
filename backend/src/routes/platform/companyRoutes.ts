@@ -18,6 +18,7 @@ import { createCompanySchema, updateCompanySchema, moduleAddonSchema } from '../
 import { NotFoundError, BadRequestError } from '../../utils/errors';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -109,7 +110,7 @@ router.post('/usage-metering/compute-now', authenticateJWT, authorizeRoles('SUPE
  *       200:
  *         description: Firma listesi başarıyla getirildi.
  */
-router.get('/companies', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.get('/companies', authenticateJWT, requirePermission('companies.view'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const companies = await getAllCompanies();
   res.json({ success: true, totalCount: companies.length, data: companies });
 }));
@@ -129,7 +130,7 @@ router.get('/companies', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHa
 router.post(
   '/companies',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN'),
+  requirePermission('companies.create'),
   validateRequest({ body: createCompanySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const newCompany = await createCompanyWithOwner(req.body, req.user!.userId);
@@ -158,7 +159,7 @@ router.post(
 router.patch(
   '/companies/:id',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN'),
+  requirePermission('companies.update'),
   validateRequest({ body: updateCompanySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const updated = await updateCompanyAdmin(req.params.id, req.body, req.user!.userId);
@@ -191,11 +192,11 @@ router.patch(
  *     security:
  *       - bearerAuth: []
  */
-router.get('/admin/module-catalog', authenticateJWT, authorizeRoles('SUPER_ADMIN'), (_req: AuthenticatedRequest, res: Response) => {
+router.get('/admin/module-catalog', authenticateJWT, requirePermission('modules.manage'), (_req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: getModuleCatalog() });
 });
 
-router.get('/companies/:id/module-addons', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/companies/:id/module-addons', authenticateJWT, requirePermission('companies.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const addons = await getCompanyModuleAddons(req.params.id);
   res.json({ success: true, data: addons });
 }));
@@ -214,7 +215,7 @@ router.get('/companies/:id/module-addons', authenticateJWT, authorizeRoles('SUPE
 router.post(
   '/companies/:id/module-addons',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN'),
+  requirePermission('modules.manage'),
   validateRequest({ body: moduleAddonSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     await addCompanyModuleAddon(req.params.id, req.body.moduleName, req.user!.userId);
@@ -235,7 +236,7 @@ router.post(
  *     security:
  *       - bearerAuth: []
  */
-router.delete('/companies/:id/module-addons/:moduleName', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.delete('/companies/:id/module-addons/:moduleName', authenticateJWT, requirePermission('modules.manage'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   await removeCompanyModuleAddon(req.params.id, req.params.moduleName, req.user!.userId);
   const addons = await getCompanyModuleAddons(req.params.id);
   res.json({ success: true, message: 'Ek modül kaldırıldı.', data: addons });
@@ -264,7 +265,7 @@ router.delete('/companies/:id/module-addons/:moduleName', authenticateJWT, autho
  *     security:
  *       - bearerAuth: []
  */
-router.post('/admin/package-defaults/:package/reapply', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/admin/package-defaults/:package/reapply', authenticateJWT, requirePermission('modules.manage'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const packageTier = req.params.package;
   if (!(PACKAGE_TIERS as string[]).includes(packageTier)) {
     throw new BadRequestError(`Geçersiz paket: ${packageTier}. Geçerli değerler: ${PACKAGE_TIERS.join(', ')}`);
@@ -290,7 +291,7 @@ router.post('/admin/package-defaults/:package/reapply', authenticateJWT, authori
  *     security:
  *       - bearerAuth: []
  */
-router.post('/admin/license-expiry-sweep', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.post('/admin/license-expiry-sweep', authenticateJWT, requirePermission('jobs.run'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const result = await runLicenseExpiryWarningSweep();
   res.json({ success: true, data: result });
 }));

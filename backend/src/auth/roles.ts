@@ -22,7 +22,7 @@ export const ROLE_DEFINITIONS = {
       'lifecycle.manage',
       'devices.viewAll',
       'system.view',
-      'maintenance.run',
+      'jobs.run',
       'firmware.artifacts'
     ]
   },

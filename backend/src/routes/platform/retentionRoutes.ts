@@ -13,6 +13,7 @@ import {
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -69,7 +70,7 @@ router.get('/retention/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN',
 router.post(
   '/admin/retention/run',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN'),
+  requirePermission('jobs.run'),
   validateRequest({ body: retentionRunSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await runRetentionPurge({ dryRun: req.body.dryRun ?? false, tenantId: req.body.tenantId, batchSize: req.body.batchSize });

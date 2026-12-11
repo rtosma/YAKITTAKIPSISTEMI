@@ -12,7 +12,7 @@ export const PERMISSIONS = [
   'lifecycle.manage',
   'devices.viewAll',
   'system.view',
-  'maintenance.run',
+  'jobs.run',
   'firmware.artifacts'
 ] as const;
 
@@ -26,6 +26,6 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'lifecycle.manage': 'Firma dondur, sil, dışa aktar',
   'devices.viewAll': 'Tüm firmaların cihazlarını görüntüle',
   'system.view': 'Sistem sağlığını görüntüle',
-  'maintenance.run': 'Bakım işlerini çalıştır',
+  'jobs.run': 'Bakım işlerini çalıştır',
   'firmware.artifacts': 'Firmware dosyalarını yönet'
 };

@@ -17,6 +17,7 @@ import { PII_INVENTORY } from '../../privacy/piiInventory';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -84,7 +85,7 @@ router.post('/privacy/requests/:id/erase', authenticateJWT, authorizeRoles(...DS
 router.post('/privacy/requests/:id/reject', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema, body: dsrRejectSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await rejectDataSubjectRequest(req.user!.tenantId, req.user!.userId, String(req.params.id), req.body.reason) });
 }));
-router.post('/admin/privacy/anonymize-expired', authenticateJWT, authorizeRoles('SUPER_ADMIN'), validateRequest({ body: anonymizeExpiredSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/admin/privacy/anonymize-expired', authenticateJWT, requirePermission('jobs.run'), validateRequest({ body: anonymizeExpiredSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await anonymizeExpiredSubjects({ dryRun: req.body.dryRun ?? false, tenantId: req.body.tenantId }) });
 }));
 

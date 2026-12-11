@@ -17,6 +17,7 @@ import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { redisPool } from '../../db/redisPool';
 import { HARDWARE_DEVICE_MANAGER_ROLES } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -36,7 +37,7 @@ const router = Router();
  *       200:
  *         description: Cihaz listesi başarıyla getirildi.
  */
-router.get('/devices', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.get('/devices', authenticateJWT, requirePermission('devices.viewAll'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const registeredDevices = await getAllHardwareDevices();
   const devices = await Promise.all(
     registeredDevices.map(async (d) => {

@@ -14,6 +14,7 @@ import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 import { ALARM_MANAGER_ROLES } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -127,7 +128,7 @@ router.post(
 router.post(
   '/alarms/run-escalation',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN'),
+  requirePermission('jobs.run'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const escalated = await runAlarmEscalationForCurrentTenant();
     const tenantId = req.user?.tenantId;

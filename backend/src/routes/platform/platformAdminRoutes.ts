@@ -4,6 +4,7 @@ import { registry } from '../../observability/metrics';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { ALARM_MANAGER_ROLES } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -22,7 +23,7 @@ const router = Router();
  *     security:
  *       - bearerAuth: []
  */
-router.get('/admin/system-metrics', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.get('/admin/system-metrics', authenticateJWT, requirePermission('system.view'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const sumValues = (values: { value: number; labels: Record<string, unknown> }[]): number =>
     values.reduce((acc, v) => acc + v.value, 0);
   const byLabel = (values: { value: number; labels: Record<string, unknown> }[], labelKey: string): Record<string, number> => {

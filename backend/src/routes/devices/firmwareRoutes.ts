@@ -23,11 +23,11 @@ import { asyncHandler } from '../../middleware/asyncHandler';
 import { hardwareAuthMiddleware } from '../../middleware/hardwareAuthMiddleware';
 import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
 // ── IOT-306: OTA firmware dağıtım servisi (sürüm, kanal, kademeli rollout) ─
-const FIRMWARE_ARTIFACT_MANAGER_ROLES = ['SUPER_ADMIN'] as const;
 const FIRMWARE_ROLLOUT_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
 /**
@@ -49,7 +49,7 @@ const FIRMWARE_ROLLOUT_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const
 router.post(
   '/firmware-artifacts',
   authenticateJWT,
-  authorizeRoles(...FIRMWARE_ARTIFACT_MANAGER_ROLES),
+  requirePermission('firmware.artifacts'),
   validateRequest({ body: createFirmwareArtifactSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const artifact = await createFirmwareArtifact(req.body, req.user!.userId);

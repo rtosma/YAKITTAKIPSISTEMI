@@ -12,6 +12,7 @@ import { createQuotaSchema, updateQuotaSchema } from '../../schemas/quotaSchema'
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -103,7 +104,7 @@ router.patch(
  *     security:
  *       - bearerAuth: []
  */
-router.post('/quotas/reset-due', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.post('/quotas/reset-due', authenticateJWT, requirePermission('jobs.run'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const result = await resetDueQuotasForCurrentTenant();
   res.json({ success: true, data: result });
 }));
