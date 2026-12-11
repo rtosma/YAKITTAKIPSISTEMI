@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { SlidersHorizontal, X } from 'lucide-react';
-import { Field, inputClass, monoInputClass } from '../../../components/ui/form';
+import { Field, NumericInput, inputClass, monoInputClass } from '../../../components/ui/form';
 import { Company, FuelQuota, Vehicle } from '../../../types';
 import { CARRYOVER_LABELS, PERIOD_LABELS } from './quotaLabels';
 import { UseQuotaFormState } from './useQuotaForm';
@@ -136,11 +136,10 @@ export const QuotaModal: React.FC<QuotaModalProps> = ({
           </div>
 
           <Field label={t('customer.crossSite.quotaModal.limitLiters')}>
-            <input
-              type="number"
+            <NumericInput
               data-testid="quota-limit-input"
               value={quotaLimitLiters}
-              onChange={(e) => setQuotaLimitLiters(Number(e.target.value))}
+              onValueChange={setQuotaLimitLiters}
               min={1}
               max={10_000_000}
               className={monoInputClass}

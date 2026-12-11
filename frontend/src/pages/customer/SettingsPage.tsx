@@ -3,6 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Zap, Wrench, Play, Power, Square, Cpu, CheckCircle2, Lock, Sliders, AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatNumber } from '../../utils/format';
+import { NumericInput } from '../../components/ui/form';
 
 export const SettingsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -246,12 +247,11 @@ export const SettingsPage: React.FC = () => {
                       {t('customer.settings.wizard.step3.actualVolumeLabel')}
                     </label>
                     <div className="relative">
-                      <input
-                        type="number"
+                      <NumericInput
                         step="0.1"
                         min="0.1"
                         value={actualVolumeLiters}
-                        onChange={(e) => setActualVolumeLiters(Number(e.target.value))}
+                        onValueChange={setActualVolumeLiters}
                         className="w-full bg-white border border-slate-200 text-on-surface font-mono text-base font-semibold rounded-lg px-3 py-2.5 pr-16 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors tabular-nums"
                       />
                       <span className="absolute right-3 top-3 text-xs font-mono text-on-surface-variant">{t('customer.settings.wizard.step3.literUnit')}</span>
@@ -380,13 +380,12 @@ export const SettingsPage: React.FC = () => {
                 <label className="text-xs font-medium text-on-surface-variant block">
                   {t('customer.settings.manualSection.multiplierLabel')}
                 </label>
-                <input
-                  type="number"
+                <NumericInput
                   step="0.0001"
                   min="0.0001"
                   max="10.0000"
                   value={manualMultiplier}
-                  onChange={(e) => setManualMultiplier(Number(e.target.value))}
+                  onValueChange={setManualMultiplier}
                   className="w-full bg-white border border-slate-200 text-on-surface font-mono text-sm font-semibold rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors tabular-nums"
                 />
               </div>

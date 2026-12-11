@@ -187,8 +187,8 @@ export interface AppContextType {
   deviceOnlineStatus: Record<string, boolean>;
 
   // Driver CRUD
-  addDriver: (driver: Omit<Driver, 'id' | 'totalFuelPumpedLiters'>) => Promise<void>;
-  updateDriver: (id: string, updatedDriver: Partial<Driver>) => Promise<void>;
+  addDriver: (driver: Omit<Driver, 'id' | 'totalFuelPumpedLiters'>) => Promise<boolean>;
+  updateDriver: (id: string, updatedDriver: Partial<Driver>) => Promise<boolean>;
   deleteDriver: (id: string) => Promise<void>;
 
   // Transaction (İkmal) history

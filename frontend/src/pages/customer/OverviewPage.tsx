@@ -8,6 +8,7 @@ import { useEscapeToClose } from '../../hooks/useEscapeToClose';
 import { formatNumber, formatLiters } from '../../utils/format';
 import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../../utils/gsap';
 import { AnimatedContent, CountUp, SpotlightCard } from '../../components/reactbits';
+import { NumericInput } from '../../components/ui/form';
 
 export const OverviewPage: React.FC = () => {
   const { t } = useTranslation();
@@ -428,11 +429,10 @@ export const OverviewPage: React.FC = () => {
                 <label htmlFor="refuel-liters" className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block">
                   {t('customer.overview.modal.amountLabel')}
                 </label>
-                <input
+                <NumericInput
                   id="refuel-liters"
-                  type="number"
                   value={refuelLiters}
-                  onChange={(e) => setRefuelLiters(Number(e.target.value))}
+                  onValueChange={setRefuelLiters}
                   min={1}
                   max={2000}
                   className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface font-mono font-bold text-sm rounded-lg p-3 outline-none focus:ring-1 focus:ring-primary"

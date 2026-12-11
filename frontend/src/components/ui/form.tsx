@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -10,6 +10,74 @@ export const inputClass =
 /** Sayı, plaka, kart numarası gibi eş aralıklı gösterilen girişler. */
 export const monoInputClass =
   'w-full bg-slate-50 border border-slate-200 text-on-surface font-mono text-sm rounded-lg px-3 py-2.5 outline-none focus:bg-white focus:ring-2 focus:ring-primary/15 focus:border-primary transition-colors';
+
+export interface NumericInputProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> {
+  value: number;
+  onValueChange: (value: number) => void;
+}
+
+/**
+ * Kontrollü sayısal girdi: kullanıcı değeri sildiğinde zorla "0" yazmaz ve
+ * "050" gibi başlangıç sıfırlarını temizler. Dışarıdan gelen değer değişimlerini
+ * (form sıfırlama, başka kayıt seçme) otomatik senkronize eder.
+ */
+export const NumericInput: React.FC<NumericInputProps> = ({
+  value,
+  onValueChange,
+  onBlur,
+  ...rest
+}) => {
+  const [raw, setRaw] = useState<string>(() => (Number.isFinite(value) ? String(value) : ''));
+  const lastEmittedRef = useRef<number>(value);
+
+  useEffect(() => {
+    if (value !== lastEmittedRef.current) {
+      lastEmittedRef.current = value;
+      setRaw(Number.isFinite(value) ? String(value) : '');
+    }
+  }, [value]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextRaw = e.target.value;
+
+    if (nextRaw === '') {
+      setRaw('');
+      lastEmittedRef.current = 0;
+      onValueChange(0);
+      return;
+    }
+
+    const normalized = nextRaw.replace(/^(-?)0+(?=\d)/, '$1');
+    setRaw(normalized);
+
+    const parsed = Number(normalized);
+    if (Number.isFinite(parsed)) {
+      lastEmittedRef.current = parsed;
+      onValueChange(parsed);
+    }
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    if (raw !== '') {
+      const normalized = raw.replace(/^(-?)0+(?=\d)/, '$1');
+      if (normalized !== raw) {
+        setRaw(normalized);
+      }
+    }
+    onBlur?.(e);
+  };
+
+  return (
+    <input
+      {...rest}
+      type="number"
+      value={raw}
+      onChange={handleChange}
+      onBlur={handleBlur}
+    />
+  );
+};
 
 export const Field: React.FC<{ label: ReactNode; children: ReactNode }> = ({ label, children }) => (
   <div className="space-y-1.5">

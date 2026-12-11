@@ -6,7 +6,7 @@ import { FleetLists } from './useFleetLists';
 type Deps = Pick<FleetLists, 'fetchDrivers' | 'fetchSites' | 'fetchVehicles'> & { showToast: ShowToast };
 
 export function createDriverActions({ showToast, fetchDrivers, fetchSites, fetchVehicles }: Deps) {
-  const addDriver = async (newDrv: Omit<Driver, 'id' | 'totalFuelPumpedLiters'>) => {
+  const addDriver = async (newDrv: Omit<Driver, 'id' | 'totalFuelPumpedLiters'>): Promise<boolean> => {
     try {
       const payload = {
         name: newDrv.name,
@@ -28,12 +28,14 @@ export function createDriverActions({ showToast, fetchDrivers, fetchSites, fetch
       // Şoför-araç ataması çift yönlü senkronize edilir (bkz. backend
       // syncDriverVehicleAssignment) — vehicles listesi de güncel kalmalı.
       await fetchVehicles();
+      return true;
     } catch (err: any) {
       showToast(`Şoför eklenirken hata: ${err.message}`, 'error');
+      return false;
     }
   };
 
-  const updateDriver = async (id: string, updatedDrv: Partial<Driver>) => {
+  const updateDriver = async (id: string, updatedDrv: Partial<Driver>): Promise<boolean> => {
     try {
       const payload = {
         ...(updatedDrv.name && { name: updatedDrv.name }),
@@ -53,8 +55,10 @@ export function createDriverActions({ showToast, fetchDrivers, fetchSites, fetch
       await fetchDrivers();
       await fetchSites();
       await fetchVehicles();
+      return true;
     } catch (err: any) {
       showToast(`Şoför güncellenirken hata: ${err.message}`, 'error');
+      return false;
     }
   };
 

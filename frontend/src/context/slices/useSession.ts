@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Company } from '../../types';
 import { API_BASE_URL, UNAUTHORIZED_EVENT } from '../../utils/api';
+import { ROLE_GROUPS, roleAllowed } from '../../utils/permissions';
 import { CurrentUser, LoginResult, ShowToast, UserRole } from '../appContextTypes';
 
 interface Deps {
@@ -11,6 +12,7 @@ interface Deps {
 interface LoginMessages {
   missing: string;
   rejected: string;
+  unauthorized: string;
 }
 
 /** Giriş/çıkış, oturum durumu (F5'te korunur) ve şantiye filtresi. */
@@ -76,10 +78,11 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     localStorage.setItem('YAKIT_REFRESH_TOKEN', refreshToken);
   };
 
-  /** Firma ve şantiye girişinin ortak akışı: doğrula → token'ları sakla → firma profilini çek → panele geç. */
+  /** Firma ve şantiye girişinin ortak akışı: doğrula → rol yetkisini kontrol et → token'ları sakla → firma profilini çek → panele geç. */
   const login = async (
     username: string,
     password: string,
+    allowedRoles: readonly UserRole[],
     messages: LoginMessages,
     enterPanel: (user: any, profile: Company | null) => void
   ): Promise<LoginResult> => {
@@ -104,6 +107,21 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
         return { success: false, error: data.message || messages.rejected };
       }
 
+      // Kullanıcının rolü hedef panel için yetkili değilse oturum açma,
+      // token saklama ve yönlendirme yapma; sunucuda oluşan refresh token'ı iptal et.
+      const userRole = data.user?.role as UserRole | undefined;
+      if (!roleAllowed(userRole, allowedRoles)) {
+        if (data.refreshToken) {
+          fetch(`${API_BASE_URL}/auth/logout`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken: data.refreshToken }),
+            keepalive: true
+          }).catch(() => {});
+        }
+        return { success: false, error: messages.unauthorized };
+      }
+
       storeTokens(data.accessToken, data.refreshToken);
 
       // Firma bilgisi mock eşleştirmeyle değil, DB'den (/companies/me) çekiliyor.
@@ -119,9 +137,11 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     login(
       username,
       password,
+      ROLE_GROUPS.PANEL,
       {
         missing: 'Firma kullanıcı adı ve şifre zorunludur.',
-        rejected: 'Girilen kullanıcı adı veya şifre hatalı.'
+        rejected: 'Girilen kullanıcı adı veya şifre hatalı.',
+        unauthorized: 'Yönetici paneline giriş yetkiniz bulunmuyor. Lütfen Şantiye Girişi ekranını kullanın.'
       },
       (user, profile) => {
         const companyName = profile?.name || user?.username || username.trim();
@@ -151,9 +171,11 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     login(
       username,
       password,
+      ROLE_GROUPS.SITE_PANEL,
       {
         missing: 'Şantiye kullanıcı adı ve şifre zorunludur.',
-        rejected: 'Girilen şantiye kullanıcı adı veya şifre hatalı.'
+        rejected: 'Girilen şantiye kullanıcı adı veya şifre hatalı.',
+        unauthorized: 'Şantiye paneline giriş yetkiniz bulunmuyor.'
       },
       (user, profile) => {
         // Şantiye operatörünün firması ve şantiyesi DB'den (/companies/me) geliyor;

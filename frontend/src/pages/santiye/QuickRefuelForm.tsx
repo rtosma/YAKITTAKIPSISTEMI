@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Fuel, Lock, Play } from 'lucide-react';
 import { Driver, Vehicle } from '../../types';
+import { NumericInput } from '../../components/ui/form';
 import { UseSiteRefuelState } from './useSiteRefuel';
 
 interface QuickRefuelFormProps extends UseSiteRefuelState {
@@ -98,13 +99,12 @@ export const QuickRefuelForm: React.FC<QuickRefuelFormProps> = ({
               {t('santiye.quickRefuel.multiplier', { multiplier: calibrationMultiplier })}
             </span>
           </div>
-          <input
+          <NumericInput
             id="dispense-liters"
-            type="number"
             min="1"
             max="10000"
             value={amountLiters}
-            onChange={(e) => setAmountLiters(Number(e.target.value))}
+            onValueChange={setAmountLiters}
             className="w-full min-h-[44px] px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm font-semibold font-mono text-on-surface outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary tabular-nums"
           />
           <div className="flex items-center justify-between text-xs pt-1 text-on-surface-variant">

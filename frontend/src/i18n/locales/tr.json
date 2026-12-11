@@ -115,6 +115,7 @@
       "vehicles": "Araç Yönetimi",
       "meterReadings": "Km/Motor-Saat Girişi",
       "drivers": "Şoför Yönetimi",
+      "driverPerformance": "Şoför Performans Skoru",
       "transactions": "Yakıt Hareketleri",
       "tanks": "Tank Durumu",
       "devices": "Cihaz Yönetimi",
@@ -886,7 +887,124 @@
         "warning": "⚠️ Uyarı: Bu şoför <plate>{{plate}}</plate> plakalı araca tanımlıdır. Silindikten sonra araç şoförsüz kalacaktır.",
         "description": "<name>{{name}}</name> kaydı silinecektir."
       },
+      "validation": {
+        "required": "Bu alan boş bırakılamaz.",
+        "nameMin": "Ad soyad en az 3 karakter olmalıdır.",
+        "phoneMin": "Geçerli bir telefon numarası giriniz (en az 10 karakter).",
+        "tcFormat": "TC Kimlik No 11 haneli rakam olmalıdır.",
+        "tcInvalid": "Geçersiz TC Kimlik No (kontrol haneleri tutmuyor)."
+      },
       "blockedShort": "BLOKE"
+    },
+    "driverPerformance": {
+      "eyebrow": "FİLO VERİMLİLİĞİ & TEŞVİK",
+      "title": "Şoför Performans Skoru",
+      "subtitle": "Araç bazlı normalize tüketim, rölanti israfı, aylık liderlik tablosu ve yakıt tasarrufu prim hesaplaması.",
+      "periodLabel": "Dönem (Ay)",
+      "loading": "Performans verileri hesaplanıyor…",
+      "txUnit": "ikmal",
+      "bonusLabel": "Prim",
+      "units": {
+        "liter": "Lt",
+        "minute": "dk",
+        "perHour": "L/saat",
+        "per100Km": "L/100km",
+        "meterKmOption": "KM (L/100km)",
+        "meterHoursOption": "MOTOR_SAAT (L/saat)"
+      },
+      "actions": {
+        "addIdle": "Rölanti Kaydı",
+        "baselines": "Hedef Tüketimler",
+        "settings": "Teşvik & Eşikler",
+        "recompute": "Yeniden Hesapla"
+      },
+      "kpis": {
+        "avgScore": "Ortalama Skor",
+        "rankedCount": "{{ranked}} sıralamada · {{insufficient}} yetersiz veri",
+        "totalSavings": "Toplam Net Tasarruf",
+        "totalBonus": "Toplam Teşvik Primi",
+        "sharePct": "Teşvik paylaşım oranı: %{{pct}}",
+        "idleWaste": "Rölanti İsrafı"
+      },
+      "leaderboard": {
+        "title": "Aylık Liderlik Tablosu",
+        "weightsInfo": "Verimlilik %60 · Rölanti Disiplini %30 · Kullanım İstikrarı %10",
+        "periodBadge": "Dönem: {{period}}"
+      },
+      "columns": {
+        "rank": "Sıra",
+        "driver": "Şoför / Araç",
+        "score": "Skor",
+        "breakdown": "Alt Skorlar",
+        "consumption": "Tüketim / Hedef",
+        "idleWaste": "Rölanti İsrafı",
+        "savingsBonus": "Tasarruf & Prim",
+        "badges": "Rozetler"
+      },
+      "breakdown": {
+        "efficiency": "Verimlilik",
+        "idle": "Rölanti",
+        "consistency": "İstikrar"
+      },
+      "source": {
+        "telemetry": "Telemetri",
+        "estimated": "Sayaç/İkmal Kestirimi"
+      },
+      "badges": {
+        "TASARRUF_SAMPIYONU": "Tasarruf Şampiyonu",
+        "ALTIN_PERFORMANS": "Altın Performans",
+        "ROLANTI_DISIPLINI": "Rölanti Disiplini",
+        "ISTIKRAR_LIDERI": "İstikrar Lideri",
+        "YUKSELEN_YILDIZ": "Yükselen Yıldız"
+      },
+      "empty": {
+        "title": "Bu dönem için sıralamada şoför yok",
+        "description": "Seçili ayda minimum ikmal veya sayaç eşiğini aşan şoför bulunamadı."
+      },
+      "insufficient": {
+        "title": "Yetersiz Veri ({{count}} şoför)",
+        "subtitle": "Minimum ikmal/mesafe eşiğini geçmeyen şoförler liderlik sıralamasını manipüle etmemesi için ayrı listelenir.",
+        "defaultReason": "Minimum dönem eşiğinin altında"
+      },
+      "settingsModal": {
+        "title": "Teşvik Primi ve Eşik Ayarları",
+        "incentiveSharePct": "Teşvik Paylaşım Oranı (%)",
+        "defaultFuelPriceTl": "Varsayılan Yakıt Birim Fiyatı (₺/Lt)",
+        "minTransactions": "Min. İkmal Sayısı",
+        "idleThresholdMinutes": "Rölanti İsraf Eşiği (dk)",
+        "minUsageKm": "Min. Mesafe Eşiği (km)",
+        "minUsageHours": "Min. Çalışma Eşiği (motor-saat)",
+        "submit": "Kaydet ve Hesapla"
+      },
+      "baselinesModal": {
+        "title": "Araç / Sınıf Hedef Tüketim & Rölanti Katsayıları",
+        "vehicle": "Araç (Opsiyonel — boşsa sınıf hedefi)",
+        "classDefault": "Araç Sınıfı Varsayılanı",
+        "vehicleType": "Araç Tipi / Sınıfı",
+        "meterType": "Sayaç Tipi",
+        "targetConsumption": "Hedef Tüketim (L/100km veya L/saat)",
+        "idleBurnRate": "Saatlik Rölanti Katsayısı (L/saat)",
+        "submit": "Hedefi Kaydet"
+      },
+      "idleModal": {
+        "title": "Rölanti İsraf Kaydı Ekle",
+        "driver": "Şoför",
+        "vehicle": "Araç Plakası",
+        "durationMinutes": "Rölanti Süresi (dakika)",
+        "note": "Açıklama (Opsiyonel)",
+        "submit": "Kaydet"
+      },
+      "toasts": {
+        "recomputed": "Aylık şoför performans skorları güncellendi.",
+        "settingsSaved": "Teşvik ve eşik ayarları kaydedildi.",
+        "baselineSaved": "Araç hedef tüketim katsayısı kaydedildi.",
+        "idleSaved": "Rölanti kaydı eklendi ve skorlar güncellendi."
+      },
+      "errors": {
+        "loadFailed": "Performans verileri yüklenemedi.",
+        "computeFailed": "Skor hesaplaması başarısız oldu.",
+        "saveFailed": "Kayıt sırasında hata oluştu."
+      }
     },
     "tanks": {
       "staleDataBanner": "Canlı bağlantı kesik — aşağıdaki tank seviyeleri ESKİ (doğrulanmamış) olabilir.",

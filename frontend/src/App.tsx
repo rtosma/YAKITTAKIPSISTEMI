@@ -44,6 +44,7 @@ import { SitesPage } from './pages/customer/SitesPage';
 import { VehiclesPage } from './pages/customer/VehiclesPage';
 import { MeterReadingsPage } from './pages/customer/MeterReadingsPage';
 import { DriversPage } from './pages/customer/DriversPage';
+import { DriverPerformancePage } from './pages/customer/DriverPerformancePage';
 import { TransactionsPage } from './pages/customer/TransactionsPage';
 import { TankStatusPage } from './pages/customer/TankStatusPage';
 import { DeviceManagementPage } from './pages/customer/DeviceManagementPage';
@@ -140,6 +141,8 @@ export function App() {
             <Route path="sayac-girisi" element={<MeterReadingsPage />} />
             <Route path="drivers" element={<DriversPage />} />
             <Route path="sofor-yonetimi" element={<DriversPage />} />
+            <Route path="driver-performance" element={<DriverPerformancePage />} />
+            <Route path="sofor-performans" element={<DriverPerformancePage />} />
             {/* Eski birleşik ekran: yerini Araç/Şoför Yönetimi aldı (kayıtlı bağlantılar kırılmasın). */}
             <Route path="vehicles-drivers" element={<Navigate to="/panel/vehicles" replace />} />
             <Route path="transactions" element={<TransactionsPage />} />

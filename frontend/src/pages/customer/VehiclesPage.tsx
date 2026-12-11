@@ -8,7 +8,7 @@ import { VehicleMaintenanceModal } from '../../components/VehicleMaintenanceModa
 import { RfidCardStatusModal } from '../../components/RfidCardStatusModal';
 import { EmptyState } from '../../components/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
+import { Field, FormActions, NumericInput, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
 import { Modal } from '../../components/ui/Modal';
 
 export const VehiclesPage: React.FC = () => {
@@ -388,10 +388,9 @@ export const VehiclesPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('customer.vehicles.form.fuelCapacityLabel')}>
-                <input
-                  type="number"
+                <NumericInput
                   value={fuelCapacityLiters}
-                  onChange={(e) => setFuelCapacityLiters(Number(e.target.value))}
+                  onValueChange={setFuelCapacityLiters}
                   className={monoInputClass}
                   required
                 />
@@ -466,10 +465,9 @@ export const VehiclesPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('customer.vehicles.form.fuelCapacityLabel')}>
-                <input
-                  type="number"
+                <NumericInput
                   value={fuelCapacityLiters}
-                  onChange={(e) => setFuelCapacityLiters(Number(e.target.value))}
+                  onValueChange={setFuelCapacityLiters}
                   className={monoInputClass}
                   required
                 />

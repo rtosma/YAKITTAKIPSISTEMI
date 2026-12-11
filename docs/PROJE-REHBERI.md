@@ -178,7 +178,7 @@ sequenceDiagram
 | Mesajlaşma | EMQX (MQTT v5) | Cihazlar için hafif, [QoS](SOZLUK.md#qos) 1, [LWT](SOZLUK.md#lwt) ile anlık offline tespiti; paylaşımlı abonelik ile çok replika |
 | Kimlik | Argon2id + JWT (15 dk access + döner refresh) + cihazlar için HMAC-SHA256 | Parola kırma maliyeti; refresh çalınmasına karşı rotasyon; cihazda tarayıcı yok → imzalı istek |
 | Doğrulama | Zod | Girdi şeması tek yerde; OpenAPI ile uyumlu |
-| Frontend | React 19 + Vite + Tailwind v4 | Hızlı derleme; `socket.io-client` ile canlı veri |
+| Frontend | React 19 + Vite + Tailwind v4 + i18next + GSAP / Lenis / ReactBits | Hızlı derleme; `socket.io-client` ile canlı veri; `react-i18next` ile Türkçe sözlük (`frontend/src/i18n/locales/tr.json`) ve sabit metin CI denetimi; Framer Motion yerine hafif GSAP + Lenis akıcı kaydırma ve ReactBits hareket bileşenleri |
 | Gözlem | Prometheus + Grafana + Loki + Alertmanager, Sentry | Metrik/log/uyarı kendi yığınımızda; hata izleme tünelli ve PII'siz |
 | Dağıtım | Docker Compose + nginx blue/green | Tek makine/az sayıda sunucu için yeterli; K8s işletme yükü gereksiz. Sıfır kesinti + tek komut geri alma |
 | Test | tsx betikleri (gerçek servislerle), vitest (frontend), Playwright, k6, kaos paketi | Mock yerine **gerçek Postgres/Redis/EMQX**; mutasyon testi alışkanlığı (§13) |
@@ -235,7 +235,7 @@ deploy/  docker/    Ortam şablonları, izleme yapılandırması, EMQX
 
 **PR kontrol listesi (birleşmeden önce):**
 1. İlgili testler yazıldı ve **gerçek servislerle** yeşil (fixture değerleri elle hesaplandı, §13).
-2. Guard'lar yeşil: `node scripts/checks/check-*.mjs` (RLS, ham pool, process.env, env örneği, rate-limit hijyeni, workflow YAML, bağımlılık denetimi, PII log, migrasyon güvenliği).
+2. Guard'lar yeşil: `node scripts/checks/check-*.mjs` (RLS, ham pool, process.env, env örneği, rate-limit hijyeni, workflow YAML, bağımlılık denetimi, PII log, migrasyon güvenliği, sabit UI metni — `check-no-hardcoded-ui-strings`).
 3. Yeni tenant tablosu → RLS + `retentionCatalog.ts` sınıflandırması + (kişisel veri ise) `piiInventory.ts`.
 4. Yeni ortam değişkeni → `config/env.ts` + `backend/.env.example` + dağıtım şablonları (`check-env-example-sync`, `test-ops1104`).
 5. Belge etkileniyorsa güncellendi (üretilen bölümler için `node scripts/generate-project-guide.mjs`).
@@ -317,9 +317,9 @@ Firmware `firmware/` altında (ESP-IDF v5.3; derleme, pinler ve röle güvenliğ
 ## 8. API sözleşmesi ve MQTT şeması
 
 <!-- ÜRETİLEN:ENDPOINT:BAŞLA (scripts/generate-project-guide.mjs — ELLE DEĞİŞTİRMEYİN) -->
-Toplam **301 REST ucu** (`/api/v1` altında). Kimlik doğrulama türüne göre: **cihaz HMAC** 12 · **JWT + rol kısıtı** 242 · **JWT (tüm roller)** 30 · **kimliksiz** 17 (giriş, sağlık, parola sıfırlama, indirme bağlantıları, Sentry tüneli).
+Toplam **309 REST ucu** (`/api/v1` altında). Kimlik doğrulama türüne göre: **cihaz HMAC** 12 · **JWT + rol kısıtı** 250 · **JWT (tüm roller)** 30 · **kimliksiz** 17 (giriş, sağlık, parola sıfırlama, indirme bağlantıları, Sentry tüneli).
 
-Kaynak gruplarına göre: `/vehicles` 20 · `/auth` 16 · `/admin` 13 · `/tanks` 13 · `/hardware-devices` 12 · `/companies` 11 · `/devices` 10 · `/notifications` 10 · `/fleet` 9 · `/sites` 9 · `/telemetry` 8 · `/transactions` 8 · `/despatch-advice-transmissions` 7 · `/drivers` 7 · `/quotas` 7 · `/alarms` 6 · `/inventory-items` 6 · `/lab-samples` 6 · `/manual-dispense-requests` 6 · `/personnel` 6 · `/privacy` 6 · `/report-schedules` 6 · `/fire-records` 5 · `/firmware-rollouts` 5 · `/leave-requests` 5 · `/rfid-cards` 5 · `/suppliers` 5 · `/anomaly-flags` 4 · `/dispense` 4 · `/management-reports` 4 · `/policies` 4 · `/recipients` 4 · `/archives` 3 · `/cross-site-permissions` 3 · `/fuel-budgets` 3 · `/health` 3 · `/meter-readings` 3 · `/reports` 3 · `/retention` 3 · `/vehicle-documents` 3 · `/ai` 2 · `/firmware-artifacts` 2 · `/fuel-intakes` 2 · `/fuel-waybills` 2 · `/inventory` 2 · `/maintenance-records` 2 · `/stock-reconciliations` 2 · `/tires` 2 · `/usage-metering` 2 · `/audit-logs` 1 · `/dashboard` 1 · `/despatch-advice-documents` 1 · `/fuel-stock-summary` 1 · `/internal` 1 · `/lab` 1 · `/leave-calendar` 1 · `/lorawan` 1 · `/report-deliveries` 1 · `/taxpayers` 1 · `/tenant-info` 1 · `/users` 1.
+Kaynak gruplarına göre: `/vehicles` 20 · `/auth` 16 · `/drivers` 15 · `/admin` 13 · `/tanks` 13 · `/hardware-devices` 12 · `/companies` 11 · `/devices` 10 · `/notifications` 10 · `/fleet` 9 · `/sites` 9 · `/telemetry` 8 · `/transactions` 8 · `/despatch-advice-transmissions` 7 · `/quotas` 7 · `/alarms` 6 · `/inventory-items` 6 · `/lab-samples` 6 · `/manual-dispense-requests` 6 · `/personnel` 6 · `/privacy` 6 · `/report-schedules` 6 · `/fire-records` 5 · `/firmware-rollouts` 5 · `/leave-requests` 5 · `/rfid-cards` 5 · `/suppliers` 5 · `/anomaly-flags` 4 · `/dispense` 4 · `/management-reports` 4 · `/policies` 4 · `/recipients` 4 · `/archives` 3 · `/cross-site-permissions` 3 · `/fuel-budgets` 3 · `/health` 3 · `/meter-readings` 3 · `/reports` 3 · `/retention` 3 · `/vehicle-documents` 3 · `/ai` 2 · `/firmware-artifacts` 2 · `/fuel-intakes` 2 · `/fuel-waybills` 2 · `/inventory` 2 · `/maintenance-records` 2 · `/stock-reconciliations` 2 · `/tires` 2 · `/usage-metering` 2 · `/audit-logs` 1 · `/dashboard` 1 · `/despatch-advice-documents` 1 · `/fuel-stock-summary` 1 · `/internal` 1 · `/lab` 1 · `/leave-calendar` 1 · `/lorawan` 1 · `/report-deliveries` 1 · `/taxpayers` 1 · `/tenant-info` 1 · `/users` 1.
 <!-- ÜRETİLEN:ENDPOINT:BİTİŞ -->
 
 **Sözleşme kuralları**
@@ -347,7 +347,7 @@ MQTT v5, `clean=false`, QoS 1; backend `$share/...` paylaşımlı abonelikle din
 ### 9.1 Şema (tablo / alan)
 
 <!-- ÜRETİLEN:VERITABANI:BAŞLA (scripts/generate-project-guide.mjs — ELLE DEĞİŞTİRMEYİN) -->
-**73 tablo**, 70 tanesinde satır düzeyi güvenlik (RLS, tenant izolasyonu). "Saklama sınıfı" [DATA_RETENTION.md](DATA_RETENTION.md)'deki katalogdandır.
+**78 tablo**, 75 tanesinde satır düzeyi güvenlik (RLS, tenant izolasyonu). "Saklama sınıfı" [DATA_RETENTION.md](DATA_RETENTION.md)'deki katalogdandır.
 
 | Tablo | Sütunlar (ad:tip) | Tenant RLS | Saklama sınıfı |
 |---|---|---|---|
@@ -424,6 +424,11 @@ MQTT v5, `clean=false`, QoS 1; backend `$share/...` paylaşımlı abonelikle din
 | `data_subject_requests` | id:varchar(64), tenant_id:varchar(64), request_type:varchar(16), subject_type:varchar(16), subject_id:varchar(64), requester_note:text, status:varchar(16), received_by:varchar(64), received_at:timestamp, due_at:timestamp, completed_at:timestamp, handled_by:varchar(64), reject_reason:text, result:jsonb | RLS | ana veri |
 | `suppliers` | id:varchar(64), tenant_id:varchar(64), name:varchar(200), vkn:varchar(10), contact_phone:varchar(32), contact_email:varchar(160), contact_address:varchar(500), contract_info:text, status:varchar(16), created_by:varchar(64), created_at:timestamp | RLS | ana veri |
 | `fuel_purchase_waybills` | id:varchar(64), tenant_id:varchar(64), supplier_id:varchar(64), waybill_no:varchar(64), delivery_date:date, subtotal_amount:numeric(14,2), kdv_amount:numeric(14,2), otv_amount:numeric(14,2), total_amount:numeric(14,2), waybill_image_url:varchar(512), note:text, created_by:varchar(64), created_at:timestamp | RLS | KORUMALI (mali) |
+| `driver_vehicle_assignments` | id:varchar(64), tenant_id:varchar(64), driver_id:varchar(64), driver_name:varchar(128), vehicle_id:varchar(64), vehicle_plate:varchar(32), assigned_at:timestamp, unassigned_at:timestamp, created_at:timestamp | RLS | ana veri |
+| `vehicle_baselines` | id:varchar(64), tenant_id:varchar(64), vehicle_id:varchar(64), vehicle_plate:varchar(32), vehicle_type:varchar(64), meter_type:varchar(16), target_consumption:numeric(10,2), idle_burn_rate_lph:numeric(8,2), updated_by:varchar(64), updated_at:timestamp, created_at:timestamp | RLS | ana veri |
+| `idle_events` | id:varchar(64), tenant_id:varchar(64), driver_name:varchar(128), vehicle_id:varchar(64), vehicle_plate:varchar(32), site_name:varchar(128), started_at:timestamp, ended_at:timestamp, duration_minutes:numeric(10,2), idle_burn_rate_lph:numeric(8,2), wasted_liters:numeric(10,2), wasted_cost_tl:numeric(12,2), source:varchar(16), note:text, created_by:varchar(64), created_at:timestamp | RLS | ana veri |
+| `driver_score_settings` | tenant_id:varchar(64), incentive_share_pct:numeric(5,2), min_transactions:integer, min_usage_km:numeric(10,2), min_usage_hours:numeric(10,2), idle_threshold_minutes:integer, default_fuel_price_tl:numeric(10,2), updated_by:varchar(64), updated_at:timestamp | RLS | ana veri |
+| `driver_monthly_scores` | id:varchar(64), tenant_id:varchar(64), period_month:varchar(7), driver_name:varchar(128), site_name:varchar(128), primary_vehicle_plate:varchar(32), primary_vehicle_type:varchar(64), meter_type:varchar(16), status:varchar(24), insufficient_reason:text, transaction_count:integer, usage_amount:numeric(12,2), actual_liters:numeric(12,2), expected_liters:numeric(12,2), actual_consumption:numeric(10,2), target_consumption:numeric(10,2), efficiency_score:numeric(5,2), idle_score:numeric(5,2), consistency_score:numeric(5,2), total_score:numeric(5,2), rank:integer, previous_rank:integer, rank_change:integer, idle_data_source:varchar(16), idle_minutes:numeric(10,2), idle_waste_liters:numeric(10,2), idle_waste_cost_tl:numeric(12,2), net_saved_liters:numeric(12,2), saved_amount_tl:numeric(14,2), incentive_share_pct:numeric(5,2), bonus_amount_tl:numeric(14,2), fuel_unit_price_tl:numeric(10,4), badges:jsonb, detail:jsonb, computed_at:timestamp | RLS | ana veri |
 <!-- ÜRETİLEN:VERITABANI:BİTİŞ -->
 
 ### 9.2 Zaman serisi (TimescaleDB hypertable) stratejisi — **henüz uygulanmadı**
@@ -550,8 +555,8 @@ Orijinal faz planı için [ISSUES_ROADMAP.md](ISSUES_ROADMAP.md). Aşağıdaki t
 | **2** IoT & ikmal otomasyonu | MQTT, LoRaWAN, ikmal oturumu, kota, canlı panel | IOT, FUEL, FE-801 | tamam | IOT-301.3 (worker parse), IOT-307 (saat sapması); **ARCH-103.x TimescaleDB** açık |
 | **3** Anomali, mevzuat, rapor | hırsızlık/AI, e-İrsaliye, rapor çatısı, arşiv, KVKK | AI, COMP, REP, NOTIF, INV, FLEET, BILL, HR | büyük ölçüde tamam | COMP-602/604 (entegratör), REP-724 (AI aylık rapor); ARCH-102.x (event bus, DLQ) |
 | **4** Test, yayın, işletme | test, dağıtım, izleme, dokümantasyon | TEST, OPS, DOC, RES | işletme altyapısı tamam | TEST-1001/1004/1005/1006; DOC-1203…1207; RES-907 tamam |
-| **FE** Frontend ekranları | panel ekranları | FE | kısmi | FE-805…819 (geliştirici paneli, sihirbazlar, canlı ikmal, rapor merkezi, i18n, responsive) açık |
-| **FW** Firmware | ESP32 firmware'i | FW | sürüyor (`firmware/`, donanım testi bekliyor) | FW-1300…1317 (epic + iskelet, RFID, röle, pals, WiFi/GSM, MQTT/TLS, HMAC, offline kuyruk, OTA, ekran, portal) |
+| **FE** Frontend ekranları | panel ekranları | FE | büyük ölçüde tamam | FE-820 (i18n + sabit metin CI guard'ı), temiz B2B SaaS panel yeniden tasarımı (GSAP + Lenis + ReactBits), şoför formu alan bazlı doğrulama & TCKN kontrolü tamamlandı; kalan ekran/responsive iyileştirmeleri sürüyor |
+| **FW** Firmware | ESP32 firmware'i | FW | sürüyor (`firmware/`, QEMU E2E yeşil; donanım testi bekliyor) | FW-1300…1317 (DS3231 RTC, MQTT TLS, kurulum portalı, anormal reset alarmı + NVS arıza kaydı, paralel CI QEMU E2E tamamlandı; fiziksel donanım HIL testi TEST-1005 bekliyor) |
 
 ---
 
@@ -561,7 +566,7 @@ Orijinal faz planı için [ISSUES_ROADMAP.md](ISSUES_ROADMAP.md). Aşağıdaki t
 |---|---|---|
 | Entegrasyon (ana) | Gerçek Postgres/Redis/EMQX'e karşı, HTTP + doğrudan SQL; fixture sayıları **elle hesaplanır**; test sonunda temizlik | `backend/test/*.ts` |
 | Sözleşme / drift | Belge↔kod, şablon↔şema, katalog↔belge tutarlılığı (docker gerekmez) | `scripts/tests/test-*.mjs`, `generate-*.mjs --check` |
-| Guard (statik) | RLS kapsamı, ham pool, `process.env`, PII log, migrasyon güvenliği, workflow, bağımlılık, gitleaks | `scripts/checks/check-*.mjs` |
+| Guard (statik) | RLS kapsamı, ham pool, `process.env`, PII log, migrasyon güvenliği, sabit UI metni (`check-no-hardcoded-ui-strings`), workflow, bağımlılık (`check-dependency-audit`), gitleaks | `scripts/checks/check-*.mjs` |
 | Frontend | vitest (birim/bileşen) + Playwright (e2e) | `frontend/src/**/*.test.*`, `frontend/e2e/` |
 | Kaos / dayanıklılık | Bağımlılık çökmeleri, 72 sa kesinti, paket kaybı | [CHAOS_TESTING](CHAOS_TESTING.md) |
 | Yük | k6 | `scripts/load-test/` |

@@ -22,6 +22,7 @@ export const ENGINE_FILES = [
   'src/fuel/fuelTypes.ts',
   'src/fuel/fuelCostService.ts',
   'src/fleet/meterValidation.ts',
+  'src/fleet/driverPerformanceEngine.ts',
   'src/compliance/taxIdValidation.ts',
   'src/compliance/gtip.ts'
 ];

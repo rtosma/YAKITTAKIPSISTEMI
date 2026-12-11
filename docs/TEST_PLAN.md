@@ -313,8 +313,9 @@ listesine ekliyoruz:
       OLMAYAN bulgular yüzünden) ya da eşik gevşetilince gerçek yeni bir
       bulguyu yutar. Bu script'te allowlist'te OLMAYAN her yeni advisory —
       severity'si ne olursa olsun — build'i kırar; stale girdiler de
-      raporlanır. **Mevcut 5 bulgu** (xlsx×2 HIGH, qs×2, uuid×1) tek tek
-      incelenip istismar edilebilirlik gerekçesiyle allowlist'e alındı.
+      raporlanır. **Mevcut bulgular** (xlsx×2 HIGH, qs×2, uuid×1 ve `exceljs`
+      üzerinden geçişli `glob` `GHSA-c6wh-w8c3-cv3g`) tek tek incelenip
+      istismar edilebilirlik gerekçesiyle allowlist'e alındı.
 - [x] **Test veri hijyeni:** ✅ İNCELENDİ — **bu tespit KISMEN YANLIŞTI.**
       `test_auth206_password_reset.ts` aslında `finally` bloğunda parolayı
       geri yazıyordu (canlı doğrulandı: test koştuktan sonra `orman-santiye`
@@ -438,15 +439,22 @@ Frontend'de HİÇ test yok. Sıfırdan, hafif bir kurulumla başlanacak.
       than expected" fırlatıyordu (eski kodla kanıtlandı; canlıda navigate()
       çoğunlukla önce koştuğu için zamanlamaya bağlı gizli bir çökme).
       `pages/LoginPages.test.tsx` ikisini de kilitliyor (eski kodla 2/2 kırmızı).
-- [x] ✅ **Form doğrulama ↔ backend — 11 test.** Frontend'deki TEK paralel
-      kural plaka regex'i (`utils/validation.ts`), backend
-      `schemas/vehicleSchema.ts`'teki regex'in elle kopyası. (İlk taramada
-      "paralel doğrulama yok" sonucuna varılmıştı; E2E CRUD testi formun
-      `34 E2E 1036`'yı reddetmesiyle bu kopyayı gösterdi — düzeltildi.)
-      `utils/validation.test.ts` backend kaynağından regex'i okuyup kaynak +
-      bayrakları karşılaştırır (backend'de `{1,3}` → `{1,4}` mutasyonu kırdı)
-      ve sınır örneklerini sabitler. Diğer formlar yalnızca boşluk kontrolü
-      yapıyor; asıl doğrulama backend Zod'da (`test_input_boundaries.ts`).
+- [x] ✅ **Form doğrulama ↔ backend — plaka + TCKN + şoför formu.**
+      `utils/validation.ts` içinde iki paralel kural tutulur: (1) plaka
+      regex'i (`schemas/vehicleSchema.ts`'in kopyası; `utils/validation.test.ts`
+      backend kaynağından regex + bayrakları karşılaştırır ve sınır örneklerini
+      sabitler), (2) `isValidTCKN` (`backend/src/compliance/taxIdValidation.ts`
+      ile aynı kontrol hanesi algoritması; `validation.test.ts` geçerli ve
+      geçersiz TCKN örneklerini doğrular). `DriversPage.tsx` üzerinde alan bazlı
+      anlık doğrulama (`name`, `phone`, `tcNo`, `licenseType`, `siteName`),
+      `isSubmitting` çift gönderim koruması ve yalnızca başarılı API yanıtında
+      modal kapanması (`addDriver`/`updateDriver` → `Promise<boolean>`)
+      eklendi. Diğer formlarda asıl doğrulama backend Zod'dadır
+      (`test_input_boundaries.ts`).
+- [x] ✅ **Hareket / UI bileşenleri (`components/reactbits/reactbits.test.tsx`).**
+      Framer Motion'dan GSAP + Lenis + ReactBits (`AnimatedContent`, `CountUp`,
+      `SpotlightCard`) geçişi sonrası temel bileşen render ve davranış
+      kontrolleri vitest ile doğrulanır.
 - [x] **Hesaplama/gösterim — BİLİNÇLİ OLARAK birim testi yazılmadı.** Tank
       doluluk yüzdeleri tek satırlık `Math.round(level/capacity*100)`;
       `TankGauge` 0–100'e kıstırıyor ve backend `capacityLiters > 0`,
@@ -859,6 +867,10 @@ Her madde için: **zaten kapsanan mı, yoksa yeni mi.**
 ## 6. CI/CD ve Altyapı Test Planı
 
 - [x] `npm audit` adımı (backend + frontend) — `check-dependency-audit.mjs` (P0).
+- [x] Sabit UI metni denetimi (FE-820) — `scripts/checks/check-no-hardcoded-ui-strings.mjs`
+      CI'da `frontend/src/i18n/locales/tr.json` dışı sabit Türkçe arayüz metinlerini engeller.
+- [x] Paralel firmware QEMU E2E CI işi (`ci/parallel-fw-e2e`) ve `FW-1313`
+      anormal reset testinde çökme izi (Backtrace/PC) logu + hata durumunda ELF artifact.
 - [x] `npm ci` kullanımının tüm job'larda tutarlı olduğu doğrulandı (§5.1
       supply-chain: 7 kurulumun hepsi `npm ci`).
 - [x] ✅ **Job zaman aşımı — GERÇEK BULGU.** Hiçbir job'da `timeout-minutes`
