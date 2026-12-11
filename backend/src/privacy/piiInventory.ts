@@ -44,6 +44,9 @@ export const PII_INVENTORY: readonly PiiInventoryEntry[] = [
   { table: 'transaction_anomaly_flags', column: 'driver_name', category: 'IDENTITY', subjects: 'Sürücüler', purpose: 'İşlem anomali denetimi', legalBasis: 'm.5/2-f meşru menfaat', retention: 'Mali denetim kaydı (PROTECTED); anonimleştirmede takma ad', access: 'Yönetici rolleri', protection: NAME_PROTECTION },
   { table: 'cross_site_permissions', column: 'driver_name', category: 'IDENTITY', subjects: 'Sürücüler', purpose: 'Çapraz şantiye alım yetkisi', legalBasis: 'm.5/2-c sözleşmenin ifası', retention: 'Yetki geçerli olduğu sürece; anonimleştirmede takma ad', access: 'Yönetici rolleri', protection: NAME_PROTECTION },
   { table: 'driver_behavior_scores', column: 'driver_name', category: 'IDENTITY', subjects: 'Sürücüler', purpose: 'Sürücü davranış skoru (AI-506) — profilleme', legalBasis: 'm.5/2-f meşru menfaat', retention: 'DRIVER_SCORE: 2 yıl (taban 90 gün), arşivlenip silinir', access: 'Yönetici rolleri', protection: NAME_PROTECTION },
+  { table: 'driver_vehicle_assignments', column: 'driver_name', category: 'IDENTITY', subjects: 'Sürücüler', purpose: 'Şoför-araç zimmet geçmişi ve dönem eşleştirmesi', legalBasis: 'm.5/2-c sözleşmenin ifası', retention: DRIVER_RETENTION, access: 'Yönetici rolleri', protection: NAME_PROTECTION },
+  { table: 'idle_events', column: 'driver_name', category: 'IDENTITY', subjects: 'Sürücüler', purpose: 'Rölanti israfı olay kaydı ve performans analizi', legalBasis: 'm.5/2-f meşru menfaat', retention: 'DRIVER_SCORE: 2 yıl (taban 90 gün), arşivlenip silinir', access: 'Yönetici rolleri', protection: NAME_PROTECTION },
+  { table: 'driver_monthly_scores', column: 'driver_name', category: 'IDENTITY', subjects: 'Sürücüler', purpose: 'Aylık şoför performans skoru ve yakıt tasarrufu prim hesaplaması', legalBasis: 'm.5/2-f meşru menfaat', retention: 'DRIVER_SCORE: 2 yıl (taban 90 gün), arşivlenip silinir', access: 'Yönetici rolleri', protection: NAME_PROTECTION },
   { table: 'vehicles', column: 'assigned_driver_name', category: 'IDENTITY', subjects: 'Sürücüler', purpose: 'Araç-sürücü zimmeti (RFID ile ikmal eşleştirme)', legalBasis: 'm.5/2-c sözleşmenin ifası', retention: 'Zimmet süresince; anonimleştirmede zimmet kaldırılır', access: 'Tüm roller okuyabilir (operasyonel)', protection: 'Anonimleştirmede NULL' },
   { table: 'leave_requests', column: 'reason', category: 'IDENTITY', subjects: 'Personel', purpose: 'İzin talebi gerekçesi (serbest metin — sağlık vb. özel nitelikli veri içerebilir)', legalBasis: 'm.5/2-c sözleşmenin ifası; özel nitelikli veri için m.6 koşulları hukuk müşaviriyle doğrulanmalı', retention: 'PERSONNEL_PII', access: 'HR rolleri', protection: 'Gerekçe alanı anonimleştirmede silinir; mümkünse gerekçe girilmemesi önerilir' },
   { table: 'recipient_taxpayers', column: 'address', category: 'BUSINESS_ADDRESS', subjects: 'Alıcı firmalar (tüzel kişi/şahıs firması)', purpose: 'e-İrsaliye alıcı adresi', legalBasis: 'm.5/2-ç hukuki yükümlülük', retention: 'e-İrsaliye ile birlikte (PROTECTED sınıfı ile uyumlu)', access: 'Yönetici rolleri', protection: 'Tüzel kişi verisi; şahıs firmasında kişisel veri sayılabilir' }
@@ -59,6 +62,9 @@ export const NAME_REFERENCE_COLUMNS: ReadonlyArray<{ table: string; column: stri
   { table: 'transaction_anomaly_flags', column: 'driver_name', mode: 'ALIAS' },
   { table: 'cross_site_permissions', column: 'driver_name', mode: 'ALIAS' },
   { table: 'driver_behavior_scores', column: 'driver_name', mode: 'ALIAS' },
+  { table: 'driver_vehicle_assignments', column: 'driver_name', mode: 'ALIAS' },
+  { table: 'idle_events', column: 'driver_name', mode: 'ALIAS' },
+  { table: 'driver_monthly_scores', column: 'driver_name', mode: 'ALIAS' },
   { table: 'vehicles', column: 'assigned_driver_name', mode: 'NULL' }
 ];
 
