@@ -30,6 +30,9 @@ Roller: **Tam** = SUPER_ADMIN, COMPANY_OWNER, SITE_MANAGER (kaydı oluşturan/d�
 | transaction_anomaly_flags.driver_name | Kimlik | Sürücüler | İşlem anomali denetimi | m.5/2-f | PROTECTED | Yöneticiler | takma ad |
 | cross_site_permissions.driver_name | Kimlik | Sürücüler | Çapraz şantiye yetkisi | m.5/2-c | Yetki süresince | Yöneticiler | takma ad |
 | driver_behavior_scores.driver_name | Kimlik (profilleme) | Sürücüler | Davranış skoru (AI-506) | m.5/2-f | DRIVER_SCORE (2 yıl) | Yöneticiler | takma ad; süre dolunca arşivlenip silinir |
+| driver_vehicle_assignments.driver_name | Kimlik | Sürücüler | Şoför-araç zimmet geçmişi ve dönem eşleştirmesi | m.5/2-c | DRIVER_PII (5 yıl) | Yöneticiler | takma ad |
+| idle_events.driver_name | Kimlik | Sürücüler | Rölanti israfı olay kaydı ve performans analizi | m.5/2-f | DRIVER_SCORE (2 yıl) | Yöneticiler | takma ad; süre dolunca arşivlenip silinir |
+| driver_monthly_scores.driver_name | Kimlik (profilleme) | Sürücüler | Aylık şoför performans skoru ve prim hesaplaması | m.5/2-f | DRIVER_SCORE (2 yıl) | Yöneticiler | takma ad; süre dolunca arşivlenip silinir |
 | vehicles.assigned_driver_name | Kimlik | Sürücüler | Araç-sürücü zimmeti | m.5/2-c | Zimmet süresince | Tüm roller | anonimde zimmet kaldırılır |
 | recipient_taxpayers.address | İş adresi | Alıcı firmalar | e-İrsaliye alıcı adresi | m.5/2-ç | e-İrsaliye ile | Yöneticiler | şahıs firmasında kişisel veri sayılabilir |
 
