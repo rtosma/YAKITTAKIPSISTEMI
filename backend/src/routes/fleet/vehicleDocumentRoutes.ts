@@ -12,8 +12,8 @@ import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError } from '../../utils/errors';
 import { pool } from '../../db/postgresPool';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
-import { MAINTENANCE_MANAGER_ROLES } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -40,7 +40,7 @@ const router = Router();
 router.post(
   '/vehicles/:id/documents',
   authenticateJWT,
-  authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
+  requirePermission('vehicleDocuments.manage'),
   validateRequest({ body: uploadVehicleDocumentSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const meta = await uploadVehicleDocument(req.params.id, req.body, req.user!.userId);
@@ -48,7 +48,7 @@ router.post(
   })
 );
 
-router.get('/vehicles/:id/documents', authenticateJWT, authorizeRoles(...MAINTENANCE_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/vehicles/:id/documents', authenticateJWT, requirePermission('vehicleDocuments.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await getVehicleDocuments(req.params.id) });
 }));
 
@@ -64,7 +64,7 @@ router.get('/vehicles/:id/documents', authenticateJWT, authorizeRoles(...MAINTEN
  *     security:
  *       - bearerAuth: []
  */
-router.get('/vehicle-documents/:id/content', authenticateJWT, authorizeRoles(...MAINTENANCE_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/vehicle-documents/:id/content', authenticateJWT, requirePermission('vehicleDocuments.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const doc = await getVehicleDocumentContent(req.params.id, req.user!.userId);
   res.setHeader('Content-Type', doc.mimeType);
   res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(doc.fileName)}"`);
@@ -87,7 +87,7 @@ router.get('/vehicle-documents/:id/content', authenticateJWT, authorizeRoles(...
 router.post(
   '/vehicle-documents/:id/download-link',
   authenticateJWT,
-  authorizeRoles(...MAINTENANCE_MANAGER_ROLES),
+  requirePermission('vehicleDocuments.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const link = await generateVehicleDocumentDownloadLink(req.params.id, req.user!.userId);
     res.status(201).json({

@@ -17,8 +17,40 @@ interface AppRoleDef extends RoleDef<UserRole> {
 
 export const ROLE_DEFINITIONS = {
   PUMP_OPERATOR: { label: 'Pompa Operatörü', scope: 'tenant', permissions: [] },
-  SITE_MANAGER: { label: 'Şantiye Yöneticisi', scope: 'tenant', inherits: ['PUMP_OPERATOR'], permissions: [] },
-  COMPANY_OWNER: { label: 'Firma Sahibi', scope: 'tenant', inherits: ['SITE_MANAGER'], permissions: [] },
+  SITE_MANAGER: {
+    label: 'Şantiye Yöneticisi',
+    scope: 'tenant',
+    inherits: ['PUMP_OPERATOR'],
+    permissions: [
+      'vehicles.manage',
+      'drivers.manage',
+      'driverScores.view',
+      'consumption.view',
+      'maintenance.view',
+      'maintenance.manage',
+      'meters.view',
+      'meters.manage',
+      'compliance.view',
+      'compliance.manage',
+      'vehicleDocuments.view',
+      'vehicleDocuments.manage',
+      'fuelLimits.view',
+      'fuelLimits.manage'
+    ]
+  },
+  COMPANY_OWNER: {
+    label: 'Firma Sahibi',
+    scope: 'tenant',
+    inherits: ['SITE_MANAGER'],
+    permissions: [
+      'driverScores.compute',
+      'consumption.scan',
+      'maintenance.scan',
+      'meters.remind',
+      'compliance.scan',
+      'fuelLimits.approveIncrease'
+    ]
+  },
   SUPER_ADMIN: {
     label: 'Süper Yönetici',
     scope: 'platform',

@@ -7,13 +7,11 @@ import {
 } from '../../schemas/driverBehaviorScoreSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
-// ── AI-506: şoför davranış skorlama motoru ─────────────────────────────
-const DRIVER_SCORE_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-const DRIVER_SCORE_COMPUTE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
 /**
  * @swagger
@@ -31,7 +29,7 @@ const DRIVER_SCORE_COMPUTE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 router.post(
   '/drivers/behavior-scores/compute',
   authenticateJWT,
-  authorizeRoles(...DRIVER_SCORE_COMPUTE_ROLES),
+  requirePermission('driverScores.compute'),
   validateRequest({ body: computeDriverBehaviorScoresSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await computeDriverBehaviorScores(req.body);
@@ -53,7 +51,7 @@ router.post(
 router.get(
   '/drivers/behavior-scores',
   authenticateJWT,
-  authorizeRoles(...DRIVER_SCORE_MANAGER_ROLES),
+  requirePermission('driverScores.view'),
   validateRequest({ query: listDriverBehaviorScoresQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { siteName?: string; minScore?: number; maxScore?: number };
@@ -74,7 +72,7 @@ router.get(
 router.get(
   '/drivers/:driverName/behavior-scores/history',
   authenticateJWT,
-  authorizeRoles(...DRIVER_SCORE_MANAGER_ROLES),
+  requirePermission('driverScores.view'),
   validateRequest({ query: driverBehaviorScoreHistoryQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { limit: number };

@@ -9,8 +9,9 @@ import {
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createVehicleSchema, updateVehicleSchema } from '../../schemas/vehicleSchema';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -48,7 +49,7 @@ router.get('/vehicles', authenticateJWT, asyncHandler(async (req: AuthenticatedR
 router.post(
   '/vehicles',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('vehicles.manage'),
   validateRequest({ body: createVehicleSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const sanitizedBody = req.body;
@@ -84,7 +85,7 @@ router.post(
 router.put(
   '/vehicles/:id',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('vehicles.manage'),
   validateRequest({ body: updateVehicleSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const id = req.params.id;
@@ -124,7 +125,7 @@ router.put(
 router.delete(
   '/vehicles/:id',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('vehicles.manage'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     await deleteVehicle(req.params.id);
     res.json({

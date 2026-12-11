@@ -4,8 +4,9 @@ import { maskDriverForRole } from '../../privacy/piiPolicy';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createDriverSchema, updateDriverSchema } from '../../schemas/driverSchema';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -51,7 +52,7 @@ router.get('/drivers', authenticateJWT, asyncHandler(async (req: AuthenticatedRe
 router.post(
   '/drivers',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('drivers.manage'),
   validateRequest({ body: createDriverSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { name, tcNo, phone, licenseType, rfidCardId, siteName, status, assignedVehiclePlate } = req.body;
@@ -97,7 +98,7 @@ router.post(
 router.put(
   '/drivers/:id',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('drivers.manage'),
   validateRequest({ body: updateDriverSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const id = req.params.id;
@@ -144,7 +145,7 @@ router.put(
 router.delete(
   '/drivers/:id',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('drivers.manage'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     await deleteDriver(req.params.id);
     res.json({
