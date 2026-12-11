@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ACTIONS, ActionKey, ROLE_GROUPS, homePathForRole, roleAllowed } from './permissions';
@@ -6,50 +6,21 @@ import { ACTIONS, ActionKey, ROLE_GROUPS, homePathForRole, roleAllowed } from '.
 /**
  * TEST_PLAN.md §3.2 — FE-803 yetki matrisi ↔ backend sözleşmesi.
  *
- * permissions.ts "backend'in authorizeRoles(...) çağrılarının BİREBİR FE
- * karşılığı" olduğunu iddia ediyor ama bunu zorlayan hiçbir şey yoktu. İki
- * yönde de kayma gerçek bir hata:
+ * İki yönde de kayma gerçek bir hata:
  *  - FE daha GENİŞ → kullanıcı butonu görür, basınca 403 alır.
  *  - FE daha DAR  → yetkili kullanıcı işlemi hiç göremez (sessiz özellik kaybı).
- * Bu projede aynı türden bir FE↔BE sözleşme kayması (pageSize=200 ↔ max 100)
- * tüm ikmal listesini aylarca bozuk bıraktı. Test backend'in routes/ altındaki
- * uç dosyalarının KAYNAĞINI okur — backend'i çalıştırmadan, CI'da saniyeler içinde.
+ *
+ * Kaynak: backend'in yetki matrisi snapshot'ı (backend/scripts/authz-snapshot.json,
+ * `npm run authz:snapshot`). Snapshot her ucun ETKİN rol kümesini tutar —
+ * authorizeRoles ya da requirePermission (kalıtım dahil) fark etmez; bu yüzden
+ * backend'in yetki mekanizması değişse de bu test kırılmaz, yalnızca ERİŞİM
+ * değişirse kırılır. CI'da backend'i çalıştırmadan, saniyeler içinde.
  */
 
-const ROUTES_DIR = resolve(__dirname, '../../../backend/src/routes');
+const SNAPSHOT_PATH = resolve(__dirname, '../../../backend/scripts/authz-snapshot.json');
 
-/** Uçlar alan klasörlerine bölünmüştür: hepsi tek metin olarak okunur. */
-function readRouteSources(dir: string): string {
-  return readdirSync(dir, { withFileTypes: true })
-    .map((e) => {
-      const full = resolve(dir, e.name);
-      if (e.isDirectory()) return readRouteSources(full);
-      return e.name.endsWith('.ts') ? readFileSync(full, 'utf8') : '';
-    })
-    .join('\n');
-}
-
-/** "METHOD /path" → izin verilen roller. Guard'sız uç boş dizi döner. */
-function parseBackendRoleGuards(source: string): Map<string, string[]> {
-  const constants = new Map<string, string[]>();
-  for (const m of source.matchAll(/const ([A-Z0-9_]+_ROLES)\s*(?::[^=]+)?=\s*(?:new Set\()?\[([^\]]*)\]/g)) {
-    constants.set(m[1], [...m[2].matchAll(/'([A-Z_]+)'/g)].map((r) => r[1]));
-  }
-  const guards = new Map<string, string[]>();
-  for (const m of source.matchAll(/router\.(get|post|put|patch|delete)\(\s*'([^']+)'([\s\S]*?)(?:async\s*\(|\(req)/g)) {
-    const roles: string[] = [];
-    for (const call of m[3].matchAll(/authorizeRoles\(([^)]*)\)/g)) {
-      for (const spread of call[1].matchAll(/\.\.\.([A-Z0-9_]+)/g)) {
-        const resolved = constants.get(spread[1]);
-        if (!resolved) throw new Error(`routes/: ${spread[1]} sabiti çözülemedi`);
-        roles.push(...resolved);
-      }
-      roles.push(...[...call[1].matchAll(/'([A-Z_]+)'/g)].map((r) => r[1]));
-    }
-    guards.set(`${m[1].toUpperCase()} ${m[2]}`, roles);
-  }
-  return guards;
-}
+/** "METHOD /path" → izin verilen roller (dizi) ya da JWT dışı kimlik ("PUBLIC", "hardwareAuthMiddleware"...). */
+const snapshot: Record<string, string[] | string> = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8'));
 
 /** Her FE işleminin karşılık geldiği backend uçları (permissions.ts yorumlarıyla aynı). */
 const ACTION_ENDPOINTS: Record<ActionKey, string[]> = {
@@ -71,28 +42,31 @@ const ROLE_GROUP_ENDPOINTS: Partial<Record<keyof typeof ROLE_GROUPS, string>> = 
 
 const sorted = (roles: readonly string[]) => [...new Set(roles)].sort();
 
-describe('FE-803 yetki matrisi ↔ backend authorizeRoles sözleşmesi', () => {
-  const guards = parseBackendRoleGuards(readRouteSources(ROUTES_DIR));
+describe('FE-803 yetki matrisi ↔ backend yetki snapshot sözleşmesi', () => {
+  /** Uç snapshot'ta var ve kullanıcı JWT'siyle korunuyor mu? Rol listesini döndürür. */
+  function rolesOf(endpoint: string): string[] {
+    const access = snapshot[endpoint];
+    expect(access, `${endpoint} snapshot'ta yok (rota adı değişti mi?)`).toBeDefined();
+    expect(Array.isArray(access), `${endpoint} kullanıcı JWT'siyle korunmuyor: ${String(access)}`).toBe(true);
+    return access as string[];
+  }
 
-  it('ayrıştırıcı uç dosyalarını gerçekten okuyor (boş eşleşmeyle sahte geçiş yok)', () => {
-    expect(guards.size).toBeGreaterThan(100);
-    expect(guards.get('GET /vehicles')).toEqual([]);
+  it('snapshot gerçekten okunuyor (boş dosyayla sahte geçiş yok)', () => {
+    expect(Object.keys(snapshot).length).toBeGreaterThan(100);
+    expect(snapshot['GET /companies']).toEqual(['SUPER_ADMIN']);
   });
 
   for (const [action, endpoints] of Object.entries(ACTION_ENDPOINTS) as [ActionKey, string[]][]) {
     it(`${action} backend'in izin verdiği rollerle birebir aynı`, () => {
       for (const endpoint of endpoints) {
-        const backendRoles = guards.get(endpoint);
-        expect(backendRoles, `${endpoint} routes/ altında bulunamadı (rota adı değişti mi?)`).toBeDefined();
-        expect(backendRoles!.length, `${endpoint} rol guard'ı olmadan tanımlı`).toBeGreaterThan(0);
-        expect(sorted(ACTIONS[action]), `${action} ↔ ${endpoint}`).toEqual(sorted(backendRoles!));
+        expect(sorted(ACTIONS[action]), `${action} ↔ ${endpoint}`).toEqual(sorted(rolesOf(endpoint)));
       }
     });
   }
 
   for (const [group, endpoint] of Object.entries(ROLE_GROUP_ENDPOINTS) as [keyof typeof ROLE_GROUPS, string][]) {
     it(`ROLE_GROUPS.${group} ↔ ${endpoint}`, () => {
-      expect(sorted(ROLE_GROUPS[group])).toEqual(sorted(guards.get(endpoint) ?? []));
+      expect(sorted(ROLE_GROUPS[group])).toEqual(sorted(rolesOf(endpoint)));
     });
   }
 });
