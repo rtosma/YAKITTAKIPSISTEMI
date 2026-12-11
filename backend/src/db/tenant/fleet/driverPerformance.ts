@@ -229,12 +229,10 @@ export async function upsertDriverScoreSettings(
       ]
     );
     await writeAuditLog(client, {
-      tenantId,
-      userId: actorUserId,
       action: 'DRIVER_SCORE_SETTINGS_UPDATED',
-      resourceType: 'driver_score_settings',
-      resourceId: tenantId,
-      details: next as unknown as Record<string, unknown>
+      targetType: 'driver_score_settings',
+      targetId: tenantId,
+      afterValue: next as unknown as Record<string, unknown>
     });
     return next;
   });
