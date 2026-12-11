@@ -89,21 +89,6 @@ const ACCEPTED = {
       'uygulama kodunda doğrudan glob kullanımı yok ve ExcelJS yalnızca bellek içi .xlsx ' +
       'yazma (xlsxExport.ts, transactionExportService.ts) için kullanılıyor.',
     note: 'exceljs glob@7 / rimraf@2 zincirinden çıktığında bu girdi stale olarak raporlanır.'
-  },
-  'GHSA-2756-j7rr-9464': {
-    package: 'unzipper',
-    severity: 'high',
-    why:
-      'Zip Slip (diske keyfi dosya yazma) YALNIZCA unzipper\'ın disk çıkarma ' +
-      '(Extract / dosya okuma) yolunda tetiklenir. unzipper backend\'e yalnızca ' +
-      'exceljs@4.4.0 üzerinden transitive gelmektedir; uygulama kodu unzipper\'ı ' +
-      'doğrudan hiç çağırmaz ve ExcelJS yalnızca bellek içi .xlsx YAZMA için ' +
-      'kullanılır (dışarıdan .xlsx/.zip okuma veya diske çıkarma yoktur).',
-    guard:
-      'Uygulama kodunda doğrudan unzipper kullanımı yok (transitive-only); ' +
-      'ExcelJS yalnızca sunucu tarafı bellek içi .xlsx yazma için kullanılıyor ' +
-      '(xlsxExport.ts, transactionExportService.ts).',
-    note: 'exceljs yeni bir unzipper sürümüne geçerse veya unzipper\'ı bırakırsa bu girdi stale olarak raporlanır.'
   }
 };
 
