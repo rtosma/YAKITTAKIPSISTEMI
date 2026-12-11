@@ -64,6 +64,9 @@ jobs:
       - name: Type Check (TypeScript)
         run: npm run lint
 
+      - name: "AUTH: Yetki Matrisi + Korumasız Uç Denetimi"
+        run: cd backend && node --import tsx scripts/authzSnapshot.ts --check
+
       - name: "ARCH-101.3: Tenant Tablolarında RLS Kapsama Kontrolü"
         run: node scripts/checks/check-rls-coverage.mjs
 

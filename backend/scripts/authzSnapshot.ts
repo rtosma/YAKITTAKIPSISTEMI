@@ -6,12 +6,16 @@
  *
  *   npm run authz:snapshot   → dosyayı (yeniden) yazar
  *   npm run authz:check      → farkı gösterir, fark varsa exit 1
+ *
+ * Her iki modda da önce KORUMA kontrolü çalışır: authenticateJWT olup rol/izin
+ * kontrolü olmayan her uç authOnlyRoutes.ts'te gerekçesiyle listelenmiş olmalı.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import router from '../src/routes/routes';
 import { authzMetaOf } from '../src/auth/authzMeta';
 import { ROLE_DEFINITIONS } from '../src/auth/roles';
 import { hasPermission } from '../src/auth/resolvePermissions';
+import { AUTH_ONLY_ROUTES } from './authOnlyRoutes';
 
 type Access = string[] | string;
 
@@ -57,6 +61,36 @@ function effectiveAccess(handlers: Function[]): Access {
   return allowed.sort();
 }
 
+/** authenticateJWT var ama hiçbir rol/izin kontrolü yok mu? */
+function isUnguarded(handlers: Function[]): boolean {
+  return handlers.some((h) => h.name === 'authenticateJWT') && !handlers.some((h) => authzMetaOf(h));
+}
+
+/** Korumasız uçlar ile istisna listesini iki yönlü karşılaştırır. */
+function checkGuards(): number {
+  const unguarded = new Set<string>();
+  const seen = new Set<string>();
+  for (const { key, handlers } of collectRoutes()) {
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (isUnguarded(handlers)) unguarded.add(key);
+  }
+
+  const missing = [...unguarded].filter((k) => !Object.hasOwn(AUTH_ONLY_ROUTES, k)).sort();
+  const stale = Object.keys(AUTH_ONLY_ROUTES).filter((k) => !unguarded.has(k)).sort();
+
+  for (const k of missing) {
+    console.error(`❌ Yetki kontrolü yok: ${k}\n   → requirePermission(...) ekleyin ya da authOnlyRoutes.ts'e gerekçesiyle yazın.`);
+  }
+  for (const k of stale) {
+    console.error(`❌ Gereksiz istisna: ${k}\n   → artık korumalı ya da silinmiş; authOnlyRoutes.ts'ten çıkarın.`);
+  }
+  if (missing.length + stale.length > 0) return 1;
+
+  console.log(`🛡️  ${unguarded.size} istisna dışında tüm JWT uçları rol/izin kontrollü.`);
+  return 0;
+}
+
 function buildSnapshot(): Record<string, Access> {
   const result: Record<string, Access> = {};
   for (const { key, handlers } of collectRoutes()) {
@@ -81,6 +115,8 @@ function check(current: Record<string, Access>): number {
   }
   return 1;
 }
+
+if (checkGuards() !== 0) process.exit(1);
 
 const snapshot = buildSnapshot();
 
