@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReportCatalogEntry, ReportSchedulePeriod } from '../../../types';
 import { formatDateTime } from '../../../utils/format';
+import { NumericInput } from '../../../components/ui/form';
 import { UseReportSchedulesState } from './useReportSchedules';
 
 const PERIOD_KEY: Record<ReportSchedulePeriod, string> = {
@@ -89,7 +90,7 @@ export const SchedulesTab: React.FC<SchedulesTabProps> = ({
             </div>
             <div>
               <label className="text-xs font-medium text-on-surface-variant block mb-1">{t('customer.reports.schedules.hourLabel')}</label>
-              <input type="number" min={0} max={23} data-testid="schedule-hour-input" value={newScheduleHour} onChange={(e) => setNewScheduleHour(Number(e.target.value))} className="w-full bg-white border border-slate-200 text-on-surface font-mono text-xs rounded-lg px-2.5 py-2 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+              <NumericInput min={0} max={23} data-testid="schedule-hour-input" value={newScheduleHour} onValueChange={setNewScheduleHour} className="w-full bg-white border border-slate-200 text-on-surface font-mono text-xs rounded-lg px-2.5 py-2 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
             </div>
             {newSchedulePeriod === 'WEEKLY' && (
               <div>
@@ -102,7 +103,7 @@ export const SchedulesTab: React.FC<SchedulesTabProps> = ({
             {newSchedulePeriod === 'MONTHLY' && (
               <div>
                 <label className="text-xs font-medium text-on-surface-variant block mb-1">{t('customer.reports.schedules.dayOfMonthLabel')}</label>
-                <input type="number" min={1} max={28} data-testid="schedule-day-of-month-input" value={newScheduleDayOfMonth} onChange={(e) => setNewScheduleDayOfMonth(Number(e.target.value))} className="w-full bg-white border border-slate-200 text-on-surface font-mono text-xs rounded-lg px-2.5 py-2 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                <NumericInput min={1} max={28} data-testid="schedule-day-of-month-input" value={newScheduleDayOfMonth} onValueChange={setNewScheduleDayOfMonth} className="w-full bg-white border border-slate-200 text-on-surface font-mono text-xs rounded-lg px-2.5 py-2 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
               </div>
             )}
           </div>

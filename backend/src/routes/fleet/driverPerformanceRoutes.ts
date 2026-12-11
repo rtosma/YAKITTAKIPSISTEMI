@@ -1,0 +1,127 @@
+import { Router, Response } from 'express';
+import {
+  computeDriverMonthlyPerformance,
+  getDriverMonthlyLeaderboard,
+  getDriverScoreSettings,
+  listIdleEvents,
+  listVehicleBaselines,
+  recordIdleEvent,
+  upsertDriverScoreSettings,
+  upsertVehicleBaseline
+} from '../../db/tenantDb';
+import {
+  computeDriverPerformanceBodySchema,
+  createIdleEventBodySchema,
+  driverPerformanceLeaderboardQuerySchema,
+  listIdleEventsQuerySchema,
+  updateDriverScoreSettingsBodySchema,
+  upsertVehicleBaselineBodySchema
+} from '../../schemas/driverPerformanceSchema';
+import { validateRequest } from '../../middleware/validateMiddleware';
+import { asyncHandler } from '../../middleware/asyncHandler';
+import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+
+const router = Router();
+
+const PERFORMANCE_VIEW_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
+const PERFORMANCE_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
+
+function currentMonthUtc(): string {
+  const now = new Date();
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+router.get(
+  '/drivers/performance/leaderboard',
+  authenticateJWT,
+  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  validateRequest({ query: driverPerformanceLeaderboardQuerySchema }),
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { periodMonth?: string; siteName?: string };
+    const siteName = req.user?.role === 'SITE_MANAGER' ? req.user.siteName : q.siteName;
+    const data = await getDriverMonthlyLeaderboard({
+      periodMonth: q.periodMonth || currentMonthUtc(),
+      siteName
+    });
+    res.json({ success: true, data });
+  })
+);
+
+router.post(
+  '/drivers/performance/compute',
+  authenticateJWT,
+  authorizeRoles(...PERFORMANCE_ADMIN_ROLES),
+  validateRequest({ body: computeDriverPerformanceBodySchema }),
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const data = await computeDriverMonthlyPerformance(req.body);
+    res.json({ success: true, data });
+  })
+);
+
+router.get(
+  '/drivers/performance/settings',
+  authenticateJWT,
+  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    const data = await getDriverScoreSettings();
+    res.json({ success: true, data });
+  })
+);
+
+router.put(
+  '/drivers/performance/settings',
+  authenticateJWT,
+  authorizeRoles(...PERFORMANCE_ADMIN_ROLES),
+  validateRequest({ body: updateDriverScoreSettingsBodySchema }),
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const data = await upsertDriverScoreSettings(req.body, req.user?.userId || 'system');
+    res.json({ success: true, data });
+  })
+);
+
+router.get(
+  '/drivers/performance/baselines',
+  authenticateJWT,
+  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+    const data = await listVehicleBaselines();
+    res.json({ success: true, totalCount: data.length, data });
+  })
+);
+
+router.put(
+  '/drivers/performance/baselines',
+  authenticateJWT,
+  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  validateRequest({ body: upsertVehicleBaselineBodySchema }),
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const data = await upsertVehicleBaseline(req.body, req.user?.userId || 'system');
+    res.json({ success: true, data });
+  })
+);
+
+router.get(
+  '/drivers/performance/idle-events',
+  authenticateJWT,
+  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  validateRequest({ query: listIdleEventsQuerySchema }),
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const q = req.query as unknown as { periodMonth?: string; driverName?: string; siteName?: string };
+    const siteName = req.user?.role === 'SITE_MANAGER' ? req.user.siteName : q.siteName;
+    const data = await listIdleEvents({ ...q, siteName });
+    res.json({ success: true, totalCount: data.length, data });
+  })
+);
+
+router.post(
+  '/drivers/performance/idle-events',
+  authenticateJWT,
+  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  validateRequest({ body: createIdleEventBodySchema }),
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const data = await recordIdleEvent(req.body, req.user?.userId || 'system');
+    res.status(201).json({ success: true, data });
+  })
+);
+
+export default router;

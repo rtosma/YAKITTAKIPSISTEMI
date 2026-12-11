@@ -1,7 +1,7 @@
 import React, { Dispatch, FormEvent, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck, X } from 'lucide-react';
-import { Field, inputClass, monoInputClass } from '../../../components/ui/form';
+import { Field, NumericInput, inputClass, monoInputClass } from '../../../components/ui/form';
 import { Company, Vehicle } from '../../../types';
 
 interface PermissionModalProps {
@@ -76,11 +76,10 @@ export const PermissionModal: React.FC<PermissionModalProps> = ({
           </Field>
 
           <Field label={t('customer.crossSite.permissionModal.allowedLiters')}>
-            <input
-              type="number"
+            <NumericInput
               data-testid="crosssite-liters-input"
               value={allowedLiters}
-              onChange={(e) => setAllowedLiters(Number(e.target.value))}
+              onValueChange={setAllowedLiters}
               min={50}
               max={2000}
               className={monoInputClass}

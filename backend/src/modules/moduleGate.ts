@@ -54,8 +54,8 @@ export const MODULE_ROUTE_RULES: ReadonlyArray<{ module: ModuleName; pattern: Re
   { module: 'maintenanceTrack', pattern: /^\/maintenance-records(\/|$)/ },
   { module: 'maintenanceTrack', pattern: /^\/tires(\/|$)/ },
   { module: 'maintenanceTrack', pattern: /^\/fleet\/(maintenance|compliance)(\/|$)/ },
-  // Şoför skoru (AI-506)
-  { module: 'driverScore', pattern: /^\/drivers\/(behavior-scores|[^/]+\/behavior-scores)(\/|$)/ },
+  // Şoför skoru (AI-506 + Şoför Performans Skoru modülü)
+  { module: 'driverScore', pattern: /^\/drivers\/(behavior-scores|[^/]+\/behavior-scores|performance)(\/|$)/ },
   // Çapraz şantiye yetkisi (FUEL-402): yetki tanımları ve mahsuplaşma raporu
   { module: 'crossSiteAuth', pattern: /^\/cross-site-permissions(\/|$)/ },
   { module: 'crossSiteAuth', pattern: /^\/reports\/rep-715(\/|$)/ }

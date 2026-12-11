@@ -55,9 +55,13 @@ async function syncDriverVehicleAssignment(
   driverName: string,
   plate: string | null | undefined
 ): Promise<void> {
-  // Bu şoföre önceden atanmış olabilecek her aracı boşalt.
+  // Bu şoföre önceden atanmış olabilecek her aracı boşalt ve açık atama geçmişini kapat.
   await client.query(
     'UPDATE vehicles SET assigned_driver_name = NULL WHERE assigned_driver_name = $1 AND tenant_id = $2',
+    [driverName, tenantId]
+  );
+  await client.query(
+    'UPDATE driver_vehicle_assignments SET unassigned_at = CURRENT_TIMESTAMP WHERE driver_name = $1 AND tenant_id = $2 AND unassigned_at IS NULL',
     [driverName, tenantId]
   );
 
@@ -65,9 +69,25 @@ async function syncDriverVehicleAssignment(
   if (normalizedPlate) {
     // Hedef araç bu tenant'ta yoksa sessizce yok sayılır (serbest metin plaka
     // girilmiş olabilir) — ikmal kaydında tank eşleşmesiyle aynı toleranslı desen.
-    await client.query(
-      'UPDATE vehicles SET assigned_driver_name = $1 WHERE plate = $2 AND tenant_id = $3',
+    const vehUpd = await client.query(
+      'UPDATE vehicles SET assigned_driver_name = $1 WHERE plate = $2 AND tenant_id = $3 RETURNING id',
       [driverName, normalizedPlate, tenantId]
+    );
+    const drvRes = await client.query(
+      'SELECT id FROM drivers WHERE name = $1 AND tenant_id = $2 LIMIT 1',
+      [driverName, tenantId]
+    );
+    await client.query(
+      `INSERT INTO driver_vehicle_assignments (id, tenant_id, driver_id, driver_name, vehicle_id, vehicle_plate)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        generateId('dva'),
+        tenantId,
+        drvRes.rows[0]?.id ?? null,
+        driverName,
+        vehUpd.rows[0]?.id ?? null,
+        normalizedPlate
+      ]
     );
   }
 }

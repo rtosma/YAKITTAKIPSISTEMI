@@ -6,7 +6,7 @@ import { TankGauge } from '../../components/TankGauge';
 import { Tank, StrappingUploadError } from '../../types';
 import { EmptyState } from '../../components/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
+import { Field, FormActions, NumericInput, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
 import { Modal } from '../../components/ui/Modal';
 import { formatLiters, formatNumber } from '../../utils/format';
 
@@ -150,19 +150,17 @@ export const TankStatusPage: React.FC = () => {
 
       <div className="grid grid-cols-2 gap-3">
         <Field label={t('customer.tanks.form.capacityLabel')}>
-          <input
-            type="number"
+          <NumericInput
             value={capacityLiters}
-            onChange={(e) => setCapacityLiters(Number(e.target.value))}
+            onValueChange={setCapacityLiters}
             className={monoInputClass}
             required
           />
         </Field>
         <Field label={t('customer.tanks.form.currentLevelLabel')}>
-          <input
-            type="number"
+          <NumericInput
             value={currentLevelLiters}
-            onChange={(e) => setCurrentLevelLiters(Number(e.target.value))}
+            onValueChange={setCurrentLevelLiters}
             className={monoInputClass}
             required
           />

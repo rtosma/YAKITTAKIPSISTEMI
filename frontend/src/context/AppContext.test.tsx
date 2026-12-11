@@ -146,6 +146,30 @@ describe('AppContext — giriş', () => {
     expect(screen.getByTestId('auth').textContent).toBe('giris-yok');
   });
 
+  it('yönetici paneline yetkisiz rol (SITE_MANAGER) ile giriş denemesinde oturum açılmaz ve token saklanmaz', async () => {
+    const fetchMock = mockBackend({
+      loginBody: {
+        success: true,
+        accessToken: 'site-access',
+        refreshToken: 'site-refresh',
+        user: { username: 'gebze-santiye', role: 'SITE_MANAGER', mustChangePassword: false }
+      }
+    });
+    renderApp();
+
+    await act(async () => {
+      screen.getByTestId('login').click();
+    });
+
+    expect(screen.getByTestId('auth').textContent).toBe('giris-yok');
+    expect(localStorage.getItem(ACCESS_KEY)).toBeNull();
+    expect(localStorage.getItem(REFRESH_KEY)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/auth/logout'),
+      expect.objectContaining({ method: 'POST' })
+    );
+  });
+
   it('sunucuya ulaşılamazsa çöker değil, oturumsuz kalır', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     renderApp();

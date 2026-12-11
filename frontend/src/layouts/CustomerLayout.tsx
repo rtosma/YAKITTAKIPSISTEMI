@@ -8,6 +8,7 @@ import {
   Truck,
   Gauge,
   BadgeCheck,
+  Award,
   Fuel,
   Database,
   Cpu,
@@ -62,6 +63,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { labelKey: 'layout.nav.vehicles', path: '/panel/vehicles', icon: Truck, id: 'vehicles' },
       { labelKey: 'layout.nav.drivers', path: '/panel/drivers', icon: BadgeCheck, id: 'drivers' },
+      { labelKey: 'layout.nav.driverPerformance', path: '/panel/driver-performance', icon: Award, id: 'driver-performance', requiresModule: 'driverScore' },
       { labelKey: 'layout.nav.meterReadings', path: '/panel/meter-readings', icon: Gauge, id: 'meter-readings' },
       { labelKey: 'layout.nav.crossSite', path: '/panel/cross-site', icon: ShieldCheck, id: 'cross-site', requiresModule: 'crossSiteAuth' },
     ],
@@ -87,7 +89,7 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-const SANTIYE_ALLOWED_IDS = ['vehicles', 'meter-readings', 'drivers', 'transactions', 'tanks', 'reports', 'notifications', 'settings'];
+const SANTIYE_ALLOWED_IDS = ['vehicles', 'meter-readings', 'drivers', 'driver-performance', 'transactions', 'tanks', 'reports', 'notifications', 'settings'];
 
 function isItemActive(itemPath: string, currentPath: string) {
   return currentPath === itemPath || (itemPath === '/panel' && currentPath === '/panel/overview');

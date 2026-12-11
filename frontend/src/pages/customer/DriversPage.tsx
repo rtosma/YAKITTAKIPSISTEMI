@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { UserPlus, Search, Pencil, Radio, Trash2, Columns3 } from 'lucide-react';
+import { UserPlus, Search, Pencil, Radio, Trash2, Columns3, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Driver } from '../../types';
+import { isValidTCKN } from '../../utils/validation';
 import { RfidCardStatusModal } from '../../components/RfidCardStatusModal';
 import { EmptyState } from '../../components/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
 import { Modal } from '../../components/ui/Modal';
+
+type DriverFieldErrors = Partial<Record<'name' | 'phone' | 'tcNo' | 'licenseType' | 'siteName', string>>;
+
+const errorInputOverride = 'border-red-500 focus:border-red-500 focus:ring-red-500/20';
 
 export const DriversPage: React.FC = () => {
   const { t } = useTranslation();
@@ -33,6 +38,62 @@ export const DriversPage: React.FC = () => {
   const [siteName, setSiteName] = useState(availableSites[0] || 'Gebze Ana Şantiye');
   const [assignedVehiclePlate, setAssignedVehiclePlate] = useState('Yok');
   const [status, setStatus] = useState<Driver['status']>('SAHADA');
+  const [fieldErrors, setFieldErrors] = useState<DriverFieldErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const clearFieldError = (field: keyof DriverFieldErrors) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  };
+
+  const validateDriverForm = (mode: 'add' | 'edit'): DriverFieldErrors => {
+    const errors: DriverFieldErrors = {};
+    const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedTc = tcNo.trim();
+
+    if (!trimmedName) {
+      errors.name = t('customer.drivers.validation.required');
+    } else if (trimmedName.length < 3) {
+      errors.name = t('customer.drivers.validation.nameMin');
+    }
+
+    if (!trimmedPhone) {
+      errors.phone = t('customer.drivers.validation.required');
+    } else if (trimmedPhone.length < 10) {
+      errors.phone = t('customer.drivers.validation.phoneMin');
+    }
+
+    if (mode === 'add') {
+      if (!trimmedTc) {
+        errors.tcNo = t('customer.drivers.validation.required');
+      } else if (!/^\d{11}$/.test(trimmedTc)) {
+        errors.tcNo = t('customer.drivers.validation.tcFormat');
+      } else if (!isValidTCKN(trimmedTc)) {
+        errors.tcNo = t('customer.drivers.validation.tcInvalid');
+      }
+    }
+
+    if (!licenseType.trim()) {
+      errors.licenseType = t('customer.drivers.validation.required');
+    }
+
+    if (!siteName.trim()) {
+      errors.siteName = t('customer.drivers.validation.required');
+    }
+
+    return errors;
+  };
+
+  const renderFieldError = (field: keyof DriverFieldErrors) => {
+    const msg = fieldErrors[field];
+    if (!msg) return null;
+    return (
+      <p data-testid={`driver-error-${field}`} className="text-[11px] font-medium text-red-600 mt-1 flex items-center gap-1">
+        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+        <span>{msg}</span>
+      </p>
+    );
+  };
 
   const filteredDrivers = drivers
     .filter(d => selectedSiteFilter === 'TÜMÜ' || d.siteName === selectedSiteFilter)
@@ -50,26 +111,40 @@ export const DriversPage: React.FC = () => {
     setSiteName(!isManagerMode && currentUser?.siteName ? currentUser.siteName : (selectedSiteFilter === 'TÜMÜ' ? currentCompany.sites[0]?.name || 'Gebze Ana Şantiye' : selectedSiteFilter));
     setAssignedVehiclePlate('Yok');
     setStatus('SAHADA');
+    setFieldErrors({});
     setIsAddOpen(true);
   };
 
-  const handleSaveAdd = (e: React.FormEvent) => {
+  const handleSaveAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (isSubmitting) return;
 
-    addDriver({
-      name: name.trim(),
-      tcNo: tcNo || '10000000000',
-      phone: phone || '0530 000 00 00',
-      licenseType,
-      assignedVehiclePlate: assignedVehiclePlate || 'Yok',
-      rfidCardId: `CARD-${Math.floor(800000 + Math.random() * 100000)}`,
-      siteName,
-      performanceScore: 90,
-      status
-    });
+    const errors = validateDriverForm('add');
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
 
-    setIsAddOpen(false);
+    setFieldErrors({});
+    setIsSubmitting(true);
+    try {
+      const ok = await addDriver({
+        name: name.trim(),
+        tcNo: tcNo.trim(),
+        phone: phone.trim(),
+        licenseType: licenseType.trim(),
+        assignedVehiclePlate: assignedVehiclePlate || 'Yok',
+        rfidCardId: `CARD-${Math.floor(800000 + Math.random() * 100000)}`,
+        siteName: siteName.trim(),
+        performanceScore: 90,
+        status
+      });
+      if (ok) {
+        setIsAddOpen(false);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleOpenEdit = (d: Driver) => {
@@ -81,23 +156,37 @@ export const DriversPage: React.FC = () => {
     setSiteName(d.siteName);
     setAssignedVehiclePlate(d.assignedVehiclePlate);
     setStatus(d.status);
+    setFieldErrors({});
   };
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingDriver || !name.trim()) return;
+    if (!editingDriver || isSubmitting) return;
 
-    updateDriver(editingDriver.id, {
-      name: name.trim(),
-      phone,
-      tcNo,
-      licenseType,
-      siteName,
-      assignedVehiclePlate,
-      status
-    });
+    const errors = validateDriverForm('edit');
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
 
-    setEditingDriver(null);
+    setFieldErrors({});
+    setIsSubmitting(true);
+    try {
+      const ok = await updateDriver(editingDriver.id, {
+        name: name.trim(),
+        phone: phone.trim(),
+        tcNo: tcNo.trim(),
+        licenseType: licenseType.trim(),
+        siteName: siteName.trim(),
+        assignedVehiclePlate,
+        status
+      });
+      if (ok) {
+        setEditingDriver(null);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleConfirmDelete = () => {
@@ -278,17 +367,19 @@ export const DriversPage: React.FC = () => {
       {/* MODAL 1: ADD DRIVER */}
       {isAddOpen && (
         <Modal icon="badge" title={t('customer.drivers.addModal.title')} onClose={() => setIsAddOpen(false)}>
-          <form onSubmit={handleSaveAdd} className="space-y-4">
+          <form onSubmit={handleSaveAdd} noValidate className="space-y-4">
             <Field label={t('customer.drivers.form.fullNameLabel')}>
               <input
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); clearFieldError('name'); }}
                 data-testid="driver-name-input"
+                aria-invalid={Boolean(fieldErrors.name)}
                 placeholder={t('customer.drivers.form.fullNamePlaceholder')}
-                className={inputClass}
+                className={`${inputClass} ${fieldErrors.name ? errorInputOverride : ''}`}
                 required
               />
+              {renderFieldError('name')}
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
@@ -296,21 +387,27 @@ export const DriversPage: React.FC = () => {
                 <input
                   type="text"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => { setPhone(e.target.value); clearFieldError('phone'); }}
                   data-testid="driver-phone-input"
+                  aria-invalid={Boolean(fieldErrors.phone)}
                   placeholder={t('customer.drivers.form.phonePlaceholder')}
-                  className={monoInputClass}
+                  className={`${monoInputClass} ${fieldErrors.phone ? errorInputOverride : ''}`}
+                  required
                 />
+                {renderFieldError('phone')}
               </Field>
               <Field label={t('customer.drivers.form.tcNoLabel')}>
                 <input
                   type="text"
                   value={tcNo}
-                  onChange={(e) => setTcNo(e.target.value)}
+                  onChange={(e) => { setTcNo(e.target.value); clearFieldError('tcNo'); }}
                   data-testid="driver-tc-input"
+                  aria-invalid={Boolean(fieldErrors.tcNo)}
                   placeholder={t('customer.drivers.form.tcNoPlaceholder')}
-                  className={monoInputClass}
+                  className={`${monoInputClass} ${fieldErrors.tcNo ? errorInputOverride : ''}`}
+                  required
                 />
+                {renderFieldError('tcNo')}
               </Field>
             </div>
 
@@ -318,8 +415,8 @@ export const DriversPage: React.FC = () => {
               <Field label={t('customer.drivers.form.licenseTypeLabel')}>
                 <select
                   value={licenseType}
-                  onChange={(e) => setLicenseType(e.target.value)}
-                  className={inputClass}
+                  onChange={(e) => { setLicenseType(e.target.value); clearFieldError('licenseType'); }}
+                  className={`${inputClass} ${fieldErrors.licenseType ? errorInputOverride : ''}`}
                 >
                   <option value="CE Sınıfı Ağır Vasıta" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.ce')}</option>
                   <option value="C Sınıfı Kamyon" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.c')}</option>
@@ -327,10 +424,12 @@ export const DriversPage: React.FC = () => {
                   <option value="G Sınıfı İş Makinesi (Dozer)" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.gDozer')}</option>
                   <option value="B Sınıfı Binek" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.b')}</option>
                 </select>
+                {renderFieldError('licenseType')}
               </Field>
 
               <Field label={t('customer.drivers.form.siteLabel')}>
-                <SiteSelect testId="driver-site-select" value={siteName} onChange={setSiteName} sites={availableSites} />
+                <SiteSelect testId="driver-site-select" value={siteName} onChange={(val) => { setSiteName(val); clearFieldError('siteName'); }} sites={availableSites} />
+                {renderFieldError('siteName')}
               </Field>
             </div>
 
@@ -352,7 +451,7 @@ export const DriversPage: React.FC = () => {
               </select>
             </Field>
 
-            <FormActions testId="driver-save" onCancel={() => setIsAddOpen(false)} submitLabel={t('customer.drivers.addModal.submit')} />
+            <FormActions testId="driver-save" onCancel={() => setIsAddOpen(false)} submitLabel={isSubmitting ? t('common.saving') : t('customer.drivers.addModal.submit')} />
           </form>
         </Modal>
       )}
@@ -360,15 +459,17 @@ export const DriversPage: React.FC = () => {
       {/* MODAL 2: EDIT DRIVER */}
       {editingDriver && (
         <Modal icon="edit" title={t('customer.drivers.editModal.title')} onClose={() => setEditingDriver(null)}>
-          <form onSubmit={handleSaveEdit} className="space-y-4">
+          <form onSubmit={handleSaveEdit} noValidate className="space-y-4">
             <Field label={t('customer.drivers.form.fullNameLabel')}>
               <input
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={inputClass}
+                onChange={(e) => { setName(e.target.value); clearFieldError('name'); }}
+                aria-invalid={Boolean(fieldErrors.name)}
+                className={`${inputClass} ${fieldErrors.name ? errorInputOverride : ''}`}
                 required
               />
+              {renderFieldError('name')}
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
@@ -376,23 +477,30 @@ export const DriversPage: React.FC = () => {
                 <input
                   type="text"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className={monoInputClass}
+                  onChange={(e) => { setPhone(e.target.value); clearFieldError('phone'); }}
+                  aria-invalid={Boolean(fieldErrors.phone)}
+                  className={`${monoInputClass} ${fieldErrors.phone ? errorInputOverride : ''}`}
+                  required
                 />
+                {renderFieldError('phone')}
               </Field>
               <Field label={t('customer.drivers.form.licenseTypeLabel')}>
                 <input
                   type="text"
                   value={licenseType}
-                  onChange={(e) => setLicenseType(e.target.value)}
-                  className={inputClass}
+                  onChange={(e) => { setLicenseType(e.target.value); clearFieldError('licenseType'); }}
+                  aria-invalid={Boolean(fieldErrors.licenseType)}
+                  className={`${inputClass} ${fieldErrors.licenseType ? errorInputOverride : ''}`}
+                  required
                 />
+                {renderFieldError('licenseType')}
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('customer.drivers.form.siteLabel')}>
-                <SiteSelect value={siteName} onChange={setSiteName} sites={availableSites} />
+                <SiteSelect value={siteName} onChange={(val) => { setSiteName(val); clearFieldError('siteName'); }} sites={availableSites} />
+                {renderFieldError('siteName')}
               </Field>
 
               <Field label={t('customer.drivers.form.assignedVehicleLabel')}>
@@ -413,7 +521,7 @@ export const DriversPage: React.FC = () => {
               </Field>
             </div>
 
-            <FormActions onCancel={() => setEditingDriver(null)} submitLabel={t('customer.drivers.editModal.submit')} />
+            <FormActions onCancel={() => setEditingDriver(null)} submitLabel={isSubmitting ? t('common.saving') : t('customer.drivers.editModal.submit')} />
           </form>
         </Modal>
       )}

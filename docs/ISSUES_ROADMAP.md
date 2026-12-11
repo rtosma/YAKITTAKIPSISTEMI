@@ -241,7 +241,7 @@
 
 ### `[FE-801]` Socket.io İstemcisi ile Canlı Pompa ve Tank Telemetrisi
 * **Öncelik:** `[P1 - High]` | **Efor:** `[M]`
-* **Teknik Yığın:** `socket.io-client` + `zustand` + `framer-motion`
+* **Teknik Yığın:** `socket.io-client` + `React Context` + `GSAP` + `Lenis` + `ReactBits` *(Framer Motion yerine)*
 * **Açıklama:** Pompa debi göstergesinin, tank seviye barlarının ve anomali alarmlarının gecikmesiz canlı güncellenmesi.
 * **Kabul Kriterleri (AC):**
   - [ ] Bağlantı koptuğunda "Bağlantı Yenileniyor..." uyarısı çıkmalı ve Exponential Backoff ile yeniden bağlanmalıdır.
@@ -264,8 +264,28 @@
 * **Teknik Yığın:** React Context / Zustand Permissions Hook + React Router v6 Guards
 * **Açıklama:** Yetkisiz kullanıcıların kritik butonları (örn. "Pompayı Kilitle", "Modül Aç/Kapa") görmesini engelleme.
 * **Kabul Kriterleri (AC):**
-  - [ ] Yetkisiz butonlar DOM'dan tamamen kaldırılmalıdır.
-  - [ ] Rota koruması ile doğrudan URL yazarak erişimler `403 Forbidden` sayfasına yönlendirilmelidir.
+  - [x] Yetkisiz butonlar DOM'dan tamamen kaldırılmalıdır.
+  - [x] Rota koruması ile doğrudan URL yazarak erişimler `403 Forbidden` sayfasına yönlendirilmelidir.
+
+---
+
+### `[FE-820]` Frontend i18n Altyapısı, Türkçe Sözlük ve Sabit Metin CI Denetimi
+* **Öncelik:** `[P1 - High]` | **Efor:** `[M]`
+* **Teknik Yığın:** `i18next` + `react-i18next` + `scripts/checks/check-no-hardcoded-ui-strings.mjs`
+* **Açıklama:** Tüm panel arayüz metinlerinin merkezi sözlüğe (`frontend/src/i18n/locales/tr.json`) taşınması ve yeni sabit UI metni eklenmesinin CI guard'ı ile engellenmesi.
+* **Kabul Kriterleri (AC):**
+  - [x] Müşteri, Şantiye ve Geliştirici panellerindeki metinler `useTranslation` / `Trans` ile sözlükten okunmalıdır.
+  - [x] `check-no-hardcoded-ui-strings.mjs` CI'da sabit arayüz metinlerini yakalamalıdır.
+
+---
+
+### `[FE-821]` B2B SaaS Panel Yeniden Tasarımı, GSAP + Lenis + ReactBits Geçişi ve Form Doğrulama
+* **Öncelik:** `[P2 - Medium]` | **Efor:** `[M]`
+* **Teknik Yığın:** `gsap` + `lenis` (`SmoothScrollProvider`) + `ReactBits` (`AnimatedContent`, `CountUp`, `SpotlightCard`) + `utils/validation.ts` (`isValidTCKN`)
+* **Açıklama:** Hareket altyapısının Framer Motion'dan GSAP + Lenis + ReactBits bileşenlerine taşınması, temiz B2B SaaS panel tasarımı, şoför tablosu varsayılan sütun düzeni, çift plaka filtresinin kaldırılması ve `DriversPage` üzerinde alan bazlı form/TCKN doğrulaması.
+* **Kabul Kriterleri (AC):**
+  - [x] Tüm paneller (Müşteri, Şantiye, Geliştirici) yeni B2B SaaS tasarımına ve GSAP/Lenis/ReactBits animasyon katmanına geçirilmelidir.
+  - [x] `DriversPage` şoför ekleme/düzenleme formunda alan bazlı doğrulama (`isValidTCKN` dahil), çift gönderim koruması (`isSubmitting`) ve yalnızca başarılı API yanıtında modal kapanması sağlanmalıdır.
 
 ---
 
