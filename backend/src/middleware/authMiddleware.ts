@@ -4,6 +4,7 @@ import { tenantStorage, TenantStore } from '../context/tenantContext';
 import { getCompanyLicenseSnapshot } from '../db/adminDb';
 import { isModuleOn, moduleDisabledBody, moduleForPath } from '../modules/moduleGate';
 import { tagAuthz } from '../auth/authzMeta';
+import { isPlatformRole } from '../auth/resolvePermissions';
 
 export interface AuthenticatedRequest extends Request {
   user?: JwtUserPayload;
@@ -79,7 +80,7 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
       });
     }
 
-    // BILL-1701/1702: SUPER_ADMIN platform operatörüdür, herhangi bir tek
+    // BILL-1701/1702: Platform rolleri, herhangi bir tek
     // tenant'ın lisansına bağlı DEĞİLDİR (billing'i YÖNETEN taraf
     // kilitlenmemeli) — bkz. adminDb.ts başındaki not: `companies` RLS'siz,
     // bu kontrol app_user transaction'ı AÇILMADAN (tenantStorage.run'dan
@@ -95,7 +96,7 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
     //    402 alır. 30/15/7 günlük ÖNCEDEN uyarı (licenseWarningService.ts)
     //    zaten bu noktaya gelmeden kullanıcıyı bilgilendirmiş olur — "önce
     //    uyarı" kısmı budur.
-    if (userPayload.role !== 'SUPER_ADMIN' && req.path !== '/auth/logout') {
+    if (!isPlatformRole(userPayload.role) && req.path !== '/auth/logout') {
       const license = await getCompanyLicenseSnapshot(userPayload.tenantId);
 
       // Firma satırı YOK = tenant kalıcı olarak silinmiş (approveTenantDeletion
@@ -151,8 +152,8 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
       // ARCH-106 AC: "Kapalı modüle ait endpoint çağrısı 403 MODULE_DISABLED
       // dönmelidir." Lisans kapısıyla AYNI firma satırından (ek sorgu yok) —
       // panelden açılan/kapatılan modül bir sonraki istekte, tüm sunucu
-      // örneklerinde etkili (AC: "60 saniye içinde"). SUPER_ADMIN bu bloğa
-      // hiç girmez: platform operatörü bir tenant'ın paketine bağlı değil.
+      // örneklerinde etkili (AC: "60 saniye içinde"). Platform rolleri bu bloğa hiç girmez: 
+      // platform operatörü bir tenant'ın paketine bağlı değil.
       const gatedModule = moduleForPath(req.path);
       if (gatedModule && !isModuleOn(license.modules, gatedModule)) {
         return res.status(403).json(moduleDisabledBody(gatedModule));

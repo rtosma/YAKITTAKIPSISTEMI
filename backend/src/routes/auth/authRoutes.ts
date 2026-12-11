@@ -27,7 +27,7 @@ import {
 } from '../../middleware/rateLimitMiddleware';
 import { checkLockout, recordFailedLogin, clearFailedLogins } from '../../services/accountLockoutService';
 import { REQUIRED_2FA_ROLES } from '../shared/accessRules';
-import { permissionsOf } from '../../auth/resolvePermissions';
+import { permissionsOf, isPlatformRole } from '../../auth/resolvePermissions';
 
 const router = Router();
 
@@ -126,8 +126,8 @@ router.post(
       // dondurulmuş bir tenant'ın kullanıcısı YENİ bir token alıp o kontrolü
       // (LICENSE_GATE_ALLOWLIST'teki /auth/me gibi uçlar hariç) atlayamasa
       // bile en azından YENİ oturum açabilirdi — bu ikisi tamamlayıcıdır.
-      // SUPER_ADMIN muaf (authMiddleware'deki AYNI gerekçe).
-      if (dbUser.role !== 'SUPER_ADMIN') {
+      // Platform rolleri muaf (authMiddleware'deki AYNI gerekçe).
+      if (!isPlatformRole(dbUser.role)) {
         const license = await getCompanyLicenseSnapshot(dbUser.tenant_id);
         if (license && (license.accountStatus === 'DONDURULDU' || license.accountStatus === 'SILME_BEKLIYOR')) {
           return res.status(403).json({

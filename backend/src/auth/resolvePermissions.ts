@@ -59,3 +59,9 @@ export function permissionsOf(role: string): ReadonlySet<Permission> {
 export function hasPermission(role: string, permission: Permission): boolean {
   return permissionsOf(role).has(permission);
 }
+
+/** Platform rolü mü? (lisans/dondurma kapısından muaf). Bilinmeyen rol → false: kapı uygulanır. */
+export function isPlatformRole(role: string): boolean {
+  if (!Object.hasOwn(ROLE_DEFINITIONS, role)) return false;
+  return ROLE_DEFINITIONS[role as UserRole].scope === 'platform';
+}

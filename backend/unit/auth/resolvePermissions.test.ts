@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { resolveRoles, permissionsOf, hasPermission } from '../../src/auth/resolvePermissions';
+import { resolveRoles, permissionsOf, hasPermission, isPlatformRole } from '../../src/auth/resolvePermissions';
 import { PERMISSIONS } from '../../src/auth/permissions';
+import { ROLE_DEFINITIONS } from '../../src/auth/roles';
 
 describe('resolveRoles (kalıtım çözümleyici)', () => {
   it('rolün kendi izinleri sonuçta var', () => {
@@ -133,6 +134,26 @@ describe('gerçek rol tanımları', () => {
   it('Admin her admin iznine sahip', () => {
     for (const permission of PERMISSIONS) {
       expect(hasPermission('SUPER_ADMIN', permission), `SUPER_ADMIN'de ${permission} yok`).toBe(true);
+    }
+  });
+
+  it('yalnızca SUPER_ADMIN platform rolüdür', () => {
+    expect(isPlatformRole('SUPER_ADMIN')).toBe(true);
+    for (const role of ['COMPANY_OWNER', 'SITE_MANAGER', 'PUMP_OPERATOR', 'DRIVER']) {
+      expect(isPlatformRole(role), role).toBe(false);
+    }
+  });
+
+  it.each(['HACKER', 'toString', '__proto__', '', 'super_admin'])('bilinmeyen rol "%s" platform sayılmaz', (role) => {
+    expect(isPlatformRole(role)).toBe(false);
+  });
+
+  it('hiçbir müşteri rolü bir platform rolünden kalıtım almaz', () => {
+    for (const def of Object.values(ROLE_DEFINITIONS)) {
+      if (def.scope !== 'tenant') continue;
+      for (const parent of ('inherits' in def ? def.inherits : [])) {
+        expect(ROLE_DEFINITIONS[parent].scope, `${def.label} → ${parent}`).toBe('tenant');
+      }
     }
   });
 });
