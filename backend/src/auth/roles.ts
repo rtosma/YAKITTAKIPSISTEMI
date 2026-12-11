@@ -23,7 +23,8 @@ export const ROLE_DEFINITIONS = {
       'devices.viewAll',
       'system.view',
       'jobs.run',
-      'firmware.artifacts'
+      'firmware.artifacts',
+      'users.resetTwoFactor'
     ]
   },
   DRIVER: { label: 'Şoför', permissions: [] },

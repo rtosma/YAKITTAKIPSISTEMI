@@ -13,7 +13,8 @@ export const PERMISSIONS = [
   'devices.viewAll',
   'system.view',
   'jobs.run',
-  'firmware.artifacts'
+  'firmware.artifacts',
+  'users.resetTwoFactor'
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -26,6 +27,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'lifecycle.manage': 'Firma dondur, sil, dışa aktar',
   'devices.viewAll': 'Tüm firmaların cihazlarını görüntüle',
   'system.view': 'Sistem sağlığını görüntüle',
-  'jobs.run': 'Bakım işlerini çalıştır',
-  'firmware.artifacts': 'Firmware dosyalarını yönet'
+  'jobs.run': 'Sistem görevlerini çalıştır',
+  'firmware.artifacts': 'Firmware dosyalarını yönet',
+  'users.resetTwoFactor': 'Kullanıcının 2FA kaydını sıfırla'
 };
