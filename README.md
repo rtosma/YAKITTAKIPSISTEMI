@@ -17,10 +17,10 @@ YAKITTAKIPSISTEMI/
 │   │   │   └── schema.sql   # Veritabanı şeması
 │   │   ├── services/        # İş kuralları
 │   │   ├── jobs/            # Zamanlanmış arka plan işleri
-│   │   ├── iot/             # MQTT, cihaz komut kuyruğu, LoRaWAN çözücüler
+│   │   ├── iot/             # MQTT, olay yolu (iotEventBus), komut kuyruğu, LoRaWAN çözücüler
 │   │   ├── reports/         # Rapor çatısı ve tanımları
 │   │   ├── schemas/         # Zod istek doğrulama şemaları
-│   │   └── middleware/ …    # Auth, tenant, HMAC, hata; notifications/, observability/, utils/ …
+│   │   └── middleware/ …    # Auth, tenant, HMAC, hata; events/, compliance/, notifications/, observability/, utils/ …
 │   ├── test/                # Entegrasyon testleri (gerçek PostgreSQL/Redis/EMQX)
 │   ├── unit/                # Birim testleri (vitest)
 │   └── tools/               # Elle çalıştırılan yardımcılar
