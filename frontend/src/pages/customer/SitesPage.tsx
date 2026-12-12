@@ -3,7 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { MapPin, PlusCircle, Search, Trash2, Printer, Copy, AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SiteProvisioningResult } from '../../types';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { formatDateTime } from '../../utils/format';
 import { Field, inputClass } from '../../components/ui/form';
 import { Modal } from '../../components/ui/Modal';

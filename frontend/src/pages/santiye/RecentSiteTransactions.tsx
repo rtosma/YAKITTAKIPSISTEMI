@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, History } from 'lucide-react';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { FuelTransaction } from '../../types';
 
 interface RecentSiteTransactionsProps {

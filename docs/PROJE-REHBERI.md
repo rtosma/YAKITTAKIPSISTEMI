@@ -213,21 +213,23 @@ Akışmetrenin pals/litre katsayısı yanlışsa tüm ikmaller sapar. Akış: po
 `companies.modules` firmanın etkin modüllerinin tek kaynağıdır (paket varsayılanları + ek modüller). `authenticateJWT`, lisans kontrolüyle **aynı** firma satırı okumasıyla isteğin yolunu `backend/src/modules/moduleGate.ts` içindeki `MODULE_ROUTE_RULES` ile eşleştirir; kapalı modülde `403 MODULE_DISABLED` döner (ek sorgu/önbellek yok, değişiklik bir sonraki istekte etkili; SUPER_ADMIN muaf). Modüle özgü süpürücüler `getAllTenantIdsWithModuleEnabled`, MQTT hırsızlık motoru 30 sn önbellekli okuma, çapraz ikmal yetkisi ise yetki kararı noktasında kontrol eder. **Yeni bir modül ucu eklerken** kuralı ve `backend/unit/modules/moduleGate.test.ts`'teki `EXPECTED` listesini güncelleyin — test, `routes.ts`'teki tüm yolların ya beklenen modüle kapılı ya da hiç kapılı olmadığını doğrular.
 
 ### 5.9 Diğer kararlar (kısa)
-Zero-downtime blue/green + [drain](SOZLUK.md#graceful-shutdown) ([DEPLOY_ROLLBACK](DEPLOY_ROLLBACK.md)) · PII: log/dış servis/Sentry'de kişisel veri yok ([KVKK](KVKK_ENVANTER.md)) · süpürücüler `setInterval` (BullMQ yok; çoklu örneğe karşı yalnızca e-İrsaliye gönderim/sorgulama `SKIP LOCKED` ve saklama işi advisory lock ile korumalı — yatay ölçeklemeden önce diğerleri ele alınmalı, bkz. #58) · Socket.io yayınları tenant odasına (`tenant:{id}`).
+Zero-downtime blue/green + [drain](SOZLUK.md#graceful-shutdown) ([DEPLOY_ROLLBACK](DEPLOY_ROLLBACK.md)) · PII: log/dış servis/Sentry'de kişisel veri yok ([KVKK](KVKK_ENVANTER.md)) · süpürücüler `setInterval` (BullMQ yok; çoklu örneğe karşı yalnızca e-İrsaliye gönderim/sorgulama `SKIP LOCKED` ve saklama işi advisory lock ile korumalı — yatay ölçeklemeden önce diğerleri ele alınmalı, bkz. #58) · Socket.io yayınları tenant odasına (`tenant:{id}`) · **Katman sınırları ve döngüsüz bağımlılık:** `ioTEventBus` sıfır-bağımlılıklı `iot/iotEventBus.ts` dosyasındadır (olay motorları `mqttClient.ts` içinden değil `index.ts` bootstrap'ından başlatılır); `db/` katmanı `socket/socketServer.ts` import etmez (canlı yayınlar `events/tenantBroadcastBus.ts` köprüsü üzerinden gider); global e-İrsaliye entegratör devre kesicisi `compliance/integratorCircuitBreaker.ts` altındadır (`db/admin` → `tenantDb` sınırı delinmez); frontend'de `utils/permissions.ts` tipleri `context/AppContext.tsx` yerine `context/appContextTypes.ts`'ten alır.
 
 ---
 
 ## 6. Repo yapısı, branch, commit ve PR kuralları
 
 ```
-backend/            Express API (src/: routes, db, services, middleware, reports, iot, compliance, privacy, retention, observability …)
+backend/            Express API (src/: routes, db, services, middleware, reports, iot, events, compliance, privacy, retention, observability …)
   test/             Entegrasyon testleri (gerçek servislerle; tek tek `tsx test/<dosya>.ts`)
-frontend/           Vite + React SPA (src/pages: customer | santiye | developer)
+frontend/           Vite + React SPA (src/pages: auth | customer | developer | santiye | system · src/components: ui | modals | widgets | auth | motion | reactbits)
 docs/               Bu rehber ve tüm belgeler   (operator/, saha-kurulum/, chaos-reports/, deploy-drills/, restore-drills/)
 scripts/            Guard (check-*), üretici (generate-*), sözleşme testleri (test-*.mjs), dağıtım/rollback, yedek betikleri
 deploy/  docker/    Ortam şablonları, izleme yapılandırması, EMQX
 .github/workflows/  ci-cd.yml (kalite kapıları → staging → onaylı production)
 ```
+
+Ayrıntılı klasör sorumlulukları, katman/bağımlılık kuralları ve yeni dosya karar tablosu için bkz. [DOSYALAMA-SISTEMI.md](DOSYALAMA-SISTEMI.md).
 
 **Branch:** hedef dal `main`; birleşmeden önce CI yeşil olmalıdır. Önerilen iş dalı adları `feat/<KOD>-kısa-ad` · `fix/<KOD>-…` · `docs/<KOD>-…`. Uzun ömürlü dal kullanılıyorsa sık `main`'e birleştirin. Etiket `vX.Y.Z` = production dağıtımı (onay gerekir).
 

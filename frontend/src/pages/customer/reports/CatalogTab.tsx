@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorState } from '../../../components/ErrorState';
-import { ListSkeleton } from '../../../components/ListSkeleton';
+import { ErrorState } from '../../../components/ui/ErrorState';
+import { ListSkeleton } from '../../../components/ui/ListSkeleton';
 import { t as i18nT } from '../../../i18n';
 import { formatDateTime, formatNumber } from '../../../utils/format';
 import { UseReportRunnerState } from './useReportRunner';

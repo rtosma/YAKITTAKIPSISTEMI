@@ -3,9 +3,15 @@ import { generateId } from '../../../utils/id';
 import { writeAuditLog } from '../../../utils/auditLog';
 import { logger } from '../../../utils/logger';
 import { withTenant } from '../../withTenant';
-import { redisPool } from '../../redisPool';
 import { generateDespatchAdviceXml } from '../../../compliance/despatchAdviceXmlService';
 import { getIntegratorAdapter } from '../../../compliance/integratorAdapter';
+import {
+  readCircuitBreaker,
+  writeCircuitBreaker,
+  recordIntegratorOutcome,
+  getDespatchIntegratorCircuitStatus,
+  type DespatchIntegratorCircuitStatus
+} from '../../../compliance/integratorCircuitBreaker';
 import { prepareDespatchAdviceCore, resolveActiveDespatchAdviceDocument } from './despatchDocuments';
 import { raiseAlarm } from '../monitoring/alarms';
 
@@ -157,71 +163,10 @@ export async function getDespatchAdviceTransmission(id: string): Promise<Despatc
 }
 
 // ============================================================================
-// COMP-602.2 (#128): DEVRE KESİCİ + EXPONENTIAL BACKOFF
+// COMP-602.2 (#128): DEVRE KESİCİ (compliance/integratorCircuitBreaker.ts) + EXPONENTIAL BACKOFF
 // ============================================================================
-
-// AC: "5 ardışık hatadan sonra devre açılmalı." DESPATCH_TRANSMISSION_MAX_ATTEMPTS
-// (bir BELGENİN kendi deneme sınırı) ile AYNI DEĞER ama KAVRAMSAL OLARAK FARKLI
-// bir sayaç: devre kesici, TÜM belgeler/tenant'lar arasında PAYLAŞILAN entegratör
-// sağlığını izler (Redis'te GLOBAL tek anahtar — entegratör tek bir dış servistir,
-// tenant'a özgü değildir); bir belgenin kendi deneme sayısını DEĞİL.
-const CIRCUIT_FAILURE_THRESHOLD = 5;
-// Devre açıldıktan bu kadar sonra yarı-açık (TEK deneme) izin verilir. Ticket
-// kesin bir süre vermiyor — Bilinçli sapma: 60 sn (index.ts'teki sweep periyoduyla
-// aynı mertebe — yarı-açık deneme normal bir sonraki tur ile örtüşsün diye).
-const CIRCUIT_HALF_OPEN_AFTER_MS = 60_000;
-const CIRCUIT_STATE_KEY = 'despatch:integrator:circuit';
-
-type CircuitBreakerState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
-export interface DespatchIntegratorCircuitStatus {
-  state: CircuitBreakerState;
-  consecutiveFailures: number;
-  openedAt: string | null;
-  nextRetryAt: string | null;
-}
-const CIRCUIT_CLOSED_DEFAULT: DespatchIntegratorCircuitStatus = { state: 'CLOSED', consecutiveFailures: 0, openedAt: null, nextRetryAt: null };
-
-async function readCircuitBreaker(): Promise<DespatchIntegratorCircuitStatus> {
-  const raw = await redisPool.client.get(CIRCUIT_STATE_KEY);
-  return raw ? JSON.parse(raw) : { ...CIRCUIT_CLOSED_DEFAULT };
-}
-async function writeCircuitBreaker(s: DespatchIntegratorCircuitStatus): Promise<void> {
-  await redisPool.client.set(CIRCUIT_STATE_KEY, JSON.stringify(s));
-}
-
-/** AC: "panelde görünür uyarı" — frontend bu uçla devrenin o an açık olup olmadığını gösterebilir. */
-export async function getDespatchIntegratorCircuitStatus(): Promise<DespatchIntegratorCircuitStatus> {
-  return readCircuitBreaker();
-}
-
-/**
- * Her GERÇEK entegratör çağrısından (send) sonra çağrılır — başarı sayaç
- * SIFIRLAR (ve HALF_OPEN/OPEN'dan CLOSED'a döner); başarısızlık sayacı artırır,
- * eşiğe ulaşınca (veya HALF_OPEN'daki TEK deneme başarısız olunca) devreyi açar.
- */
-async function recordIntegratorOutcome(success: boolean): Promise<DespatchIntegratorCircuitStatus> {
-  const current = await readCircuitBreaker();
-  if (success) {
-    const next = { ...CIRCUIT_CLOSED_DEFAULT };
-    await writeCircuitBreaker(next);
-    return next;
-  }
-  const consecutiveFailures = current.consecutiveFailures + 1;
-  if (current.state === 'HALF_OPEN' || consecutiveFailures >= CIRCUIT_FAILURE_THRESHOLD) {
-    const now = new Date();
-    const next: DespatchIntegratorCircuitStatus = {
-      state: 'OPEN',
-      consecutiveFailures,
-      openedAt: current.openedAt ?? now.toISOString(),
-      nextRetryAt: new Date(now.getTime() + CIRCUIT_HALF_OPEN_AFTER_MS).toISOString()
-    };
-    await writeCircuitBreaker(next);
-    return next;
-  }
-  const next: DespatchIntegratorCircuitStatus = { ...current, consecutiveFailures };
-  await writeCircuitBreaker(next);
-  return next;
-}
+export { getDespatchIntegratorCircuitStatus };
+export type { DespatchIntegratorCircuitStatus };
 
 // AC: "kuyruk tarafında exponential backoff." Bilinçli seçim: küçük taban (2 sn)
 // — üretimde entegratör limitlerine göre büyütülebilir; küçük seçildi ki testler

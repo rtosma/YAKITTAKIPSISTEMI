@@ -4,8 +4,8 @@ import { UserPlus, Search, Pencil, Radio, Trash2, Columns3, AlertCircle } from '
 import { useApp } from '../../context/AppContext';
 import { Driver } from '../../types';
 import { isValidTCKN } from '../../utils/validation';
-import { RfidCardStatusModal } from '../../components/RfidCardStatusModal';
-import { EmptyState } from '../../components/EmptyState';
+import { RfidCardStatusModal } from '../../components/modals/RfidCardStatusModal';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
 import { Modal } from '../../components/ui/Modal';

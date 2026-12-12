@@ -4,7 +4,7 @@ import { ForbiddenError, BadRequestError, ConflictError, NotFoundError } from '.
 import { generateId } from '../../../utils/id';
 import { logger } from '../../../utils/logger';
 import { withTenant } from '../../withTenant';
-import { broadcastToTenant } from '../../../socket/socketServer';
+import { emitTenantBroadcast } from '../../../events/tenantBroadcastBus';
 import { periodWindowFor } from '../../../fuel/quotaPeriod';
 import { createSession, listActiveSessions } from '../../../services/dispenseSessionService';
 import type { DispenseSession } from '../../../services/dispenseSessionService';
@@ -98,7 +98,7 @@ async function authorizeDispenseRequestCore(input: {
       // yayın BAŞARISIZ olursa (Socket.io'nun kendi bir sorunu) ana
       // yetkilendirme reddi ETKİLENMEMELİ, bu yüzden try/catch İÇİNDE.
       try {
-        broadcastToTenant(tenantId, 'rfid:unmatched', {
+        emitTenantBroadcast(tenantId, 'rfid:unmatched', {
           cardUid: input.rfidCardId,
           siteName: input.deviceSiteName,
           deviceId: input.deviceId ?? null,

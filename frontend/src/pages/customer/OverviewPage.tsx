@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Fuel, Truck, Database, TrendingUp, History, PlusCircle, X, Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { FleetComplianceWidget } from '../../components/FleetComplianceWidget';
+import { FleetComplianceWidget } from '../../components/widgets/FleetComplianceWidget';
 import { useEscapeToClose } from '../../hooks/useEscapeToClose';
 import { formatNumber, formatLiters } from '../../utils/format';
 import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../../utils/gsap';

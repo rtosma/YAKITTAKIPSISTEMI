@@ -26,7 +26,7 @@ import {
   type DriverScoreSettings,
   type VehicleBaselineItem
 } from '../../hooks/useDriverPerformance';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
 import { Field, FormActions, NumericInput, inputClass, monoInputClass } from '../../components/ui/form';
 import { AnimatedContent, CountUp } from '../../components/reactbits';

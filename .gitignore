@@ -52,3 +52,14 @@ deploy/monitoring/textfile/*.prom
 
 # FW-1311 — OTA imza anahtarı depoya girmez (firmware/tools/ota-sign.mjs)
 *ota*.pem
+
+# Graphify: paylaşılabilir bilgi grafiği çıktıları takip edilir; yerel önbellek/yedek/durum hariç
+graphify-out/*
+!graphify-out/graph.html
+!graphify-out/GRAPH_REPORT.md
+!graphify-out/graph.json
+!graphify-out/manifest.json
+.agents/
+
+# Frontend yerel Excel dışa aktarma çıktıları (yanlışlıkla commit edilmesin)
+frontend/*.xlsx

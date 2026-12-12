@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { QrCode } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { TenantHardwareDevice } from '../../types';
-import { DeviceCalibrationModal } from '../../components/DeviceCalibrationModal';
+import { DeviceCalibrationModal } from '../../components/modals/DeviceCalibrationModal';
 import { formatNumber, formatDateTime, formatRelative } from '../../utils/format';
 import { Field, inputClass } from '../../components/ui/form';
 import { Modal } from '../../components/ui/Modal';

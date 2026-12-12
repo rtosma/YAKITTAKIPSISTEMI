@@ -1,5 +1,6 @@
 import { pool } from '../postgresPool';
 import { logger } from '../../utils/logger';
+import { getDespatchIntegratorCircuitStatus } from '../../compliance/integratorCircuitBreaker';
 
 /**
  * OPS-1107 — Prometheus iş metrikleri için TENANT-ARASI özet (metrik toplamı tüm platformdur; tenant/cihaz
@@ -66,7 +67,6 @@ export async function getBusinessMetricsSnapshot(): Promise<BusinessMetricsSnaps
   // AYRI, çünkü farklı bir depolama katmanıdır; hatası diğer metrikleri etkilemesin diye ayrıca try/catch.
   let despatchIntegratorCircuitOpen = false;
   try {
-    const { getDespatchIntegratorCircuitStatus } = await import('../tenantDb');
     const circuit = await getDespatchIntegratorCircuitStatus();
     despatchIntegratorCircuitOpen = circuit.state === 'OPEN' || circuit.state === 'HALF_OPEN';
   } catch (err) {

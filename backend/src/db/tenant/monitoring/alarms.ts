@@ -3,7 +3,7 @@ import { generateId } from '../../../utils/id';
 import { writeAuditLog } from '../../../utils/auditLog';
 import { logger } from '../../../utils/logger';
 import { withTenant } from '../../withTenant';
-import { broadcastToTenant } from '../../../socket/socketServer';
+import { emitTenantBroadcast } from '../../../events/tenantBroadcastBus';
 
 // ============================================================================
 // AI-507: BİRLEŞİK ALARM YAŞAM DÖNGÜSÜ (durum, atama, susturma, eskalasyon,
@@ -149,7 +149,7 @@ export async function raiseAlarm(
     // (PATCH) ve `alarm:escalated` (sweep) ZATEN vardı, yeni bir OPEN alarm
     // için hiçbiri tetiklenmiyordu — bu yüzden burada eklendi.
     try {
-      broadcastToTenant(tenantId, 'alarm:raised', {
+      emitTenantBroadcast(tenantId, 'alarm:raised', {
         id, category: spec.category, severity: spec.severity, title: spec.title,
         siteName: spec.siteName ?? null, status: 'OPEN'
       });
@@ -195,7 +195,7 @@ export async function raiseAlarm(
   // "yeni/aktif" niteliğini taşır — susturulmuşsa (suppressed) YAYINLANMAZ.
   if (reopened && !snoozedActive) {
     try {
-      broadcastToTenant(tenantId, 'alarm:raised', {
+      emitTenantBroadcast(tenantId, 'alarm:raised', {
         id: a.id, category: spec.category, severity: newSeverity, title: spec.title,
         siteName: spec.siteName ?? null, status: newStatus
       });

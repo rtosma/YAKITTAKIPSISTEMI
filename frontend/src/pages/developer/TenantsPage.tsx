@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, Search, X, Copy } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { TenantDetailModal } from '../../components/TenantDetailModal';
+import { TenantDetailModal } from '../../components/modals/TenantDetailModal';
 import { TenantProvisioningResult } from '../../types';
 import { formatLiters, formatDateTime, formatRelative } from '../../utils/format';
 import { Field } from '../../components/ui/form';
