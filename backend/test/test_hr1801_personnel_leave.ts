@@ -163,14 +163,6 @@ async function run() {
     `bulunan: ${JSON.stringify(foundPending)}`
   );
 
-  // --- Test 5: SITE_MANAGER saha onayı verir → SAHA_ONAYLANDI ---
-  const siteApproveRes = await api('POST', `/leave-requests/${leaveId}/approve-site`, ownerToken); // COMPANY_OWNER da SITE_MANAGER rolüne izinli değil ama authorizeRoles('SUPER_ADMIN','SITE_MANAGER') — COMPANY_OWNER burada 403 almalı
-  check(
-    'Test 5: COMPANY_OWNER approve-site uçunu çağıramaz (403 — bu uç SITE_MANAGER\'a özel)',
-    siteApproveRes.status === 403,
-    `status: ${siteApproveRes.status}`
-  );
-
   // --- Test 6: COMPANY_OWNER TALEP_EDILDI'den DOĞRUDAN (kısayol) onaylayabilir ---
   const companyApproveRes = await api('POST', `/leave-requests/${leaveId}/approve-company`, ownerToken);
   check(
@@ -202,9 +194,20 @@ async function run() {
     endDate: isoDatePlusDays(31)
   });
   const secondLeaveId = secondLeaveRes.data.data?.id;
+
+  // --- Test 5: COMPANY_OWNER saha onayı da verebilir (leave.approveSite, SITE_MANAGER'dan kalıtımla) ---
+  // Bilinçli karar (9a0929f): CO zaten TALEP_EDILDI'den doğrudan nihai onay verebildiği için yeni bir yetki değil.
+  // İkinci talep üzerinde yapılır ki Test 6'daki "TALEP_EDILDI'den kısayol" senaryosu bozulmasın.
+  const siteApproveRes = await api('POST', `/leave-requests/${secondLeaveId}/approve-site`, ownerToken);
+  check(
+    'Test 5: COMPANY_OWNER saha onayı verdi (SAHA_ONAYLANDI)',
+    siteApproveRes.status === 200 && siteApproveRes.data.data?.status === 'SAHA_ONAYLANDI',
+    `yanıt: ${JSON.stringify(siteApproveRes.data)}`
+  );
+
   const rejectRes = await api('POST', `/leave-requests/${secondLeaveId}/reject`, ownerToken, { rejectionReason: 'Bu dönemde personel yetersiz.' });
   check(
-    'Test 9: İkinci talep reddedildi (REDDEDILDI)',
+    'Test 9: Saha onaylı ikinci talep reddedildi (REDDEDILDI)',
     rejectRes.status === 200 && rejectRes.data.data?.status === 'REDDEDILDI' && rejectRes.data.data?.rejectionReason === 'Bu dönemde personel yetersiz.',
     `yanıt: ${JSON.stringify(rejectRes.data)}`
   );
@@ -226,7 +229,7 @@ async function run() {
   const actions = (auditRes.data.data || []).map((l: any) => l.action);
   check(
     'Test 11: audit_logs — tüm izin akışı action\'ları mevcut',
-    ['PERSONNEL_CREATED', 'LEAVE_REQUEST_CREATED', 'LEAVE_REQUEST_COMPANY_APPROVED', 'LEAVE_REQUEST_REJECTED', 'LEAVE_REQUEST_CANCELLED'].every((a) => actions.includes(a)),
+    ['PERSONNEL_CREATED', 'LEAVE_REQUEST_CREATED', 'LEAVE_REQUEST_SITE_APPROVED', 'LEAVE_REQUEST_COMPANY_APPROVED', 'LEAVE_REQUEST_REJECTED', 'LEAVE_REQUEST_CANCELLED'].every((a) => actions.includes(a)),
     `görülen action'lar: ${JSON.stringify([...new Set(actions)])}`
   );
 

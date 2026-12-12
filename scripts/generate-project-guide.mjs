@@ -85,8 +85,24 @@ const GROUP_LABEL = {
 };
 const segOf = (p) => p.split('/').filter(Boolean)[0] ?? '';
 
+/**
+ * Erişim bilgisini kaynak kodu regex'iyle değil, backend'in yetki matrisi snapshot'ından alır
+ * (backend/scripts/authz-snapshot.json — `npm run authz:snapshot`). Snapshot her ucun ETKİN rol kümesini
+ * tutar: authorizeRoles da requirePermission (kalıtım dahil) da aynı sonucu verir. parseRoutes yalnızca
+ * uç listesini (yöntem + yol) sağlar.
+ */
+function withSnapshotAccess(routes) {
+  const snapshot = JSON.parse(read('backend/scripts/authz-snapshot.json'));
+  return routes.map((r) => {
+    const access = snapshot[`${r.method} ${r.path}`];
+    if (access === undefined) throw new Error(`${r.method} ${r.path} yetki snapshot'ında yok — backend'de \`npm run authz:snapshot\` çalıştırın.`);
+    if (Array.isArray(access)) return { ...r, auth: access.length === ROLES.length ? 'any' : 'roles', roles: access };
+    return { ...r, auth: access === 'PUBLIC' ? 'public' : 'device', roles: null };
+  });
+}
+
 export function renderRoles() {
-  const routes = parseRoutes(readRoutes());
+  const routes = withSnapshotAccess(parseRoutes(readRoutes()));
   const groups = new Map();
   for (const r of routes) {
     const g = segOf(r.path); if (!groups.has(g)) groups.set(g, { read: new Set(), write: new Set(), n: 0, device: 0, pub: 0 });
@@ -99,11 +115,11 @@ export function renderRoles() {
   const cell = (e, role) => (e.write.has(role) ? (e.read.has(role) ? 'O/Y' : 'Y') : e.read.has(role) ? 'O' : '—');
   const rows = [...groups.entries()].filter(([, e]) => e.n > e.device + e.pub).sort((a, b) => (GROUP_LABEL[a[0]] ?? a[0]).localeCompare(GROUP_LABEL[b[0]] ?? b[0], 'tr'))
     .map(([g, e]) => `| ${GROUP_LABEL[g] ?? g} (\`/${g}\`) | ${ROLES.map((r) => cell(e, r)).join(' | ')} |`);
-  return ['**O** = okuma (GET) yapabilir · **Y** = yazma/işlem (POST/PUT/PATCH/DELETE) yapabilir · **—** = erişemez. Kaynak: `routes/` (`authorizeRoles` ve rol sabitleri); kimlik doğrulaması olan ama rol kısıtı olmayan uçlar **tüm rollere** açıktır (site kapsamı ve PII maskesi ayrıca uygulanır — bkz. [KVKK_ENVANTER.md](KVKK_ENVANTER.md)). Ek kural: `SITE_MANAGER` yalnızca kendi şantiyesinin verisini görür (`siteScopeFor`).', '', `| Kaynak grubu | ${ROLES.map((r) => `\`${r}\``).join(' | ')} |`, `|---|${ROLES.map(() => ':-:').join('|')}|`, ...rows].join('\n');
+  return ['**O** = okuma (GET) yapabilir · **Y** = yazma/işlem (POST/PUT/PATCH/DELETE) yapabilir · **—** = erişemez. Kaynak: `backend/scripts/authz-snapshot.json` (uçların etkin rol kümesi; izinler ve rol kalıtımı çözülmüş hâliyle); kimlik doğrulaması olan ama rol kısıtı olmayan uçlar **tüm rollere** açıktır (site kapsamı ve PII maskesi ayrıca uygulanır — bkz. [KVKK_ENVANTER.md](KVKK_ENVANTER.md)). Ek kural: `SITE_MANAGER` yalnızca kendi şantiyesinin verisini görür (`siteScopeFor`).', '', `| Kaynak grubu | ${ROLES.map((r) => `\`${r}\``).join(' | ')} |`, `|---|${ROLES.map(() => ':-:').join('|')}|`, ...rows].join('\n');
 }
 
 export function renderEndpoints() {
-  const routes = parseRoutes(readRoutes());
+  const routes = withSnapshotAccess(parseRoutes(readRoutes()));
   const c = { public: 0, any: 0, roles: 0, device: 0 };
   for (const r of routes) c[r.auth]++;
   const groups = new Map();
