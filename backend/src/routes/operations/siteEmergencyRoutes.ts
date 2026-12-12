@@ -14,8 +14,7 @@ const router = Router();
  *   get:
  *     summary: Şantiye Acil Durdurma Durumu (FE-811)
  *     description: >
- *       Cihaz yönetimi yetkisi gerektirmez — ANOMALY_MANAGER_ROLES (working-hours
- *       ile AYNI, SITE_MANAGER dahil) yalnızca "durduruldu mu" bilgisini görür.
+ *       Cihaz yönetimi yetkisi gerektirmez — siteEmergency.view izni (SITE_MANAGER dahil)
  *     security:
  *       - bearerAuth: []
  */
@@ -35,12 +34,7 @@ router.get(
  *   post:
  *     summary: Şantiye Acil Durdurma (FE-811)
  *     description: >
- *       Bu şantiyedeki TÜM cihazları ANINDA bloke eder (yeni bir
- *       komut/MQTT mekanizması YOK — zaten var olan HMAC bloke kontrolü,
- *       hardwareAuthMiddleware'in BLOKE bir cihazı 403 DEVICE_BLOCKED ile
- *       reddetmesi, toplu uygulanır). Gerçekten pompaların durmasını
- *       sağlar. Rol kümesi working-hours ile AYNI (ANOMALY_MANAGER_ROLES
- *       — SITE_MANAGER dahil, kendi vardiyasında acil durdurabilmeli).
+ *       Yetki: siteEmergency.control (SITE_MANAGER dahil, kendi vardiyasında acil durdurabilmeli).
  *     security:
  *       - bearerAuth: []
  */

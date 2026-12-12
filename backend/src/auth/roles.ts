@@ -85,6 +85,15 @@ export const ROLE_DEFINITIONS = {
       'siteEmergency.view',
       'siteEmergency.control',
       'leave.approveSite',
+      // ── İzleme ────────────────────────────────────────────
+      'alarms.view',
+      'alarms.manage',
+      'anomalies.view',
+      'anomalies.manage',
+      'workingHours.view',
+      'workingHours.manage',
+      // ── Kullanıcılar ve denetim ───────────────────────────
+      'users.view',
     ]
   },
   COMPANY_OWNER: {
@@ -105,6 +114,8 @@ export const ROLE_DEFINITIONS = {
       'fuelCosts.view',
       'fuelCosts.manage',
       // ── Cihazlar ──────────────────────────────────────────
+      // Donanım kaydı firma seviyesinde: sahadaki fiziksel cihazlar bir güvenlik
+      // sınırıdır, günlük şantiye operasyonu değil (AUTH-202.3).
       'hardwareDevices.view',
       'hardwareDevices.manage',
       'hardwareDevices.rotateSecret',
@@ -124,6 +135,15 @@ export const ROLE_DEFINITIONS = {
       'inventory.scan',
       'leave.approveCompany',
       'sites.manage',
+      // ── İzleme ────────────────────────────────────────────
+      'anomalies.scan',
+      'anomalyReports.view',
+      'anomalyReports.generate',
+      'notifications.viewUsage',
+      'notificationChannels.view',
+      'notificationChannels.manage',
+      // ── Kullanıcılar ve denetim ───────────────────────────
+      'auditLogs.view',
     ]
   },
   SUPER_ADMIN: {

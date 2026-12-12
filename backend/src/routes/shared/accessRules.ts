@@ -13,17 +13,3 @@ export function siteScopeFor(user: JwtUserPayload): string | undefined {
 
 // ── AUTH-207: TOTP tabanlı iki adımlı doğrulama (2FA) ───────────────────
 export const REQUIRED_2FA_ROLES = new Set(['SUPER_ADMIN', 'COMPANY_OWNER']);
-
-/**
- * AUTH-202.3 — Cihaz Provisioning, Rotasyon ve Bloke Etme (kendi tenant'ı).
- * SUPER_ADMIN/COMPANY_OWNER dışındaki roller (SITE_MANAGER, PUMP_OPERATOR)
- * donanım kaydı yönetemez — bu, sahadaki fiziksel cihazların ait olduğu
- * güvenlik sınırıdır, günlük operasyon değil.
- */
-export const HARDWARE_DEVICE_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
-
-// ── AI-504: mesai dışı / kısa aralıklı mükerrer alım tespiti ────────────
-export const ANOMALY_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-
-// ── AI-507: birleşik alarm yaşam döngüsü ───────────────────────────────
-export const ALARM_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;

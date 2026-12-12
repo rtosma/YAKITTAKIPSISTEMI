@@ -18,7 +18,8 @@ import {
 } from '../../schemas/notificationSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -73,13 +74,11 @@ router.post(
 router.get(
   '/notifications/sms-usage',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('notifications.viewUsage'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getSmsMonthlyUsageForCurrentTenant() });
   })
 );
-
-const NOTIFICATION_CHANNEL_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
 /**
  * @swagger
@@ -101,7 +100,7 @@ const NOTIFICATION_CHANNEL_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as con
 router.put(
   '/notifications/channels',
   authenticateJWT,
-  authorizeRoles(...NOTIFICATION_CHANNEL_ADMIN_ROLES),
+  requirePermission('notificationChannels.manage'),
   validateRequest({ body: updateNotificationChannelsSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const record = await upsertTenantNotificationChannels(req.body);
@@ -120,7 +119,7 @@ router.put(
 router.get(
   '/notifications/channels',
   authenticateJWT,
-  authorizeRoles(...NOTIFICATION_CHANNEL_ADMIN_ROLES),
+  requirePermission('notificationChannels.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const record = await getTenantNotificationChannels();
     res.json({
@@ -147,7 +146,7 @@ router.get(
 router.post(
   '/notifications/channels/test-send',
   authenticateJWT,
-  authorizeRoles(...NOTIFICATION_CHANNEL_ADMIN_ROLES),
+  requirePermission('notificationChannels.manage'),
   validateRequest({ body: sendTestNotificationSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await sendTestNotification(req.user!.tenantId, req.body.channel, req.body.userId);

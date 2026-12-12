@@ -11,9 +11,8 @@ import { listAlarmQuerySchema, updateAlarmSchema, snoozeAlarmSchema } from '../.
 import { notifyAlarmEscalationRecipients } from '../../services/notificationService';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
-import { ALARM_MANAGER_ROLES } from '../shared/accessRules';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
@@ -33,7 +32,7 @@ const router = Router();
 router.get(
   '/alarms',
   authenticateJWT,
-  authorizeRoles(...ALARM_MANAGER_ROLES),
+  requirePermission('alarms.view'),
   validateRequest({ query: listAlarmQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const alarms = await getAlarms(req.query as any);
@@ -53,7 +52,7 @@ router.get(
 router.get(
   '/alarms/false-positive-feedback',
   authenticateJWT,
-  authorizeRoles(...ALARM_MANAGER_ROLES),
+  requirePermission('alarms.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getFalsePositiveFeedback() });
   })
@@ -62,7 +61,7 @@ router.get(
 router.get(
   '/alarms/:id',
   authenticateJWT,
-  authorizeRoles(...ALARM_MANAGER_ROLES),
+  requirePermission('alarms.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getAlarm(req.params.id) });
   })
@@ -82,7 +81,7 @@ router.get(
 router.patch(
   '/alarms/:id',
   authenticateJWT,
-  authorizeRoles(...ALARM_MANAGER_ROLES),
+  requirePermission('alarms.manage'),
   validateRequest({ body: updateAlarmSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const alarm = await updateAlarm(req.params.id, req.user!.userId, req.body);
@@ -106,7 +105,7 @@ router.patch(
 router.post(
   '/alarms/:id/snooze',
   authenticateJWT,
-  authorizeRoles(...ALARM_MANAGER_ROLES),
+  requirePermission('alarms.manage'),
   validateRequest({ body: snoozeAlarmSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const alarm = await snoozeAlarm(req.params.id, req.user!.userId, req.body.minutes);

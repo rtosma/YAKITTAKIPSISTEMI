@@ -101,6 +101,22 @@ export const PERMISSIONS = [
   'siteEmergency.control',
   'sites.manage',
   'leave.approveSite',
+    // ── İzleme ──────────────────────────────────────────────
+  'alarms.view',
+  'alarms.manage',
+  'anomalies.view',
+  'anomalies.manage',
+  'anomalies.scan',
+  'workingHours.view',
+  'workingHours.manage',
+  'anomalyReports.view',
+  'anomalyReports.generate',
+  'notifications.viewUsage',
+  'notificationChannels.view',
+  'notificationChannels.manage',
+  // ── Kullanıcılar ve denetim ─────────────────────────────
+  'users.view',
+  'auditLogs.view',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -202,4 +218,20 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'siteEmergency.control': 'Şantiyede acil durdurma yap ve kaldır',
   'sites.manage': 'Şantiye ekle ve sil',
   'leave.approveSite': 'İzin talebine saha onayı ver',
+    // ── İzleme ──────────────────────────────────────────────
+  'alarms.view': 'Alarmları görüntüle',
+  'alarms.manage': 'Alarm durumunu güncelle ve ertele',
+  'anomalies.view': 'Anomali bayraklarını görüntüle',
+  'anomalies.manage': 'Anomali bayrağını değerlendir (doğrula/yanlış alarm)',
+  'anomalies.scan': 'Anomali taramasını başlat',
+  'workingHours.view': 'Şantiye mesai saatlerini görüntüle',
+  'workingHours.manage': 'Şantiye mesai saatlerini düzenle',
+  'anomalyReports.view': 'AI tüketim anomali raporlarını görüntüle',
+  'anomalyReports.generate': 'AI tüketim anomali raporu oluştur',
+  'notifications.viewUsage': 'SMS kullanımını görüntüle',
+  'notificationChannels.view': 'Bildirim kanalı ayarlarını görüntüle',
+  'notificationChannels.manage': 'Bildirim kanallarını düzenle ve test gönderimi yap',
+  // ── Kullanıcılar ve denetim ─────────────────────────────
+  'users.view': 'Firmanın kullanıcılarını görüntüle',
+  'auditLogs.view': 'Denetim kayıtlarını görüntüle',
 };

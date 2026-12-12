@@ -2,8 +2,7 @@ import { Router, Response } from 'express';
 import { getTenantUsers, getAuditLogs } from '../../db/tenantDb';
 import { registry } from '../../observability/metrics';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
-import { ALARM_MANAGER_ROLES } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
@@ -95,7 +94,7 @@ router.get('/admin/system-metrics', authenticateJWT, requirePermission('system.v
 router.get(
   '/users',
   authenticateJWT,
-  authorizeRoles(...ALARM_MANAGER_ROLES),
+  requirePermission('users.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getTenantUsers() });
   })
@@ -110,7 +109,7 @@ router.get(
 router.get(
   '/audit-logs',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('auditLogs.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const limit = req.query.limit ? Number(req.query.limit) : 100;
     const logs = await getAuditLogs(limit);
