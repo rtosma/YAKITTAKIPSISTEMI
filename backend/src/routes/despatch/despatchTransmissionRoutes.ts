@@ -16,16 +16,14 @@ import {
 } from '../../schemas/despatchAdviceTransmissionSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
-import { DESPATCH_TRANSMISSION_VIEW_ROLES, siteScopeFor } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
-// Kuyruğu manuel süpürmek (normalde her ~1 dk'da bir otomatik çalışan
-// setInterval'ı beklemeden) idari bir eylem — AI-503'ün anomaly-scan
-// endpoint'iyle AYNI kısıtlama.
-const DESPATCH_TRANSMISSION_SWEEP_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
-
+// Kuyruğu elle süpürmek (normalde ~1 dk'da bir otomatik çalışır) idari bir
+// eylem — bu yüzden despatch.sweep firma seviyesinde.
 /**
  * @swagger
  * /transactions/{id}/e-irsaliye/transmit:
@@ -44,7 +42,7 @@ const DESPATCH_TRANSMISSION_SWEEP_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as co
 router.post(
   '/transactions/:id/e-irsaliye/transmit',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
+  requirePermission('despatch.transmit'),
   validateRequest({ body: enqueueDespatchAdviceTransmissionSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const record = await enqueueDespatchAdviceTransmission(req.params.id, siteScopeFor(req.user!), req.body.recipientTaxId ?? null);
@@ -64,7 +62,7 @@ router.post(
 router.get(
   '/despatch-advice-transmissions',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
+  requirePermission('despatch.view'),
   validateRequest({ query: despatchAdviceTransmissionListQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { status?: string; transactionId?: string };
@@ -88,7 +86,7 @@ router.get(
 router.get(
   '/despatch-advice-transmissions/circuit-status',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
+  requirePermission('despatch.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getDespatchIntegratorCircuitStatus() });
@@ -98,7 +96,7 @@ router.get(
 router.get(
   '/despatch-advice-transmissions/:id',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
+  requirePermission('despatch.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getDespatchAdviceTransmission(req.params.id) });
@@ -120,7 +118,7 @@ router.get(
 router.post(
   '/despatch-advice-transmissions/sweep',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_SWEEP_ROLES),
+  requirePermission('despatch.sweep'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await runDespatchAdviceTransmissionSweepForCurrentTenant() });
   })
@@ -140,7 +138,7 @@ router.post(
 router.post(
   '/despatch-advice-transmissions/status-poll',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_SWEEP_ROLES),
+  requirePermission('despatch.sweep'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await runDespatchAdviceStatusPollForCurrentTenant() });
   })
@@ -163,7 +161,7 @@ router.post(
 router.post(
   '/despatch-advice-transmissions/bulk-resend',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_SWEEP_ROLES),
+  requirePermission('despatch.sweep'),
   validateRequest({ body: bulkResendDespatchAdviceTransmissionSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await bulkResendFailedDespatchAdviceTransmissions(req.body.ids) });
@@ -184,7 +182,7 @@ router.post(
 router.post(
   '/despatch-advice-transmissions/stuck-scan',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_SWEEP_ROLES),
+  requirePermission('despatch.sweep'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await runDespatchAdviceStuckDetectionForCurrentTenant() });
   })

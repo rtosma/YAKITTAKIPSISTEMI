@@ -77,6 +77,14 @@ export const PERMISSIONS = [
   'firmware.rollout',
   'rfidCards.view',
   'rfidCards.manage',
+    // ── e-İrsaliye ──────────────────────────────────────────
+  'despatch.view',
+  'despatch.transmit',
+  'despatch.reject',
+  'despatch.cancel',
+  'despatch.sweep',
+  'recipients.view',
+  'recipients.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -154,4 +162,12 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'firmware.rollout': 'Firmware dağıtımı başlat ve durdur',
   'rfidCards.view': 'Kara listedeki RFID kartları görüntüle',
   'rfidCards.manage': 'RFID kartı blokla, aç ve değiştir',
+    // ── e-İrsaliye ──────────────────────────────────────────
+  'despatch.view': 'e-İrsaliye durumlarını ve belgelerini görüntüle',
+  'despatch.transmit': 'e-İrsaliyeyi GİB\'e gönder ve yeniden gönder',
+  'despatch.reject': 'Gelen e-İrsaliyeyi reddet',
+  'despatch.cancel': 'Gönderilmiş e-İrsaliyeyi iptal et',
+  'despatch.sweep': 'e-İrsaliye kuyruğunu elle işlet (toplu gönderim, durum sorgulama)',
+  'recipients.view': 'e-İrsaliye alıcılarını görüntüle',
+  'recipients.manage': 'e-İrsaliye alıcısı ekle ve mükellefiyet bilgisini güncelle',
 };

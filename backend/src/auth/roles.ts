@@ -66,6 +66,12 @@ export const ROLE_DEFINITIONS = {
       'deviceHealth.view',
       'rfidCards.view',
       'rfidCards.manage',
+      // ── e-İrsaliye ────────────────────────────────────────
+      'despatch.view',
+      'despatch.transmit',
+      'despatch.reject',
+      'recipients.view',
+      'recipients.manage',
     ]
   },
   COMPANY_OWNER: {
@@ -98,6 +104,9 @@ export const ROLE_DEFINITIONS = {
       'failOpen.manage',
       'firmware.view',
       'firmware.rollout',
+      // ── e-İrsaliye ────────────────────────────────────────
+      'despatch.cancel',
+      'despatch.sweep',
     ]
   },
   SUPER_ADMIN: {

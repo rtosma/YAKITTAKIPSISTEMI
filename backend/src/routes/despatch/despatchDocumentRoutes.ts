@@ -3,8 +3,9 @@ import { prepareDespatchAdvice } from '../../db/tenantDb';
 import { downloadDespatchAdviceDocument } from '../../services/despatchAdviceDownloadService';
 import { generateDespatchAdviceXml } from '../../compliance/despatchAdviceXmlService';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
-import { DESPATCH_TRANSMISSION_VIEW_ROLES, siteScopeFor } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -89,7 +90,7 @@ router.get(
 router.get(
   '/despatch-advice-documents/:documentId/download',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
+  requirePermission('despatch.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const file = await downloadDespatchAdviceDocument(req.params.documentId, req.query.format as any, siteScopeFor(req.user!));
     res.setHeader('Content-Type', file.contentType);
