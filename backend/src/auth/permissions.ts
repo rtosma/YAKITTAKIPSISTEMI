@@ -116,6 +116,7 @@ export const PERMISSIONS = [
   'notificationChannels.manage',
   // ── Kullanıcılar ve denetim ─────────────────────────────
   'users.view',
+  'users.manageSessions',
   'auditLogs.view',
   // ── Raporlar ────────────────────────────────────────────
   'reportSchedules.view',
@@ -250,6 +251,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'notificationChannels.manage': 'Bildirim kanallarını düzenle ve test gönderimi yap',
   // ── Kullanıcılar ve denetim ─────────────────────────────
   'users.view': 'Firmanın kullanıcılarını görüntüle',
+  'users.manageSessions': 'Diğer kullanıcıların oturumlarını görüntüle ve kapat',
   'auditLogs.view': 'Denetim kayıtlarını görüntüle',
   // ── Raporlar ────────────────────────────────────────────
   'reportSchedules.view': 'Zamanlanmış raporları ve gönderim geçmişini görüntüle',

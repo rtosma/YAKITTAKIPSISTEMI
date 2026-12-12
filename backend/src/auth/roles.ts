@@ -149,6 +149,7 @@ export const ROLE_DEFINITIONS = {
       'notificationChannels.manage',
       // ── Kullanıcılar ve denetim ───────────────────────────
       'auditLogs.view',
+      'users.manageSessions',
       // ── Raporlar ──────────────────────────────────────────
       'managementReports.list',
       'managementReports.generate',
