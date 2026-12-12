@@ -433,7 +433,7 @@ Bugün ham telemetri **kalıcı bir tabloya yazılmaz** (olay veri yolu + Redis 
 
 ## 10. Rol / yetki matrisi
 
-Beş rol: **SUPER_ADMIN** (platform sahibi, tüm firmalar), **COMPANY_OWNER** (firma yöneticisi), **SITE_MANAGER** (şantiye şefi — yalnızca kendi şantiyesi), **PUMP_OPERATOR** (saha ikmal operatörü, salt-okunur ağırlıklı), **DRIVER** (sürücü; en kısıtlı). Kural tek yerde (`authorizeRoles` + rol sabitleri); UI koruması yalnızca kolaylıktır, **yetkiyi sunucu zorlar**. Kişisel veri görünürlüğü ayrıca rol bazlıdır ([KVKK §2](KVKK_ENVANTER.md)).
+Beş rol: **SUPER_ADMIN** (platform sahibi, tüm firmalar), **COMPANY_OWNER** (firma yöneticisi), **SITE_MANAGER** (şantiye şefi — yalnızca kendi şantiyesi), **PUMP_OPERATOR** (saha ikmal operatörü, salt-okunur ağırlıklı), **DRIVER** (sürücü; en kısıtlı). Kural tek yerde (`roles.ts`'teki rol → izin eşlemesi; uçlar `requirePermission` ile korunur); UI koruması yalnızca kolaylıktır, **yetkiyi sunucu zorlar**. Kişisel veri görünürlüğü ayrıca rol bazlıdır ([KVKK §2](KVKK_ENVANTER.md)).
 
 <!-- ÜRETİLEN:ROLLER:BAŞLA (scripts/generate-project-guide.mjs — ELLE DEĞİŞTİRMEYİN) -->
 **O** = okuma (GET) yapabilir · **Y** = yazma/işlem (POST/PUT/PATCH/DELETE) yapabilir · **—** = erişemez. Kaynak: `backend/scripts/authz-snapshot.json` (uçların etkin rol kümesi; izinler ve rol kalıtımı çözülmüş hâliyle); kimlik doğrulaması olan ama rol kısıtı olmayan uçlar **tüm rollere** açıktır (site kapsamı ve PII maskesi ayrıca uygulanır — bkz. [KVKK_ENVANTER.md](KVKK_ENVANTER.md)). Ek kural: `SITE_MANAGER` yalnızca kendi şantiyesinin verisini görür (`siteScopeFor`).

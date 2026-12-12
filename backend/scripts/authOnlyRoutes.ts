@@ -1,7 +1,7 @@
 /**
  * Yetki kontrolü OLMAYAN, giriş yapmış HER kullanıcıya açık uçlar.
  *
- * authenticateJWT olup authorizeRoles/requirePermission olmayan her uç
+ * authenticateJWT olup requirePermission olmayan her uç
  * burada GEREKÇESİYLE listelenmek zorundadır; aksi halde
  * `npm run authz:check` kırmızı olur. Yeni bir ucu buraya eklemek bir
  * güvenlik kararıdır — kod incelemesinde ayrıca bakılmalı.

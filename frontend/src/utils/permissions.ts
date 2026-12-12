@@ -6,8 +6,8 @@ export type { Permission };
 /**
  * FE-803 — Rol Bazlı Yetki Matrisi (TEK doğruluk kaynağı).
  *
- * Buradaki listeler backend'in `authorizeRoles(...)` çağrılarının birebir
- * FE karşılığıdır (bkz. backend/src/routes/). Bir rota veya buton
+ * Buradaki listeler backend'in ETKİN erişiminin (authz-snapshot.json) FE
+ * karşılığıdır; permissions.test.ts birebir uyumu doğrular. Bir rota veya buton
  * gösterilmeden ÖNCE bu matrise bakılır:
  *  - Yetkisiz butonlar DOM'a hiç basılmaz (disabled edilmez — tamamen kaldırılır).
  *  - Yetkisiz rotaya doğrudan URL ile gidilirse /403'e yönlenir (RoleRoute).

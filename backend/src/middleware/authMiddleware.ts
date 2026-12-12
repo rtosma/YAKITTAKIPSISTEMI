@@ -1,9 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken, isSessionDenied, JwtUserPayload, UserRole } from '../services/tokenService';
+import { verifyAccessToken, isSessionDenied, JwtUserPayload } from '../services/tokenService';
 import { tenantStorage, TenantStore } from '../context/tenantContext';
 import { getCompanyLicenseSnapshot } from '../db/adminDb';
 import { isModuleOn, moduleDisabledBody, moduleForPath } from '../modules/moduleGate';
-import { tagAuthz } from '../auth/authzMeta';
 import { isPlatformRole } from '../auth/resolvePermissions';
 
 export interface AuthenticatedRequest extends Request {
@@ -177,30 +176,4 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
     // durum koduna sahip bir yanıt döner ("oturumunuz sona erdi" yalanı yok).
     next(err);
   }
-}
-
-/**
- * Role-Based Access Control (RBAC) Guard
- */
-export function authorizeRoles(...allowedRoles: UserRole[]) {
-  const middleware =  (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        error: 'UNAUTHORIZED',
-        message: 'Kullanıcı kimliği doğrulanamadı.'
-      });
-    }
-
-    if (!allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        error: 'FORBIDDEN',
-        message: `Yetkisiz erişim. Bu işlemi gerçekleştirme yetkiniz bulunmamaktadır. (Gerekli Rol: ${allowedRoles.join(', ')})`
-      });
-    }
-
-    next();
-  };
-  return tagAuthz(middleware, { kind: 'roles', roles: allowedRoles });
 }

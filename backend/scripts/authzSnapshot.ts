@@ -1,8 +1,9 @@
 /**
  * Yetki matrisi snapshot'ı: her uç için "hangi roller çağırabilir?"
  *
- * Mekanizmadan bağımsızdır: authorizeRoles da requirePermission da aynı
- * çıktıyı üretir. Geçiş doğruysa authz-snapshot.json byte byte aynı kalır.
+ * Mekanizmadan bağımsızdır: dosya rol listesi değil ETKİN rol kümesini
+ * (kalıtım dahil) tutar. Bir refactor erişimi değiştirmiyorsa
+ * authz-snapshot.json byte byte aynı kalır.
  *
  *   npm run authz:snapshot   → dosyayı (yeniden) yazar
  *   npm run authz:check      → farkı gösterir, fark varsa exit 1
@@ -52,11 +53,7 @@ function effectiveAccess(handlers: Function[]): Access {
   for (const h of handlers) {
     const meta = authzMetaOf(h);
     if (!meta) continue;
-    if (meta.kind === 'roles') {
-      allowed = allowed.filter((r) => meta.roles.includes(r));
-    } else {
-      allowed = allowed.filter((r) => hasPermission(r, meta.permission));
-    }
+    allowed = allowed.filter((r) => hasPermission(r, meta.permission));
   }
   return allowed.sort();
 }

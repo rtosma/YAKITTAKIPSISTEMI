@@ -34,7 +34,7 @@ const CALIBRATION_SECOND_APPROVAL_THRESHOLD_RATIO = 0.20;
 
 /**
  * AC: "Yetkisiz kullanıcı kalibrasyon değiştirememelidir" — bu fonksiyon
- * kasıtlı olarak rol kontrolü YAPMAZ (routes.ts'in authorizeRoles'ü zaten
+ * kasıtlı olarak rol kontrolü YAPMAZ (route'taki requirePermission('calibration.manage') zaten
  * SUPER_ADMIN/COMPANY_OWNER'a kilitler, tenantDb.ts katmanının sorumluluğu
  * DEĞİL, established pattern). Burada yalnızca iş kuralı: mevcut k_factor'e
  * göre %20 eşiği aşılırsa komut CİHAZA HİÇ GÖNDERİLMEDEN 'IKINCI_ONAY_BEKLIYOR'

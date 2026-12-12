@@ -2,7 +2,7 @@
 // ==============================================================================
 // DOC-1203 (#40) — docs/PROJE-REHBERI.md'nin KODDAN ÜRETİLEN bölümleri (eskiyen rehber, rehber olmamasından kötüdür):
 //   VERITABANI  : schema.sql → tablo/sütun/RLS/saklama sınıfı
-//   ROLLER      : routes/ → rol × kaynak yetki matrisi (authorizeRoles + sabit rol listeleri)
+//   ROLLER      : backend/scripts/authz-snapshot.json → rol × kaynak yetki matrisi (etkin erişim, kalıtım dahil)
 //   ENDPOINT    : routes/ → kaynak grubu başına uç sayısı ve kimlik doğrulama türü
 //   RAPORLAR    : reports/definitions/* → rapor kataloğu (id, başlık, roller, filtre/sütun sayısı)
 //   node scripts/generate-project-guide.mjs          günceller
@@ -58,23 +58,10 @@ export function renderDb() {
   return [`**${tables.size} tablo**, ${[...tables.keys()].filter((t) => rls.has(t)).length} tanesinde satır düzeyi güvenlik (RLS, tenant izolasyonu). "Saklama sınıfı" [DATA_RETENTION.md](DATA_RETENTION.md)'deki katalogdandır.`, '', '| Tablo | Sütunlar (ad:tip) | Tenant RLS | Saklama sınıfı |', '|---|---|---|---|', ...rows].join('\n');
 }
 
-// ── Rotalar: roller + uç sayıları ─────────────────────────────────────────────
+// Yalnızca uç listesini (yöntem + yol) verir; erişim bilgisi withSnapshotAccess'ten gelir.
 export function parseRoutes(src) {
-  const consts = {};
-  for (const m of src.matchAll(/^(?:export )?const (\w+)(?:: [^=]+)? = \[([^\]]*)\](?: as const)?;/gm)) consts[m[1]] = [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1]);
-  const calls = [...src.matchAll(/^router\.(get|post|put|patch|delete)\(\s*(?:\n\s*)?'([^']+)'/gm)];
-  const out = [];
-  calls.forEach((m, i) => {
-    const seg = src.slice(m.index, i + 1 < calls.length ? calls[i + 1].index : m.index + 4000);
-    const head = seg.slice(0, seg.search(/async \(|\(req[:,)]|\(_req/) > 0 ? seg.search(/async \(|\(req[:,)]|\(_req/) : 1500);
-    const ar = /authorizeRoles\(([^)]*)\)/.exec(head);
-    let roles = null;
-    if (ar) { roles = []; for (const a of ar[1].split(',').map((s) => s.trim()).filter(Boolean)) { if (a.startsWith('...')) roles.push(...(consts[a.slice(3)] ?? [`?${a}`])); else { const l = /'(\w+)'/.exec(a); if (l) roles.push(l[1]); } } }
-    const jwt = /authenticateJWT/.test(head);
-    const hw = /hardwareAuthMiddleware|lorawanWebhookAuth/.test(head);
-    out.push({ method: m[1].toUpperCase(), path: m[2], auth: hw ? 'device' : jwt ? (roles ? 'roles' : 'any') : 'public', roles });
-  });
-  return out;
+  return [...src.matchAll(/^router\.(get|post|put|patch|delete)\(\s*(?:\n\s*)?'([^']+)'/gm)]
+    .map((m) => ({ method: m[1].toUpperCase(), path: m[2] }));
 }
 
 const GROUP_LABEL = {
@@ -88,7 +75,7 @@ const segOf = (p) => p.split('/').filter(Boolean)[0] ?? '';
 /**
  * Erişim bilgisini kaynak kodu regex'iyle değil, backend'in yetki matrisi snapshot'ından alır
  * (backend/scripts/authz-snapshot.json — `npm run authz:snapshot`). Snapshot her ucun ETKİN rol kümesini
- * tutar: authorizeRoles da requirePermission (kalıtım dahil) da aynı sonucu verir. parseRoutes yalnızca
+ * tutar: requirePermission + rol kalıtımının sonucunu hazır hesaplanmış olarak verir. parseRoutes yalnızca
  * uç listesini (yöntem + yol) sağlar.
  */
 function withSnapshotAccess(routes) {

@@ -12,7 +12,7 @@ import { ACTIONS, ActionKey, ROLE_GROUPS, homePathForRole, roleAllowed, permissi
  *
  * Kaynak: backend'in yetki matrisi snapshot'ı (backend/scripts/authz-snapshot.json,
  * `npm run authz:snapshot`). Snapshot her ucun ETKİN rol kümesini tutar —
- * authorizeRoles ya da requirePermission (kalıtım dahil) fark etmez; bu yüzden
+ * requirePermission + rol kalıtımının ETKİN sonucunu tutar; bu yüzden
  * backend'in yetki mekanizması değişse de bu test kırılmaz, yalnızca ERİŞİM
  * değişirse kırılır. CI'da backend'i çalıştırmadan, saniyeler içinde.
  */
