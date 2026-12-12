@@ -72,6 +72,18 @@ export const ROLE_DEFINITIONS = {
       'despatch.reject',
       'recipients.view',
       'recipients.manage',
+      // ── Operasyon ─────────────────────────────────────────
+      'inventory.view',
+      'inventory.manage',
+      'lab.view',
+      'lab.manage',
+      'personnel.view',
+      'personnel.manage',
+      'leave.view',
+      'leave.request',
+      'leave.reject',
+      'siteEmergency.view',
+      'siteEmergency.control',
     ]
   },
   COMPANY_OWNER: {
@@ -107,6 +119,10 @@ export const ROLE_DEFINITIONS = {
       // ── e-İrsaliye ────────────────────────────────────────
       'despatch.cancel',
       'despatch.sweep',
+      // ── Operasyon ─────────────────────────────────────────
+      'inventory.scan',
+      'leave.approveCompany',
+      'sites.manage',
     ]
   },
   SUPER_ADMIN: {

@@ -3,8 +3,8 @@ import { getSiteEmergencyStatus, emergencyStopSite, emergencyResumeSite } from '
 import { emergencyStopSchema } from '../../schemas/siteEmergencyStopSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
-import { ANOMALY_MANAGER_ROLES } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -22,7 +22,7 @@ const router = Router();
 router.get(
   '/sites/:siteName/emergency-status',
   authenticateJWT,
-  authorizeRoles(...ANOMALY_MANAGER_ROLES),
+  requirePermission('siteEmergency.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await getSiteEmergencyStatus(decodeURIComponent(req.params.siteName));
     res.json({ success: true, data: result });
@@ -47,7 +47,7 @@ router.get(
 router.post(
   '/sites/:siteName/emergency-stop',
   authenticateJWT,
-  authorizeRoles(...ANOMALY_MANAGER_ROLES),
+  requirePermission('siteEmergency.control'),
   validateRequest({ body: emergencyStopSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await emergencyStopSite(decodeURIComponent(req.params.siteName), req.body.reason);
@@ -66,7 +66,7 @@ router.post(
 router.post(
   '/sites/:siteName/emergency-resume',
   authenticateJWT,
-  authorizeRoles(...ANOMALY_MANAGER_ROLES),
+  requirePermission('siteEmergency.control'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await emergencyResumeSite(decodeURIComponent(req.params.siteName));
     res.json({ success: true, message: `${result.resumedDeviceCount} cihaz tekrar aktifleştirildi.`, data: result });

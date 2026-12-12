@@ -85,6 +85,21 @@ export const PERMISSIONS = [
   'despatch.sweep',
   'recipients.view',
   'recipients.manage',
+    // ── Operasyon ───────────────────────────────────────────
+  'inventory.view',
+  'inventory.manage',
+  'inventory.scan',
+  'lab.view',
+  'lab.manage',
+  'personnel.view',
+  'personnel.manage',
+  'leave.view',
+  'leave.request',
+  'leave.reject',
+  'leave.approveCompany',
+  'siteEmergency.view',
+  'siteEmergency.control',
+  'sites.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -170,4 +185,19 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'despatch.sweep': 'e-İrsaliye kuyruğunu elle işlet (toplu gönderim, durum sorgulama)',
   'recipients.view': 'e-İrsaliye alıcılarını görüntüle',
   'recipients.manage': 'e-İrsaliye alıcısı ekle ve mükellefiyet bilgisini güncelle',
+    // ── Operasyon ───────────────────────────────────────────
+  'inventory.view': 'Envanter, stok hareketleri ve kritik stokları görüntüle',
+  'inventory.manage': 'Envanter kalemi ekle, hareket ve sayım gir',
+  'inventory.scan': 'Kritik stok taramasını başlat',
+  'lab.view': 'Laboratuvar numunelerini ve sonuçlarını görüntüle',
+  'lab.manage': 'Numune kaydı aç, iptal et ve sonuç gir',
+  'personnel.view': 'Personel listesini görüntüle',
+  'personnel.manage': 'Personel ekle',
+  'leave.view': 'İzin taleplerini, bakiyeleri ve izin takvimini görüntüle',
+  'leave.request': 'İzin talebi oluştur ve geri çek',
+  'leave.reject': 'İzin talebini reddet',
+  'leave.approveCompany': 'İzin talebine firma (nihai) onayı ver',
+  'siteEmergency.view': 'Şantiye acil durum durumunu görüntüle',
+  'siteEmergency.control': 'Şantiyede acil durdurma yap ve kaldır',
+  'sites.manage': 'Şantiye ekle ve sil',
 };

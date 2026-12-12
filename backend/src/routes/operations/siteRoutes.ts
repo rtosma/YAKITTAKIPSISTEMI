@@ -5,7 +5,8 @@ import { validateRequest } from '../../middleware/validateMiddleware';
 import { createSiteSchema } from '../../schemas/siteSchema';
 import { ConflictError } from '../../utils/errors';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -57,7 +58,7 @@ router.get('/sites/details', authenticateJWT, asyncHandler(async (_req: Authenti
 router.post(
   '/sites',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('sites.manage'),
   validateRequest({ body: createSiteSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     // BILL-1702 AC: "limit aşımında yeni kayıt engelleme" — bu uç hem yeni
@@ -101,7 +102,7 @@ router.post(
 router.delete(
   '/sites/:siteName',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('sites.manage'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { siteName } = req.params;
     if (!siteName) {

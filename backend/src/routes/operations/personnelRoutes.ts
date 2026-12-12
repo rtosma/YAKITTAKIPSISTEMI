@@ -22,14 +22,14 @@ import {
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { BadRequestError } from '../../utils/errors';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
 // ============================================================================
 // HR-1801: PERSONEL İZİN TAKİP MODÜLÜ
 // ============================================================================
-const HR_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -43,13 +43,13 @@ const HR_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as con
  *     security:
  *       - bearerAuth: []
  */
-router.post('/personnel', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), validateRequest({ body: createPersonnelSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/personnel', authenticateJWT, requirePermission('personnel.manage'), validateRequest({ body: createPersonnelSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, message: 'Personel kaydedildi.', data: await createPersonnel(req.body) });
 }));
-router.get('/personnel', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/personnel', authenticateJWT, requirePermission('personnel.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: (await getPersonnelList()).map((p) => maskPersonnelForRole(p, req.user!.role)) });
 }));
-router.get('/personnel/:id', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/personnel/:id', authenticateJWT, requirePermission('personnel.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: maskPersonnelForRole(await getPersonnel(req.params.id), req.user!.role) });
 }));
 
@@ -74,14 +74,14 @@ router.get('/personnel/:id', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES
 router.post(
   '/personnel/:id/leave-requests',
   authenticateJWT,
-  authorizeRoles(...HR_MANAGER_ROLES),
+  requirePermission('leave.request'),
   validateRequest({ body: createLeaveRequestSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const record = await createLeaveRequest(req.params.id, req.body, req.user!.userId);
     res.json({ success: true, message: 'İzin talebi oluşturuldu.', data: record });
   })
 );
-router.get('/personnel/:id/leave-requests', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/personnel/:id/leave-requests', authenticateJWT, requirePermission('leave.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await getLeaveRequestsForPersonnel(req.params.id) });
 }));
 
@@ -98,7 +98,7 @@ router.get('/personnel/:id/leave-requests', authenticateJWT, authorizeRoles(...H
  *     security:
  *       - bearerAuth: []
  */
-router.get('/personnel/:id/leave-balance', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/personnel/:id/leave-balance', authenticateJWT, requirePermission('leave.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const year = req.query.year ? Number(req.query.year) : new Date().getUTCFullYear();
   res.json({ success: true, data: await getLeaveBalance(req.params.id, year) });
 }));
@@ -115,7 +115,7 @@ router.get('/personnel/:id/leave-balance', authenticateJWT, authorizeRoles(...HR
  *     security:
  *       - bearerAuth: []
  */
-router.get('/leave-requests/pending', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/leave-requests/pending', authenticateJWT, requirePermission('leave.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await getPendingLeaveApprovals(req.user!.role) });
 }));
 
@@ -138,7 +138,7 @@ router.get('/leave-requests/pending', authenticateJWT, authorizeRoles(...HR_MANA
  *     security:
  *       - bearerAuth: []
  */
-router.get('/leave-calendar', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/leave-calendar', authenticateJWT, requirePermission('leave.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
   if (!startDate || !endDate) throw new BadRequestError('startDate ve endDate zorunludur.');
   res.json({ success: true, data: await getLeaveCalendar(startDate, endDate) });
@@ -147,19 +147,19 @@ router.get('/leave-calendar', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLE
 router.post('/leave-requests/:id/approve-site', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'SITE_MANAGER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, message: 'Saha onayı verildi.', data: await approveLeaveRequestAsSiteManager(req.params.id, req.user!.userId) });
 }));
-router.post('/leave-requests/:id/approve-company', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/leave-requests/:id/approve-company', authenticateJWT, requirePermission('leave.approveCompany'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, message: 'Firma onayı verildi.', data: await approveLeaveRequestAsCompanyOwner(req.params.id, req.user!.userId) });
 }));
 router.post(
   '/leave-requests/:id/reject',
   authenticateJWT,
-  authorizeRoles(...HR_MANAGER_ROLES),
+  requirePermission('leave.reject'),
   validateRequest({ body: rejectLeaveRequestSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, message: 'İzin talebi reddedildi.', data: await rejectLeaveRequest(req.params.id, req.body.rejectionReason) });
   })
 );
-router.post('/leave-requests/:id/cancel', authenticateJWT, authorizeRoles(...HR_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/leave-requests/:id/cancel', authenticateJWT, requirePermission('leave.request'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, message: 'İzin talebi iptal edildi.', data: await cancelLeaveRequest(req.params.id, req.user!.userId) });
 }));
 
