@@ -11,13 +11,10 @@ import {
 import { createQuotaSchema, updateQuotaSchema } from '../../schemas/quotaSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── FUEL-402.1: araç/şantiye/dönem bazlı yakıt kotası ────────────────────
-const QUOTA_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -39,7 +36,7 @@ const QUOTA_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as 
 router.post(
   '/quotas',
   authenticateJWT,
-  authorizeRoles(...QUOTA_MANAGER_ROLES),
+  requirePermission('quotas.manage'),
   validateRequest({ body: createQuotaSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const b = req.body as any;
@@ -48,12 +45,12 @@ router.post(
   })
 );
 
-router.get('/quotas', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.get('/quotas', authenticateJWT, requirePermission('quotas.view'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const quotas = await getFuelQuotas();
   res.json({ success: true, totalCount: quotas.length, data: quotas });
 }));
 
-router.get('/quotas/:id', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/quotas/:id', authenticateJWT, requirePermission('quotas.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await getFuelQuota(req.params.id) });
 }));
 
@@ -74,7 +71,7 @@ router.get('/quotas/:id/balance', authenticateJWT, asyncHandler(async (req: Auth
   res.json({ success: true, data: await getQuotaBalance(req.params.id) });
 }));
 
-router.get('/quotas/:id/history', authenticateJWT, authorizeRoles(...QUOTA_MANAGER_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/quotas/:id/history', authenticateJWT, requirePermission('quotas.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const history = await getQuotaHistory(req.params.id);
   res.json({ success: true, totalCount: history.length, data: history });
 }));
@@ -82,7 +79,7 @@ router.get('/quotas/:id/history', authenticateJWT, authorizeRoles(...QUOTA_MANAG
 router.patch(
   '/quotas/:id',
   authenticateJWT,
-  authorizeRoles(...QUOTA_MANAGER_ROLES),
+  requirePermission('quotas.manage'),
   validateRequest({ body: updateQuotaSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = await updateFuelQuota(req.params.id, req.body, req.user!.userId);

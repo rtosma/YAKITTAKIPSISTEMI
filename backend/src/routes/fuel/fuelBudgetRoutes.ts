@@ -7,12 +7,10 @@ import {
 } from '../../schemas/fuelBudgetSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── REP-719: şantiye × ay yakıt bütçesi (yalnızca raporlama — ikmali engellemez) ──
-const FUEL_BUDGET_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
 /**
  * @swagger
@@ -30,7 +28,7 @@ const FUEL_BUDGET_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 router.put(
   '/fuel-budgets',
   authenticateJWT,
-  authorizeRoles(...FUEL_BUDGET_ADMIN_ROLES),
+  requirePermission('budgets.manage'),
   validateRequest({ body: setFuelBudgetSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await setFuelBudget(req.body, req.user!.userId) });
@@ -40,7 +38,7 @@ router.put(
 router.get(
   '/fuel-budgets',
   authenticateJWT,
-  authorizeRoles(...FUEL_BUDGET_ADMIN_ROLES),
+  requirePermission('budgets.view'),
   validateRequest({ query: listFuelBudgetsQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await listFuelBudgets(req.query as { month?: string; siteName?: string }) });
@@ -50,7 +48,7 @@ router.get(
 router.delete(
   '/fuel-budgets/:budgetId',
   authenticateJWT,
-  authorizeRoles(...FUEL_BUDGET_ADMIN_ROLES),
+  requirePermission('budgets.manage'),
   validateRequest({ params: fuelBudgetIdParamsSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     await deleteFuelBudget(req.params.budgetId, req.user!.userId);

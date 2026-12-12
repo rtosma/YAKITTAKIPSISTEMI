@@ -29,8 +29,3 @@ export const ANOMALY_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANA
 
 // ── AI-507: birleşik alarm yaşam döngüsü ───────────────────────────────
 export const ALARM_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-
-// ── FUEL-408: tank dolum (alım irsaliyesi) girişi + stok artışı ──────────
-// Dolum bir mali/stok kaydıdır ve tanker teslimatı şantiye sorumlusu
-// gözetiminde tutanaklanır — PUMP_OPERATOR bilinçli olarak hariç.
-export const INTAKE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;

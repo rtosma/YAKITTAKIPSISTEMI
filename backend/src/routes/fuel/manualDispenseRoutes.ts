@@ -15,15 +15,12 @@ import {
 } from '../../schemas/manualDispenseSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 import { logger } from '../../utils/logger';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── FUEL-405: manuel ikmal girişi (cihaz arızası) + çift onay ───────────
-const MANUAL_DISPENSE_APPROVER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-const MANUAL_DISPENSE_CREATE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER', 'PUMP_OPERATOR'] as const;
 
 /**
  * @swagger
@@ -45,7 +42,7 @@ const MANUAL_DISPENSE_CREATE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANA
 router.post(
   '/manual-dispense-requests',
   authenticateJWT,
-  authorizeRoles(...MANUAL_DISPENSE_CREATE_ROLES),
+  requirePermission('manualDispense.request'),
   validateRequest({ body: createManualDispenseSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const rec = await createManualDispenseRequest(req.body, req.user!.userId);
@@ -56,7 +53,7 @@ router.post(
 router.get(
   '/manual-dispense-requests',
   authenticateJWT,
-  authorizeRoles(...MANUAL_DISPENSE_APPROVER_ROLES),
+  requirePermission('manualDispense.view'),
   validateRequest({ query: listManualDispenseQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { status?: string; siteName?: string };
@@ -77,7 +74,7 @@ router.get(
 router.get(
   '/manual-dispense-requests/ratio',
   authenticateJWT,
-  authorizeRoles(...MANUAL_DISPENSE_APPROVER_ROLES),
+  requirePermission('manualDispense.view'),
   validateRequest({ query: manualDispenseRatioQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { siteName?: string; days: number; thresholdPct: number };
@@ -89,7 +86,7 @@ router.get(
 router.get(
   '/manual-dispense-requests/:id',
   authenticateJWT,
-  authorizeRoles(...MANUAL_DISPENSE_APPROVER_ROLES),
+  requirePermission('manualDispense.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getManualDispenseRequest(req.params.id) });
   })
@@ -111,7 +108,7 @@ router.get(
 router.post(
   '/manual-dispense-requests/:id/approve',
   authenticateJWT,
-  authorizeRoles(...MANUAL_DISPENSE_APPROVER_ROLES),
+  requirePermission('manualDispense.approve'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await approveManualDispenseRequest(req.params.id, req.user!.userId, req.user!.role);
     const tenantId = req.user?.tenantId;
@@ -135,7 +132,7 @@ router.post(
 router.post(
   '/manual-dispense-requests/:id/reject',
   authenticateJWT,
-  authorizeRoles(...MANUAL_DISPENSE_APPROVER_ROLES),
+  requirePermission('manualDispense.approve'),
   validateRequest({ body: rejectManualDispenseSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const rec = await rejectManualDispenseRequest(req.params.id, req.user!.userId, req.body.reason);

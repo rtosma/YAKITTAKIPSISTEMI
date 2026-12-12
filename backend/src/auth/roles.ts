@@ -16,7 +16,15 @@ interface AppRoleDef extends RoleDef<UserRole> {
 }
 
 export const ROLE_DEFINITIONS = {
-  PUMP_OPERATOR: { label: 'Pompa Operatörü', scope: 'tenant', permissions: [] },
+  PUMP_OPERATOR: {
+    label: 'Pompa Operatörü',
+    scope: 'tenant',
+    permissions: [
+       // ── Yakıt ───────────────────────────────────────────────
+      'fuel.dispense',
+      'manualDispense.request'
+    ]
+  },
   SITE_MANAGER: {
     label: 'Şantiye Yöneticisi',
     scope: 'tenant',
@@ -35,7 +43,25 @@ export const ROLE_DEFINITIONS = {
       'vehicleDocuments.view',
       'vehicleDocuments.manage',
       'fuelLimits.view',
-      'fuelLimits.manage'
+      'fuelLimits.manage',
+      // ── Yakıt ─────────────────────────────────────────────
+      'manualDispense.view',
+      'manualDispense.approve',
+      'tanks.view',
+      'tanks.manage',
+      'stock.view',
+      'intakes.view',
+      'intakes.manage',
+      'suppliers.view',
+      'suppliers.manage',
+      'reconciliation.view',
+      'reconciliation.manage',
+      'quotas.view',
+      'quotas.manage',
+      'fireRecords.view',
+      'fireRecords.create',
+      'fireRecords.approve',
+      'crossSite.manage',
     ]
   },
   COMPANY_OWNER: {
@@ -48,7 +74,13 @@ export const ROLE_DEFINITIONS = {
       'maintenance.scan',
       'meters.remind',
       'compliance.scan',
-      'fuelLimits.approveIncrease'
+      'fuelLimits.approveIncrease',
+      // ── Yakıt ─────────────────────────────────────────────
+      'stock.scan',
+      'budgets.view',
+      'budgets.manage',
+      'fuelCosts.view',
+      'fuelCosts.manage',
     ]
   },
   SUPER_ADMIN: {

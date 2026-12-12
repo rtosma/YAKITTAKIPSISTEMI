@@ -15,13 +15,10 @@ import {
 } from '../../schemas/fireRecordSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── INV-1505: fire/kayıp kaydı ve sınıflandırması ────────────────────────
-const FIRE_RECORD_APPROVER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-const FIRE_RECORD_CREATE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -43,7 +40,7 @@ const FIRE_RECORD_CREATE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'
 router.post(
   '/fire-records',
   authenticateJWT,
-  authorizeRoles(...FIRE_RECORD_CREATE_ROLES),
+  requirePermission('fireRecords.create'),
   validateRequest({ body: createFireRecordSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const rec = await createFireRecord(req.body, req.user!.userId);
@@ -54,7 +51,7 @@ router.post(
 router.get(
   '/fire-records',
   authenticateJWT,
-  authorizeRoles(...FIRE_RECORD_APPROVER_ROLES),
+  requirePermission('fireRecords.view'),
   validateRequest({ query: listFireRecordQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { tankId?: string; status?: string; siteName?: string };
@@ -75,7 +72,7 @@ router.get(
 router.get(
   '/fire-records/site-comparison',
   authenticateJWT,
-  authorizeRoles(...FIRE_RECORD_APPROVER_ROLES),
+  requirePermission('fireRecords.view'),
   validateRequest({ query: fireRecordSiteComparisonQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { periodDays: number };
@@ -100,7 +97,7 @@ router.get(
 router.post(
   '/fire-records/:id/approve',
   authenticateJWT,
-  authorizeRoles(...FIRE_RECORD_APPROVER_ROLES),
+  requirePermission('fireRecords.approve'),
   validateRequest({ body: approveFireRecordSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await approveFireRecord(req.params.id, req.user!.userId, req.user!.role, req.body);
@@ -111,7 +108,7 @@ router.post(
 router.post(
   '/fire-records/:id/reject',
   authenticateJWT,
-  authorizeRoles(...FIRE_RECORD_APPROVER_ROLES),
+  requirePermission('fireRecords.approve'),
   validateRequest({ body: rejectFireRecordSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const rec = await rejectFireRecord(req.params.id, req.user!.userId, req.body.reason);

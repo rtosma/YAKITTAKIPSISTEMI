@@ -9,10 +9,11 @@ import {
   transactionExportQuerySchema
 } from '../../schemas/transactionSchema';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 import { logger } from '../../utils/logger';
 import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -34,7 +35,7 @@ const router = Router();
 router.post(
   '/dispense',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER', 'PUMP_OPERATOR'),
+  requirePermission('fuel.dispense'),
   validateRequest({ body: dispenseRequestSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const b = req.body;
