@@ -4,9 +4,9 @@ import { Plus, Search, Wrench, Pencil, Radio, Ban, AlertCircle, Columns3 } from 
 import { useApp } from '../../context/AppContext';
 import { Vehicle } from '../../types';
 import { isValidPlate } from '../../utils/validation';
-import { VehicleMaintenanceModal } from '../../components/VehicleMaintenanceModal';
-import { RfidCardStatusModal } from '../../components/RfidCardStatusModal';
-import { EmptyState } from '../../components/EmptyState';
+import { VehicleMaintenanceModal } from '../../components/modals/VehicleMaintenanceModal';
+import { RfidCardStatusModal } from '../../components/modals/RfidCardStatusModal';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Field, FormActions, NumericInput, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
 import { Modal } from '../../components/ui/Modal';

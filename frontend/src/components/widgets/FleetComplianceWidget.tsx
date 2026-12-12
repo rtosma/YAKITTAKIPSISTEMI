@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { fetchFleetComplianceDashboard, FleetComplianceItem } from '../hooks/useFleetComplianceDashboard';
+import { useApp } from '../../context/AppContext';
+import { fetchFleetComplianceDashboard, FleetComplianceItem } from '../../hooks/useFleetComplianceDashboard';
 
 export const FleetComplianceWidget: React.FC = () => {
   const { t } = useTranslation();

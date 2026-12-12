@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Construction, User, ArrowRight, AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
-import { apiFetch } from '../utils/api';
-import { AnimatedContent, SpotlightCard } from '../components/reactbits';
+import { apiFetch } from '../../utils/api';
+import { AnimatedContent, SpotlightCard } from '../../components/reactbits';
 
 export const ForgotPasswordPage: React.FC = () => {
   const { t } = useTranslation();

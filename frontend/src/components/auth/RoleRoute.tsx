@@ -1,7 +1,7 @@
 import React, { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useApp } from '../context/AppContext';
-import type { UserRole } from '../context/AppContext';
+import { useApp } from '../../context/AppContext';
+import type { UserRole } from '../../context/AppContext';
 
 interface RoleRouteProps {
   /** Bu rotaya girebilecek roller (bkz. utils/permissions.ts ROLE_GROUPS). */

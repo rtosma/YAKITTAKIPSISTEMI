@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { EmptyState } from '../../../components/EmptyState';
-import { ErrorState } from '../../../components/ErrorState';
-import { ListSkeleton } from '../../../components/ListSkeleton';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { ErrorState } from '../../../components/ui/ErrorState';
+import { ListSkeleton } from '../../../components/ui/ListSkeleton';
 import { DespatchAdviceStatus, FuelTransaction } from '../../../types';
 import { formatLiters } from '../../../utils/format';
 import { SortableHeader } from './SortableHeader';

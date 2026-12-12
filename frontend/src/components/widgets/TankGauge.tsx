@@ -1,10 +1,10 @@
 import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2, Upload, Edit3 } from 'lucide-react';
-import { Tank } from '../types';
-import { formatLiters } from '../utils/format';
-import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../utils/gsap';
-import { SpotlightCard } from './reactbits';
+import { Tank } from '../../types';
+import { formatLiters } from '../../utils/format';
+import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../../utils/gsap';
+import { SpotlightCard } from '../reactbits';
 
 interface TankGaugeProps {
   tank: Tank;

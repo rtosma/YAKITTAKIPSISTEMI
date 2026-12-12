@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react';
-import { classifyError } from '../utils/errorMessages';
+import { classifyError } from '../../utils/errorMessages';
 
 interface ErrorStateProps {
   error: unknown;

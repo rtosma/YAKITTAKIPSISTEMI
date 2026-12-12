@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../utils/gsap';
+import { useApp } from '../../context/AppContext';
+import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../../utils/gsap';
 
 export const Toast: React.FC = () => {
   const { toast } = useApp();

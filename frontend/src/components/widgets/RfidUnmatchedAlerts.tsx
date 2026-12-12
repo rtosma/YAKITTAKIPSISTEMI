@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Wifi, X } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { formatTime } from '../utils/format';
-import { inputClass } from './ui/form';
+import { useApp } from '../../context/AppContext';
+import { formatTime } from '../../utils/format';
+import { inputClass } from '../ui/form';
 
 /**
  * FLEET-1402 AC: "Eşleşmemiş kart okutulduğunda uyarı ve hızlı tanımlama

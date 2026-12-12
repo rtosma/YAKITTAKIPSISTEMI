@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, Cpu, Gauge, ExternalLink } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { TenantDetailModal } from '../../components/TenantDetailModal';
+import { TenantDetailModal } from '../../components/modals/TenantDetailModal';
 import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../../utils/gsap';
 import { CountUp, SpotlightCard } from '../../components/reactbits';
 

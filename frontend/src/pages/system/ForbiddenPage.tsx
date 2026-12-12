@@ -2,8 +2,8 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { homePathForRole } from '../utils/permissions';
+import { useApp } from '../../context/AppContext';
+import { homePathForRole } from '../../utils/permissions';
 
 export const ForbiddenPage: React.FC = () => {
   const { t } = useTranslation();

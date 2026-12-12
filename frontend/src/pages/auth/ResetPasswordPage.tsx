@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Construction, Lock, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
-import { apiFetch } from '../utils/api';
-import { AnimatedContent, SpotlightCard } from '../components/reactbits';
+import { apiFetch } from '../../utils/api';
+import { AnimatedContent, SpotlightCard } from '../../components/reactbits';
 
 const TOKEN_REGEX = /^[0-9a-fA-F]{64}$/;
 

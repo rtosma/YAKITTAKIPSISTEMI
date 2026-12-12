@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { KeyRound, Lock, ArrowRight, AlertCircle } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { apiFetch } from '../utils/api';
-import { AnimatedContent, SpotlightCard } from '../components/reactbits';
+import { useApp } from '../../context/AppContext';
+import { apiFetch } from '../../utils/api';
+import { AnimatedContent, SpotlightCard } from '../../components/reactbits';
 
 export const ForcedPasswordChangePage: React.FC = () => {
   const { t } = useTranslation();

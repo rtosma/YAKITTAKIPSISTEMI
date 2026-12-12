@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { EmptyState } from '../../../components/EmptyState';
-import { ListSkeleton } from '../../../components/ListSkeleton';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { ListSkeleton } from '../../../components/ui/ListSkeleton';
 import { ALARM_STATUS_LABELS, categoryLabel } from '../../../hooks/useAlarms';
 import { Alarm } from '../../../types';
 import { SEVERITY_STYLES, STATUS_STYLES, formatDuration } from './alarmStyles';

@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Fuel, X } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { formatTime } from '../utils/format';
+import { useApp } from '../../context/AppContext';
+import { formatTime } from '../../utils/format';
 
 /**
  * FE-810 AC: "Kota tükendiğinde ekrana anlık uyarı düşmelidir (FUEL-402.2)."

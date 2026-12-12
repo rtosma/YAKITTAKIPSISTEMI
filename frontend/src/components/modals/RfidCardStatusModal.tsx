@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useApp } from '../context/AppContext';
-import { formatDateTime } from '../utils/format';
-import { inputClass } from './ui/form';
-import { Modal } from './ui/Modal';
+import { useApp } from '../../context/AppContext';
+import { formatDateTime } from '../../utils/format';
+import { inputClass } from '../ui/form';
+import { Modal } from '../ui/Modal';
 
 /**
  * FE-808 Kapsam: "Araç/sürücü bloke etme ve kart kayıp bildirimi." AUTH-210

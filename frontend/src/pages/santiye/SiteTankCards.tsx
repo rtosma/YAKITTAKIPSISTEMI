@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Database, Thermometer, Cpu } from 'lucide-react';
-import { EmptyState } from '../../components/EmptyState';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { Tank } from '../../types';
 import { formatLiters } from '../../utils/format';
 

@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UserRole } from '../context/AppContext';
-import { ROLE_GROUPS } from '../utils/permissions';
+import type { UserRole } from '../../context/AppContext';
+import { ROLE_GROUPS } from '../../utils/permissions';
 
 /**
  * TEST_PLAN.md §3.2 — FE-803 rota koruması.
@@ -16,7 +16,7 @@ const appState: { isAuthenticated: boolean; currentUser: { role: UserRole; mustC
   isAuthenticated: false,
   currentUser: null
 };
-vi.mock('../context/AppContext', () => ({ useApp: () => appState }));
+vi.mock('../../context/AppContext', () => ({ useApp: () => appState }));
 
 import { RoleRoute } from './RoleRoute';
 

@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { TenantHardwareDevice, CalibrationCommand } from '../types';
-import { fetchCalibrationHistory, approveCalibration, rollbackCalibration, requestCalibration, CALIBRATION_STATUS_LABELS } from '../hooks/useCalibration';
-import { useApp } from '../context/AppContext';
-import { socket } from '../utils/socket';
+import { TenantHardwareDevice, CalibrationCommand } from '../../types';
+import { fetchCalibrationHistory, approveCalibration, rollbackCalibration, requestCalibration, CALIBRATION_STATUS_LABELS } from '../../hooks/useCalibration';
+import { useApp } from '../../context/AppContext';
+import { socket } from '../../utils/socket';
 import { CalibrationWizard } from './CalibrationWizard';
-import { formatNumber, formatDateTime } from '../utils/format';
+import { formatNumber, formatDateTime } from '../../utils/format';
 
 interface Props {
   device: TenantHardwareDevice;

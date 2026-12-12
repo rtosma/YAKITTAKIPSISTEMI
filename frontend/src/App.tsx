@@ -2,9 +2,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { t } from './i18n';
 import { AppProvider } from './context/AppContext';
-import { Toast } from './components/Toast';
-import { RfidUnmatchedAlerts } from './components/RfidUnmatchedAlerts';
-import { QuotaExhaustedAlerts } from './components/QuotaExhaustedAlerts';
+import { Toast } from './components/ui/Toast';
+import { RfidUnmatchedAlerts } from './components/widgets/RfidUnmatchedAlerts';
+import { QuotaExhaustedAlerts } from './components/widgets/QuotaExhaustedAlerts';
 import { SmoothScrollProvider } from './components/motion/SmoothScrollProvider';
 
 // FE-802 — TransactionsPage'in sunucu taraflı sayfalı/filtreli sorguları
@@ -24,18 +24,18 @@ const queryClient = new QueryClient({
 });
 
 // Pages & Layouts
-import { LoginPage } from './pages/LoginPage';
-import { SiteLoginPage } from './pages/SiteLoginPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { ForcedPasswordChangePage } from './pages/ForcedPasswordChangePage';
-import { WelcomeScreen } from './pages/WelcomeScreen';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { ForbiddenPage } from './pages/ForbiddenPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { SiteLoginPage } from './pages/auth/SiteLoginPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { ForcedPasswordChangePage } from './pages/auth/ForcedPasswordChangePage';
+import { WelcomeScreen } from './pages/system/WelcomeScreen';
+import { NotFoundPage } from './pages/system/NotFoundPage';
+import { ForbiddenPage } from './pages/system/ForbiddenPage';
 import { CustomerLayout } from './layouts/CustomerLayout';
 import { DeveloperLayout } from './layouts/DeveloperLayout';
 import { SiteOperatorPanel } from './pages/santiye/SiteOperatorPanel';
-import { RoleRoute } from './components/RoleRoute';
+import { RoleRoute } from './components/auth/RoleRoute';
 import { ROLE_GROUPS } from './utils/permissions';
 
 // Customer Pages

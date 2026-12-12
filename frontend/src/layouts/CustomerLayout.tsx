@@ -25,8 +25,8 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { ListSkeleton } from '../components/ListSkeleton';
-import { ErrorState } from '../components/ErrorState';
+import { ListSkeleton } from '../components/ui/ListSkeleton';
+import { ErrorState } from '../components/ui/ErrorState';
 import type { CompanyModule } from '../types';
 
 type NavItem = {

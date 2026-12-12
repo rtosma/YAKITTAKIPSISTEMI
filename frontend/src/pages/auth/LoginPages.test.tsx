@@ -17,7 +17,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  *    bağlı gizli bir çökmeydi.
  */
 const appState = { isAuthenticated: false, loginCompany: vi.fn(), loginSiteOperator: vi.fn() };
-vi.mock('../context/AppContext', () => ({ useApp: () => appState }));
+vi.mock('../../context/AppContext', () => ({ useApp: () => appState }));
 
 import { LoginPage } from './LoginPage';
 import { SiteLoginPage } from './SiteLoginPage';

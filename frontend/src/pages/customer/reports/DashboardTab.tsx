@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ErrorState } from '../../../components/ErrorState';
-import { ListSkeleton } from '../../../components/ListSkeleton';
+import { ErrorState } from '../../../components/ui/ErrorState';
+import { ListSkeleton } from '../../../components/ui/ListSkeleton';
 import { ShowToast } from '../../../context/appContextTypes';
 import { DashboardDrilldown, DashboardKpi } from '../../../types';
 import { downloadAuthenticatedFile } from '../../../utils/api';

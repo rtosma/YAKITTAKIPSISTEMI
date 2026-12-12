@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
-import { ModuleDisabledNotice } from '../../components/ModuleDisabledNotice';
+import { ModuleDisabledNotice } from '../../components/ui/ModuleDisabledNotice';
 import { useApp } from '../../context/AppContext';
 import { FuelQuotasCard } from './crossSite/FuelQuotasCard';
 import { PermissionModal } from './crossSite/PermissionModal';

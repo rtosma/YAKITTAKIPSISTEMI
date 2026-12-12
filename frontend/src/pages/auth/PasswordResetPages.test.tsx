@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  *  4) Başarılı sıfırlama /login?reset=success'e yönlendirir.
  */
 const apiFetchMock = vi.fn();
-vi.mock('../utils/api', () => ({ apiFetch: (...args: unknown[]) => apiFetchMock(...args) }));
+vi.mock('../../utils/api', () => ({ apiFetch: (...args: unknown[]) => apiFetchMock(...args) }));
 
 import { ForgotPasswordPage } from './ForgotPasswordPage';
 import { ResetPasswordPage } from './ResetPasswordPage';

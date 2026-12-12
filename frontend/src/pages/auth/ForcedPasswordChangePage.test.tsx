@@ -3,13 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-vi.mock('../utils/socket', () => ({
+vi.mock('../../utils/socket', () => ({
   socket: { on: vi.fn(), off: vi.fn(), connected: false },
   connectSocket: vi.fn(),
   disconnectSocket: vi.fn()
 }));
 
-import { AppProvider, useApp } from '../context/AppContext';
+import { AppProvider, useApp } from '../../context/AppContext';
 import { ForcedPasswordChangePage } from './ForcedPasswordChangePage';
 
 let app: ReturnType<typeof useApp>;

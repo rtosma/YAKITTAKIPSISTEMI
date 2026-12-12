@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import { Construction, Lock, User, ArrowRight, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { AnimatedContent, SpotlightCard } from '../components/reactbits';
+import { useApp } from '../../context/AppContext';
+import { AnimatedContent, SpotlightCard } from '../../components/reactbits';
 
 export const LoginPage: React.FC = () => {
   const { t } = useTranslation();

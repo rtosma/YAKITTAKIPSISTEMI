@@ -2,8 +2,8 @@ import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Construction, Building2, Terminal, ArrowRight } from 'lucide-react';
-import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../utils/gsap';
-import { SpotlightCard } from '../components/reactbits';
+import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../../utils/gsap';
+import { SpotlightCard } from '../../components/reactbits';
 
 export const WelcomeScreen: React.FC = () => {
   const { t } = useTranslation();

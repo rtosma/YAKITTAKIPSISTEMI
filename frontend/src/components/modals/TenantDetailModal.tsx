@@ -13,10 +13,10 @@ import {
   Wrench,
   X
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { usePermissions } from '../hooks/usePermissions';
-import { CompanyModule } from '../types';
-import { formatLiters } from '../utils/format';
+import { useApp } from '../../context/AppContext';
+import { usePermissions } from '../../hooks/usePermissions';
+import { CompanyModule } from '../../types';
+import { formatLiters } from '../../utils/format';
 
 export const TenantDetailModal: React.FC = () => {
   const { t } = useTranslation();

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Wrench, X } from 'lucide-react';
-import { Vehicle, VehicleMaintenanceRecord } from '../types';
-import { fetchVehicleMaintenanceRecords, createVehicleMaintenanceRecord } from '../hooks/useVehicleMaintenanceRecords';
-import { useApp } from '../context/AppContext';
-import { formatNumber, formatCurrency } from '../utils/format';
-import { inputClass, monoInputClass } from './ui/form';
+import { Vehicle, VehicleMaintenanceRecord } from '../../types';
+import { fetchVehicleMaintenanceRecords, createVehicleMaintenanceRecord } from '../../hooks/useVehicleMaintenanceRecords';
+import { useApp } from '../../context/AppContext';
+import { formatNumber, formatCurrency } from '../../utils/format';
+import { inputClass, monoInputClass } from '../ui/form';
 
 interface Props {
   vehicle: Vehicle;
