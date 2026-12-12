@@ -52,3 +52,7 @@ deploy/monitoring/textfile/*.prom
 
 # FW-1311 — OTA imza anahtarı depoya girmez (firmware/tools/ota-sign.mjs)
 *ota*.pem
+
+# Graphify yerel bilgi grafiği ve Antigravity yerel kural/workflow çıktıları
+graphify-out/
+.agents/
