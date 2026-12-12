@@ -1,6 +1,6 @@
 import { redisPool } from '../db/redisPool';
 import { logger } from '../utils/logger';
-import { ioTEventBus } from '../iot/mqttClient';
+import { ioTEventBus } from '../iot/iotEventBus';
 import { broadcastToTenant } from '../socket/socketServer';
 import { isModuleEnabledForTenantCached } from '../db/adminDb';
 import { firstFiniteNumber, TelemetryEvent } from '../iot/telemetryEvent';

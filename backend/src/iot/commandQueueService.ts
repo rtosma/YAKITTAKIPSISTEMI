@@ -1,7 +1,8 @@
 import crypto from 'crypto';
 import { redisPool } from '../db/redisPool';
 import { logger } from '../utils/logger';
-import { ioTEventBus, mqttService } from './mqttClient';
+import { ioTEventBus } from './iotEventBus';
+import { mqttService } from './mqttClient';
 import { updateDesired, updateReported } from './deviceShadow';
 
 /**

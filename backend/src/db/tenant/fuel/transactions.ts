@@ -2,7 +2,7 @@ import { ForbiddenError, ConflictError } from '../../../utils/errors';
 import { generateId } from '../../../utils/id';
 import { logger } from '../../../utils/logger';
 import { withTenant } from '../../withTenant';
-import { broadcastToTenant } from '../../../socket/socketServer';
+import { emitTenantBroadcast } from '../../../events/tenantBroadcastBus';
 import { computeFuelCost } from '../../../fuel/fuelCostService';
 import type { FuelCostMethod } from '../../../fuel/fuelCostService';
 import { assertCrossSiteModuleEnabled } from '../platform/companies';
@@ -333,7 +333,7 @@ export async function recordCrossSiteDenialFromError(err: unknown, source: 'DEVI
       // (FUEL-402.2). `rfid:unmatched` İLE AYNI desen: yayın başarısız olursa
       // (Socket.io sorunu) asıl ret ETKİLENMEMELİ, zaten try/catch İÇİNDE.
       if (ctx.reason === 'QUOTA_EXHAUSTED') {
-        broadcastToTenant(tenantId, 'quota:exhausted', {
+        emitTenantBroadcast(tenantId, 'quota:exhausted', {
           vehiclePlate: ctx.vehiclePlate,
           homeSite: ctx.homeSite,
           targetSite: ctx.targetSite,

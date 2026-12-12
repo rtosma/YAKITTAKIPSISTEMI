@@ -4,17 +4,13 @@ import { config } from '../config/env';
 import { logger } from '../utils/logger';
 import { redisPool } from '../db/redisPool';
 import { getHardwareDeviceByDeviceId } from '../db/adminDb';
-import { EventEmitter } from 'events';
 import { runWithTenant } from '../context/tenantContext';
-import { startTheftDetectionEngine } from '../services/theftDetectionService';
-import { startUnauthorizedFlowDetectionEngine } from './unauthorizedFlowDetector';
-import { startCommandQueueEngine } from './commandQueueService';
 import { incrementTelemetryPacketCounter } from '../services/usageMeteringService';
 import { payloadValidationPool } from './payloadValidationPool';
 import { recordDevicePresenceEvent, updateDeviceTelemetrySnapshot } from '../db/tenantDb';
+import { ioTEventBus } from './iotEventBus';
 
-// Local Event Bus for decoupling (Prep for ARCH-102: BullMQ)
-export const ioTEventBus = new EventEmitter();
+export { ioTEventBus };
 
 // IOT-301.1: "İki backend örneği çalışırken her mesaj yalnızca bir kez
 // işlenmelidir." Bu ÖZELLİKLE OPS-1102'nin zero-downtime deploy script'i
@@ -42,18 +38,6 @@ class MQTTService {
 
   public connect(): void {
     this.manuallyDisconnected = false;
-
-    // AI-501: telemetri olay veri yoluna (ioTEventBus) bağlı hırsızlık tespit
-    // motorunu ayağa kaldır. Idempotent — reconnect'te tekrar çağrılması
-    // sorun değil (bkz. theftDetectionService.ts `started` bayrağı).
-    startTheftDetectionEngine();
-
-    // FUEL-406: aktif RFID oturumu olmadan akış bildiren pompaları tespit
-    // edip acil FORCE_CUTOFF gönderen motoru ayağa kaldır. Idempotent.
-    startUnauthorizedFlowDetectionEngine();
-
-    // IOT-305: uzaktan komut kuyruğu (ack/timeout/retry) sweep döngüsünü ayağa kaldır. Idempotent.
-    startCommandQueueEngine();
 
     logger.info(`🔌 [MQTT] Broker'a bağlanılıyor: ${this.brokerUrl}`);
 

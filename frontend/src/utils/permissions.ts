@@ -1,4 +1,4 @@
-import type { UserRole } from '../context/AppContext';
+import type { UserRole } from '../context/appContextTypes';
 
 /**
  * FE-803 — Rol Bazlı Yetki Matrisi (TEK doğruluk kaynağı).

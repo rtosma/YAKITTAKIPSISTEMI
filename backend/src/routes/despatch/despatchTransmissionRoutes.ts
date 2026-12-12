@@ -2,13 +2,13 @@ import { Router, Response } from 'express';
 import {
   enqueueDespatchAdviceTransmission,
   getDespatchAdviceTransmissions,
-  getDespatchIntegratorCircuitStatus,
   getDespatchAdviceTransmission,
   runDespatchAdviceTransmissionSweepForCurrentTenant,
   runDespatchAdviceStatusPollForCurrentTenant,
   bulkResendFailedDespatchAdviceTransmissions,
   runDespatchAdviceStuckDetectionForCurrentTenant
 } from '../../db/tenantDb';
+import { getDespatchIntegratorCircuitStatus } from '../../compliance/integratorCircuitBreaker';
 import {
   enqueueDespatchAdviceTransmissionSchema,
   despatchAdviceTransmissionListQuerySchema,

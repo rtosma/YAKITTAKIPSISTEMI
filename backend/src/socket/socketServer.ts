@@ -2,7 +2,8 @@ import { Server as SocketIOServer, Socket } from 'socket.io';
 import type { Server as HttpServer } from 'http';
 import { verifyAccessToken } from '../services/tokenService';
 import { logger } from '../utils/logger';
-import { ioTEventBus } from '../iot/mqttClient';
+import { ioTEventBus } from '../iot/iotEventBus';
+import { registerTenantBroadcaster } from '../events/tenantBroadcastBus';
 import { runWithTenant } from '../context/tenantContext';
 import { isServerShuttingDown } from '../utils/shutdown';
 
@@ -106,6 +107,8 @@ export function initSocketServer(httpServer: HttpServer): SocketIOServer {
 export function broadcastToTenant(tenantId: string, event: string, payload: unknown): void {
   io?.to(`tenant:${tenantId}`).emit(event, payload);
 }
+
+registerTenantBroadcaster(broadcastToTenant);
 
 /**
  * OPS-1110: Bağlantıyı, istemcide OTOMATİK YENİDEN BAĞLANMAYI tetikleyecek şekilde keser.
