@@ -222,12 +222,14 @@ Zero-downtime blue/green + [drain](SOZLUK.md#graceful-shutdown) ([DEPLOY_ROLLBAC
 ```
 backend/            Express API (src/: routes, db, services, middleware, reports, iot, events, compliance, privacy, retention, observability …)
   test/             Entegrasyon testleri (gerçek servislerle; tek tek `tsx test/<dosya>.ts`)
-frontend/           Vite + React SPA (src/pages: customer | santiye | developer)
+frontend/           Vite + React SPA (src/pages: auth | customer | developer | santiye | system · src/components: ui | modals | widgets | auth | motion | reactbits)
 docs/               Bu rehber ve tüm belgeler   (operator/, saha-kurulum/, chaos-reports/, deploy-drills/, restore-drills/)
 scripts/            Guard (check-*), üretici (generate-*), sözleşme testleri (test-*.mjs), dağıtım/rollback, yedek betikleri
 deploy/  docker/    Ortam şablonları, izleme yapılandırması, EMQX
 .github/workflows/  ci-cd.yml (kalite kapıları → staging → onaylı production)
 ```
+
+Ayrıntılı klasör sorumlulukları, katman/bağımlılık kuralları ve yeni dosya karar tablosu için bkz. [DOSYALAMA-SISTEMI.md](DOSYALAMA-SISTEMI.md).
 
 **Branch:** hedef dal `main`; birleşmeden önce CI yeşil olmalıdır. Önerilen iş dalı adları `feat/<KOD>-kısa-ad` · `fix/<KOD>-…` · `docs/<KOD>-…`. Uzun ömürlü dal kullanılıyorsa sık `main`'e birleştirin. Etiket `vX.Y.Z` = production dağıtımı (onay gerekir).
 
