@@ -19,14 +19,11 @@ import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError } from '../../utils/errors';
 import { pool } from '../../db/postgresPool';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── REP-705: Zamanlanmış rapor gönderimi (cron → e-posta) ────────────────
-// AC eşlemesi ve mimari kararlar için bkz. services/reportScheduleService.ts.
-const REPORT_SCHEDULE_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -48,7 +45,7 @@ const REPORT_SCHEDULE_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MAN
 router.post(
   '/report-schedules',
   authenticateJWT,
-  authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
+  requirePermission('reportSchedules.manage'),
   validateRequest({ body: createReportScheduleSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const schedule = await createReportSchedule(req.body, req.user!.userId, req.user!.role, siteScopeFor(req.user!));
@@ -56,7 +53,7 @@ router.post(
   })
 );
 
-router.get('/report-schedules', authenticateJWT, authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.get('/report-schedules', authenticateJWT, requirePermission('reportSchedules.view'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await listReportSchedulesForCurrentTenant() });
 }));
 
@@ -79,7 +76,7 @@ router.get('/report-schedules', authenticateJWT, authorizeRoles(...REPORT_SCHEDU
 router.get(
   '/report-schedules/:scheduleId',
   authenticateJWT,
-  authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
+  requirePermission('reportSchedules.view'),
   validateRequest({ params: reportScheduleIdParamsSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getReportSchedule(req.params.scheduleId) });
@@ -89,7 +86,7 @@ router.get(
 router.patch(
   '/report-schedules/:scheduleId',
   authenticateJWT,
-  authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
+  requirePermission('reportSchedules.manage'),
   validateRequest({ params: reportScheduleIdParamsSchema, body: updateReportScheduleSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await updateReportSchedule(req.params.scheduleId, req.body) });
@@ -99,7 +96,7 @@ router.patch(
 router.delete(
   '/report-schedules/:scheduleId',
   authenticateJWT,
-  authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
+  requirePermission('reportSchedules.manage'),
   validateRequest({ params: reportScheduleIdParamsSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     await deleteReportSchedule(req.params.scheduleId);
@@ -118,7 +115,7 @@ router.delete(
 router.get(
   '/report-schedules/:scheduleId/deliveries',
   authenticateJWT,
-  authorizeRoles(...REPORT_SCHEDULE_MANAGER_ROLES),
+  requirePermission('reportSchedules.view'),
   validateRequest({ params: reportScheduleIdParamsSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await listReportDeliveriesForSchedule(req.params.scheduleId) });

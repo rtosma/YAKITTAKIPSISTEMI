@@ -117,6 +117,23 @@ export const PERMISSIONS = [
   // ── Kullanıcılar ve denetim ─────────────────────────────
   'users.view',
   'auditLogs.view',
+  // ── Raporlar ────────────────────────────────────────────
+  'reportSchedules.view',
+  'reportSchedules.manage',
+  'managementReports.view',
+  'managementReports.list',
+  'managementReports.generate',
+  'dashboard.view',
+  // ── Firma ayarları ve KVKK ──────────────────────────────
+  'retention.view',
+  'retention.manage',
+  'archives.view',
+  'archives.manage',
+  'usage.view',
+  'usage.compute',
+  'privacy.view',
+  'privacy.manage',
+  'privacy.fulfill'
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -234,4 +251,21 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   // ── Kullanıcılar ve denetim ─────────────────────────────
   'users.view': 'Firmanın kullanıcılarını görüntüle',
   'auditLogs.view': 'Denetim kayıtlarını görüntüle',
+  // ── Raporlar ────────────────────────────────────────────
+  'reportSchedules.view': 'Zamanlanmış raporları ve gönderim geçmişini görüntüle',
+  'reportSchedules.manage': 'Zamanlanmış rapor oluştur, düzenle ve sil',
+  'managementReports.view': 'Aylık yönetim raporunu görüntüle ve PDF indir',
+  'managementReports.list': 'Firma geneli yönetim raporu listesini görüntüle',
+  'managementReports.generate': 'Aylık yönetim raporu üret',
+  'dashboard.view': 'Yönetici panosunu görüntüle',
+  // ── Firma ayarları ve KVKK ──────────────────────────────
+  'retention.view': 'Veri saklama politikalarını ve arşivlerini görüntüle',
+  'retention.manage': 'Veri saklama sürelerini düzenle',
+  'archives.view': 'Veri arşivi ayarlarını ve arşivleri görüntüle',
+  'archives.manage': 'Veri arşivi ayarlarını düzenle ve arşiv oluştur',
+  'usage.view': 'Kullanım ölçümlerini görüntüle',
+  'usage.compute': 'Kullanım ölçümünü şimdi hesapla',
+  'privacy.view': 'KVKK veri envanterini ve başvuruları görüntüle',
+  'privacy.manage': 'KVKK başvurusu kaydet ve reddet',
+  'privacy.fulfill': 'KVKK başvurusunu yerine getir (veri dışa aktar / sil)'
 };

@@ -12,7 +12,7 @@ import {
 } from '../../schemas/retentionSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
@@ -48,14 +48,14 @@ const router = Router();
  *     security:
  *       - bearerAuth: []
  */
-router.get('/retention/policies', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/retention/policies', authenticateJWT, requirePermission('retention.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await getRetentionPolicies(req.user!.tenantId) });
 }));
 
 router.patch(
   '/retention/policies/:dataClass',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('retention.manage'),
   validateRequest({ params: retentionClassParamsSchema, body: retentionPolicyUpdateSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const updated = await setRetentionDays(req.user!.tenantId, String(req.params.dataClass), req.body.retentionDays, req.user!.userId);
@@ -63,7 +63,7 @@ router.patch(
   })
 );
 
-router.get('/retention/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/retention/archives', authenticateJWT, requirePermission('retention.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await listRetentionArchives(req.user!.tenantId) });
 }));
 

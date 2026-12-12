@@ -17,12 +17,10 @@ import { validateRequest } from '../../middleware/validateMiddleware';
 import { ForbiddenError, NotFoundError } from '../../utils/errors';
 import { JwtUserPayload } from '../../services/tokenService';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── REP-724: AI destekli aylık yönetim raporu ──
-const MANAGEMENT_REPORT_GENERATE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
 /** SITE_MANAGER için kapsam ZORUNLU: şantiyesi tanımsız bir site yöneticisine firma geneli veri (=başka şantiyeler) sızdırılmaz. */
 function managementReportScopeFor(user: JwtUserPayload): string | undefined {
@@ -38,7 +36,7 @@ function managementReportScopeFor(user: JwtUserPayload): string | undefined {
  * /management-reports:
  *   get:
  *     summary: Üretilmiş aylık yönetim raporlarını listele (REP-724)
- *     description: Yalnızca SUPER_ADMIN/COMPANY_OWNER (firma geneli). Ay, yapay zekâ durumu ve e-posta durumu döner.
+ *     description: Yetki: managementReports.list (firma geneli). Ay, yapay zekâ durumu ve e-posta durumu döner.
  *     security:
  *       - bearerAuth: []
  *   post:
@@ -53,7 +51,7 @@ function managementReportScopeFor(user: JwtUserPayload): string | undefined {
 router.get(
   '/management-reports',
   authenticateJWT,
-  authorizeRoles(...MANAGEMENT_REPORT_GENERATE_ROLES),
+  requirePermission('managementReports.list'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await listMonthlyReportRecords() });
   })
@@ -62,7 +60,7 @@ router.get(
 router.post(
   '/management-reports',
   authenticateJWT,
-  authorizeRoles(...MANAGEMENT_REPORT_GENERATE_ROLES),
+  requirePermission('managementReports.generate'),
   validateRequest({ body: generateMonthlyReportBodySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { month, regenerate, sendEmail } = req.body as GenerateMonthlyReportDTO;
@@ -97,7 +95,7 @@ router.post(
 router.get(
   '/management-reports/:month',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('managementReports.view'),
   validateRequest({ params: monthParamsSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const scope = managementReportScopeFor(req.user!);
@@ -124,7 +122,7 @@ router.get(
 router.get(
   '/management-reports/:month/pdf',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('managementReports.view'),
   validateRequest({ params: monthParamsSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const pdf = await buildMonthlyReportPdfForViewer(req.params.month, managementReportScopeFor(req.user!));

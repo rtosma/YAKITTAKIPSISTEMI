@@ -16,7 +16,7 @@ import {
 import { PII_INVENTORY } from '../../privacy/piiInventory';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
@@ -65,24 +65,23 @@ const router = Router();
  *     security:
  *       - bearerAuth: []
  */
-const DSR_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
-router.get('/privacy/inventory', authenticateJWT, authorizeRoles(...DSR_ROLES), (_req: AuthenticatedRequest, res: Response) => {
+router.get('/privacy/inventory', authenticateJWT, requirePermission('privacy.view'), (_req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: PII_INVENTORY });
 });
-router.post('/privacy/requests', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ body: createDsrSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/privacy/requests', authenticateJWT, requirePermission('privacy.manage'), validateRequest({ body: createDsrSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.status(201).json({ success: true, data: await createDataSubjectRequest(req.user!.tenantId, req.user!.userId, req.body) });
 }));
-router.get('/privacy/requests', authenticateJWT, authorizeRoles(...DSR_ROLES), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/privacy/requests', authenticateJWT, requirePermission('privacy.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await listDataSubjectRequests(req.user!.tenantId) });
 }));
-router.post('/privacy/requests/:id/access-export', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/privacy/requests/:id/access-export', authenticateJWT, requirePermission('privacy.fulfill'), validateRequest({ params: dsrIdParamsSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json({ success: true, data: await fulfillAccessRequest(req.user!.tenantId, req.user!.userId, String(req.params.id)) });
 }));
-router.post('/privacy/requests/:id/erase', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/privacy/requests/:id/erase', authenticateJWT, requirePermission('privacy.fulfill'), validateRequest({ params: dsrIdParamsSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await fulfillErasureRequest(req.user!.tenantId, req.user!.userId, String(req.params.id)) });
 }));
-router.post('/privacy/requests/:id/reject', authenticateJWT, authorizeRoles(...DSR_ROLES), validateRequest({ params: dsrIdParamsSchema, body: dsrRejectSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/privacy/requests/:id/reject', authenticateJWT, requirePermission('privacy.manage'), validateRequest({ params: dsrIdParamsSchema, body: dsrRejectSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await rejectDataSubjectRequest(req.user!.tenantId, req.user!.userId, String(req.params.id), req.body.reason) });
 }));
 router.post('/admin/privacy/anonymize-expired', authenticateJWT, requirePermission('jobs.run'), validateRequest({ body: anonymizeExpiredSchema }), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

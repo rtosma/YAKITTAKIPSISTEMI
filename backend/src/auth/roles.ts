@@ -94,6 +94,11 @@ export const ROLE_DEFINITIONS = {
       'workingHours.manage',
       // ── Kullanıcılar ve denetim ───────────────────────────
       'users.view',
+      // ── Raporlar ──────────────────────────────────────────
+      'reportSchedules.view',
+      'reportSchedules.manage',
+      'managementReports.view',
+      'dashboard.view'
     ]
   },
   COMPANY_OWNER: {
@@ -144,6 +149,19 @@ export const ROLE_DEFINITIONS = {
       'notificationChannels.manage',
       // ── Kullanıcılar ve denetim ───────────────────────────
       'auditLogs.view',
+      // ── Raporlar ──────────────────────────────────────────
+      'managementReports.list',
+      'managementReports.generate',
+      // ── Firma ayarları ve KVKK ────────────────────────────
+      'retention.view',
+      'retention.manage',
+      'archives.view',
+      'archives.manage',
+      'usage.view',
+      'usage.compute',
+      'privacy.view',
+      'privacy.manage',
+      'privacy.fulfill'
     ]
   },
   SUPER_ADMIN: {

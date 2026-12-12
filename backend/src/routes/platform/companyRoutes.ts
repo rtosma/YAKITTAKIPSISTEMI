@@ -17,7 +17,7 @@ import { validateRequest } from '../../middleware/validateMiddleware';
 import { createCompanySchema, updateCompanySchema, moduleAddonSchema } from '../../schemas/companySchema';
 import { NotFoundError, BadRequestError } from '../../utils/errors';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
@@ -67,7 +67,7 @@ router.get('/companies/me', authenticateJWT, async (req: AuthenticatedRequest, r
  *     security:
  *       - bearerAuth: []
  */
-router.get('/usage-metering', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/usage-metering', authenticateJWT, requirePermission('usage.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const limit = req.query.limit ? Number(req.query.limit) : 24;
   const history = await getUsageMeteringHistory(limit);
   res.json({ success: true, data: history });
@@ -87,7 +87,7 @@ router.get('/usage-metering', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'CO
  *     security:
  *       - bearerAuth: []
  */
-router.post('/usage-metering/compute-now', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/usage-metering/compute-now', authenticateJWT, requirePermission('usage.compute'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const periodLabel = typeof req.body?.periodLabel === 'string'
     ? req.body.periodLabel
     : new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 7);

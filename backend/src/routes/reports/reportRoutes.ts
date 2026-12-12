@@ -17,8 +17,9 @@ import { reportIdParamsSchema, reportRunQuerySchema, reportExportQuerySchema } f
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError, ForbiddenError } from '../../utils/errors';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -193,7 +194,7 @@ router.get(
 router.get(
   '/dashboard/executive',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('dashboard.view'),
   validateRequest({ query: executiveDashboardQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { days } = req.query as unknown as { days: number };
