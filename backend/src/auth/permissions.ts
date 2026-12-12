@@ -100,6 +100,7 @@ export const PERMISSIONS = [
   'siteEmergency.view',
   'siteEmergency.control',
   'sites.manage',
+  'leave.approveSite',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -200,4 +201,5 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'siteEmergency.view': 'Şantiye acil durum durumunu görüntüle',
   'siteEmergency.control': 'Şantiyede acil durdurma yap ve kaldır',
   'sites.manage': 'Şantiye ekle ve sil',
+  'leave.approveSite': 'İzin talebine saha onayı ver',
 };

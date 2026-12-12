@@ -84,6 +84,7 @@ export const ROLE_DEFINITIONS = {
       'leave.reject',
       'siteEmergency.view',
       'siteEmergency.control',
+      'leave.approveSite',
     ]
   },
   COMPANY_OWNER: {

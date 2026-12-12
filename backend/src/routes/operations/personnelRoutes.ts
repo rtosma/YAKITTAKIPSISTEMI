@@ -22,7 +22,7 @@ import {
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { BadRequestError } from '../../utils/errors';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
@@ -144,7 +144,7 @@ router.get('/leave-calendar', authenticateJWT, requirePermission('leave.view'), 
   res.json({ success: true, data: await getLeaveCalendar(startDate, endDate) });
 }));
 
-router.post('/leave-requests/:id/approve-site', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'SITE_MANAGER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/leave-requests/:id/approve-site', authenticateJWT, requirePermission('leave.approveSite'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, message: 'Saha onayı verildi.', data: await approveLeaveRequestAsSiteManager(req.params.id, req.user!.userId) });
 }));
 router.post('/leave-requests/:id/approve-company', authenticateJWT, requirePermission('leave.approveCompany'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

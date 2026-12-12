@@ -1038,6 +1038,7 @@
     "SUPER_ADMIN"
   ],
   "POST /leave-requests/:id/approve-site": [
+    "COMPANY_OWNER",
     "SITE_MANAGER",
     "SUPER_ADMIN"
   ],
