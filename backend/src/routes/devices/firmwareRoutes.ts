@@ -22,13 +22,10 @@ import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { hardwareAuthMiddleware } from '../../middleware/hardwareAuthMiddleware';
 import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── IOT-306: OTA firmware dağıtım servisi (sürüm, kanal, kademeli rollout) ─
-const FIRMWARE_ROLLOUT_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
 /**
  * @swagger
@@ -60,7 +57,7 @@ router.post(
 router.get(
   '/firmware-artifacts',
   authenticateJWT,
-  authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
+  requirePermission('firmware.view'),
   validateRequest({ query: listFirmwareArtifactQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { hardwareRevision?: string; channel?: string };
@@ -92,7 +89,7 @@ router.get(
 router.post(
   '/firmware-rollouts',
   authenticateJWT,
-  authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
+  requirePermission('firmware.rollout'),
   validateRequest({ body: startFirmwareRolloutSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await startFirmwareRollout(req.body.firmwareArtifactId, req.body.siteName ?? null, req.user!.userId);
@@ -103,7 +100,7 @@ router.post(
 router.get(
   '/firmware-rollouts',
   authenticateJWT,
-  authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
+  requirePermission('firmware.view'),
   validateRequest({ query: listFirmwareRolloutQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { status?: string };
@@ -115,7 +112,7 @@ router.get(
 router.get(
   '/firmware-rollouts/:id',
   authenticateJWT,
-  authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
+  requirePermission('firmware.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getFirmwareRollout(req.params.id) });
   })
@@ -135,7 +132,7 @@ router.get(
 router.post(
   '/firmware-rollouts/:id/halt',
   authenticateJWT,
-  authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
+  requirePermission('firmware.rollout'),
   validateRequest({ body: haltFirmwareRolloutSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await haltFirmwareRollout(req.params.id, req.body.reason) });
@@ -157,7 +154,7 @@ router.post(
 router.post(
   '/firmware-rollouts/:id/devices/:deviceId/report-rollback',
   authenticateJWT,
-  authorizeRoles(...FIRMWARE_ROLLOUT_MANAGER_ROLES),
+  requirePermission('firmware.rollout'),
   validateRequest({ body: reportRolloutRollbackSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const record = await reportRolloutDeviceRollback(req.params.id, req.params.deviceId, req.body.reason);

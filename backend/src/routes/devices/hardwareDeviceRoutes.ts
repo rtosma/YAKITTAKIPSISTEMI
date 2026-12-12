@@ -14,9 +14,8 @@ import { validateRequest } from '../../middleware/validateMiddleware';
 import { createHardwareDeviceSchema, relocateHardwareDeviceSchema } from '../../schemas/hardwareDeviceSchema';
 import { ConflictError } from '../../utils/errors';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { redisPool } from '../../db/redisPool';
-import { HARDWARE_DEVICE_MANAGER_ROLES } from '../shared/accessRules';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
@@ -71,7 +70,7 @@ router.get('/devices', authenticateJWT, requirePermission('devices.viewAll'), as
  *       200:
  *         description: Cihaz listesi başarıyla getirildi.
  */
-router.get('/hardware-devices', authenticateJWT, authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.get('/hardware-devices', authenticateJWT, requirePermission('hardwareDevices.view'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const devices = await getTenantHardwareDevices();
   res.json({ success: true, totalCount: devices.length, data: devices });
 }));
@@ -94,7 +93,7 @@ router.get('/hardware-devices', authenticateJWT, authorizeRoles(...HARDWARE_DEVI
 router.post(
   '/hardware-devices',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('hardwareDevices.manage'),
   validateRequest({ body: createHardwareDeviceSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     // BILL-1702 AC: "limit aşımında yeni kayıt engelleme."
@@ -137,7 +136,7 @@ router.post(
 router.post(
   '/hardware-devices/:deviceId/rotate-secret',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('hardwareDevices.rotateSecret'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { device, secret } = await rotateHardwareDeviceSecret(req.params.deviceId);
     res.json({
@@ -168,7 +167,7 @@ router.post(
 router.post(
   '/hardware-devices/:deviceId/block',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('hardwareDevices.manage'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const device = await blockHardwareDevice(req.params.deviceId);
     res.json({ success: true, message: 'Cihaz bloke edildi.', data: device });
@@ -178,7 +177,7 @@ router.post(
 router.post(
   '/hardware-devices/:deviceId/unblock',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('hardwareDevices.manage'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const device = await unblockHardwareDevice(req.params.deviceId);
     res.json({ success: true, message: 'Cihazın bloku kaldırıldı.', data: device });
@@ -208,7 +207,7 @@ router.post(
 router.post(
   '/hardware-devices/:deviceId/relocate',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('hardwareDevices.manage'),
   validateRequest({ body: relocateHardwareDeviceSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const device = await relocateHardwareDevice(req.params.deviceId, req.body.siteName);
@@ -231,7 +230,7 @@ router.post(
 router.patch(
   '/hardware-devices/:deviceId/tank',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('hardwareDevices.manage'),
   validateRequest({ body: setDeviceTankSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await setHardwareDeviceTank(req.params.deviceId, req.body.tankName ?? null);

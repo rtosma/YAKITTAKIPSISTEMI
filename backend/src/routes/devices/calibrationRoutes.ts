@@ -14,11 +14,11 @@ import {
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { requestCalibrationSchema, testIntakeSchema, calibrationAckSchema } from '../../schemas/calibrationSchema';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { hardwareAuthMiddleware } from '../../middleware/hardwareAuthMiddleware';
 import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
 import { mqttService } from '../../iot/mqttClient';
-import { HARDWARE_DEVICE_MANAGER_ROLES } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -37,7 +37,7 @@ const router = Router();
 router.post(
   '/devices/:deviceId/calibration',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('calibration.manage'),
   validateRequest({ body: requestCalibrationSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const command = await requestKFactorCalibration({
@@ -67,7 +67,7 @@ router.post(
 router.post(
   '/devices/:deviceId/calibration/:commandId/approve',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('calibration.approve'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const command = await approveKFactorCalibration(req.params.commandId, req.user!.userId);
     mqttService.publishCommand(req.params.deviceId, 'SET_K_FACTOR', { commandId: command.id, newKFactor: Number(command.new_k_factor) });
@@ -79,7 +79,7 @@ router.post(
 router.post(
   '/devices/:deviceId/calibration/rollback',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('calibration.manage'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const command = await rollbackKFactorCalibration(req.params.deviceId, req.user!.userId);
     mqttService.publishCommand(req.params.deviceId, 'SET_K_FACTOR', { commandId: command.id, newKFactor: Number(command.new_k_factor) });
@@ -91,7 +91,7 @@ router.post(
 router.get(
   '/devices/:deviceId/calibration-history',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('calibration.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const history = await getCalibrationHistory(req.params.deviceId);
     res.json({ success: true, totalCount: history.length, data: history });
@@ -112,7 +112,7 @@ router.get(
 router.post(
   '/devices/:deviceId/test-intake',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('calibration.manage'),
   validateRequest({ body: testIntakeSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await recordCalibrationTestIntake({
@@ -140,7 +140,7 @@ router.post(
 router.get(
   '/devices/:deviceId/test-intakes',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('calibration.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const intakes = await getCalibrationTestIntakes(req.params.deviceId);
     res.json({ success: true, totalCount: intakes.length, data: intakes });

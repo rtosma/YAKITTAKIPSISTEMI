@@ -62,6 +62,10 @@ export const ROLE_DEFINITIONS = {
       'fireRecords.create',
       'fireRecords.approve',
       'crossSite.manage',
+      // ── Cihazlar ──────────────────────────────────────────
+      'deviceHealth.view',
+      'rfidCards.view',
+      'rfidCards.manage',
     ]
   },
   COMPANY_OWNER: {
@@ -81,6 +85,19 @@ export const ROLE_DEFINITIONS = {
       'budgets.manage',
       'fuelCosts.view',
       'fuelCosts.manage',
+      // ── Cihazlar ──────────────────────────────────────────
+      'hardwareDevices.view',
+      'hardwareDevices.manage',
+      'hardwareDevices.rotateSecret',
+      'hardwareDevices.claim',
+      'calibration.view',
+      'calibration.manage',
+      'calibration.approve',
+      'deviceHealth.compute',
+      'failOpen.view',
+      'failOpen.manage',
+      'firmware.view',
+      'firmware.rollout',
     ]
   },
   SUPER_ADMIN: {

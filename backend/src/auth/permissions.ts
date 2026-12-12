@@ -61,6 +61,22 @@ export const PERMISSIONS = [
   'budgets.manage',
   'fuelCosts.view',
   'fuelCosts.manage',
+    // ── Cihazlar ────────────────────────────────────────────
+  'hardwareDevices.view',
+  'hardwareDevices.manage',
+  'hardwareDevices.rotateSecret',
+  'hardwareDevices.claim',
+  'calibration.view',
+  'calibration.manage',
+  'calibration.approve',
+  'deviceHealth.view',
+  'deviceHealth.compute',
+  'failOpen.view',
+  'failOpen.manage',
+  'firmware.view',
+  'firmware.rollout',
+  'rfidCards.view',
+  'rfidCards.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -122,4 +138,20 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'budgets.manage': 'Yakıt bütçesi tanımla ve sil',
   'fuelCosts.view': 'Yakıt maliyet ayarlarını görüntüle',
   'fuelCosts.manage': 'Yakıt maliyet ayarlarını düzenle',
+    // ── Cihazlar ────────────────────────────────────────────
+  'hardwareDevices.view': 'Firmanın cihazlarını görüntüle',
+  'hardwareDevices.manage': 'Cihaz ekle, blokla, taşı ve tanka bağla',
+  'hardwareDevices.rotateSecret': 'Cihaz gizli anahtarını yenile',
+  'hardwareDevices.claim': 'Cihaz eşleştirme kodu üret ve görüntüle',
+  'calibration.view': 'Kalibrasyon ve test alımı geçmişini görüntüle',
+  'calibration.manage': 'Kalibrasyon komutu gönder, geri al ve test alımı yap',
+  'calibration.approve': 'Kalibrasyon komutunu onayla',
+  'deviceHealth.view': 'Cihaz sağlık skorlarını, SLA ve sürüm envanterini görüntüle',
+  'deviceHealth.compute': 'Cihaz sağlık skorlarını yeniden hesapla',
+  'failOpen.view': 'Bağlantı kesintisi (fail-open) politikasını görüntüle',
+  'failOpen.manage': 'Bağlantı kesintisi (fail-open) politikasını düzenle',
+  'firmware.view': 'Firmware sürümlerini ve dağıtımlarını görüntüle',
+  'firmware.rollout': 'Firmware dağıtımı başlat ve durdur',
+  'rfidCards.view': 'Kara listedeki RFID kartları görüntüle',
+  'rfidCards.manage': 'RFID kartı blokla, aç ve değiştir',
 };
