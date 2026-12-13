@@ -3,6 +3,7 @@ import { getExecutiveDashboard } from '../../services/executiveDashboardService'
 import { executiveDashboardQuerySchema } from '../../schemas/dashboardSchema';
 import {
   listReportsForRole,
+  canAccessReport,
   getReportDefinition,
   assertPiiFilterAccess,
   ReportQueryParams,
@@ -84,7 +85,7 @@ router.get(
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const def = getReportDefinition(req.params.reportId);
     if (!def) throw new NotFoundError('Rapor bulunamadı.', { error: 'REPORT_NOT_FOUND' });
-    if (!def.allowedRoles.includes(req.user!.role)) {
+    if (!canAccessReport(def, req.user!.role)) {
       throw new ForbiddenError('Bu raporu görüntüleme yetkiniz yok.', { error: 'REPORT_FORBIDDEN' });
     }
 
@@ -144,7 +145,7 @@ router.get(
     try {
       const def = getReportDefinition(req.params.reportId);
       if (!def) throw new NotFoundError('Rapor bulunamadı.', { error: 'REPORT_NOT_FOUND' });
-      if (!def.allowedRoles.includes(req.user!.role)) {
+      if (!canAccessReport(def, req.user!.role)) {
         throw new ForbiddenError('Bu raporu görüntüleme yetkiniz yok.', { error: 'REPORT_FORBIDDEN' });
       }
 

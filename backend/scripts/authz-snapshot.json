@@ -1329,5 +1329,139 @@
     "COMPANY_OWNER",
     "SITE_MANAGER",
     "SUPER_ADMIN"
+  ],
+  "REPORT rep-711": [
+    "COMPANY_OWNER",
+    "PUMP_OPERATOR",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-712": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-713": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-713-tank": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-714": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-714-fire-sinifi": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-715": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-715-mahsup": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-715-red": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-716": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-716-tip": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-717": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-717-firmware": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-717-kesinti": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-718": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-719": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-719-arac": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-719-yakit-tipi": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-720": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-720-skor": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-721": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-721-bosluk": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-721-durum": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-722": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-723": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-723-tank": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "REPORT rep-724": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
   ]
 }

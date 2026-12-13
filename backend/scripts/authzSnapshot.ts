@@ -1,5 +1,5 @@
 /**
- * Yetki matrisi snapshot'ı: her uç için "hangi roller çağırabilir?"
+ * Yetki matrisi snapshot'ı: her uç ve her rapor için "hangi roller çağırabilir?"
  *
  * Mekanizmadan bağımsızdır: dosya rol listesi değil ETKİN rol kümesini
  * (kalıtım dahil) tutar. Bir refactor erişimi değiştirmiyorsa
@@ -17,6 +17,7 @@ import { authzMetaOf } from '../src/auth/authzMeta';
 import { ROLE_DEFINITIONS } from '../src/auth/roles';
 import { hasPermission } from '../src/auth/resolvePermissions';
 import { AUTH_ONLY_ROUTES } from './authOnlyRoutes';
+import { listAllReports, canAccessReport } from '../src/reports';
 
 type Access = string[] | string;
 
@@ -88,12 +89,26 @@ function checkGuards(): number {
   return 0;
 }
 
+/**
+ * Raporlar tek bir uçtan (/reports/:reportId) geçer; o ucun satırı "kim HANGİ raporu görür"
+ * sorusunu cevaplayamaz. Bu yüzden her rapor ayrı satır: "REPORT <id>" → etkin rol kümesi.
+ */
+function reportAccess(): Record<string, Access> {
+  const roles = Object.keys(ROLE_DEFINITIONS);
+  const out: Record<string, Access> = {};
+  for (const def of listAllReports()) {
+    out[`REPORT ${def.id}`] = roles.filter((r) => canAccessReport(def, r)).sort();
+  }
+  return out;
+}
+
 function buildSnapshot(): Record<string, Access> {
   const result: Record<string, Access> = {};
   for (const { key, handlers } of collectRoutes()) {
     if (key in result) continue; // Express ilk eşleşeni çalıştırır
     result[key] = effectiveAccess(handlers);
   }
+  Object.assign(result, reportAccess());
   return Object.fromEntries(Object.entries(result).sort(([a], [b]) => a.localeCompare(b)));
 }
 
@@ -103,10 +118,10 @@ function check(current: Record<string, Access>): number {
   const diffs = keys.filter((k) => JSON.stringify(previous[k]) !== JSON.stringify(current[k]));
 
   if (diffs.length === 0) {
-    console.log(`✅ ${keys.length} uç, yetki matrisi değişmedi.`);
+    console.log(`✅ ${keys.length} kayıt (uç + rapor), yetki matrisi değişmedi.`);
     return 0;
   }
-  console.error(`❌ ${diffs.length} uçta yetki değişti:`);
+  console.error(`❌ ${diffs.length} kayıtta yetki değişti:`);
   for (const k of diffs) {
     console.error(`  ${k}\n    önce:  ${JSON.stringify(previous[k] ?? '(yok)')}\n    şimdi: ${JSON.stringify(current[k] ?? '(yok)')}`);
   }
@@ -122,5 +137,5 @@ if (process.argv.includes('--check')) {
 }
 
 writeFileSync(SNAPSHOT_PATH, JSON.stringify(snapshot, null, 2) + '\n');
-console.log(`📸 ${Object.keys(snapshot).length} uç yazıldı → ${SNAPSHOT_PATH.pathname}`);
+console.log(`📸 ${Object.keys(snapshot).length} kayıt yazıldı → ${SNAPSHOT_PATH.pathname}`);
 process.exit(0);

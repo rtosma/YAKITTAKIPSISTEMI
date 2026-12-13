@@ -4,7 +4,7 @@
 //   VERITABANI  : schema.sql → tablo/sütun/RLS/saklama sınıfı
 //   ROLLER      : backend/scripts/authz-snapshot.json → rol × kaynak yetki matrisi (etkin erişim, kalıtım dahil)
 //   ENDPOINT    : routes/ → kaynak grubu başına uç sayısı ve kimlik doğrulama türü
-//   RAPORLAR    : reports/definitions/* → rapor kataloğu (id, başlık, roller, filtre/sütun sayısı)
+//   RAPORLAR    :  reports/definitions/* → rapor kataloğu (id, başlık, sütun sayısı); roller authz-snapshot.json'dan
 //   node scripts/generate-project-guide.mjs          günceller
 //   node scripts/generate-project-guide.mjs --check  güncel değilse çıkış 1 (CI)
 // ==============================================================================
@@ -118,19 +118,20 @@ export function renderEndpoints() {
 // ── Rapor kataloğu ───────────────────────────────────────────────────────────
 export function renderReports() {
   const dir = 'backend/src/reports/definitions';
+  const snapshot = JSON.parse(read('backend/scripts/authz-snapshot.json'));
   const rows = [];
   for (const f of readdirSync(path.join(ROOT, dir)).filter((x) => x.endsWith('.ts')).sort()) {
     const src = read(`${dir}/${f}`);
-    const consts = {};
-    for (const m of src.matchAll(/^const (\w+)(?:: [^=]+)? = \[([^\]]*)\];/gm)) consts[m[1]] = [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1]);
     const parts = src.split(/(?:export )?const \w+: ReportDefinition = \{/).slice(1);
     for (const p of parts) {
       const id = /^\s*id: '([^']+)'/m.exec(p)?.[1]; const title = /^\s*title: '([^']+)'/m.exec(p)?.[1];
-      const ar = /allowedRoles: (\[[^\]]*\]|\w+)/.exec(p)?.[1];
-      const roles = ar?.startsWith('[') ? [...ar.matchAll(/'(\w+)'/g)].map((x) => x[1]) : consts[ar] ?? [];
+      if (!id || !title) continue;
+      const access = snapshot[`REPORT ${id}`];
+      if (!Array.isArray(access)) throw new Error(`REPORT ${id} yetki snapshot'ında yok — backend'de \`npm run authz:snapshot\` çalıştırın.`);
+      const roles = ROLES.filter((r) => access.includes(r));
       const colBlock = /columns: \[([\s\S]*?)\n  \],/.exec(p)?.[1] ?? '';
       const nCols = (colBlock.match(/^\s{4}\{ key: '/gm) ?? []).length;
-      if (id && title) rows.push({ id, title, roles, nCols });
+      rows.push({ id, title, roles, nCols });
     }
   }
   const short = (r) => r.map((x) => ({ SUPER_ADMIN: 'SA', COMPANY_OWNER: 'CO', SITE_MANAGER: 'SM', PUMP_OPERATOR: 'PO', DRIVER: 'DR' }[x] ?? x)).join(' ');
