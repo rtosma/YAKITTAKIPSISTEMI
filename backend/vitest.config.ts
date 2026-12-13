@@ -39,7 +39,7 @@ export const OTHER_UNIT_FILES = [
   'src/iot/mqttIdentity.ts',
   'src/iot/tlsInspect.ts',
   'src/auth/resolvePermissions.ts',
-  'src/auth/resolvePermissions.ts',
+  'src/auth/roles.ts',
   'src/auth/requirePermission.ts',
   'src/auth/authzMeta.ts'
 ];
