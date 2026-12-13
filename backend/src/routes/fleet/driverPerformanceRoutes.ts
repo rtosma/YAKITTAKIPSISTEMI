@@ -19,12 +19,13 @@ import {
 } from '../../schemas/driverPerformanceSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
-const PERFORMANCE_VIEW_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-const PERFORMANCE_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
+// İzinler (roles.ts): görüntüleme ve saha kayıtları (araç referans değeri, rölanti olayı)
+// SITE_MANAGER seviyesinde; skoru yeniden hesaplama ve puanlama ayarları COMPANY_OWNER seviyesinde.
 
 function currentMonthUtc(): string {
   const now = new Date();
@@ -34,7 +35,7 @@ function currentMonthUtc(): string {
 router.get(
   '/drivers/performance/leaderboard',
   authenticateJWT,
-  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  requirePermission('driverPerformance.view'),
   validateRequest({ query: driverPerformanceLeaderboardQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { periodMonth?: string; siteName?: string };
@@ -50,7 +51,7 @@ router.get(
 router.post(
   '/drivers/performance/compute',
   authenticateJWT,
-  authorizeRoles(...PERFORMANCE_ADMIN_ROLES),
+  requirePermission('driverPerformance.compute'),
   validateRequest({ body: computeDriverPerformanceBodySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const data = await computeDriverMonthlyPerformance(req.body);
@@ -61,7 +62,7 @@ router.post(
 router.get(
   '/drivers/performance/settings',
   authenticateJWT,
-  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  requirePermission('driverPerformance.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const data = await getDriverScoreSettings();
     res.json({ success: true, data });
@@ -71,7 +72,7 @@ router.get(
 router.put(
   '/drivers/performance/settings',
   authenticateJWT,
-  authorizeRoles(...PERFORMANCE_ADMIN_ROLES),
+  requirePermission('driverPerformance.configure'),
   validateRequest({ body: updateDriverScoreSettingsBodySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const data = await upsertDriverScoreSettings(req.body, req.user?.userId || 'system');
@@ -82,7 +83,7 @@ router.put(
 router.get(
   '/drivers/performance/baselines',
   authenticateJWT,
-  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  requirePermission('driverPerformance.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const data = await listVehicleBaselines();
     res.json({ success: true, totalCount: data.length, data });
@@ -92,7 +93,7 @@ router.get(
 router.put(
   '/drivers/performance/baselines',
   authenticateJWT,
-  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  requirePermission('driverPerformance.manage'),
   validateRequest({ body: upsertVehicleBaselineBodySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const data = await upsertVehicleBaseline(req.body, req.user?.userId || 'system');
@@ -103,7 +104,7 @@ router.put(
 router.get(
   '/drivers/performance/idle-events',
   authenticateJWT,
-  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  requirePermission('driverPerformance.view'),
   validateRequest({ query: listIdleEventsQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { periodMonth?: string; driverName?: string; siteName?: string };
@@ -116,7 +117,7 @@ router.get(
 router.post(
   '/drivers/performance/idle-events',
   authenticateJWT,
-  authorizeRoles(...PERFORMANCE_VIEW_ROLES),
+  requirePermission('driverPerformance.manage'),
   validateRequest({ body: createIdleEventBodySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const data = await recordIdleEvent(req.body, req.user?.userId || 'system');

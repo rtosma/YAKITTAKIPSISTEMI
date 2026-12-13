@@ -38,6 +38,8 @@ export const ROLE_DEFINITIONS = {
       'vehicles.manage',
       'drivers.manage',
       'driverScores.view',
+      'driverPerformance.view',
+      'driverPerformance.manage',
       'consumption.view',
       'maintenance.view',
       'maintenance.manage',
@@ -116,6 +118,8 @@ export const ROLE_DEFINITIONS = {
     inherits: ['SITE_MANAGER'],
     permissions: [
       'driverScores.compute',
+      'driverPerformance.compute',
+      'driverPerformance.configure',
       'consumption.scan',
       'maintenance.scan',
       'meters.remind',

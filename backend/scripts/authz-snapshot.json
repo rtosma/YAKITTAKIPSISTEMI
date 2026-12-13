@@ -196,6 +196,26 @@
     "SITE_MANAGER",
     "SUPER_ADMIN"
   ],
+  "GET /drivers/performance/baselines": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /drivers/performance/idle-events": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /drivers/performance/leaderboard": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "GET /drivers/performance/settings": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
   "GET /fire-records": [
     "COMPANY_OWNER",
     "SITE_MANAGER",
@@ -927,6 +947,15 @@
     "COMPANY_OWNER",
     "SUPER_ADMIN"
   ],
+  "POST /drivers/performance/compute": [
+    "COMPANY_OWNER",
+    "SUPER_ADMIN"
+  ],
+  "POST /drivers/performance/idle-events": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
   "POST /fire-records": [
     "COMPANY_OWNER",
     "SITE_MANAGER",
@@ -1288,6 +1317,15 @@
   "PUT /drivers/:id": [
     "COMPANY_OWNER",
     "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /drivers/performance/baselines": [
+    "COMPANY_OWNER",
+    "SITE_MANAGER",
+    "SUPER_ADMIN"
+  ],
+  "PUT /drivers/performance/settings": [
+    "COMPANY_OWNER",
     "SUPER_ADMIN"
   ],
   "PUT /fuel-budgets": [
