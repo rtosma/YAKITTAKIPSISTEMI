@@ -132,7 +132,8 @@ export const MASTER_TABLES: readonly string[] = [
   'recipient_taxpayers', 'vehicle_fuel_limits', 'vehicle_maintenance_records', 'vehicle_compliance_deadlines', 'vehicle_tires',
   'vehicle_document_download_links', 'inventory_items', 'sites', 'firmware_artifacts', 'firmware_rollouts', 'firmware_rollout_devices',
   'sms_monthly_usage', 'tenant_notification_channels', 'user_notification_preferences', 'user_notification_mutes', 'report_schedules', 'monthly_management_reports',
-  'fuel_budgets', 'tenant_retention_settings', 'data_subject_requests', 'suppliers'
+  'fuel_budgets', 'tenant_retention_settings', 'data_subject_requests', 'suppliers',
+  'driver_vehicle_assignments', 'vehicle_baselines', 'idle_events', 'driver_score_settings', 'driver_monthly_scores'
 ];
 
 export function getConfigurableSpec(dataClass: string): ConfigurableSpec | undefined {

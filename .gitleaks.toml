@@ -31,7 +31,11 @@ regexes = [
   '''ornek_test_gizli_anahtar_12345''',
   # REP-718 rapor tanımındaki SÜTUN ANAHTARI ("key: 'calibrations_30d'") —
   # generic-api-key kuralı `key:` + rastgele görünen değer kalıbına takılıyor.
-  '''calibrations_30d'''
+  '''calibrations_30d''',
+  # Ortam değişkeni ADLARI (değer değil; env.ts ve hardwareDevices.ts'te zaten
+  # `gitleaks:allow` ile işaretli — üretilen GRAPH_REPORT.md'de satır içi yorum
+  # olmadığı için generic-api-key yanlış pozitifini önler).
+  '''HW_SECRET_ESP32_(PUMP_01|TANK_01|FLOW_ISR)'''
 ]
 paths = [
   # Derleme çıktıları — gitignored, git tarafından hiç takip edilmiyor;

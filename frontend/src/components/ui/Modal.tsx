@@ -1,6 +1,6 @@
-import React, { ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import React, { ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../../utils/gsap';
 import {
   BadgeCheck,
   Building2,
@@ -40,32 +40,48 @@ interface ModalProps {
 export const Modal: React.FC<ModalProps> = ({ icon, title, onClose, sizeClass = 'max-w-lg w-full space-y-6', testId, children }) => {
   const { t } = useTranslation();
   const IconComponent = typeof icon === 'string' ? (MODAL_ICON_MAP[icon] ?? Layers) : null;
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      if (!cardRef.current || prefersReducedMotion() || isJsdomEnv()) return;
+      gsap.fromTo(
+        cardRef.current,
+        { opacity: 0, scale: 0.96, y: 18 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.24, ease: 'power3.out', clearProps: 'transform,opacity' }
+      );
+    },
+    { scope: cardRef }
+  );
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-        className={`bg-surface-container-low border border-outline-variant/20 rounded-2xl shadow-2xl overflow-hidden p-6 ${sizeClass}`}
+    <div
+      role="dialog"
+      aria-modal="true"
+      data-lenis-prevent=""
+      className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div
+        ref={cardRef}
+        className={`bg-surface-container-low border border-slate-200 rounded-2xl shadow-xl overflow-hidden p-6 ${sizeClass}`}
         data-testid={testId}
       >
-        <div className="-mx-6 -mt-6 px-6 py-5 border-b border-outline-variant/10 bg-surface-container flex items-center justify-between">
-          <h3 className="text-lg font-black text-primary tracking-tight uppercase flex items-center gap-2.5">
-            {IconComponent ? <IconComponent className="w-5 h-5 text-primary shrink-0" aria-hidden="true" /> : icon}
+        <div className="-mx-6 -mt-6 px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+          <h3 className="text-base font-semibold text-on-surface tracking-tight flex items-center gap-2.5">
+            {IconComponent ? <IconComponent className="w-4 h-4 text-primary shrink-0" aria-hidden="true" /> : icon}
             <span>{title}</span>
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="p-2 hover:bg-surface-bright rounded-full transition-colors text-on-surface-variant cursor-pointer"
+            className="p-1.5 hover:bg-slate-200/70 rounded-lg transition-colors text-on-surface-variant cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
         {children}
-      </motion.div>
+      </div>
     </div>
   );
 };

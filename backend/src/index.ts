@@ -12,6 +12,9 @@ import { logger } from './utils/logger';
 import { pool } from './db/postgresPool';
 import { redisPool } from './db/redisPool';
 import { mqttService } from './iot/mqttClient';
+import { startCommandQueueEngine } from './iot/commandQueueService';
+import { startUnauthorizedFlowDetectionEngine } from './iot/unauthorizedFlowDetector';
+import { startTheftDetectionEngine } from './services/theftDetectionService';
 import routes from './routes/routes';
 import { mountApiDocs } from './docs/openapi';
 import { startBackgroundJobs } from './jobs';
@@ -176,8 +179,11 @@ async function startServer(): Promise<void> {
       features: ['AsyncLocalStorage RLS', 'HMAC Auth', 'Pino Logger', 'Global Exception Filter', 'Graceful Shutdown', 'MQTT & LWT', 'Socket.io'],
     }, `🚀 [OPS-1101] Yakıttakip Backend Sunucusu Başlatıldı!`);
 
-    // Start MQTT Listener
+    // Start MQTT Listener & event-driven IoT engines (idempotent)
     if (config.MQTT_URL !== '__CI_SKIP__') {
+      startTheftDetectionEngine();
+      startUnauthorizedFlowDetectionEngine();
+      startCommandQueueEngine();
       mqttService.connect();
     }
   });

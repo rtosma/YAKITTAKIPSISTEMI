@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { UserPlus, Search, Pencil, Radio, Trash2 } from 'lucide-react';
+import { UserPlus, Search, Pencil, Radio, Trash2, Columns3, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Driver } from '../../types';
-import { RfidCardStatusModal } from '../../components/RfidCardStatusModal';
-import { EmptyState } from '../../components/EmptyState';
+import { isValidTCKN } from '../../utils/validation';
+import { RfidCardStatusModal } from '../../components/modals/RfidCardStatusModal';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Field, FormActions, SiteSelect, inputClass, monoInputClass } from '../../components/ui/form';
 import { Modal } from '../../components/ui/Modal';
+
+type DriverFieldErrors = Partial<Record<'name' | 'phone' | 'tcNo' | 'licenseType' | 'siteName', string>>;
+
+const errorInputOverride = 'border-red-500 focus:border-red-500 focus:ring-red-500/20';
 
 export const DriversPage: React.FC = () => {
   const { t } = useTranslation();
@@ -16,6 +21,8 @@ export const DriversPage: React.FC = () => {
   const availableSites = Array.from(new Set([...sites, ...currentCompany.sites.map(s => s.name)])).filter(Boolean);
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [colsOpen, setColsOpen] = useState(false);
+  const [visibleCols, setVisibleCols] = useState({ license: true, rfid: true, score: true });
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
   const [deletingDriver, setDeletingDriver] = useState<Driver | null>(null);
@@ -31,6 +38,62 @@ export const DriversPage: React.FC = () => {
   const [siteName, setSiteName] = useState(availableSites[0] || 'Gebze Ana Şantiye');
   const [assignedVehiclePlate, setAssignedVehiclePlate] = useState('Yok');
   const [status, setStatus] = useState<Driver['status']>('SAHADA');
+  const [fieldErrors, setFieldErrors] = useState<DriverFieldErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const clearFieldError = (field: keyof DriverFieldErrors) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  };
+
+  const validateDriverForm = (mode: 'add' | 'edit'): DriverFieldErrors => {
+    const errors: DriverFieldErrors = {};
+    const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedTc = tcNo.trim();
+
+    if (!trimmedName) {
+      errors.name = t('customer.drivers.validation.required');
+    } else if (trimmedName.length < 3) {
+      errors.name = t('customer.drivers.validation.nameMin');
+    }
+
+    if (!trimmedPhone) {
+      errors.phone = t('customer.drivers.validation.required');
+    } else if (trimmedPhone.length < 10) {
+      errors.phone = t('customer.drivers.validation.phoneMin');
+    }
+
+    if (mode === 'add') {
+      if (!trimmedTc) {
+        errors.tcNo = t('customer.drivers.validation.required');
+      } else if (!/^\d{11}$/.test(trimmedTc)) {
+        errors.tcNo = t('customer.drivers.validation.tcFormat');
+      } else if (!isValidTCKN(trimmedTc)) {
+        errors.tcNo = t('customer.drivers.validation.tcInvalid');
+      }
+    }
+
+    if (!licenseType.trim()) {
+      errors.licenseType = t('customer.drivers.validation.required');
+    }
+
+    if (!siteName.trim()) {
+      errors.siteName = t('customer.drivers.validation.required');
+    }
+
+    return errors;
+  };
+
+  const renderFieldError = (field: keyof DriverFieldErrors) => {
+    const msg = fieldErrors[field];
+    if (!msg) return null;
+    return (
+      <p data-testid={`driver-error-${field}`} className="text-[11px] font-medium text-red-600 mt-1 flex items-center gap-1">
+        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+        <span>{msg}</span>
+      </p>
+    );
+  };
 
   const filteredDrivers = drivers
     .filter(d => selectedSiteFilter === 'TÜMÜ' || d.siteName === selectedSiteFilter)
@@ -48,26 +111,40 @@ export const DriversPage: React.FC = () => {
     setSiteName(!isManagerMode && currentUser?.siteName ? currentUser.siteName : (selectedSiteFilter === 'TÜMÜ' ? currentCompany.sites[0]?.name || 'Gebze Ana Şantiye' : selectedSiteFilter));
     setAssignedVehiclePlate('Yok');
     setStatus('SAHADA');
+    setFieldErrors({});
     setIsAddOpen(true);
   };
 
-  const handleSaveAdd = (e: React.FormEvent) => {
+  const handleSaveAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (isSubmitting) return;
 
-    addDriver({
-      name: name.trim(),
-      tcNo: tcNo || '10000000000',
-      phone: phone || '0530 000 00 00',
-      licenseType,
-      assignedVehiclePlate: assignedVehiclePlate || 'Yok',
-      rfidCardId: `CARD-${Math.floor(800000 + Math.random() * 100000)}`,
-      siteName,
-      performanceScore: 90,
-      status
-    });
+    const errors = validateDriverForm('add');
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
 
-    setIsAddOpen(false);
+    setFieldErrors({});
+    setIsSubmitting(true);
+    try {
+      const ok = await addDriver({
+        name: name.trim(),
+        tcNo: tcNo.trim(),
+        phone: phone.trim(),
+        licenseType: licenseType.trim(),
+        assignedVehiclePlate: assignedVehiclePlate || 'Yok',
+        rfidCardId: `CARD-${Math.floor(800000 + Math.random() * 100000)}`,
+        siteName: siteName.trim(),
+        performanceScore: 90,
+        status
+      });
+      if (ok) {
+        setIsAddOpen(false);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleOpenEdit = (d: Driver) => {
@@ -79,23 +156,37 @@ export const DriversPage: React.FC = () => {
     setSiteName(d.siteName);
     setAssignedVehiclePlate(d.assignedVehiclePlate);
     setStatus(d.status);
+    setFieldErrors({});
   };
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingDriver || !name.trim()) return;
+    if (!editingDriver || isSubmitting) return;
 
-    updateDriver(editingDriver.id, {
-      name: name.trim(),
-      phone,
-      tcNo,
-      licenseType,
-      siteName,
-      assignedVehiclePlate,
-      status
-    });
+    const errors = validateDriverForm('edit');
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
 
-    setEditingDriver(null);
+    setFieldErrors({});
+    setIsSubmitting(true);
+    try {
+      const ok = await updateDriver(editingDriver.id, {
+        name: name.trim(),
+        phone: phone.trim(),
+        tcNo: tcNo.trim(),
+        licenseType: licenseType.trim(),
+        siteName: siteName.trim(),
+        assignedVehiclePlate,
+        status
+      });
+      if (ok) {
+        setEditingDriver(null);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleConfirmDelete = () => {
@@ -105,122 +196,149 @@ export const DriversPage: React.FC = () => {
     }
   };
 
-  return (
-    <div className="space-y-8">
+  const colSpan = 6 + (visibleCols.license ? 1 : 0) + (visibleCols.rfid ? 1 : 0) + (visibleCols.score ? 1 : 0);
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="text-[10px] font-black font-mono text-primary uppercase tracking-[0.2em] block mb-1">
-            {t('customer.drivers.eyebrow')}
-          </span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase">
+  return (
+    <div className="space-y-3">
+
+      {/* Tek Satır Araç Çubuğu (12.7 Kullanıcılar Ekranı düzeni) */}
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <h1 className="text-base font-semibold text-on-surface tracking-tight">
             {t('customer.drivers.title')}
           </h1>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">
-              {t('customer.drivers.subtitle')}
-            </p>
+          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-slate-100 text-on-surface-variant tabular-nums">
+            {t('common.counts.driver', { count: filteredDrivers.length })}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={t('customer.drivers.searchPlaceholder')}
+              className="w-48 sm:w-56 bg-white border border-slate-200 text-on-surface text-xs rounded-lg pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
           </div>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setColsOpen((v) => !v)}
+              className="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Columns3 className="w-3.5 h-3.5" />
+              <span>{t('common.columns')}</span>
+            </button>
+            {colsOpen && (
+              <div className="absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-lg shadow-lg p-2 z-20 space-y-1 text-xs">
+                {([
+                  ['rfid', t('customer.drivers.table.rfidShort')],
+                  ['license', t('customer.drivers.table.columns.licenseType')],
+                  ['score', t('customer.drivers.table.columns.performanceScore')],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-container cursor-pointer text-on-surface">
+                    <input
+                      type="checkbox"
+                      checked={visibleCols[key]}
+                      onChange={() => setVisibleCols((p) => ({ ...p, [key]: !p[key] }))}
+                      className="accent-primary-container rounded cursor-pointer"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            data-testid="driver-add-open"
+            onClick={handleOpenAdd}
+            className="bg-primary text-on-primary-container hover:bg-primary-container font-medium px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-xs"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>{t('customer.drivers.addButton')}</span>
+          </button>
         </div>
-
-        <button
-          data-testid="driver-add-open"
-          onClick={handleOpenAdd}
-          className="bg-primary-container text-on-primary-container hover:bg-primary font-black px-5 py-3 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-primary-container/10 cursor-pointer shrink-0"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>{t('customer.drivers.addButton')}</span>
-        </button>
-      </div>
-
-      {/* Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-low border border-outline-variant/10 p-4 rounded-xl">
-        <div className="relative w-full sm:w-80">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder={t('customer.drivers.searchPlaceholder')}
-            className="w-full bg-surface-container-lowest border border-outline-variant/20 text-on-surface text-xs rounded-lg pl-9 pr-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all placeholder:text-on-surface-variant/50"
-          />
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-        </div>
-
-        <span className="text-xs font-mono text-primary font-black uppercase tracking-wider">
-          {t('customer.drivers.registeredCount', { count: filteredDrivers.length })}
-        </span>
       </div>
 
       {/* Table */}
-      <div className="bg-surface-container-low border border-outline-variant/10 rounded-xl overflow-hidden">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-surface-container-lowest/60 border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-mono">
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.fullName')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.phone')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.site')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.assignedVehicle')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.licenseType')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.rfidCardId')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.performanceScore')}</th>
-                <th className="py-3.5 px-4">{t('customer.drivers.table.columns.status')}</th>
-                <th className="py-3.5 px-4 text-right">{t('customer.drivers.table.columns.actions')}</th>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-xs font-medium text-on-surface-variant">
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.columns.fullName')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.columns.phone')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.siteShort')}</th>
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.vehicleShort')}</th>
+                {visibleCols.license && <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.licenseShort')}</th>}
+                {visibleCols.rfid && <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.rfidShort')}</th>}
+                {visibleCols.score && <th className="py-2.5 px-4 font-medium text-right">{t('customer.drivers.table.scoreShort')}</th>}
+                <th className="py-2.5 px-4 font-medium">{t('customer.drivers.table.columns.status')}</th>
+                <th className="py-2.5 px-4 font-medium text-right">{t('customer.drivers.table.columns.actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10 font-mono">
+            <tbody className="divide-y divide-slate-100">
               {filteredDrivers.map(d => (
-                <tr key={d.id} data-testid="driver-row" data-driver-name={d.name} className="hover:bg-surface-container/50 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-on-surface">{d.name}</td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{d.phone}</td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{d.siteName}</td>
-                  <td className="py-3.5 px-4 font-black text-primary text-sm">{d.assignedVehiclePlate === 'Yok' ? t('customer.drivers.none') : d.assignedVehiclePlate}</td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{d.licenseType}</td>
-                  <td className="py-3.5 px-4 text-secondary">
-                    {d.rfidCardId}
-                    {isCardBlocked(d.rfidCardId) && (
-                      <span data-testid="rfid-card-blocked-badge" className="ml-2 text-[9px] font-black px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 border border-red-500/20 align-middle">
-                        {t('customer.drivers.cardBlockedBadge')}
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span className="font-bold text-emerald-700">{t('customer.drivers.table.scoreOutOf', { score: d.performanceScore })}</span>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span className={`text-[10px] font-black px-2.5 py-1 rounded border ${
+                <tr key={d.id} data-testid="driver-row" data-driver-name={d.name} className="hover:bg-slate-50/70 transition-colors">
+                  <td className="py-3 px-4 font-medium text-on-surface">{d.name}</td>
+                  <td className="py-3 px-4 font-mono text-on-surface-variant whitespace-nowrap tabular-nums">{d.phone}</td>
+                  <td className="py-3 px-4 text-on-surface-variant">{d.siteName}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-on-surface whitespace-nowrap">{d.assignedVehiclePlate === 'Yok' ? t('customer.drivers.none') : d.assignedVehiclePlate}</td>
+                  {visibleCols.license && <td className="py-3 px-4 text-on-surface-variant">{d.licenseType}</td>}
+                  {visibleCols.rfid && (
+                    <td className="py-3 px-4 font-mono text-on-surface-variant whitespace-nowrap">
+                      {d.rfidCardId}
+                      {isCardBlocked(d.rfidCardId) && (
+                        <span data-testid="rfid-card-blocked-badge" className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200/70 align-middle">
+                          {t('customer.drivers.blockedShort')}
+                        </span>
+                      )}
+                    </td>
+                  )}
+                  {visibleCols.score && (
+                    <td className="py-3 px-4 font-mono text-right font-semibold text-emerald-700 tabular-nums">{t('customer.drivers.table.scoreOutOf', { score: d.performanceScore })}</td>
+                  )}
+                  <td className="py-3 px-4">
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                       d.status === 'SAHADA' || d.status === 'AKTİF'
-                        ? 'bg-primary-container/10 text-primary border-primary/20'
-                        : 'bg-amber-500/10 text-secondary border-amber-500/20'
+                        ? 'text-emerald-700'
+                        : 'text-amber-700'
                     }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${
+                        d.status === 'SAHADA' || d.status === 'AKTİF' ? 'bg-emerald-500' : 'bg-amber-500'
+                      }`} />
                       {t(`customer.drivers.statuses.${d.status}`, { defaultValue: d.status })}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
+                  <td className="py-3 px-4 text-right">
+                    <div className="flex items-center justify-end gap-0.5">
                       <button
                         onClick={() => handleOpenEdit(d)}
                         title={t('customer.drivers.actions.edit')}
-                        className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-highest rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
                       >
-                        <Pencil className="w-4 h-4" />
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
                         data-testid="rfid-card-status-open"
                         onClick={() => setRfidCardDriver(d)}
                         title={t('customer.drivers.actions.rfidStatus')}
-                        className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-surface-container-highest rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
                       >
-                        <Radio className="w-4 h-4" />
+                        <Radio className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setDeletingDriver(d)}
                         title={t('customer.drivers.actions.delete')}
-                        className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-500/20 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-on-surface-variant hover:text-red-600 hover:bg-red-500/10 rounded-md transition-colors cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </td>
@@ -229,7 +347,7 @@ export const DriversPage: React.FC = () => {
 
               {filteredDrivers.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="py-6">
+                  <td colSpan={colSpan} className="py-6">
                     <EmptyState
                       icon="badge"
                       title={drivers.length === 0 ? t('customer.drivers.empty.noDriversTitle') : t('customer.drivers.empty.noMatchesTitle')}
@@ -249,17 +367,19 @@ export const DriversPage: React.FC = () => {
       {/* MODAL 1: ADD DRIVER */}
       {isAddOpen && (
         <Modal icon="badge" title={t('customer.drivers.addModal.title')} onClose={() => setIsAddOpen(false)}>
-          <form onSubmit={handleSaveAdd} className="space-y-4">
+          <form onSubmit={handleSaveAdd} noValidate className="space-y-4">
             <Field label={t('customer.drivers.form.fullNameLabel')}>
               <input
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); clearFieldError('name'); }}
                 data-testid="driver-name-input"
+                aria-invalid={Boolean(fieldErrors.name)}
                 placeholder={t('customer.drivers.form.fullNamePlaceholder')}
-                className={inputClass}
+                className={`${inputClass} ${fieldErrors.name ? errorInputOverride : ''}`}
                 required
               />
+              {renderFieldError('name')}
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
@@ -267,21 +387,27 @@ export const DriversPage: React.FC = () => {
                 <input
                   type="text"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => { setPhone(e.target.value); clearFieldError('phone'); }}
                   data-testid="driver-phone-input"
+                  aria-invalid={Boolean(fieldErrors.phone)}
                   placeholder={t('customer.drivers.form.phonePlaceholder')}
-                  className={monoInputClass}
+                  className={`${monoInputClass} ${fieldErrors.phone ? errorInputOverride : ''}`}
+                  required
                 />
+                {renderFieldError('phone')}
               </Field>
               <Field label={t('customer.drivers.form.tcNoLabel')}>
                 <input
                   type="text"
                   value={tcNo}
-                  onChange={(e) => setTcNo(e.target.value)}
+                  onChange={(e) => { setTcNo(e.target.value); clearFieldError('tcNo'); }}
                   data-testid="driver-tc-input"
+                  aria-invalid={Boolean(fieldErrors.tcNo)}
                   placeholder={t('customer.drivers.form.tcNoPlaceholder')}
-                  className={monoInputClass}
+                  className={`${monoInputClass} ${fieldErrors.tcNo ? errorInputOverride : ''}`}
+                  required
                 />
+                {renderFieldError('tcNo')}
               </Field>
             </div>
 
@@ -289,8 +415,8 @@ export const DriversPage: React.FC = () => {
               <Field label={t('customer.drivers.form.licenseTypeLabel')}>
                 <select
                   value={licenseType}
-                  onChange={(e) => setLicenseType(e.target.value)}
-                  className={inputClass}
+                  onChange={(e) => { setLicenseType(e.target.value); clearFieldError('licenseType'); }}
+                  className={`${inputClass} ${fieldErrors.licenseType ? errorInputOverride : ''}`}
                 >
                   <option value="CE Sınıfı Ağır Vasıta" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.ce')}</option>
                   <option value="C Sınıfı Kamyon" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.c')}</option>
@@ -298,10 +424,12 @@ export const DriversPage: React.FC = () => {
                   <option value="G Sınıfı İş Makinesi (Dozer)" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.gDozer')}</option>
                   <option value="B Sınıfı Binek" className="bg-surface-container-low text-on-surface">{t('customer.drivers.licenses.b')}</option>
                 </select>
+                {renderFieldError('licenseType')}
               </Field>
 
               <Field label={t('customer.drivers.form.siteLabel')}>
-                <SiteSelect testId="driver-site-select" value={siteName} onChange={setSiteName} sites={availableSites} />
+                <SiteSelect testId="driver-site-select" value={siteName} onChange={(val) => { setSiteName(val); clearFieldError('siteName'); }} sites={availableSites} />
+                {renderFieldError('siteName')}
               </Field>
             </div>
 
@@ -323,7 +451,7 @@ export const DriversPage: React.FC = () => {
               </select>
             </Field>
 
-            <FormActions testId="driver-save" onCancel={() => setIsAddOpen(false)} submitLabel={t('customer.drivers.addModal.submit')} />
+            <FormActions testId="driver-save" onCancel={() => setIsAddOpen(false)} submitLabel={isSubmitting ? t('common.saving') : t('customer.drivers.addModal.submit')} />
           </form>
         </Modal>
       )}
@@ -331,15 +459,17 @@ export const DriversPage: React.FC = () => {
       {/* MODAL 2: EDIT DRIVER */}
       {editingDriver && (
         <Modal icon="edit" title={t('customer.drivers.editModal.title')} onClose={() => setEditingDriver(null)}>
-          <form onSubmit={handleSaveEdit} className="space-y-4">
+          <form onSubmit={handleSaveEdit} noValidate className="space-y-4">
             <Field label={t('customer.drivers.form.fullNameLabel')}>
               <input
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={inputClass}
+                onChange={(e) => { setName(e.target.value); clearFieldError('name'); }}
+                aria-invalid={Boolean(fieldErrors.name)}
+                className={`${inputClass} ${fieldErrors.name ? errorInputOverride : ''}`}
                 required
               />
+              {renderFieldError('name')}
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
@@ -347,23 +477,30 @@ export const DriversPage: React.FC = () => {
                 <input
                   type="text"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className={monoInputClass}
+                  onChange={(e) => { setPhone(e.target.value); clearFieldError('phone'); }}
+                  aria-invalid={Boolean(fieldErrors.phone)}
+                  className={`${monoInputClass} ${fieldErrors.phone ? errorInputOverride : ''}`}
+                  required
                 />
+                {renderFieldError('phone')}
               </Field>
               <Field label={t('customer.drivers.form.licenseTypeLabel')}>
                 <input
                   type="text"
                   value={licenseType}
-                  onChange={(e) => setLicenseType(e.target.value)}
-                  className={inputClass}
+                  onChange={(e) => { setLicenseType(e.target.value); clearFieldError('licenseType'); }}
+                  aria-invalid={Boolean(fieldErrors.licenseType)}
+                  className={`${inputClass} ${fieldErrors.licenseType ? errorInputOverride : ''}`}
+                  required
                 />
+                {renderFieldError('licenseType')}
               </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('customer.drivers.form.siteLabel')}>
-                <SiteSelect value={siteName} onChange={setSiteName} sites={availableSites} />
+                <SiteSelect value={siteName} onChange={(val) => { setSiteName(val); clearFieldError('siteName'); }} sites={availableSites} />
+                {renderFieldError('siteName')}
               </Field>
 
               <Field label={t('customer.drivers.form.assignedVehicleLabel')}>
@@ -384,7 +521,7 @@ export const DriversPage: React.FC = () => {
               </Field>
             </div>
 
-            <FormActions onCancel={() => setEditingDriver(null)} submitLabel={t('customer.drivers.editModal.submit')} />
+            <FormActions onCancel={() => setEditingDriver(null)} submitLabel={isSubmitting ? t('common.saving') : t('customer.drivers.editModal.submit')} />
           </form>
         </Modal>
       )}

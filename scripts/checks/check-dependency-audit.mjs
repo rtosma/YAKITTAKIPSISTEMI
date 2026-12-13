@@ -73,6 +73,22 @@ const ACCEPTED = {
       'ExcelJS yalnızca sunucu tarafı .xlsx YAZMA için kullanılıyor ' +
       '(transactionExportService.ts).',
     note: 'exceljs yeni bir uuid sürümüne geçerse bu girdi stale olarak raporlanır.'
+  },
+  'GHSA-c6wh-w8c3-cv3g': {
+    package: 'glob',
+    severity: 'moderate',
+    why:
+      'Süslü parantez içeren root/cwd yolunda mutlak `ignore` deseninin atlanması ' +
+      'yalnızca glob <= 14.0.5 sürümlerini etkiler. Backend\'de glob çağıran paketler ' +
+      '(swagger-jsdoc, archiver-utils@^5) overrides ile yamalı glob@^14.0.7 sürümündedir; ' +
+      'geriye kalan glob@7.2.3 yalnızca exceljs@4.4.0\'ın kullanılmayan transitive ' +
+      'alt bağımlılıklarından (archiver-utils/rimraf@2) gelmektedir ve uygulama kodu ' +
+      'glob\'u doğrudan hiç çağırmaz.',
+    guard:
+      'backend/package.json overrides (swagger-jsdoc & archiver-utils@^5 -> glob@^14.0.7); ' +
+      'uygulama kodunda doğrudan glob kullanımı yok ve ExcelJS yalnızca bellek içi .xlsx ' +
+      'yazma (xlsxExport.ts, transactionExportService.ts) için kullanılıyor.',
+    note: 'exceljs glob@7 / rimraf@2 zincirinden çıktığında bu girdi stale olarak raporlanır.'
   }
 };
 

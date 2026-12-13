@@ -1,6 +1,6 @@
 import { redisPool } from '../db/redisPool';
 import { logger } from '../utils/logger';
-import { ioTEventBus } from './mqttClient';
+import { ioTEventBus } from './iotEventBus';
 import { runWithTenant } from '../context/tenantContext';
 import { raiseAlarmForCurrentTenant } from '../db/tenantDb';
 import { broadcastToTenant } from '../socket/socketServer';

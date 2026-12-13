@@ -22,6 +22,7 @@ export const ENGINE_FILES = [
   'src/fuel/fuelTypes.ts',
   'src/fuel/fuelCostService.ts',
   'src/fleet/meterValidation.ts',
+  'src/fleet/driverPerformanceEngine.ts',
   'src/compliance/taxIdValidation.ts',
   'src/compliance/gtip.ts'
 ];
@@ -36,12 +37,14 @@ export const OTHER_UNIT_FILES = [
   'src/utils/dateFormat.ts',
   'src/middleware/resilientRedisStore.ts',
   'src/iot/firmwareRolloutPlan.ts',
+  'src/iot/iotEventBus.ts',
   'src/iot/mqttIdentity.ts',
   'src/iot/tlsInspect.ts',
   'src/auth/resolvePermissions.ts',
   'src/auth/roles.ts',
   'src/auth/requirePermission.ts',
-  'src/auth/authzMeta.ts'
+  'src/auth/authzMeta.ts',
+  'src/events/tenantBroadcastBus.ts'
 ];
 export const UNIT_SCOPE = [...ENGINE_FILES, ...OTHER_UNIT_FILES];
 

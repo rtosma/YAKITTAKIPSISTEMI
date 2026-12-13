@@ -1,4 +1,4 @@
-import type { UserRole } from '../context/AppContext';
+import type { UserRole } from '../context/appContextTypes';
 import type { Permission } from '../../../backend/src/auth/permissions';
 
 export type { Permission };

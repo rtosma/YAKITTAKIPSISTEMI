@@ -33,6 +33,16 @@ export const TransactionsPage: React.FC = () => {
   // sunucuya gitmez, yalnızca görüntüleme.
   const [isCompactDensity, setIsCompactDensity] = useState(false);
 
+  // Sütun görünürlüğü (12.2 Rapor Ekranı "Sütunlar" seçicisi — varsayılan sade görünüm)
+  const [visibleCols, setVisibleCols] = useState({
+    tank: true,
+    flowRate: false,
+    type: false,
+  });
+
+  const toggleCol = (key: keyof typeof visibleCols) =>
+    setVisibleCols((prev) => ({ ...prev, [key]: !prev[key] }));
+
   const { expandedRowId, despatchStatus, handleToggleRowDetail } = useDespatchRowDetail({ currentUser, fetchTransactionDespatchStatus });
 
   const { isExportingFormat, handleExportExcel, handleExportReport } = useTransactionExports({
@@ -72,18 +82,24 @@ export const TransactionsPage: React.FC = () => {
   }, [data, currentPage]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
 
-      {/* Page Header */}
+      {/* Kompakt Üst Araç Çubuğu */}
       <TransactionsHeader
         totalFilteredLiters={totalFilteredLiters}
         handleExportExcel={handleExportExcel}
         isExportingFormat={isExportingFormat}
         totalCount={totalCount}
+        isFetching={isFetching}
         handleExportReport={handleExportReport}
+        isCompactDensity={isCompactDensity}
+        setIsCompactDensity={setIsCompactDensity}
+        visibleCols={visibleCols}
+        toggleCol={toggleCol}
+        handleClearFilters={filterState.handleClearFilters}
       />
 
-      {/* SECTION 6.1 Yatay Filtre Çubuğu */}
+      {/* Kompakt Filtre Şeridi */}
       <TransactionFiltersBar
         {...filterState}
         isManagerMode={isManagerMode}
@@ -92,17 +108,14 @@ export const TransactionsPage: React.FC = () => {
         selectedSiteFilter={selectedSiteFilter}
         drivers={drivers}
         tanks={tanks}
-        totalCount={totalCount}
-        isFetching={isFetching}
-        setIsCompactDensity={setIsCompactDensity}
-        isCompactDensity={isCompactDensity}
       />
 
-      {/* SECTION 6.2 Tablo */}
+      {/* Sadeleştirilmiş Tablo */}
       <TransactionsTable
         {...filterState}
         isPlaceholderData={isPlaceholderData}
         isCompactDensity={isCompactDensity}
+        visibleCols={visibleCols}
         isLoading={isLoading}
         isError={isError}
         error={error}

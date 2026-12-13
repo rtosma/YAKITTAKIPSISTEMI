@@ -38,6 +38,7 @@ import maintenanceRoutes from './fleet/maintenanceRoutes';
 import vehicleDocumentRoutes from './fleet/vehicleDocumentRoutes';
 import vehicleComplianceRoutes from './fleet/vehicleComplianceRoutes';
 import driverScoreRoutes from './fleet/driverScoreRoutes';
+import driverPerformanceRoutes from './fleet/driverPerformanceRoutes';
 import vehicleRoutes from './fleet/vehicleRoutes';
 import driverRoutes from './fleet/driverRoutes';
 import despatchTransmissionRoutes from './despatch/despatchTransmissionRoutes';
@@ -115,6 +116,7 @@ router.use(maintenanceRoutes);
 router.use(vehicleDocumentRoutes);
 router.use(vehicleComplianceRoutes);
 router.use(driverScoreRoutes);
+router.use(driverPerformanceRoutes);
 router.use(vehicleRoutes);
 router.use(driverRoutes);
 

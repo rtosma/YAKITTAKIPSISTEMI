@@ -3,30 +3,47 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* Fuelly-inspired light SaaS palette (ornek_front.webp) */
-  --color-surface: #f6f6f6;
-  --color-surface-container-lowest: #f0f1f3;
+  /* Clean B2B SaaS palette (Linear/Stripe-inspired industrial light theme) */
+  --color-surface: #f8fafc;
+  --color-surface-container-lowest: #f1f5f9;
   --color-surface-container-low: #ffffff;
-  --color-surface-container: #f8f9fa;
-  --color-surface-container-high: #eef0f3;
-  --color-surface-container-highest: #e2e5ea;
-  --color-surface-bright: #e5e8ed;
+  --color-surface-container: #f8fafc;
+  --color-surface-container-high: #eef2f6;
+  --color-surface-container-highest: #e2e8f0;
+  --color-surface-bright: #e2e8f0;
 
-  --color-on-surface: #18181b;
-  --color-on-surface-variant: #6b7280;
-  --color-outline-variant: #64748b;
+  --color-on-surface: #0f172a;
+  --color-on-surface-variant: #64748b;
+  --color-outline-variant: #94a3b8;
 
-  --color-primary: #2e87a4;
-  --color-primary-container: #2b8a9c;
+  --color-primary: #0f4c5c;
+  --color-primary-container: #145c6f;
   --color-on-primary-container: #ffffff;
 
-  --color-secondary: #e06d06;
-  --color-secondary-container: #ff891a;
+  --color-secondary: #d97706;
+  --color-secondary-container: #f59e0b;
 }
 
 @layer base {
   html {
     color-scheme: light;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
   }
 
   body {
@@ -49,7 +66,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid #2e87a4;
+  outline: 2px solid #0f4c5c;
   outline-offset: 2px;
 }
 
@@ -60,7 +77,7 @@ textarea:focus-visible,
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #f0f1f3;
+  background: #f8fafc;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
@@ -69,7 +86,7 @@ textarea:focus-visible,
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #2e87a4;
+  background: #0f4c5c;
 }
 
 @layer utilities {

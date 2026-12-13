@@ -2924,6 +2924,162 @@ ALTER TABLE despatch_advice_transmissions ADD COLUMN IF NOT EXISTS gib_status_ch
 CREATE UNIQUE INDEX IF NOT EXISTS uq_companies_tax_number ON companies(tax_number) WHERE tax_number <> '0000000000';
 
 -- ============================================================================
+-- ŞOFÖR PERFORMANS SKORU MODÜLÜ (Driver Performance Score)
+-- ============================================================================
+-- Mevcut vehicles/drivers/transactions tablolarını değiştirmeden yan tablolar
+-- ile şoför-araç zaman aralığı atamaları, araç hedef tüketim/rölanti katsayıları,
+-- rölanti olayları, tenant teşvik ayarları ve aylık liderlik skorları tutulur.
+
+-- 1. Şoför ↔ Araç zaman aralığı atama geçmişi
+CREATE TABLE IF NOT EXISTS driver_vehicle_assignments (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    driver_id VARCHAR(64) REFERENCES drivers(id) ON DELETE SET NULL,
+    driver_name VARCHAR(128) NOT NULL,
+    vehicle_id VARCHAR(64) REFERENCES vehicles(id) ON DELETE SET NULL,
+    vehicle_plate VARCHAR(32) NOT NULL,
+    assigned_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    unassigned_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_dva_tenant_driver ON driver_vehicle_assignments(tenant_id, driver_name, assigned_at DESC);
+CREATE INDEX IF NOT EXISTS idx_dva_tenant_vehicle ON driver_vehicle_assignments(tenant_id, vehicle_plate, assigned_at DESC);
+ALTER TABLE driver_vehicle_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE driver_vehicle_assignments FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS driver_vehicle_assignments_tenant_isolation_policy ON driver_vehicle_assignments;
+CREATE POLICY driver_vehicle_assignments_tenant_isolation_policy ON driver_vehicle_assignments
+    FOR ALL
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+-- 2. Araç / araç sınıfı bazlı hedef tüketim ve saatlik rölanti katsayısı
+CREATE TABLE IF NOT EXISTS vehicle_baselines (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    -- vehicle_id doluysa araca özel, NULL ise vehicle_type (sınıf) varsayılanıdır.
+    vehicle_id VARCHAR(64) REFERENCES vehicles(id) ON DELETE CASCADE,
+    vehicle_plate VARCHAR(32),
+    vehicle_type VARCHAR(64) NOT NULL,
+    -- 'KM' (L/100km) | 'MOTOR_SAAT' (L/saat)
+    meter_type VARCHAR(16) NOT NULL DEFAULT 'KM',
+    target_consumption NUMERIC(10, 2) NOT NULL CHECK (target_consumption > 0),
+    idle_burn_rate_lph NUMERIC(8, 2) NOT NULL DEFAULT 2.50 CHECK (idle_burn_rate_lph >= 0),
+    updated_by VARCHAR(64),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_vehicle_baselines_tenant ON vehicle_baselines(tenant_id, vehicle_id, vehicle_type);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_vehicle_baselines_vehicle ON vehicle_baselines(tenant_id, vehicle_id) WHERE vehicle_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_vehicle_baselines_type ON vehicle_baselines(tenant_id, vehicle_type) WHERE vehicle_id IS NULL;
+ALTER TABLE vehicle_baselines ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vehicle_baselines FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS vehicle_baselines_tenant_isolation_policy ON vehicle_baselines;
+CREATE POLICY vehicle_baselines_tenant_isolation_policy ON vehicle_baselines
+    FOR ALL
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+-- 3. Rölanti israf olayları (telemetri webhook veya manuel saha kaydı)
+CREATE TABLE IF NOT EXISTS idle_events (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    driver_name VARCHAR(128) NOT NULL,
+    vehicle_id VARCHAR(64) REFERENCES vehicles(id) ON DELETE SET NULL,
+    vehicle_plate VARCHAR(32) NOT NULL,
+    site_name VARCHAR(128),
+    started_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    ended_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    duration_minutes NUMERIC(10, 2) NOT NULL CHECK (duration_minutes > 0),
+    idle_burn_rate_lph NUMERIC(8, 2) NOT NULL DEFAULT 2.50,
+    wasted_liters NUMERIC(10, 2) NOT NULL DEFAULT 0,
+    wasted_cost_tl NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    -- 'TELEMETRY' | 'MANUAL'
+    source VARCHAR(16) NOT NULL DEFAULT 'MANUAL',
+    note TEXT,
+    created_by VARCHAR(64),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_idle_events_tenant_period ON idle_events(tenant_id, started_at DESC, driver_name);
+ALTER TABLE idle_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE idle_events FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS idle_events_tenant_isolation_policy ON idle_events;
+CREATE POLICY idle_events_tenant_isolation_policy ON idle_events
+    FOR ALL
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+-- 4. Tenant bazlı şoför performans ve teşvik primi ayarları
+CREATE TABLE IF NOT EXISTS driver_score_settings (
+    tenant_id VARCHAR(64) PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+    incentive_share_pct NUMERIC(5, 2) NOT NULL DEFAULT 15.00 CHECK (incentive_share_pct BETWEEN 0 AND 100),
+    min_transactions INTEGER NOT NULL DEFAULT 3 CHECK (min_transactions >= 1),
+    min_usage_km NUMERIC(10, 2) NOT NULL DEFAULT 100.00 CHECK (min_usage_km >= 0),
+    min_usage_hours NUMERIC(10, 2) NOT NULL DEFAULT 10.00 CHECK (min_usage_hours >= 0),
+    idle_threshold_minutes INTEGER NOT NULL DEFAULT 5 CHECK (idle_threshold_minutes >= 1),
+    default_fuel_price_tl NUMERIC(10, 2) NOT NULL DEFAULT 44.50 CHECK (default_fuel_price_tl > 0),
+    updated_by VARCHAR(64),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE driver_score_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE driver_score_settings FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS driver_score_settings_tenant_isolation_policy ON driver_score_settings;
+CREATE POLICY driver_score_settings_tenant_isolation_policy ON driver_score_settings
+    FOR ALL
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+-- 5. Aylık şoför performans skorları ve liderlik tablosu özeti
+CREATE TABLE IF NOT EXISTS driver_monthly_scores (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    -- 'YYYY-MM'
+    period_month VARCHAR(7) NOT NULL,
+    driver_name VARCHAR(128) NOT NULL,
+    site_name VARCHAR(128),
+    primary_vehicle_plate VARCHAR(32),
+    primary_vehicle_type VARCHAR(64),
+    meter_type VARCHAR(16) NOT NULL DEFAULT 'KM',
+    -- 'SIRALAMADA' | 'YETERSIZ_VERI'
+    status VARCHAR(24) NOT NULL DEFAULT 'SIRALAMADA',
+    insufficient_reason TEXT,
+    transaction_count INTEGER NOT NULL DEFAULT 0,
+    usage_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    actual_liters NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    expected_liters NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    actual_consumption NUMERIC(10, 2),
+    target_consumption NUMERIC(10, 2),
+    efficiency_score NUMERIC(5, 2) NOT NULL DEFAULT 0,
+    idle_score NUMERIC(5, 2) NOT NULL DEFAULT 0,
+    consistency_score NUMERIC(5, 2) NOT NULL DEFAULT 0,
+    total_score NUMERIC(5, 2) NOT NULL DEFAULT 0 CHECK (total_score BETWEEN 0 AND 100),
+    rank INTEGER,
+    previous_rank INTEGER,
+    rank_change INTEGER,
+    -- 'TELEMETRY' | 'ESTIMATED'
+    idle_data_source VARCHAR(16) NOT NULL DEFAULT 'ESTIMATED',
+    idle_minutes NUMERIC(10, 2) NOT NULL DEFAULT 0,
+    idle_waste_liters NUMERIC(10, 2) NOT NULL DEFAULT 0,
+    idle_waste_cost_tl NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    net_saved_liters NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    saved_amount_tl NUMERIC(14, 2) NOT NULL DEFAULT 0,
+    incentive_share_pct NUMERIC(5, 2) NOT NULL DEFAULT 15.00,
+    bonus_amount_tl NUMERIC(14, 2) NOT NULL DEFAULT 0,
+    fuel_unit_price_tl NUMERIC(10, 4) NOT NULL DEFAULT 44.50,
+    badges JSONB NOT NULL DEFAULT '[]'::jsonb,
+    detail JSONB,
+    computed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (tenant_id, period_month, driver_name)
+);
+CREATE INDEX IF NOT EXISTS idx_driver_monthly_scores_period ON driver_monthly_scores(tenant_id, period_month, status, total_score DESC);
+ALTER TABLE driver_monthly_scores ENABLE ROW LEVEL SECURITY;
+ALTER TABLE driver_monthly_scores FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS driver_monthly_scores_tenant_isolation_policy ON driver_monthly_scores;
+CREATE POLICY driver_monthly_scores_tenant_isolation_policy ON driver_monthly_scores
+    FOR ALL
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
+-- ============================================================================
 -- YETKİLER — dosyanın SONUNDA kalmalı.
 -- "ON ALL TABLES" yalnızca o an VAR OLAN tabloları kapsar: GRANT'ten sonra yaratılan
 -- tabloya app_user erişemez (tek uygulamalı sıfır kurulumda 18 tabloda böyleydi; ikinci

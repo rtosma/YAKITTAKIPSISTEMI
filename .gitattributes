@@ -1,0 +1,4 @@
+# Graphify tarafından üretilen büyük/otomatik dosyaları PR diff görünümünde katla
+graphify-out/graph.json linguist-generated=true
+graphify-out/graph.html linguist-generated=true
+graphify-out/manifest.json linguist-generated=true

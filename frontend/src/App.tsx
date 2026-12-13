@@ -2,9 +2,10 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { t } from './i18n';
 import { AppProvider } from './context/AppContext';
-import { Toast } from './components/Toast';
-import { RfidUnmatchedAlerts } from './components/RfidUnmatchedAlerts';
-import { QuotaExhaustedAlerts } from './components/QuotaExhaustedAlerts';
+import { Toast } from './components/ui/Toast';
+import { RfidUnmatchedAlerts } from './components/widgets/RfidUnmatchedAlerts';
+import { QuotaExhaustedAlerts } from './components/widgets/QuotaExhaustedAlerts';
+import { SmoothScrollProvider } from './components/motion/SmoothScrollProvider';
 
 // FE-802 — TransactionsPage'in sunucu taraflı sayfalı/filtreli sorguları
 // için tek bir global QueryClient. staleTime > 0: aynı filtre/sayfa
@@ -23,18 +24,18 @@ const queryClient = new QueryClient({
 });
 
 // Pages & Layouts
-import { LoginPage } from './pages/LoginPage';
-import { SiteLoginPage } from './pages/SiteLoginPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { ForcedPasswordChangePage } from './pages/ForcedPasswordChangePage';
-import { WelcomeScreen } from './pages/WelcomeScreen';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { ForbiddenPage } from './pages/ForbiddenPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { SiteLoginPage } from './pages/auth/SiteLoginPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { ForcedPasswordChangePage } from './pages/auth/ForcedPasswordChangePage';
+import { WelcomeScreen } from './pages/system/WelcomeScreen';
+import { NotFoundPage } from './pages/system/NotFoundPage';
+import { ForbiddenPage } from './pages/system/ForbiddenPage';
 import { CustomerLayout } from './layouts/CustomerLayout';
 import { DeveloperLayout } from './layouts/DeveloperLayout';
 import { SiteOperatorPanel } from './pages/santiye/SiteOperatorPanel';
-import { RoleRoute } from './components/RoleRoute';
+import { RoleRoute } from './components/auth/RoleRoute';
 import { ROLE_GROUPS } from './utils/permissions';
 
 // Customer Pages
@@ -43,6 +44,7 @@ import { SitesPage } from './pages/customer/SitesPage';
 import { VehiclesPage } from './pages/customer/VehiclesPage';
 import { MeterReadingsPage } from './pages/customer/MeterReadingsPage';
 import { DriversPage } from './pages/customer/DriversPage';
+import { DriverPerformancePage } from './pages/customer/DriverPerformancePage';
 import { TransactionsPage } from './pages/customer/TransactionsPage';
 import { TankStatusPage } from './pages/customer/TankStatusPage';
 import { DeviceManagementPage } from './pages/customer/DeviceManagementPage';
@@ -91,6 +93,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
     <AppProvider>
       <BrowserRouter>
+        <SmoothScrollProvider>
         <Toast />
         <DevErrorTrigger />
         <RfidUnmatchedAlerts />
@@ -138,6 +141,8 @@ export function App() {
             <Route path="sayac-girisi" element={<MeterReadingsPage />} />
             <Route path="drivers" element={<DriversPage />} />
             <Route path="sofor-yonetimi" element={<DriversPage />} />
+            <Route path="driver-performance" element={<DriverPerformancePage />} />
+            <Route path="sofor-performans" element={<DriverPerformancePage />} />
             {/* Eski birleşik ekran: yerini Araç/Şoför Yönetimi aldı (kayıtlı bağlantılar kırılmasın). */}
             <Route path="vehicles-drivers" element={<Navigate to="/panel/vehicles" replace />} />
             <Route path="transactions" element={<TransactionsPage />} />
@@ -183,6 +188,7 @@ export function App() {
           {/* Global Fallback Catch-All -> Modern 404 Page */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </SmoothScrollProvider>
       </BrowserRouter>
     </AppProvider>
     </QueryClientProvider>

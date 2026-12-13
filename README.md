@@ -17,18 +17,18 @@ YAKITTAKIPSISTEMI/
 │   │   │   └── schema.sql   # Veritabanı şeması
 │   │   ├── services/        # İş kuralları
 │   │   ├── jobs/            # Zamanlanmış arka plan işleri
-│   │   ├── iot/             # MQTT, cihaz komut kuyruğu, LoRaWAN çözücüler
+│   │   ├── iot/             # MQTT, olay yolu (iotEventBus), komut kuyruğu, LoRaWAN çözücüler
 │   │   ├── reports/         # Rapor çatısı ve tanımları
 │   │   ├── schemas/         # Zod istek doğrulama şemaları
-│   │   └── middleware/ …    # Auth, tenant, HMAC, hata; notifications/, observability/, utils/ …
+│   │   └── middleware/ …    # Auth, tenant, HMAC, hata; events/, compliance/, notifications/, observability/, utils/ …
 │   ├── test/                # Entegrasyon testleri (gerçek PostgreSQL/Redis/EMQX)
 │   ├── unit/                # Birim testleri (vitest)
 │   └── tools/               # Elle çalıştırılan yardımcılar
 │
 ├── frontend/                # Vite + React SPA
 │   ├── src/
-│   │   ├── pages/           # Ekranlar (customer, developer, santiye); büyük ekranın parçaları kendi klasöründe
-│   │   ├── components/      # Ortak bileşenler; ui/ = modal, form, onay penceresi
+│   │   ├── pages/           # Ekranlar (auth, customer, developer, santiye, system)
+│   │   ├── components/      # Ortak bileşenler (ui, modals, widgets, auth, motion, reactbits)
 │   │   ├── context/         # Ortak durum: AppContext + slices/ (alan başına bir dosya)
 │   │   ├── hooks/           # Sunucu verisi ve yetki kancaları
 │   │   ├── layouts/         # Sayfa düzenleri (Customer, Developer)
@@ -104,6 +104,7 @@ npm run dev          # http://localhost:3000
 | Belge | Açıklama |
 | ----- | -------- |
 | [docs/PROJE-REHBERI.md](docs/PROJE-REHBERI.md) | **Buradan başlayın** — ekip çalışma rehberi: modül haritası, mimari ve kararların gerekçeleri, Mermaid diyagramları, ortam kurulumu (30 dk), rol matrisi, rapor kataloğu, şema, test stratejisi, riskler |
+| [docs/DOSYALAMA-SISTEMI.md](docs/DOSYALAMA-SISTEMI.md) | Dosyalama ve klasör sistemi: tüm dizinlerin sorumlulukları, katman/bağımlılık kuralları, yeni dosya karar tablosu ve isimlendirme standartları |
 | [docs/BIRIM_TEST.md](docs/BIRIM_TEST.md) | Birim test altyapısı: vitest, coverage eşikleri (hesap motorları %90), ortak test fabrikaları |
 | [docs/E2E_TEST.md](docs/E2E_TEST.md) | Uçtan uca testler: izole Postgres+Redis+EMQX+backend (API zinciri) + Playwright ile 3 panelin kritik akışları (`--browser`), paralel/deterministik, CI + nightly |
 | [docs/AYLIK_YONETIM_RAPORU.md](docs/AYLIK_YONETIM_RAPORU.md) | AI destekli aylık yönetim raporu: ölçülen veri / model yorumu ayrımı, çapraz doğrulama, otomatik e-posta |

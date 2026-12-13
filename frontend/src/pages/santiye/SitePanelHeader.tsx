@@ -15,44 +15,44 @@ export const SitePanelHeader: React.FC<SitePanelHeaderProps> = ({ activeSiteName
   const { t } = useTranslation();
 
   return (
-    <header className="h-16 bg-surface-container-low/90 backdrop-blur-md border-b border-outline-variant/20 flex justify-between items-center px-6 md:px-8 sticky top-0 z-30 select-none">
+    <header className="h-14 bg-white/95 backdrop-blur-sm border-b border-slate-200/90 flex justify-between items-center px-5 md:px-7 sticky top-0 z-30 select-none">
 
-      <div className="flex items-center gap-4 md:gap-6 min-w-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 bg-primary-container flex items-center justify-center rounded-lg shadow-xs shrink-0">
-            <Construction className="text-on-primary-container w-5 h-5" />
+      <div className="flex items-center gap-3 md:gap-4 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 bg-primary flex items-center justify-center rounded-lg shadow-xs shrink-0">
+            <Construction className="text-on-primary-container w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <span className="text-base md:text-lg font-black text-primary tracking-tighter uppercase block truncate">
+            <span className="text-sm md:text-base font-semibold text-on-surface tracking-tight block truncate">
               {t('santiye.header.brandName')}
             </span>
           </div>
         </div>
 
-        <div className="h-4 w-px bg-outline-variant/30 hidden md:block" />
+        <div className="h-4 w-px bg-slate-200 hidden md:block" />
 
-        <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-primary/20 rounded">
-          <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-          <span className="text-[10px] text-primary font-bold uppercase tracking-wider">{t('common.systemOnline')}</span>
+        <div className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200/70 rounded-full">
+          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="text-[11px] text-emerald-700 font-medium">{t('common.systemOnline')}</span>
         </div>
 
-        <div className="hidden lg:flex items-center gap-2 px-3 py-1 bg-surface-container-low border border-outline-variant/20 rounded">
+        <div className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-full">
           <Building2 className="w-3.5 h-3.5 text-on-surface-variant" />
-          <span data-testid="site-panel-site-name" className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">
+          <span data-testid="site-panel-site-name" className="text-[11px] text-on-surface-variant font-medium">
             {activeSiteName}
           </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <div className="text-right hidden sm:block">
-            <p className="text-xs text-on-surface font-bold">{t('santiye.header.panelTitle')}</p>
-            <p className="text-[10px] text-on-surface-variant font-medium">
+            <p className="text-xs text-on-surface font-medium leading-tight">{t('santiye.header.panelTitle')}</p>
+            <p className="text-[11px] text-on-surface-variant">
               {currentUser?.username || t('santiye.header.defaultOperatorName')}
             </p>
           </div>
-          <div className="w-10 h-10 rounded bg-primary-container/15 border border-outline-variant/30 flex items-center justify-center text-primary font-black text-sm uppercase">
+          <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-semibold text-xs uppercase">
             {currentUser?.username ? currentUser.username.substring(0, 2) : t('santiye.header.defaultInitials')}
           </div>
         </div>
@@ -65,9 +65,9 @@ export const SitePanelHeader: React.FC<SitePanelHeaderProps> = ({ activeSiteName
             navigate('/santiye-login');
           }}
           aria-label={t('santiye.header.logout')}
-          className="min-h-[44px] flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-500 px-3.5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+          className="min-h-[44px] flex items-center gap-1.5 bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-on-surface-variant hover:text-red-600 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer"
         >
-          <LogOut className="w-4 h-4" aria-hidden="true" />
+          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">{t('santiye.header.logout')}</span>
         </button>
       </div>

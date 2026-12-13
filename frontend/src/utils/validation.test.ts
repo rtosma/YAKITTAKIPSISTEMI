@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TURKISH_PLATE_REGEX, isValidPlate } from './validation';
+import { TURKISH_PLATE_REGEX, isValidPlate, isValidTCKN } from './validation';
 import { vehicleFactory } from '@test-support/factories';
 
 /**
@@ -36,5 +36,15 @@ describe('ortak test fabrikaları ↔ plaka doğrulaması', () => {
   it('vehicleFactory\'nin ürettiği tüm plakalar (50 adet) geçerli; ezilen geçersiz plaka reddedilir', () => {
     for (const v of vehicleFactory.buildMany(50)) expect(isValidPlate(v.plate)).toBe(true);
     expect(isValidPlate(vehicleFactory.build({ plate: '99 XX 1' }).plate)).toBe(false);
+  });
+});
+
+describe('TCKN doğrulaması', () => {
+  it.each(['10000000146', ' 10000000146 '])('geçerli TCKN: %s', (tc) => {
+    expect(isValidTCKN(tc)).toBe(true);
+  });
+
+  it.each(['', '12345', '00000000146', '10000000000', '10000000145', 'abcdefghijk'])('geçersiz TCKN: "%s"', (tc) => {
+    expect(isValidTCKN(tc)).toBe(false);
   });
 });

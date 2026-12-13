@@ -15,3 +15,20 @@ export function isValidPlate(plate: string): boolean {
   const trimmed = plate.trim();
   return TURKISH_PLATE_REGEX.test(trimmed) || EQUIPMENT_CODE_REGEX.test(trimmed);
 }
+
+/**
+ * TCKN (T.C. Kimlik Numarası) — backend/src/compliance/taxIdValidation.ts ile aynı algoritma.
+ */
+export function isValidTCKN(raw: string): boolean {
+  const s = (raw || '').trim();
+  if (!/^\d{11}$/.test(s)) return false;
+  const d = s.split('').map(Number);
+  if (d[0] === 0) return false;
+  const oddSum = d[0] + d[2] + d[4] + d[6] + d[8];
+  const evenSum = d[1] + d[3] + d[5] + d[7];
+  const d10 = ((oddSum * 7) - evenSum) % 10;
+  if (((d10 % 10) + 10) % 10 !== d[9]) return false;
+  let total = 0;
+  for (let i = 0; i < 10; i++) total += d[i];
+  return total % 10 === d[10];
+}

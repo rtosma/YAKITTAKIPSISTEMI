@@ -32,33 +32,27 @@ export const LiveLogsPage: React.FC = () => {
   }, [filteredLogs]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[10px] font-mono text-secondary font-black uppercase tracking-[0.2em]">
-            {t('developer.liveLogs.eyebrow')}
-          </span>
-          <h1 className="text-3xl font-black text-on-surface tracking-tight mb-1 uppercase mt-0.5">
+          <h1 className="text-base font-semibold text-on-surface tracking-tight">
             {t('developer.liveLogs.title')}
           </h1>
-          <div className="flex items-center gap-3">
-            <div className="h-1 w-12 bg-primary-container" />
-            <p className="text-xs font-medium text-on-surface-variant">
-              {t('developer.liveLogs.subtitle')}
-            </p>
-          </div>
+          <p className="text-xs text-on-surface-variant mt-0.5">
+            {t('developer.liveLogs.subtitle')}
+          </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setIsLogStreamActive(!isLogStreamActive)}
-            className={`px-4 py-2.5 rounded-lg text-xs font-black font-mono uppercase tracking-wider transition-all cursor-pointer border ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer border ${
               isLogStreamActive
-                ? 'bg-green-500/15 text-emerald-700 border-green-500/30 hover:bg-green-500/25'
-                : 'bg-surface-container-low text-on-surface-variant border-outline-variant/20 hover:bg-surface-bright'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/70'
+                : 'bg-white text-on-surface-variant border-slate-200 hover:bg-slate-50'
             }`}
           >
             {isLogStreamActive ? t('developer.liveLogs.stopStream') : t('developer.liveLogs.startStream')}
@@ -66,34 +60,34 @@ export const LiveLogsPage: React.FC = () => {
           <button
             type="button"
             onClick={clearHardwareLogs}
-            className="px-4 py-2.5 bg-surface-container-low hover:bg-surface-bright border border-outline-variant/20 text-on-surface-variant rounded-lg text-xs font-bold font-mono transition-colors cursor-pointer"
+            className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-on-surface-variant hover:text-on-surface rounded-lg text-xs font-medium transition-colors cursor-pointer"
           >
             {t('developer.liveLogs.clearTerminal')}
           </button>
         </div>
       </div>
 
-      {/* Filtreler — FE-806 Kapsam: "seviye/tenant/cihaz filtreleri" */}
-      <div className="bg-surface-container-low border border-outline-variant/10 p-4 rounded-xl flex flex-wrap items-center gap-4 font-mono text-xs">
-        <label className="flex items-center gap-2 text-on-surface-variant">
+      {/* Filtreler */}
+      <div className="bg-surface-container-low border border-slate-200/90 px-4 py-3 rounded-xl flex flex-wrap items-center gap-4 text-xs">
+        <label className="flex items-center gap-2 text-on-surface-variant font-medium">
           <span>{t('developer.liveLogs.levelFilterLabel')}</span>
           <select
             data-testid="log-filter-level"
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value)}
-            className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+            className="bg-white border border-slate-200 text-on-surface font-mono rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           >
             <option value={ALL}>{t('developer.liveLogs.allOption')}</option>
             {knownLevels.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-on-surface-variant">
+        <label className="flex items-center gap-2 text-on-surface-variant font-medium">
           <span>{t('developer.liveLogs.deviceFilterLabel')}</span>
           <select
             data-testid="log-filter-device"
             value={deviceFilter}
             onChange={(e) => setDeviceFilter(e.target.value)}
-            className="bg-surface-container-lowest border border-outline-variant/20 text-on-surface rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-primary"
+            className="bg-white border border-slate-200 text-on-surface font-mono rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           >
             <option value={ALL}>{t('developer.liveLogs.allOption')}</option>
             {knownDevices.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -102,17 +96,17 @@ export const LiveLogsPage: React.FC = () => {
       </div>
 
       {/* Terminal Container */}
-      <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-6 font-mono text-xs space-y-3 min-h-[500px] shadow-2xl">
-        <div className="pb-3 border-b border-outline-variant/10 text-emerald-700 font-bold flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-surface-container-low border border-slate-200/90 rounded-xl p-5 font-mono text-xs space-y-3 min-h-[480px]">
+        <div className="pb-3 border-b border-slate-100 text-primary font-semibold flex flex-wrap items-center justify-between gap-2">
           <span>ROOT@AKILLI-SANTIYE-MQTT-BROKER:~$ tail -f /var/log/iot-telemetry.log</span>
-          <span data-testid="log-count">{t('developer.liveLogs.logCount', { filtered: filteredLogs.length, total: hardwareLogs.length, bufferLimit: 500 })}</span>
+          <span data-testid="log-count" className="text-on-surface-variant font-normal tabular-nums">{t('developer.liveLogs.logCount', { filtered: filteredLogs.length, total: hardwareLogs.length, bufferLimit: 500 })}</span>
         </div>
 
-        <div className="space-y-2 leading-relaxed" data-testid="log-terminal-lines">
+        <div className="space-y-1.5 leading-relaxed bg-slate-50/70 border border-slate-200/70 rounded-lg p-3 min-h-[380px]" data-testid="log-terminal-lines">
           {filteredLogs.map(log => (
-            <div key={log.id} data-testid="log-line" className="flex items-start gap-3 hover:bg-surface-container/60 p-1 rounded font-mono">
-              <span className="text-on-surface-variant/60">[{log.timestamp}]</span>
-              <span className="text-secondary font-bold">[{log.deviceCode}]</span>
+            <div key={log.id} data-testid="log-line" className="flex items-start gap-3 hover:bg-white p-1 rounded font-mono">
+              <span className="text-on-surface-variant">[{log.timestamp}]</span>
+              <span className="text-secondary font-semibold">[{log.deviceCode}]</span>
               <span className="text-primary">[{log.tag}]</span>
               <span className="text-emerald-700 flex-1">{log.message}</span>
             </div>

@@ -129,6 +129,22 @@ export type {
   DriverBehaviorScoreRecord,
   DriverBehaviorScoreComputeResult
 } from './tenant/fleet/driverScores';
+export {
+  getDriverScoreSettings,
+  upsertDriverScoreSettings,
+  listVehicleBaselines,
+  upsertVehicleBaseline,
+  listIdleEvents,
+  recordIdleEvent,
+  computeDriverMonthlyPerformance,
+  getDriverMonthlyLeaderboard
+} from './tenant/fleet/driverPerformance';
+export type {
+  VehicleBaselineRecord,
+  IdleEventRecord,
+  DriverMonthlyScoreRow,
+  DriverPerformanceLeaderboardResponse
+} from './tenant/fleet/driverPerformance';
 export { getTenantDrivers, createDriver, updateDriver, deleteDriver } from './tenant/fleet/drivers';
 export type { DriverRecord } from './tenant/fleet/drivers';
 export {

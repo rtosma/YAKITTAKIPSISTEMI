@@ -1,7 +1,7 @@
 import { getHardwareDeviceByDeviceId } from '../db/adminDb';
 import { redisPool } from '../db/redisPool';
 import { runWithTenant } from '../context/tenantContext';
-import { ioTEventBus } from '../iot/mqttClient';
+import { ioTEventBus } from '../iot/iotEventBus';
 import { CorruptedPayloadException, type DecodedTankUplink, type LoRaWANRadioMeta } from '../iot/lorawanDecoder';
 import { resolveDecoder } from '../iot/lorawanDecoderRegistry';
 import { logger } from '../utils/logger';
