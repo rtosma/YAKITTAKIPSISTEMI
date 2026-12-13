@@ -10,6 +10,3 @@ import { JwtUserPayload } from '../../services/tokenService';
 export function siteScopeFor(user: JwtUserPayload): string | undefined {
   return user.role === 'SITE_MANAGER' ? user.siteName : undefined;
 }
-
-// ── AUTH-207: TOTP tabanlı iki adımlı doğrulama (2FA) ───────────────────
-export const REQUIRED_2FA_ROLES = new Set(['SUPER_ADMIN', 'COMPANY_OWNER']);

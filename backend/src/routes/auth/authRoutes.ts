@@ -26,8 +26,7 @@ import {
   passwordResetSubmitLimiter
 } from '../../middleware/rateLimitMiddleware';
 import { checkLockout, recordFailedLogin, clearFailedLogins } from '../../services/accountLockoutService';
-import { REQUIRED_2FA_ROLES } from '../shared/accessRules';
-import { isPlatformRole, permissionListOf } from '../../auth/resolvePermissions';
+import { isPlatformRole, permissionListOf, requiresTwoFactor } from '../../auth/resolvePermissions';
 
 const router = Router();
 
@@ -167,7 +166,7 @@ router.post(
           message: 'Parola doğrulandı. İkinci adım: doğrulayıcı uygulamanızdaki 6 haneli kod (POST /auth/2fa/verify).'
         });
       }
-      if (REQUIRED_2FA_ROLES.has(dbUser.role) && config.TOTP_ENFORCED) {
+      if (requiresTwoFactor(dbUser.role) && config.TOTP_ENFORCED) {
         return res.json({
           success: true,
           requires2faSetup: true,
@@ -243,7 +242,7 @@ router.post('/auth/refresh', refreshRateLimiter, async (req: Request, res: Respo
       // AUTH-207: zorunlu bir rol 2FA kurmadan (config.TOTP_ENFORCED açıkken)
       // yenileme yapamaz — mevcut oturumun eski access token'ı 15 dk içinde
       // düşer, sonra yeniden login + kurulum akışına girer.
-      if (REQUIRED_2FA_ROLES.has(dbUser.role) && config.TOTP_ENFORCED) {
+      if (requiresTwoFactor(dbUser.role) && config.TOTP_ENFORCED) {
         const t = await getUserTotp(dbUser.id);
         if (!t?.enabled) return null;
       }

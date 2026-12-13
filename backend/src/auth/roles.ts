@@ -13,12 +13,15 @@ export type RoleScope = 'platform' | 'tenant';
 
 interface AppRoleDef extends RoleDef<UserRole> {
   scope: RoleScope;
+  /** Girişte TOTP 2FA kurmak zorunlu mu? İzin değil, güvenlik politikası; KALITIMLA GEÇMEZ - her rol kendisi yazar. */
+  requires2fa: boolean;
 }
 
 export const ROLE_DEFINITIONS = {
   PUMP_OPERATOR: {
     label: 'Pompa Operatörü',
     scope: 'tenant',
+    requires2fa: false,
     permissions: [
        // ── Yakıt ───────────────────────────────────────────────
       'fuel.dispense',
@@ -29,6 +32,7 @@ export const ROLE_DEFINITIONS = {
   SITE_MANAGER: {
     label: 'Şantiye Yöneticisi',
     scope: 'tenant',
+    requires2fa: false,
     inherits: ['PUMP_OPERATOR'],
     permissions: [
       'vehicles.manage',
@@ -108,6 +112,7 @@ export const ROLE_DEFINITIONS = {
   COMPANY_OWNER: {
     label: 'Firma Sahibi',
     scope: 'tenant',
+    requires2fa: true,
     inherits: ['SITE_MANAGER'],
     permissions: [
       'driverScores.compute',
@@ -174,6 +179,7 @@ export const ROLE_DEFINITIONS = {
   SUPER_ADMIN: {
     label: 'Süper Yönetici',
     scope: 'platform',
+    requires2fa: true,
     inherits: ['COMPANY_OWNER'],
     permissions: [
       'companies.view',
@@ -188,5 +194,5 @@ export const ROLE_DEFINITIONS = {
       'users.resetTwoFactor'
     ]
   },
-  DRIVER: { label: 'Şoför', scope: 'tenant', permissions: [] },
+  DRIVER: { label: 'Şoför', scope: 'tenant', requires2fa: false, permissions: [] },
 } satisfies Record<UserRole, AppRoleDef>;

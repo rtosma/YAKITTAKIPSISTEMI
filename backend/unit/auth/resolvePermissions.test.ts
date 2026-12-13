@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveRoles, permissionsOf, hasPermission, isPlatformRole, permissionListOf } from '../../src/auth/resolvePermissions';
+import { resolveRoles, permissionsOf, hasPermission, isPlatformRole, permissionListOf, requiresTwoFactor } from '../../src/auth/resolvePermissions';
 import { PERMISSIONS } from '../../src/auth/permissions';
 import { ROLE_DEFINITIONS } from '../../src/auth/roles';
 
@@ -162,5 +162,19 @@ describe('gerçek rol tanımları', () => {
     expect(list).toEqual([...list].sort());
     expect(list).toHaveLength(PERMISSIONS.length);
     expect(permissionListOf('HACKER')).toEqual([]);
+  });
+});
+
+describe('zorunlu 2FA (rol özelliği, kalıtımsız)', () => {
+  it.each(['SUPER_ADMIN', 'COMPANY_OWNER'])('%s için zorunlu', (role) => {
+    expect(requiresTwoFactor(role)).toBe(true);
+  });
+  it.each(['SITE_MANAGER', 'PUMP_OPERATOR', 'DRIVER', 'HACKER', '__proto__', ''])('%s için zorunlu değil', (role) => {
+    expect(requiresTwoFactor(role)).toBe(false);
+  });
+  it('her platform rolü 2FA ister (yol haritası: platform kullanıcıları için zorunlu)', () => {
+    for (const [role, def] of Object.entries(ROLE_DEFINITIONS)) {
+      if (def.scope === 'platform') expect(def.requires2fa, role).toBe(true);
+    }
   });
 });

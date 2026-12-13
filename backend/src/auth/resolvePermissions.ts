@@ -66,6 +66,15 @@ export function isPlatformRole(role: string): boolean {
   return ROLE_DEFINITIONS[role as UserRole].scope === 'platform';
 }
 
+/**
+ * Rol girişte 2FA kurmak zorunda mı? Rol özelliğidir, izin değil; kalıtımla geçmez.
+ * Bilinmeyen rol -> false (bugünkü davranış). Zorunluluğun uygulanıp uygulanmayacağını ayrıca config.TOTP_ENFORCED belirler.
+ */
+export function requiresTwoFactor(role: string): boolean {
+  if (!Object.hasOwn(ROLE_DEFINITIONS, role)) return false;
+  return ROLE_DEFINITIONS[role as UserRole].requires2fa;
+}
+
 /** API cevapları için: rolün çözülmüş izinleri, sıralı dizi (Set JSON'a çevrilemez). */
 export function permissionListOf(role: string): Permission[] {
   return [...permissionsOf(role)].sort();

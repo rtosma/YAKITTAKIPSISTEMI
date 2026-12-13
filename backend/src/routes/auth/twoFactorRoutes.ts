@@ -33,7 +33,7 @@ import {
 } from '../../services/tokenService';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
-import { REQUIRED_2FA_ROLES } from '../shared/accessRules';
+import { requiresTwoFactor } from '../../auth/resolvePermissions';
 import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
@@ -269,7 +269,7 @@ router.get('/auth/2fa/status', authenticateJWT, asyncHandler(async (req: Authent
     data: {
       enabled: !!row?.enabled,
       recoveryCodesRemaining: row ? row.recovery_code_hashes.length : 0,
-      requiredForRole: REQUIRED_2FA_ROLES.has(req.user!.role) && config.TOTP_ENFORCED
+      requiredForRole: requiresTwoFactor(req.user!.role) && config.TOTP_ENFORCED
     }
   });
 }));
