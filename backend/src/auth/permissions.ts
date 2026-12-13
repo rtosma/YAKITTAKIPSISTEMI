@@ -125,6 +125,7 @@ export const PERMISSIONS = [
   'managementReports.list',
   'managementReports.generate',
   'dashboard.view',
+  'reports.viewPii',
   // ── Firma ayarları ve KVKK ──────────────────────────────
   'retention.view',
   'retention.manage',
@@ -134,7 +135,8 @@ export const PERMISSIONS = [
   'usage.compute',
   'privacy.view',
   'privacy.manage',
-  'privacy.fulfill'
+  'privacy.fulfill',
+  'pii.viewFull'
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -260,6 +262,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'managementReports.list': 'Firma geneli yönetim raporu listesini görüntüle',
   'managementReports.generate': 'Aylık yönetim raporu üret',
   'dashboard.view': 'Yönetici panosunu görüntüle',
+  'reports.viewPii': 'Raporlardaki kişisel verileri (sürücü adı) maskesiz görüntüle',
   // ── Firma ayarları ve KVKK ──────────────────────────────
   'retention.view': 'Veri saklama politikalarını ve arşivlerini görüntüle',
   'retention.manage': 'Veri saklama sürelerini düzenle',
@@ -269,5 +272,6 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'usage.compute': 'Kullanım ölçümünü şimdi hesapla',
   'privacy.view': 'KVKK veri envanterini ve başvuruları görüntüle',
   'privacy.manage': 'KVKK başvurusu kaydet ve reddet',
-  'privacy.fulfill': 'KVKK başvurusunu yerine getir (veri dışa aktar / sil)'
+  'privacy.fulfill': 'KVKK başvurusunu yerine getir (veri dışa aktar / sil)',
+  'pii.viewFull': 'Şoför ve personelin TC kimlik no ve telefonunu maskesiz görüntüle',
 };

@@ -1,4 +1,5 @@
 import { UserRole } from '../services/tokenService';
+import type { Permission } from '../auth/permissions';
 
 /**
  * REP-703 — Ortak rapor çatısı (GitHub #166).
@@ -76,7 +77,7 @@ export interface ReportColumnDef {
    */
   format?: (value: unknown, row?: Record<string, unknown>) => string;
   /**
-   * REP-720: kişisel veri sütunu. `def.piiViewerRoles` dışındaki (ya da
+   * REP-720: kişisel veri sütunu. `def.piiViewPermission` iznine sahip olmayan (ya da
    * görüntüleyicisi bilinmeyen) her tüketici için değer, `format`'tan ÖNCE
    * maskelenir — tek geçiş noktası motor olduğundan JSON, CSV ve PDF birebir
    * aynı maskeyi görür.
@@ -141,10 +142,10 @@ export interface ReportDefinition {
    */
   siteScopeAltColumns?: string[];
   /**
-   * REP-720: `pii` sütunlarını MASKESİZ görebilen roller. Tanımda `pii`
-   * sütunu varsa ve bu liste yoksa herkes için maskelenir (güvenli varsayılan).
+   * REP-720: `pii` sütunlarını MASKESİZ görmek için gereken izin. Tanımda `pii`
+   * sütunu varsa ve bu alan yoksa herkes için maskelenir (güvenli varsayılan).
    */
-  piiViewerRoles?: UserRole[];
+  piiViewPermission?: Permission;
   /**
    * REP-720: `true` ise bu raporun HER dışa aktarımı (CSV/PDF) `audit_logs`'a
    * `REPORT_EXPORT` olarak yazılır — akış BAŞLAMADAN önce, aynı istek içinde;

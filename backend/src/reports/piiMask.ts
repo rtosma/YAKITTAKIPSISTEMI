@@ -1,4 +1,5 @@
 import { ReportDefinition, ReportPiiKind, ReportViewer } from './reportTypes';
+import { hasPermission } from '../auth/resolvePermissions';
 
 /**
  * REP-720 (#177) — rapor çıktılarında kişisel veri (KVKK / COMP-606) maskesi.
@@ -30,10 +31,10 @@ export function maskPii(kind: ReportPiiKind, value: unknown): unknown {
   }
 }
 
-/** PII'yi maskesiz görebilir mi? Görüntüleyici yoksa (zamanlanmış/arşiv/dahili) HAYIR — fail-closed. */
+/** PII'yi maskesiz görebilir mi? Görüntüleyici yoksa (zamanlanmış/arşiv/dahili) ya da tanımda izin yoksa HAYIR — fail-closed. */
 export function isPiiVisible(def: ReportDefinition, viewer?: ReportViewer): boolean {
-  if (!viewer) return false;
-  return (def.piiViewerRoles ?? []).includes(viewer.role);
+  if (!viewer || !def.piiViewPermission) return false;
+  return hasPermission(viewer.role, def.piiViewPermission);
 }
 
 /** Satırların pii sütunlarını (gerekiyorsa) maskeler; yeni satır nesneleri döner, girdiyi değiştirmez. */

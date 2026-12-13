@@ -1,20 +1,20 @@
 import type { UserRole } from '../services/tokenService';
+import { hasPermission } from '../auth/resolvePermissions';
 
 /**
- * COMP-606 (#132) — kişisel veri erişim/maskeleme kuralları (rol bazlı) — TEK geçiş noktası.
+ * COMP-606 (#132) — kişisel veri erişim/maskeleme kuralları (izin bazlı) — TEK geçiş noktası.
  *
  * KAPSAM UYARLAMASI: ticket "NestJS interceptor (maskeleme)" öneriyor; bu kod tabanı Express (bkz. REP-720 piiMask.ts ile
  * aynı gerekçe). Bunun yerine bu modül, yanıtı üreten route'ların çağırdığı saf fonksiyonlar sunar; maskeleme kuralı
  * tek yerde durur ve birim testlenir.
  *
- * POLİTİKA: TC Kimlik No ve telefonu TAM görebilen roller, kaydı OLUŞTURAN/DÜZENLEYEN roller ile sınırlıdır
- * (POST/PUT /drivers ve HR_MANAGER_ROLES ile aynı küme). Diğer TÜM roller (PUMP_OPERATOR, DRIVER ve ileride eklenecek
- * herhangi bir rol — fail-closed: liste dışı = maskeli) maskelenmiş görür.
+ * POLİTİKA: TC Kimlik No ve telefonu TAM görmek `pii.viewFull` iznine bağlıdır (roles.ts'te SITE_MANAGER'a
+ * verilir, üst roller kalıtımla alır). İzni olmayan HER rol — PUMP_OPERATOR, DRIVER, bilinmeyen/eski JWT rolü
+ * (fail-closed: permissionsOf boş küme döner) — maskelenmiş görür.
  */
-export const FULL_PII_ROLES: readonly UserRole[] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
 
 export function canViewFullPii(role: UserRole | string | undefined): boolean {
-  return !!role && (FULL_PII_ROLES as readonly string[]).includes(role);
+  return !!role && hasPermission(role, 'pii.viewFull');
 }
 
 /** 12345678901 → 123******01 (FLEET-1403'ten beri değişmeyen biçim). */

@@ -40,9 +40,9 @@ eylemi yapan kullanıcı id'leri (`created_by`, `user_id` — pseudonim id, ad d
 
 | Alan | Tam görenler | Diğer roller |
 |---|---|---|
-| TCKN (drivers, personnel) | SUPER_ADMIN, COMPANY_OWNER, SITE_MANAGER | `100******46` |
+| TCKN (drivers, personnel) | `pii.viewFull` izni olanlar (bugün SUPER_ADMIN, COMPANY_OWNER, SITE_MANAGER) | `100******46` |
 | Telefon | aynı | son 2 hane (`*********33`) |
-| Kişi adı (raporlar) | rapor tanımındaki `piiViewerRoles` | `A*** Y***` (REP-720) |
+| Kişi adı (raporlar) | rapor tanımındaki `piiViewPermission` izni (REP-720: `reports.viewPii` → SUPER_ADMIN, COMPANY_OWNER) | `A*** Y***` (REP-720) |
 
 Kural tek yerde: `privacy/piiPolicy.ts` (`canViewFullPii`, `maskDriverForRole`, `maskPersonnelForRole`). Uygulandığı uçlar: `GET /drivers`, `GET /personnel*`; raporlar REP-720 motorunda.
 Yanıt kopyası maskelenir, kaynak nesne değişmez. **e-İrsaliye XML'i** yasal zorunlulukla taşıyıcı TCKN'sini içerir (yalnızca yetkili roller üretebilir).

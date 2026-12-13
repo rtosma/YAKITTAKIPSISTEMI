@@ -98,7 +98,8 @@ export const ROLE_DEFINITIONS = {
       'reportSchedules.view',
       'reportSchedules.manage',
       'managementReports.view',
-      'dashboard.view'
+      'dashboard.view',
+      'pii.viewFull',
     ]
   },
   COMPANY_OWNER: {
@@ -162,7 +163,8 @@ export const ROLE_DEFINITIONS = {
       'usage.compute',
       'privacy.view',
       'privacy.manage',
-      'privacy.fulfill'
+      'privacy.fulfill',
+      'reports.viewPii',
     ]
   },
   SUPER_ADMIN: {
