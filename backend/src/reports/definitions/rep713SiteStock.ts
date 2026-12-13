@@ -64,8 +64,6 @@ const COMMON_FILTERS: ReportDefinition['filters'] = [
   { key: 'periodType', column: 'period_type', type: 'exact', label: 'Dönem Tipi' }
 ];
 
-const STOCK_ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
-
 export const rep713SiteStock: ReportDefinition = {
   id: 'rep-713',
   title: 'Şantiye Bazlı Tüketim ve Stok Raporu',
@@ -111,7 +109,7 @@ export const rep713SiteStock: ReportDefinition = {
     { key: 'total_dispensed', column: 'dispensed_liters', fn: 'SUM', label: 'Toplam İkmal' },
     { key: 'total_variance', column: 'variance_liters', fn: 'SUM', label: 'Toplam Fark' }
   ],
-  allowedRoles: STOCK_ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'period_start', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
@@ -151,7 +149,7 @@ export const rep713TankStock: ReportDefinition = {
     { key: 'total_dispensed', column: 'dispensed_liters', fn: 'SUM', label: 'Toplam İkmal' },
     { key: 'total_variance', column: 'variance_liters', fn: 'SUM', label: 'Toplam Fark' }
   ],
-  allowedRoles: STOCK_ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'period_start', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };

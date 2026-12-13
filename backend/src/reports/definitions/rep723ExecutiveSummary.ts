@@ -32,7 +32,6 @@ import { ReportDefinition } from '../reportTypes';
  * Excel çıktısı: REP-711'deki KAPSAM UYARLAMASI geçerli (REP-703 CSV+PDF üretir).
  */
 
-const ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
 const num2 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(2));
 const fmt1 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(1));
 
@@ -95,7 +94,7 @@ export const rep723SiteKpis: ReportDefinition = {
     { key: 'critical_tanks', column: 'critical_tanks', fn: 'SUM', label: 'Kritik Stoktaki Tank' },
     { key: 'offline_devices', column: 'offline_devices', fn: 'SUM', label: 'Çevrimdışı Cihaz' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'month_liters', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
@@ -132,7 +131,7 @@ export const rep723TankFill: ReportDefinition = {
     { key: 'total_capacity_liters', column: 'capacity_liters', fn: 'SUM', label: 'Toplam Kapasite (L)' },
     { key: 'critical_tanks', column: 'CASE WHEN is_critical THEN 1 ELSE 0 END', fn: 'SUM', label: 'Kritik Tank' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'fill_pct', direction: 'ASC' },
   siteScopeColumn: 'site_name'
 };

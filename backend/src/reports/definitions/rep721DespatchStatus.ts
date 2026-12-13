@@ -52,8 +52,6 @@ import { formatIstanbulDateTime } from '../../utils/dateFormat';
  */
 
 export const STUCK_MINUTES = 30;
-const ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
-const ADMIN_ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER'];
 
 const fmtDate = (v: unknown): string => formatIstanbulDateTime(v);
 const dash = (v: unknown): string => (v === null || v === undefined || v === '' ? '-' : String(v));
@@ -167,7 +165,7 @@ export const rep721DespatchStatus: ReportDefinition = {
     { key: 'total_liters', column: 'liters', fn: 'SUM', label: 'Toplam Litre' },
     { key: 'total_amount', column: 'amount', fn: 'SUM', label: 'Toplam Tutar' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'created_at', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
@@ -204,7 +202,7 @@ export const rep721StatusSummary: ReportDefinition = {
     { key: 'total_liters', column: 'liters', fn: 'SUM', label: 'Toplam Litre' },
     { key: 'total_amount', column: 'amount', fn: 'SUM', label: 'Toplam Tutar' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'document_count', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
@@ -245,7 +243,7 @@ export const rep721NumberGaps: ReportDefinition = {
     { key: 'total_gaps', column: 'id', fn: 'COUNT', label: 'Boşluk Aralığı' },
     { key: 'total_missing', column: 'missing_count', fn: 'SUM', label: 'Toplam Eksik Numara' }
   ],
-  allowedRoles: ADMIN_ROLES,
+  permission: 'auditReports.view',
   defaultSort: { column: 'issue_year', direction: 'DESC' }
 };
 

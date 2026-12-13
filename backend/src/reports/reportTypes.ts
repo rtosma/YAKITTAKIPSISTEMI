@@ -127,8 +127,8 @@ export interface ReportDefinition {
   columns: ReportColumnDef[];
   filters: ReportFilterDef[];
   aggregates?: ReportAggregateDef[];
-  /** AC: "Kullanıcı yalnızca yetkili olduğu raporları listeleyebilmeli." */
-  allowedRoles: UserRole[];
+  /** AC: "Kullanıcı yalnızca yetkili olduğu raporları listeleyebilmeli." Görüntüleme, dışa aktarma ve zamanlama bu izne bağlıdır. */
+  permission: Permission;
   defaultSort: { column: string; direction: 'ASC' | 'DESC' };
   /**
    * SITE_MANAGER kısıtlaması bu sütuna uygulanır (siteScopeFor(req.user) ile

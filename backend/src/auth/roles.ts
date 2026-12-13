@@ -22,7 +22,8 @@ export const ROLE_DEFINITIONS = {
     permissions: [
        // ── Yakıt ───────────────────────────────────────────────
       'fuel.dispense',
-      'manualDispense.request'
+      'manualDispense.request',
+      'dispenseReports.view',
     ]
   },
   SITE_MANAGER: {
@@ -98,6 +99,8 @@ export const ROLE_DEFINITIONS = {
       'reportSchedules.view',
       'reportSchedules.manage',
       'managementReports.view',
+      'operationsReports.view',
+      'financeReports.view',
       'dashboard.view',
       'pii.viewFull',
     ]
@@ -154,6 +157,7 @@ export const ROLE_DEFINITIONS = {
       // ── Raporlar ──────────────────────────────────────────
       'managementReports.list',
       'managementReports.generate',
+      'auditReports.view',
       // ── Firma ayarları ve KVKK ────────────────────────────
       'retention.view',
       'retention.manage',

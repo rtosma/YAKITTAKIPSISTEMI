@@ -40,7 +40,6 @@ import { formatIstanbulDateTime } from '../../utils/dateFormat';
 
 const fmt2 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(2));
 const fmtDate = (v: unknown): string => formatIstanbulDateTime(v);
-const STOCK_ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
 
 export const rep714TankReconciliation: ReportDefinition = {
   id: 'rep-714',
@@ -97,7 +96,7 @@ export const rep714TankReconciliation: ReportDefinition = {
     { key: 'total_variance_liters', column: 'variance_liters', fn: 'SUM', label: 'Toplam Fark (L)' },
     { key: 'total_out_of_tolerance', column: 'CASE WHEN out_of_tolerance THEN 1 ELSE 0 END', fn: 'SUM', label: 'Tolerans Dışı Dönem Sayısı' }
   ],
-  allowedRoles: STOCK_ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'period_start', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
@@ -141,7 +140,7 @@ export const rep714FireClassBreakdown: ReportDefinition = {
     { key: 'total_surplus_liters', column: 'surplus_liters', fn: 'SUM', label: 'Toplam Fazla (L)' },
     { key: 'total_reconciliations', column: 'reconciliation_count', fn: 'SUM', label: 'Toplam Mutabakat' }
   ],
-  allowedRoles: STOCK_ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'month_label', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };

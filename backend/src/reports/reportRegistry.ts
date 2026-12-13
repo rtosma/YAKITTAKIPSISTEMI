@@ -1,5 +1,6 @@
 import { UserRole } from '../services/tokenService';
 import { ReportDefinition } from './reportTypes';
+import { hasPermission } from '../auth/resolvePermissions';
 
 /**
  * REP-703 — rapor katalogu. `registerReport()` process başlatılırken
@@ -22,7 +23,7 @@ export function getReportDefinition(id: string): ReportDefinition | undefined {
 
 /** Rol bu raporu görüntüleyebilir / dışa aktarabilir / zamanlayabilir mi? Bütün okuyucular bu tek kapıdan geçer. */
 export function canAccessReport(def: ReportDefinition, role: string): boolean {
-  return (def.allowedRoles as readonly string[]).includes(role);
+  return hasPermission(role, def.permission);
 }
 
 /** Kayıtlı bütün raporlar, id sırasıyla (yetki snapshot'ı için — sıra sabit olsun ki dosya her seferinde aynı çıksın). */

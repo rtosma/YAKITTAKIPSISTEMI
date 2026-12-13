@@ -45,7 +45,6 @@ import { formatIstanbulDateTime } from '../../utils/dateFormat';
 const fmtDate = (v: unknown): string => formatIstanbulDateTime(v);
 const dash = (v: unknown): string => (v === null || v === undefined || v === '' ? '-' : String(v));
 const num2 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(2));
-const ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
 const CLOSED = `('RESOLVED', 'FALSE_POSITIVE')`;
 
 export const rep716AlarmDetail: ReportDefinition = {
@@ -94,7 +93,7 @@ export const rep716AlarmDetail: ReportDefinition = {
     { key: 'false_positive_rate_pct', column: 'fp_indicator', fn: 'AVG', label: 'Yanlış Pozitif Oranı (%)' },
     { key: 'avg_resolution_hours', column: 'resolution_hours', fn: 'AVG', label: 'Ortalama Çözüm Süresi (saat)' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'first_seen_at', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
@@ -140,7 +139,7 @@ export const rep716AlarmTypes: ReportDefinition = {
     { key: 'total_alarms', column: 'alarm_count', fn: 'SUM', label: 'Toplam Alarm' },
     { key: 'total_events', column: 'total_events', fn: 'SUM', label: 'Toplam Tekrar' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'total_events', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };

@@ -126,6 +126,10 @@ export const PERMISSIONS = [
   'managementReports.generate',
   'dashboard.view',
   'reports.viewPii',
+  'dispenseReports.view',
+  'operationsReports.view',
+  'financeReports.view',
+  'auditReports.view',
   // ── Firma ayarları ve KVKK ──────────────────────────────
   'retention.view',
   'retention.manage',
@@ -263,6 +267,10 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'managementReports.generate': 'Aylık yönetim raporu üret',
   'dashboard.view': 'Yönetici panosunu görüntüle',
   'reports.viewPii': 'Raporlardaki kişisel verileri (sürücü adı) maskesiz görüntüle',
+  'dispenseReports.view': 'İkmal hareket raporunu görüntüle, dışa aktar ve zamanla',
+  'operationsReports.view': 'Operasyon raporlarını (tüketim, stok, mutabakat, çapraz şantiye, alarm, cihaz, kalibrasyon, şoför, e-irsaliye, özet) görüntüle, dışa aktar ve zamanla',
+  'financeReports.view': 'Maliyet ve bütçe raporlarını görüntüle, dışa aktar ve zamanla',
+  'auditReports.view': 'Denetim raporlarını (e-irsaliye numara boşlukları, denetim kaydı) görüntüle, dışa aktar ve zamanla',
   // ── Firma ayarları ve KVKK ──────────────────────────────
   'retention.view': 'Veri saklama politikalarını ve arşivlerini görüntüle',
   'retention.manage': 'Veri saklama sürelerini düzenle',

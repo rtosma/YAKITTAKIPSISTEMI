@@ -107,7 +107,7 @@ export const rep718CalibrationHistory: ReportDefinition = {
     { key: 'frequent_count', column: 'CASE WHEN is_frequent THEN 1 ELSE 0 END', fn: 'SUM', label: 'Sık Kalibrasyon İşaretli' },
     { key: 'second_approval_count', column: 'CASE WHEN requires_second_approval THEN 1 ELSE 0 END', fn: 'SUM', label: 'İkinci Onay Gerektiren' }
   ],
-  allowedRoles: ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'],
+  permission: 'operationsReports.view',
   defaultSort: { column: 'created_at', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
