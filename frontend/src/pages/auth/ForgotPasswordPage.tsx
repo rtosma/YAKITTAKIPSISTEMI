@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Construction, User, ArrowRight, AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
+import { User, ArrowRight, AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { apiFetch } from '../../utils/api';
 import { AnimatedContent, SpotlightCard } from '../../components/reactbits';
 
@@ -53,9 +54,7 @@ export const ForgotPasswordPage: React.FC = () => {
       >
         <SpotlightCard className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-8 shadow-2xl space-y-6 relative">
           <div className="flex flex-col items-center">
-            <div className="w-16 h-16 bg-primary-container flex items-center justify-center rounded-2xl shadow-inner mb-4">
-              <Construction className="text-on-primary-container w-10 h-10" />
-            </div>
+            <BrandLogo className="w-16 h-16 rounded-2xl shadow-inner mb-4" />
             <h1 className="text-2xl font-black text-primary tracking-tighter uppercase">{t('auth.forgotPassword.title')}</h1>
             <p className="text-[10px] text-on-surface-variant tracking-[0.25em] uppercase font-bold opacity-70 mt-1 text-center">
               {t('auth.forgotPassword.subtitle')}

@@ -1,7 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavigateFunction } from 'react-router-dom';
-import { Building2, Construction, LogOut } from 'lucide-react';
+import { Building2, LogOut } from 'lucide-react';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { CurrentUser } from '../../context/appContextTypes';
 
 interface SitePanelHeaderProps {
@@ -19,9 +20,7 @@ export const SitePanelHeader: React.FC<SitePanelHeaderProps> = ({ activeSiteName
 
       <div className="flex items-center gap-3 md:gap-4 min-w-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 bg-primary flex items-center justify-center rounded-lg shadow-xs shrink-0">
-            <Construction className="text-on-primary-container w-4 h-4" />
-          </div>
+          <BrandLogo className="w-8 h-8 rounded-lg shadow-xs" />
           <div className="min-w-0">
             <span className="text-sm md:text-base font-semibold text-on-surface tracking-tight block truncate">
               {t('santiye.header.brandName')}

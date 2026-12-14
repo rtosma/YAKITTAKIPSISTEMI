@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Construction, Lock, User, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Lock, User, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { useApp } from '../../context/AppContext';
 import { AnimatedContent, SpotlightCard } from '../../components/reactbits';
 
@@ -66,9 +67,7 @@ export const SiteLoginPage: React.FC = () => {
       >
         <SpotlightCard className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-8 shadow-2xl relative">
           <div className="flex flex-col items-center mb-8">
-            <div className="w-16 h-16 bg-primary-container flex items-center justify-center rounded-2xl shadow-inner mb-4">
-              <Construction className="text-on-primary-container w-10 h-10" />
-            </div>
+            <BrandLogo className="w-16 h-16 rounded-2xl shadow-inner mb-4" />
             <h1 className="text-2xl font-black text-primary tracking-tighter uppercase">{t('layout.brand.name')}</h1>
             <p className="text-[10px] text-on-surface-variant tracking-[0.3em] uppercase font-bold opacity-70 mt-1">
               {t('auth.siteLogin.subtitle')}
