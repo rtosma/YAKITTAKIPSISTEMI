@@ -80,6 +80,19 @@ vi.mock('../../context/AppContext', () => ({ useApp: () => appState }));
 function apiResponse(url: string): unknown {
   const empty = { success: true, data: [], pagination: { page: 1, pageSize: 25, totalCount: 0, totalPages: 0 } };
   if (url.includes('/dashboard/executive')) return { success: true, data: null };
+  if (url.includes('/drivers/performance/leaderboard')) {
+    return {
+      success: true,
+      data: {
+        periodMonth: '2026-11',
+        periodStatus: { periodMonth: '2026-11', status: 'TASLAK', approvedBy: null, approvedAt: null, paidBy: null, paidAt: null, note: null, updatedAt: null },
+        settings: { incentiveSharePct: 15, minTransactions: 3, minUsageKm: 100, minUsageHours: 10, idleThresholdMinutes: 5, defaultFuelPriceTl: 44.5, minBonusScore: 70, deductIdleWasteFromSavings: true, idleAlarmMinutesThreshold: 60 },
+        summary: { rankedDrivers: 0, insufficientDataDrivers: 0, averageScore: 0, totalSavedLiters: 0, totalSavedAmountTl: 0, totalBonusAmountTl: 0, totalIdleWasteLiters: 0, totalIdleWasteCostTl: 0 },
+        ranked: [],
+        insufficientData: []
+      }
+    };
+  }
   return empty;
 }
 
@@ -114,6 +127,7 @@ const PAGES: Array<{ name: string; load: () => Promise<React.ComponentType>; hea
   { name: 'VehiclesPage', load: async () => (await import('./VehiclesPage')).VehiclesPage, heading: /araç/i, fetches: false },
   { name: 'TankStatusPage', load: async () => (await import('./TankStatusPage')).TankStatusPage, heading: /tank/i, fetches: false },
   { name: 'DriversPage', load: async () => (await import('./DriversPage')).DriversPage, heading: /şoför|sürücü/i, fetches: false },
+  { name: 'DriverPerformancePage', load: async () => (await import('./DriverPerformancePage')).DriverPerformancePage, heading: /performans/i },
   { name: 'CrossSitePage', load: async () => (await import('./CrossSitePage')).CrossSitePage, heading: /çapraz/i, fetches: false },
   { name: 'SitesPage', load: async () => (await import('./SitesPage')).SitesPage, heading: /şantiye/i, fetches: false },
   { name: 'OverviewPage', load: async () => (await import('./OverviewPage')).OverviewPage, heading: /genel|özet/i, fetches: false }
@@ -137,5 +151,16 @@ describe('CrossSitePage — crossSiteAuth modülü kapalı', () => {
     expect(screen.getByTestId('module-disabled-notice')).toBeInTheDocument();
     expect(screen.getByText(/Çapraz Şantiye İkmal Yetkisi/)).toBeInTheDocument();
     expect(screen.queryByText('34 CTP 82')).toBeNull();
+  });
+});
+
+describe('DriverPerformancePage — driverScore modülü kapalı', () => {
+  it('"modül etkin değil" bildirimini gösterir ve API isteği atmaz', async () => {
+    appState.currentCompany = { ...INITIAL_COMPANIES[0], modules: { ...INITIAL_COMPANIES[0].modules, driverScore: false } };
+    const { DriverPerformancePage } = await import('./DriverPerformancePage');
+    renderPage(DriverPerformancePage);
+    expect(screen.getByTestId('module-disabled-notice')).toBeInTheDocument();
+    expect(screen.getByText(/Şoför Performans Skoru/)).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

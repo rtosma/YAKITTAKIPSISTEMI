@@ -4,7 +4,8 @@ import { runWithTenant } from '../context/tenantContext';
 import {
   runMaintenanceReminderSweepForCurrentTenant,
   runFleetComplianceSweepForCurrentTenant,
-  runDriverBehaviorScoreSweepForCurrentTenant
+  runDriverBehaviorScoreSweepForCurrentTenant,
+  runDriverPerformanceSweepForCurrentTenant
 } from '../db/tenantDb';
 import { DAY_MS, everyForEachTenant, type StopJob } from './scheduler';
 
@@ -59,6 +60,20 @@ export function startFleetJobs(): StopJob[] {
         const r = await runWithTenant({ tenantId }, () => runDriverBehaviorScoreSweepForCurrentTenant());
         if (r.alarmsRaised > 0) {
           logger.info({ tenantId, ...r }, `🚗 [AI-506] Şoför davranış skoru taraması: ${r.alarmsRaised} yeni/tekrarlanan alarm.`);
+        }
+      }
+    }),
+
+    // Şoför Performans Skoru: aylık liderlik tablosu ve rölanti israfı taraması
+    everyForEachTenant({
+      everyMs: DAY_MS,
+      tenants: () => getAllTenantIdsWithModuleEnabled('driverScore'), // ARCH-106: modül kapalı firmada çalışmaz
+      listError: '🚨 [PERF] Tenant listesi alınamadı, bu şoför performans skoru turu atlandı.',
+      error: '🚨 [PERF] Şoför performans skoru taraması başarısız.',
+      run: async (tenantId) => {
+        const r = await runWithTenant({ tenantId }, () => runDriverPerformanceSweepForCurrentTenant());
+        if (r.alarmsRaised > 0 || r.rankedDrivers > 0) {
+          logger.info({ tenantId, ...r }, `🏆 [PERF] Şoför performans skoru taraması tamamlandı.`);
         }
       }
     })

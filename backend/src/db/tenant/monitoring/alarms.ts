@@ -41,6 +41,8 @@ export type AlarmCategory =
   | 'LAB_NONCONFORMING_RESULT'
   // AI-506: bir şoförün davranış skoru kritik eşiğin altına düştü.
   | 'DRIVER_BEHAVIOR_SCORE_LOW'
+  // Şoför Performans Skoru: yüksek rölanti yakıt israfı eşiği aşıldı.
+  | 'DRIVER_IDLE_WASTE_HIGH'
   // INV-1504: bir tankın stoku eşiğin altına düştü VEYA tüketim hızına göre
   // tahmini bitiş süresi reorder_lead_days'in içinde.
   | 'TANK_LOW_STOCK_FORECAST'

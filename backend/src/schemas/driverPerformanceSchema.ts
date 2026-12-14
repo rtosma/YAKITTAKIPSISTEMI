@@ -18,7 +18,10 @@ export const updateDriverScoreSettingsBodySchema = z.object({
   minUsageKm: z.coerce.number().min(0).max(100000).optional(),
   minUsageHours: z.coerce.number().min(0).max(10000).optional(),
   idleThresholdMinutes: z.coerce.number().int().min(1).max(240).optional(),
-  defaultFuelPriceTl: z.coerce.number().positive().max(1000).optional()
+  defaultFuelPriceTl: z.coerce.number().positive().max(1000).optional(),
+  minBonusScore: z.coerce.number().min(0).max(100).optional(),
+  deductIdleWasteFromSavings: z.boolean().optional(),
+  idleAlarmMinutesThreshold: z.coerce.number().int().min(5).max(1440).optional()
 });
 
 export const upsertVehicleBaselineBodySchema = z.object({
@@ -44,5 +47,29 @@ export const createIdleEventBodySchema = z.object({
   endedAt: z.string().datetime(),
   durationMinutes: z.coerce.number().positive().max(1440).optional(),
   source: z.enum(['TELEMETRY', 'MANUAL']).default('MANUAL'),
+  note: z.string().trim().max(500).nullable().optional()
+}).refine(
+  (v) => v.durationMinutes !== undefined || new Date(v.endedAt).getTime() > new Date(v.startedAt).getTime(),
+  { message: 'Bitiş zamanı başlangıç zamanından büyük olmalıdır.', path: ['endedAt'] }
+);
+
+export const idParamSchema = z.object({
+  id: z.string().trim().min(1).max(64)
+});
+
+export const periodMonthParamSchema = z.object({
+  periodMonth: periodMonthSchema
+});
+
+export const driverNameParamSchema = z.object({
+  driverName: z.string().trim().min(1).max(128)
+});
+
+export const driverPerformanceHistoryQuerySchema = z.object({
+  months: z.coerce.number().int().min(1).max(24).default(12)
+});
+
+export const updatePerformancePeriodStatusBodySchema = z.object({
+  status: z.enum(['TASLAK', 'ONAYLANDI', 'ODENDI']),
   note: z.string().trim().max(500).nullable().optional()
 });

@@ -897,6 +897,7 @@
       "blockedShort": "BLOKE"
     },
     "driverPerformance": {
+      "moduleLabel": "Şoför Performans Skoru",
       "eyebrow": "FİLO VERİMLİLİĞİ & TEŞVİK",
       "title": "Şoför Performans Skoru",
       "subtitle": "Araç bazlı normalize tüketim, rölanti israfı, aylık liderlik tablosu ve yakıt tasarrufu prim hesaplaması.",
@@ -904,6 +905,31 @@
       "loading": "Performans verileri hesaplanıyor…",
       "txUnit": "ikmal",
       "bonusLabel": "Prim",
+      "bonusIneligible": "Skor eşiği altında (prim yok)",
+      "mixedMetersLabel": "Karma sayaç",
+      "tabs": {
+        "leaderboard": "Aylık Liderlik Tablosu",
+        "idleEvents": "Rölanti Olayları ({{count}})"
+      },
+      "filters": {
+        "searchPlaceholder": "Şoför veya plaka ara…",
+        "allTypes": "Tüm Araç Tipleri",
+        "sortLabel": "Sırala",
+        "sortRank": "Genel Sıra",
+        "sortScore": "En Yüksek Skor",
+        "sortSaved": "En Yüksek Tasarruf",
+        "sortIdleWaste": "En Yüksek Rölanti İsrafı",
+        "sortBonus": "En Yüksek Prim"
+      },
+      "periodStatus": {
+        "TASLAK": "Taslak",
+        "ONAYLANDI": "Onaylandı (Kilitli)",
+        "ODENDI": "Ödendi (Kilitli)",
+        "approve": "Dönemi Onayla",
+        "markPaid": "Ödendi İşaretle",
+        "reopen": "Taslağa Al",
+        "lockedHint": "Onaylı/ödenmiş dönem yeniden hesaplanamaz"
+      },
       "units": {
         "liter": "Lt",
         "minute": "dk",
@@ -916,7 +942,10 @@
         "addIdle": "Rölanti Kaydı",
         "baselines": "Hedef Tüketimler",
         "settings": "Teşvik & Eşikler",
-        "recompute": "Yeniden Hesapla"
+        "recompute": "Yeniden Hesapla",
+        "exportCsv": "CSV İndir",
+        "edit": "Düzenle",
+        "delete": "Sil"
       },
       "kpis": {
         "avgScore": "Ortalama Skor",
@@ -929,7 +958,8 @@
       "leaderboard": {
         "title": "Aylık Liderlik Tablosu",
         "weightsInfo": "Verimlilik %60 · Rölanti Disiplini %30 · Kullanım İstikrarı %10",
-        "periodBadge": "Dönem: {{period}}"
+        "periodBadge": "Dönem: {{period}}",
+        "viewDetailHint": "Detay ve aylık trend için tıklayın"
       },
       "columns": {
         "rank": "Sıra",
@@ -948,7 +978,8 @@
       },
       "source": {
         "telemetry": "Telemetri",
-        "estimated": "Sayaç/İkmal Kestirimi"
+        "estimated": "Sayaç/İkmal Kestirimi",
+        "manual": "Manuel"
       },
       "badges": {
         "TASARRUF_SAMPIYONU": "Tasarruf Şampiyonu",
@@ -966,6 +997,38 @@
         "subtitle": "Minimum ikmal/mesafe eşiğini geçmeyen şoförler liderlik sıralamasını manipüle etmemesi için ayrı listelenir.",
         "defaultReason": "Minimum dönem eşiğinin altında"
       },
+      "idleEventsTab": {
+        "title": "Dönem Rölanti İsraf Olayları",
+        "subtitle": "Telemetri ve saha operatörü tarafından kaydedilen rölanti bekleme olayları.",
+        "emptyTitle": "Bu dönemde rölanti olayı yok",
+        "emptyDescription": "Telemetri verisi geldiğinde veya manuel kayıt eklendiğinde burada listelenir.",
+        "colDate": "Tarih / Saat",
+        "colDriver": "Şoför",
+        "colVehicle": "Araç / Şantiye",
+        "colDuration": "Süre",
+        "colWaste": "İsraf",
+        "colSource": "Kaynak",
+        "colNote": "Açıklama",
+        "colActions": "İşlem"
+      },
+      "driverDetailModal": {
+        "title": "{{name}} — Performans Detayı",
+        "loading": "Şoför geçmişi yükleniyor…",
+        "metricsTitle": "Alt Metrikler & Prim Uygunluğu",
+        "consumptionRatio": "Tüketim Oranı",
+        "cvLabel": "Dalgalanma (CV)",
+        "anomalyCount": "Anomali Sayısı",
+        "grossSaved": "Brüt Tasarruf",
+        "netSaved": "Net Tasarruf",
+        "bonusStatus": "Prim Durumu",
+        "eligible": "Hak kazandı (≥ {{min}} puan)",
+        "ineligible": "Eşik altı (< {{min}} puan)",
+        "trendTitle": "Aylık Skor ve Tasarruf Trendi",
+        "noTrend": "Bu şoför için henüz çok aylık geçmiş oluşmamış.",
+        "recentIdleTitle": "Son Rölanti Kayıtları",
+        "noIdle": "Bu şoföre ait rölanti olayı bulunamadı.",
+        "close": "Kapat"
+      },
       "settingsModal": {
         "title": "Teşvik Primi ve Eşik Ayarları",
         "incentiveSharePct": "Teşvik Paylaşım Oranı (%)",
@@ -974,6 +1037,9 @@
         "idleThresholdMinutes": "Rölanti İsraf Eşiği (dk)",
         "minUsageKm": "Min. Mesafe Eşiği (km)",
         "minUsageHours": "Min. Çalışma Eşiği (motor-saat)",
+        "minBonusScore": "Prim Hak Ediş Min. Skor (0–100)",
+        "idleAlarmMinutesThreshold": "Yüksek Rölanti Alarm Eşiği (dk)",
+        "deductIdleWasteFromSavings": "Rölanti israfını net tasarruftan düş",
         "submit": "Kaydet ve Hesapla"
       },
       "baselinesModal": {
@@ -990,6 +1056,7 @@
         "title": "Rölanti İsraf Kaydı Ekle",
         "driver": "Şoför",
         "vehicle": "Araç Plakası",
+        "endedAt": "Olay Bitiş Tarih / Saati",
         "durationMinutes": "Rölanti Süresi (dakika)",
         "note": "Açıklama (Opsiyonel)",
         "submit": "Kaydet"
@@ -998,12 +1065,18 @@
         "recomputed": "Aylık şoför performans skorları güncellendi.",
         "settingsSaved": "Teşvik ve eşik ayarları kaydedildi.",
         "baselineSaved": "Araç hedef tüketim katsayısı kaydedildi.",
-        "idleSaved": "Rölanti kaydı eklendi ve skorlar güncellendi."
+        "baselineDeleted": "Hedef tüketim katsayısı silindi.",
+        "idleSaved": "Rölanti kaydı eklendi ve skorlar güncellendi.",
+        "idleDeleted": "Rölanti kaydı silindi.",
+        "periodUpdated": "Dönem durumu güncellendi.",
+        "exported": "Performans raporu CSV olarak indirildi."
       },
       "errors": {
         "loadFailed": "Performans verileri yüklenemedi.",
         "computeFailed": "Skor hesaplaması başarısız oldu.",
-        "saveFailed": "Kayıt sırasında hata oluştu."
+        "saveFailed": "Kayıt sırasında hata oluştu.",
+        "deleteFailed": "Silme işlemi başarısız oldu.",
+        "exportFailed": "CSV dışa aktarma başarısız oldu."
       }
     },
     "tanks": {
@@ -1248,7 +1321,7 @@
         },
         "driverScore": {
           "name": "Şoför Performans Skoru",
-          "desc": "Yakıt tüketim verimliliği ve rölatanti süresi analizine göre şoför sıralaması.",
+          "desc": "Yakıt tüketim verimliliği ve rölanti süresi analizine göre şoför sıralaması.",
           "feature1": "Rölanti İsraf Tespiti",
           "feature2": "Aylık Liderlik Tablosu",
           "feature3": "Tasarruf Teşvik Skorlaması"

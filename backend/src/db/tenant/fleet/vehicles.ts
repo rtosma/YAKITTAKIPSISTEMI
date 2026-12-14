@@ -159,6 +159,36 @@ export async function getVehicleSiteAssignmentHistory(vehicleId: string): Promis
   });
 }
 
+async function syncVehicleDriverAssignment(
+  client: import('pg').PoolClient,
+  tenantId: string,
+  vehicleId: string,
+  plate: string,
+  driverName: string | null | undefined
+): Promise<void> {
+  await client.query(
+    'UPDATE driver_vehicle_assignments SET unassigned_at = CURRENT_TIMESTAMP WHERE vehicle_id = $1 AND tenant_id = $2 AND unassigned_at IS NULL',
+    [vehicleId, tenantId]
+  );
+
+  const normalizedDriver = driverName && !UNASSIGNED_SENTINELS.has(driverName) ? driverName : null;
+  if (!normalizedDriver) return;
+
+  await client.query(
+    'UPDATE driver_vehicle_assignments SET unassigned_at = CURRENT_TIMESTAMP WHERE driver_name = $1 AND tenant_id = $2 AND unassigned_at IS NULL',
+    [normalizedDriver, tenantId]
+  );
+  const drvRes = await client.query(
+    'SELECT id FROM drivers WHERE name = $1 AND tenant_id = $2 LIMIT 1',
+    [normalizedDriver, tenantId]
+  );
+  await client.query(
+    `INSERT INTO driver_vehicle_assignments (id, tenant_id, driver_id, driver_name, vehicle_id, vehicle_plate)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [generateId('dva'), tenantId, drvRes.rows[0]?.id ?? null, normalizedDriver, vehicleId, plate]
+  );
+}
+
 export async function createVehicle(data: Omit<VehicleRecord, 'id' | 'tenant_id'>): Promise<VehicleRecord> {
   return withTenant(async (client, tenantId) => {
     await assertPlateAvailable(client, tenantId, data.plate);
@@ -173,6 +203,9 @@ export async function createVehicle(data: Omit<VehicleRecord, 'id' | 'tenant_id'
       [id, tenantId, data.plate, data.brand_model, data.vehicle_type, data.rfid_tag, data.site_name, data.status, data.fuel_capacity_liters ?? null, assignedDriverName, data.fuel_type ?? null, data.meter_type ?? null, data.year_of_manufacture ?? null, data.avg_consumption_expectation ?? null]
     );
     await writeVehicleSiteAssignment(client, tenantId, id, null, data.site_name);
+    if (assignedDriverName) {
+      await syncVehicleDriverAssignment(client, tenantId, id, data.plate, assignedDriverName);
+    }
     return result.rows[0];
   });
 }
@@ -189,23 +222,27 @@ export async function updateVehicle(id: string, data: Partial<VehicleRecord>): P
     // değeri geri döndürmez).
     let previousSiteName: string | null = null;
     let previousRfidTag: string | null = null;
-    if (typeof data.site_name === 'string' || typeof data.rfid_tag === 'string') {
-      const current = await client.query('SELECT site_name, rfid_tag FROM vehicles WHERE id = $1', [id]);
+    let previousDriverName: string | null = null;
+    if (typeof data.site_name === 'string' || typeof data.rfid_tag === 'string' || data.assigned_driver_name !== undefined) {
+      const current = await client.query('SELECT site_name, rfid_tag, assigned_driver_name FROM vehicles WHERE id = $1', [id]);
       if (current.rows.length === 0) throw new NotFoundError('Araç bulunamadı veya yetkiniz yok.');
       previousSiteName = current.rows[0].site_name;
       previousRfidTag = current.rows[0].rfid_tag;
+      previousDriverName = current.rows[0].assigned_driver_name;
     }
 
     const fields: Array<{ column: string; value: unknown }> = [];
+    let nextAssignedDriver: string | null | undefined;
 
     for (const [key, value] of Object.entries(data)) {
       if (value === undefined) continue;
       if (['plate', 'brand_model', 'vehicle_type', 'rfid_tag', 'site_name', 'status', 'fuel_capacity_liters', 'fuel_type', 'meter_type', 'year_of_manufacture', 'avg_consumption_expectation'].includes(key)) {
         fields.push({ column: key, value });
       } else if (key === 'assigned_driver_name') {
+        nextAssignedDriver = typeof value === 'string' && !UNASSIGNED_SENTINELS.has(value) ? value : null;
         fields.push({
           column: 'assigned_driver_name',
-          value: typeof value === 'string' && !UNASSIGNED_SENTINELS.has(value) ? value : null
+          value: nextAssignedDriver
         });
       }
     }
@@ -213,6 +250,9 @@ export async function updateVehicle(id: string, data: Partial<VehicleRecord>): P
     const updated = await buildDynamicUpdate(client, 'vehicles', id, fields, 'Araç bulunamadı veya yetkiniz yok.');
     if (typeof data.site_name === 'string' && data.site_name !== previousSiteName) {
       await writeVehicleSiteAssignment(client, tenantId, id, previousSiteName, data.site_name);
+    }
+    if (nextAssignedDriver !== undefined && nextAssignedDriver !== previousDriverName) {
+      await syncVehicleDriverAssignment(client, tenantId, id, updated.plate, nextAssignedDriver);
     }
     // FLEET-1402 AC: "Etiket geçmişi denetim için saklanmalıdır." replaceRfidCard
     // zaten kendi (kayıp/çalıntı kart) akışını audit'liyor (RFID_CARD_REPLACED)

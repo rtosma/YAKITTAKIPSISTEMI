@@ -1,4 +1,4 @@
-import { apiFetch } from '../utils/api';
+import { API_BASE_URL, apiFetch } from '../utils/api';
 
 export interface DriverScoreSettings {
   incentiveSharePct: number;
@@ -7,6 +7,20 @@ export interface DriverScoreSettings {
   minUsageHours: number;
   idleThresholdMinutes: number;
   defaultFuelPriceTl: number;
+  minBonusScore: number;
+  deductIdleWasteFromSavings: boolean;
+  idleAlarmMinutesThreshold: number;
+}
+
+export interface PerformancePeriodStatus {
+  periodMonth: string;
+  status: 'TASLAK' | 'ONAYLANDI' | 'ODENDI';
+  approvedBy: string | null;
+  approvedAt: string | null;
+  paidBy: string | null;
+  paidAt: string | null;
+  note: string | null;
+  updatedAt: string | null;
 }
 
 export interface VehicleBaselineItem {
@@ -68,11 +82,22 @@ export interface DriverMonthlyScoreItem {
   bonus_amount_tl: number;
   fuel_unit_price_tl: number;
   badges: string[];
+  detail: {
+    consumptionRatio?: number | null;
+    coefficientOfVariation?: number | null;
+    anomalyCount?: number;
+    telemetryEventCount?: number;
+    idleBurnRateLph?: number;
+    grossSavedLiters?: number;
+    bonusEligible?: boolean;
+    hasMixedMeterTypes?: boolean;
+  } | null;
   computed_at: string;
 }
 
 export interface DriverPerformanceLeaderboard {
   periodMonth: string;
+  periodStatus: PerformancePeriodStatus;
   settings: DriverScoreSettings;
   summary: {
     rankedDrivers: number;
@@ -88,16 +113,22 @@ export interface DriverPerformanceLeaderboard {
   insufficientData: DriverMonthlyScoreItem[];
 }
 
+export interface DriverPerformanceHistory {
+  driverName: string;
+  months: DriverMonthlyScoreItem[];
+  idleEvents: IdleEventItem[];
+}
+
 export async function fetchDriverLeaderboard(periodMonth: string, siteName?: string): Promise<DriverPerformanceLeaderboard> {
   const qs = new URLSearchParams({ periodMonth });
-  if (siteName && siteName !== 'TÜMÜ') qs.set('siteName', siteName);
+  if (siteName && siteName !== 'TÜMÜ' && siteName !== 'Tümü') qs.set('siteName', siteName);
   const res = await apiFetch(`/drivers/performance/leaderboard?${qs.toString()}`);
   return res.data;
 }
 
 export async function recomputeDriverLeaderboard(periodMonth: string, siteName?: string): Promise<DriverPerformanceLeaderboard> {
   const body: Record<string, string> = { periodMonth };
-  if (siteName && siteName !== 'TÜMÜ') body.siteName = siteName;
+  if (siteName && siteName !== 'TÜMÜ' && siteName !== 'Tümü') body.siteName = siteName;
   const res = await apiFetch('/drivers/performance/compute', {
     method: 'POST',
     body: JSON.stringify(body)
@@ -133,6 +164,21 @@ export async function saveVehicleBaseline(input: {
   return res.data;
 }
 
+export async function deleteVehicleBaseline(id: string): Promise<void> {
+  await apiFetch(`/drivers/performance/baselines/${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function fetchIdleEvents(opts: { periodMonth?: string; driverName?: string; siteName?: string }): Promise<IdleEventItem[]> {
+  const qs = new URLSearchParams();
+  if (opts.periodMonth) qs.set('periodMonth', opts.periodMonth);
+  if (opts.driverName) qs.set('driverName', opts.driverName);
+  if (opts.siteName && opts.siteName !== 'TÜMÜ' && opts.siteName !== 'Tümü') qs.set('siteName', opts.siteName);
+  const res = await apiFetch(`/drivers/performance/idle-events?${qs.toString()}`);
+  return res.data || [];
+}
+
 export async function createIdleEvent(input: {
   driverName: string;
   vehiclePlate: string;
@@ -148,4 +194,46 @@ export async function createIdleEvent(input: {
     body: JSON.stringify(input)
   });
   return res.data;
+}
+
+export async function deleteIdleEvent(id: string): Promise<void> {
+  await apiFetch(`/drivers/performance/idle-events/${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function fetchDriverPerformanceHistory(driverName: string, months = 12): Promise<DriverPerformanceHistory> {
+  const res = await apiFetch(`/drivers/performance/drivers/${encodeURIComponent(driverName)}/history?months=${months}`);
+  return res.data;
+}
+
+export async function updatePerformancePeriodStatus(
+  periodMonth: string,
+  status: 'TASLAK' | 'ONAYLANDI' | 'ODENDI',
+  note?: string
+): Promise<PerformancePeriodStatus> {
+  const res = await apiFetch(`/drivers/performance/periods/${encodeURIComponent(periodMonth)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, ...(note ? { note } : {}) })
+  });
+  return res.data;
+}
+
+export async function downloadDriverPerformanceCsv(periodMonth: string, siteName?: string): Promise<void> {
+  const qs = new URLSearchParams({ periodMonth });
+  if (siteName && siteName !== 'TÜMÜ' && siteName !== 'Tümü') qs.set('siteName', siteName);
+  const res = await fetch(`${API_BASE_URL}/drivers/performance/export?${qs.toString()}`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem('YAKIT_ACCESS_TOKEN') ?? ''}` }
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sofor-performans-${periodMonth}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

@@ -26,6 +26,8 @@ eklenirse CI kırmızı yanar.
 | `CROSS_SITE_DENIAL` | cross_site_denials | 365 gün | 90 | yaş |
 | `DRIVER_SCORE` | driver_behavior_scores | 730 gün | 90 | yaş (kişiye ait türetilmiş veri) |
 | `DEVICE_HEALTH_SCORE` | device_health_scores | 365 gün | 90 | yaş |
+| `DRIVER_IDLE_EVENT` | idle_events | 730 gün | 90 | yaş (kişiye ait rölanti olay kaydı) |
+| `DRIVER_MONTHLY_SCORE` | driver_monthly_scores | 730 gün | 90 | yaş (kişiye ait aylık performans ve prim özeti) |
 
 Üst sınır 3650 gün. Tenant özelleştirmesi `PATCH /api/v1/retention/policies/{sınıf}` ile (COMPANY_OWNER/SUPER_ADMIN): `{"retentionDays": 365}`; `null` varsayılana döner. **Taban** altı ve **mali tablolar** için istek
 reddedilir (400); değişiklik audit log'a (`RETENTION_POLICY_UPDATED`, önceki/sonraki değer) yazılır. `GET /api/v1/retention/policies` etkin süreleri, korumalı tabloları ve harici sınıfları listeler.

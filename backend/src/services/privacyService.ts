@@ -266,6 +266,9 @@ export interface SubjectExport {
   nameBasedDataWithheld: boolean;
   transactions: { count: number; totalLiters: number; firstAt: string | null; lastAt: string | null; records: Array<Record<string, unknown>>; truncated: boolean } | null;
   behaviorScores: Array<Record<string, unknown>> | null;
+  performanceScores: Array<Record<string, unknown>> | null;
+  idleEvents: Array<Record<string, unknown>> | null;
+  vehicleAssignments: Array<Record<string, unknown>> | null;
   crossSitePermissions: Array<Record<string, unknown>> | null;
   counts: { manualDispenseRequests: number | null; anomalyFlags: number | null; assignedVehicles: string[] | null; auditTrailEntries: number };
 }
@@ -282,13 +285,16 @@ export async function fulfillAccessRequest(tenantId: string, actorUserId: string
     const leaves = personnelIds.length ? (await c.query('SELECT * FROM leave_requests WHERE tenant_id = $1 AND personnel_id = ANY($2::text[]) ORDER BY start_date', [tenantId, personnelIds])).rows.map(stripTenant) : [];
     const audit = await c.query('SELECT COUNT(*)::int AS n FROM audit_logs WHERE tenant_id = $1 AND target_id = ANY($2::text[])', [tenantId, [s.primaryId, ...personnelIds]]);
 
-    let tx: SubjectExport['transactions'] = null, scores: SubjectExport['behaviorScores'] = null, perms: SubjectExport['crossSitePermissions'] = null;
+    let tx: SubjectExport['transactions'] = null, scores: SubjectExport['behaviorScores'] = null, perfScores: SubjectExport['performanceScores'] = null, idleEvs: SubjectExport['idleEvents'] = null, vehAssigns: SubjectExport['vehicleAssignments'] = null, perms: SubjectExport['crossSitePermissions'] = null;
     let manual: number | null = null, flags: number | null = null, vehicles: string[] | null = null;
     if (!collide && s.names.length > 0) {
       const agg = await c.query(`SELECT COUNT(*)::int AS n, COALESCE(SUM(amount_liters), 0)::float8 AS total, MIN(created_at) AS first_at, MAX(created_at) AS last_at FROM transactions WHERE tenant_id = $1 AND driver_name = ANY($2::text[])`, [tenantId, s.names]);
       const recs = await c.query(`SELECT id, created_at, site_name, vehicle_plate, tank_name, amount_liters, type FROM transactions WHERE tenant_id = $1 AND driver_name = ANY($2::text[]) ORDER BY created_at, id LIMIT $3`, [tenantId, s.names, EXPORT_RECORD_CAP]);
       tx = { count: agg.rows[0].n, totalLiters: agg.rows[0].total, firstAt: agg.rows[0].first_at ? new Date(agg.rows[0].first_at).toISOString() : null, lastAt: agg.rows[0].last_at ? new Date(agg.rows[0].last_at).toISOString() : null, records: recs.rows, truncated: agg.rows[0].n > EXPORT_RECORD_CAP };
       scores = (await c.query('SELECT * FROM driver_behavior_scores WHERE tenant_id = $1 AND driver_name = ANY($2::text[]) ORDER BY computed_at DESC LIMIT $3', [tenantId, s.names, EXPORT_RECORD_CAP])).rows.map(stripTenant);
+      perfScores = (await c.query('SELECT * FROM driver_monthly_scores WHERE tenant_id = $1 AND driver_name = ANY($2::text[]) ORDER BY period_month DESC LIMIT $3', [tenantId, s.names, EXPORT_RECORD_CAP])).rows.map(stripTenant);
+      idleEvs = (await c.query('SELECT * FROM idle_events WHERE tenant_id = $1 AND driver_name = ANY($2::text[]) ORDER BY started_at DESC LIMIT $3', [tenantId, s.names, EXPORT_RECORD_CAP])).rows.map(stripTenant);
+      vehAssigns = (await c.query('SELECT * FROM driver_vehicle_assignments WHERE tenant_id = $1 AND driver_name = ANY($2::text[]) ORDER BY assigned_at DESC LIMIT $3', [tenantId, s.names, EXPORT_RECORD_CAP])).rows.map(stripTenant);
       perms = (await c.query('SELECT * FROM cross_site_permissions WHERE tenant_id = $1 AND driver_name = ANY($2::text[])', [tenantId, s.names])).rows.map(stripTenant);
       manual = (await c.query('SELECT COUNT(*)::int AS n FROM manual_dispense_requests WHERE tenant_id = $1 AND driver_name = ANY($2::text[])', [tenantId, s.names])).rows[0].n;
       flags = (await c.query('SELECT COUNT(*)::int AS n FROM transaction_anomaly_flags WHERE tenant_id = $1 AND driver_name = ANY($2::text[])', [tenantId, s.names])).rows[0].n;
@@ -297,7 +303,7 @@ export async function fulfillAccessRequest(tenantId: string, actorUserId: string
     const bundle: SubjectExport = {
       subject: { type: req.subject_type, id: req.subject_id }, generatedAt: new Date().toISOString(),
       driver: s.driver ? stripTenant(s.driver) : null, personnel: s.personnel.map(stripTenant), leaveRequests: leaves,
-      nameBasedDataWithheld: collide, transactions: tx, behaviorScores: scores, crossSitePermissions: perms,
+      nameBasedDataWithheld: collide, transactions: tx, behaviorScores: scores, performanceScores: perfScores, idleEvents: idleEvs, vehicleAssignments: vehAssigns, crossSitePermissions: perms,
       counts: { manualDispenseRequests: manual, anomalyFlags: flags, assignedVehicles: vehicles, auditTrailEntries: audit.rows[0].n }
     };
     const summary = { transactions: tx?.count ?? null, personnel: s.personnel.length, leaveRequests: leaves.length, nameBasedDataWithheld: collide };
@@ -314,7 +320,7 @@ export async function fulfillErasureRequest(tenantId: string, actorUserId: strin
     const req = await loadOpenRequest(c, tenantId, requestId, 'ERASURE');
     const result = await anonymizeInTx(c, tenantId, req.subject_type, req.subject_id, 'PERSON', { actorUserId, requestId, trigger: 'REQUEST' });
     const retained = ['transactions (mali kayıt: tutar/plaka/tarih/mühür korunur, şoför adı takma ad)', 'audit_logs (denetim izi; kişisel veri içermez)', 'e-İrsaliye (yasal saklama; yeniden üretimde anonim veri)'];
-    const cold = await c.query(`SELECT COUNT(*)::int AS n, MIN(created_at) AS oldest FROM retention_archives WHERE tenant_id = $1 AND data_class IN ('DRIVER_SCORE', 'AUDIT_LOG', 'NOTIFICATION', 'ALARM', 'ALARM_EVENT')`, [tenantId]);
+    const cold = await c.query(`SELECT COUNT(*)::int AS n, MIN(created_at) AS oldest FROM retention_archives WHERE tenant_id = $1 AND data_class IN ('DRIVER_SCORE', 'DRIVER_IDLE_EVENT', 'DRIVER_MONTHLY_SCORE', 'AUDIT_LOG', 'NOTIFICATION', 'ALARM', 'ALARM_EVENT')`, [tenantId]);
     const overrides = await loadOverrides(tenantId, c);
     const coldDays = overrides.get('COLD_ARCHIVE') ?? 1825;
     const notice = { archives: cold.rows[0].n, latestDeletion: cold.rows[0].oldest ? new Date(new Date(cold.rows[0].oldest).getTime() + coldDays * 86400000).toISOString() : null };

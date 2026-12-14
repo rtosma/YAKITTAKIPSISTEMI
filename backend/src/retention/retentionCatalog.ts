@@ -18,7 +18,8 @@
 
 export type PurgeableClass =
   | 'AUDIT_LOG' | 'NOTIFICATION' | 'ALARM' | 'ALARM_EVENT' | 'DEVICE_PRESENCE'
-  | 'REPORT_DELIVERY' | 'CROSS_SITE_DENIAL' | 'DRIVER_SCORE' | 'DEVICE_HEALTH_SCORE';
+  | 'REPORT_DELIVERY' | 'CROSS_SITE_DENIAL' | 'DRIVER_SCORE' | 'DEVICE_HEALTH_SCORE'
+  | 'DRIVER_IDLE_EVENT' | 'DRIVER_MONTHLY_SCORE';
 
 export interface PurgeableSpec {
   dataClass: PurgeableClass;
@@ -57,7 +58,11 @@ export const PURGEABLE_CLASSES: readonly PurgeableSpec[] = [
   { dataClass: 'DRIVER_SCORE', label: 'Sürücü davranış skoru geçmişi (driver_behavior_scores)', table: 'driver_behavior_scores', timestampColumn: 'computed_at', predicate: null, defaultDays: 730, minDays: 90, archiveExcludeColumns: [],
     rationale: 'Kişiye ait türetilmiş veri (sürücü adı) — gereğinden uzun tutulmaz (KVKK veri minimizasyonu, COMP-606).' },
   { dataClass: 'DEVICE_HEALTH_SCORE', label: 'Cihaz sağlık skoru geçmişi (device_health_scores)', table: 'device_health_scores', timestampColumn: 'computed_at', predicate: null, defaultDays: 365, minDays: 90, archiveExcludeColumns: [],
-    rationale: 'Türetilmiş metrik geçmişi.' }
+    rationale: 'Türetilmiş metrik geçmişi.' },
+  { dataClass: 'DRIVER_IDLE_EVENT', label: 'Şoför rölanti olay kayıtları (idle_events)', table: 'idle_events', timestampColumn: 'started_at', predicate: null, defaultDays: 730, minDays: 90, archiveExcludeColumns: [],
+    rationale: 'Kişiye ait operasyonel performans olayı — 2 yıl sonra arşivlenip silinir (KVKK veri minimizasyonu).' },
+  { dataClass: 'DRIVER_MONTHLY_SCORE', label: 'Aylık şoför performans skorları (driver_monthly_scores)', table: 'driver_monthly_scores', timestampColumn: 'computed_at', predicate: null, defaultDays: 730, minDays: 90, archiveExcludeColumns: [],
+    rationale: 'Kişiye ait türetilmiş performans ve prim özeti — 2 yıl sonra arşivlenip silinir (KVKK veri minimizasyonu).' }
 ] as const;
 
 /**
@@ -133,7 +138,7 @@ export const MASTER_TABLES: readonly string[] = [
   'vehicle_document_download_links', 'inventory_items', 'sites', 'firmware_artifacts', 'firmware_rollouts', 'firmware_rollout_devices',
   'sms_monthly_usage', 'tenant_notification_channels', 'user_notification_preferences', 'user_notification_mutes', 'report_schedules', 'monthly_management_reports',
   'fuel_budgets', 'tenant_retention_settings', 'data_subject_requests', 'suppliers',
-  'driver_vehicle_assignments', 'vehicle_baselines', 'idle_events', 'driver_score_settings', 'driver_monthly_scores'
+  'driver_vehicle_assignments', 'vehicle_baselines', 'driver_score_settings', 'driver_performance_periods'
 ];
 
 export function getConfigurableSpec(dataClass: string): ConfigurableSpec | undefined {

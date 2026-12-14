@@ -16,6 +16,9 @@ export interface DriverScoreSettings {
   minUsageHours: number;
   idleThresholdMinutes: number;
   defaultFuelPriceTl: number;
+  minBonusScore: number;
+  deductIdleWasteFromSavings: boolean;
+  idleAlarmMinutesThreshold: number;
 }
 
 export const DEFAULT_PERFORMANCE_SETTINGS: DriverScoreSettings = {
@@ -24,7 +27,10 @@ export const DEFAULT_PERFORMANCE_SETTINGS: DriverScoreSettings = {
   minUsageKm: 100,
   minUsageHours: 10,
   idleThresholdMinutes: 5,
-  defaultFuelPriceTl: 44.5
+  defaultFuelPriceTl: 44.5,
+  minBonusScore: 70,
+  deductIdleWasteFromSavings: true,
+  idleAlarmMinutesThreshold: 60
 };
 
 export interface VehicleBaselineSpec {
@@ -61,6 +67,10 @@ export interface DriverPerformanceInput {
   telemetryEventCount: number;
   /** Anomali bayrak sayısı (mesai dışı + kısa aralık mükerrer). */
   anomalyCount: number;
+  /** Çoklu araç kullanımında her araç için ayrı hesaplanıp toplanan beklenen yakıt (Lt). */
+  precomputedExpectedLiters?: number | null;
+  /** Şoför aynı dönemde hem KM hem MOTOR_SAAT araçları kullandıysa true. */
+  hasMixedMeterTypes?: boolean;
 }
 
 export interface ComputedDriverScore {
@@ -100,6 +110,9 @@ export interface ComputedDriverScore {
     anomalyCount: number;
     telemetryEventCount: number;
     idleBurnRateLph: number;
+    grossSavedLiters: number;
+    bonusEligible: boolean;
+    hasMixedMeterTypes: boolean;
   };
 }
 
@@ -202,17 +215,28 @@ export function calculateActualConsumption(actualLiters: number, usageAmount: nu
     : round2((actualLiters / usageAmount) * 100);
 }
 
-/** Yakıt Verimlilik Skoru (0–60 puan). Hedef ve altı tam 60 puan; %50 aşım 0 puan. */
+/**
+ * Yakıt Verimlilik Skoru (0–60 puan).
+ * Hedef tüketimde (ratio=1.0) 50 puan; %20+ tasarrufta (ratio<=0.8) 60 tam puan; %50+ aşımda (ratio>=1.5) 0 puan.
+ */
+export function calculateEfficiencyScoreFromRatio(ratio: number | null): { score: number; ratio: number | null } {
+  if (ratio === null || !Number.isFinite(ratio) || ratio < 0) {
+    return { score: 30, ratio: null };
+  }
+  if (ratio <= 1) {
+    const bonusFraction = clamp((1 - ratio) / 0.2, 0, 1);
+    return { score: round2(50 + 10 * bonusFraction), ratio: round2(ratio) };
+  }
+  const penaltyFraction = clamp((ratio - 1) / 0.5, 0, 1);
+  return { score: round2(50 * (1 - penaltyFraction)), ratio: round2(ratio) };
+}
+
+/** Yakıt Verimlilik Skoru (0–60 puan). Hedef tüketimde 50, %20 tasarrufta 60, %50 aşımda 0 puan. */
 export function calculateEfficiencyScore(actualConsumption: number | null, targetConsumption: number): { score: number; ratio: number | null } {
   if (actualConsumption === null || targetConsumption <= 0) {
     return { score: 30, ratio: null };
   }
-  const ratio = actualConsumption / targetConsumption;
-  if (ratio <= 1) {
-    return { score: 60, ratio: round2(ratio) };
-  }
-  const penaltyFraction = clamp((ratio - 1) / 0.5, 0, 1);
-  return { score: round2(60 * (1 - penaltyFraction)), ratio: round2(ratio) };
+  return calculateEfficiencyScoreFromRatio(actualConsumption / targetConsumption);
 }
 
 /** Rölanti Disiplin Skoru (0–30 puan) + telemetri yoksa sayaç/anomali tabanlı kestirim. */
@@ -296,13 +320,31 @@ export function calculateSavingsAndBonus(
   actualLiters: number,
   expectedLiters: number,
   fuelUnitPriceTl: number,
-  incentiveSharePct: number
-): { netSavedLiters: number; savedAmountTl: number; bonusAmountTl: number } {
-  const netSavedLiters = round2(Math.max(0, expectedLiters - actualLiters));
+  incentiveSharePct: number,
+  opts?: {
+    idleWasteLiters?: number;
+    deductIdleWaste?: boolean;
+    totalScore?: number;
+    minBonusScore?: number;
+  }
+): {
+  grossSavedLiters: number;
+  netSavedLiters: number;
+  savedAmountTl: number;
+  bonusAmountTl: number;
+  bonusEligible: boolean;
+} {
+  const grossSavedLiters = round2(Math.max(0, expectedLiters - actualLiters));
+  const deduction = opts?.deductIdleWaste ? Math.max(0, opts.idleWasteLiters ?? 0) : 0;
+  const netSavedLiters = round2(Math.max(0, grossSavedLiters - deduction));
   const savedAmountTl = round2(netSavedLiters * Math.max(0, fuelUnitPriceTl));
   const share = clamp(incentiveSharePct, 0, 100);
-  const bonusAmountTl = round2(savedAmountTl * (share / 100));
-  return { netSavedLiters, savedAmountTl, bonusAmountTl };
+  const bonusEligible =
+    opts?.totalScore !== undefined && opts?.minBonusScore !== undefined
+      ? opts.totalScore >= opts.minBonusScore
+      : true;
+  const bonusAmountTl = bonusEligible ? round2(savedAmountTl * (share / 100)) : 0;
+  return { grossSavedLiters, netSavedLiters, savedAmountTl, bonusAmountTl, bonusEligible };
 }
 
 export function evaluateDriverPerformance(
@@ -312,20 +354,30 @@ export function evaluateDriverPerformance(
   const minUsage = input.meterType === 'MOTOR_SAAT' ? settings.minUsageHours : settings.minUsageKm;
   const hasEnoughTx = input.transactionCount >= settings.minTransactions;
   const hasEnoughUsage = input.usageAmount >= minUsage;
+  const hasPrecomputedExpected = typeof input.precomputedExpectedLiters === 'number' && input.precomputedExpectedLiters > 0;
 
   let status: 'SIRALAMADA' | 'YETERSIZ_VERI' = 'SIRALAMADA';
   let insufficientReason: string | null = null;
-  if (!hasEnoughTx && !hasEnoughUsage) {
+  if (input.usageAmount <= 0 && !hasPrecomputedExpected) {
+    status = 'YETERSIZ_VERI';
+    insufficientReason = 'Dönem içi sayaç okuması (km / motor-saat) eksik';
+  } else if (!hasEnoughTx && !hasEnoughUsage) {
     status = 'YETERSIZ_VERI';
     insufficientReason = `En az ${settings.minTransactions} ikmal veya ${minUsage} ${input.meterType === 'MOTOR_SAAT' ? 'motor-saat' : 'km'} gerekli`;
   }
 
-  const expectedLiters = input.usageAmount > 0
-    ? calculateExpectedLiters(input.usageAmount, input.targetConsumption, input.meterType)
-    : round2(input.actualLiters);
-  const actualConsumption = calculateActualConsumption(input.actualLiters, input.usageAmount, input.meterType);
+  const expectedLiters = hasPrecomputedExpected
+    ? round2(input.precomputedExpectedLiters!)
+    : (input.usageAmount > 0
+      ? calculateExpectedLiters(input.usageAmount, input.targetConsumption, input.meterType)
+      : round2(input.actualLiters));
+  const actualConsumption = input.hasMixedMeterTypes
+    ? null
+    : calculateActualConsumption(input.actualLiters, input.usageAmount, input.meterType);
 
-  const eff = calculateEfficiencyScore(actualConsumption, input.targetConsumption);
+  const eff = expectedLiters > 0 && (input.usageAmount > 0 || hasPrecomputedExpected)
+    ? calculateEfficiencyScoreFromRatio(input.actualLiters / expectedLiters)
+    : calculateEfficiencyScore(actualConsumption, input.targetConsumption);
   const idle = calculateIdleDiscipline({
     meterType: input.meterType,
     usageAmount: input.usageAmount,
@@ -343,9 +395,14 @@ export function evaluateDriverPerformance(
   const cons = calculateConsistencyScore(input.transactionAmounts);
   const totalScore = round2(clamp(eff.score + idle.score + cons.score, 0, 100));
 
-  const savings = input.usageAmount > 0
-    ? calculateSavingsAndBonus(input.actualLiters, expectedLiters, input.fuelUnitPriceTl, settings.incentiveSharePct)
-    : { netSavedLiters: 0, savedAmountTl: 0, bonusAmountTl: 0 };
+  const savings = status === 'SIRALAMADA'
+    ? calculateSavingsAndBonus(input.actualLiters, expectedLiters, input.fuelUnitPriceTl, settings.incentiveSharePct, {
+      idleWasteLiters: idle.idleWasteLiters,
+      deductIdleWaste: settings.deductIdleWasteFromSavings,
+      totalScore,
+      minBonusScore: settings.minBonusScore
+    })
+    : { grossSavedLiters: 0, netSavedLiters: 0, savedAmountTl: 0, bonusAmountTl: 0, bonusEligible: false };
 
   return {
     driverName: input.driverName,
@@ -383,7 +440,10 @@ export function evaluateDriverPerformance(
       coefficientOfVariation: cons.cv,
       anomalyCount: input.anomalyCount,
       telemetryEventCount: input.telemetryEventCount,
-      idleBurnRateLph: input.idleBurnRateLph
+      idleBurnRateLph: input.idleBurnRateLph,
+      grossSavedLiters: savings.grossSavedLiters,
+      bonusEligible: savings.bonusEligible,
+      hasMixedMeterTypes: Boolean(input.hasMixedMeterTypes)
     }
   };
 }

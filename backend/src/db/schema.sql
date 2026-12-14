@@ -3079,6 +3079,35 @@ CREATE POLICY driver_monthly_scores_tenant_isolation_policy ON driver_monthly_sc
     USING (tenant_id = current_setting('app.current_tenant_id', true))
     WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
 
+-- 6. Şoför performans ayarları ek kuralları (genişletici / expand)
+ALTER TABLE driver_score_settings ADD COLUMN IF NOT EXISTS min_bonus_score NUMERIC(5, 2) NOT NULL DEFAULT 70.00 CHECK (min_bonus_score BETWEEN 0 AND 100);
+ALTER TABLE driver_score_settings ADD COLUMN IF NOT EXISTS deduct_idle_waste_from_savings BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE driver_score_settings ADD COLUMN IF NOT EXISTS idle_alarm_minutes_threshold INTEGER NOT NULL DEFAULT 60 CHECK (idle_alarm_minutes_threshold >= 5);
+
+-- 7. Dönem onay ve kilitleme (taslak → onaylandı → ödendi)
+CREATE TABLE IF NOT EXISTS driver_performance_periods (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    period_month VARCHAR(7) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'TASLAK' CHECK (status IN ('TASLAK', 'ONAYLANDI', 'ODENDI')),
+    approved_by VARCHAR(64),
+    approved_at TIMESTAMP WITH TIME ZONE,
+    paid_by VARCHAR(64),
+    paid_at TIMESTAMP WITH TIME ZONE,
+    note TEXT,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (tenant_id, period_month)
+);
+CREATE INDEX IF NOT EXISTS idx_dpp_tenant_period ON driver_performance_periods(tenant_id, period_month);
+ALTER TABLE driver_performance_periods ENABLE ROW LEVEL SECURITY;
+ALTER TABLE driver_performance_periods FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS driver_performance_periods_tenant_isolation_policy ON driver_performance_periods;
+CREATE POLICY driver_performance_periods_tenant_isolation_policy ON driver_performance_periods
+    FOR ALL
+    USING (tenant_id = current_setting('app.current_tenant_id', true))
+    WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
+
 -- ============================================================================
 -- YETKİLER — dosyanın SONUNDA kalmalı.
 -- "ON ALL TABLES" yalnızca o an VAR OLAN tabloları kapsar: GRANT'ten sonra yaratılan

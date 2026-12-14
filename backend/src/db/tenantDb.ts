@@ -134,16 +134,23 @@ export {
   upsertDriverScoreSettings,
   listVehicleBaselines,
   upsertVehicleBaseline,
+  deleteVehicleBaseline,
   listIdleEvents,
   recordIdleEvent,
+  deleteIdleEvent,
   computeDriverMonthlyPerformance,
-  getDriverMonthlyLeaderboard
+  getDriverMonthlyLeaderboard,
+  getDriverPerformanceHistory,
+  updatePerformancePeriodStatus,
+  runDriverPerformanceSweepForCurrentTenant
 } from './tenant/fleet/driverPerformance';
 export type {
   VehicleBaselineRecord,
   IdleEventRecord,
   DriverMonthlyScoreRow,
-  DriverPerformanceLeaderboardResponse
+  PerformancePeriodStatusRecord,
+  DriverPerformanceLeaderboardResponse,
+  DriverPerformanceHistoryResponse
 } from './tenant/fleet/driverPerformance';
 export { getTenantDrivers, createDriver, updateDriver, deleteDriver } from './tenant/fleet/drivers';
 export type { DriverRecord } from './tenant/fleet/drivers';

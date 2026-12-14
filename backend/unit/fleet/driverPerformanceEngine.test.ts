@@ -4,6 +4,7 @@ import {
   calculateActualConsumption,
   calculateConsistencyScore,
   calculateEfficiencyScore,
+  calculateEfficiencyScoreFromRatio,
   calculateExpectedLiters,
   calculateIdleDiscipline,
   calculateIdleWaste,
@@ -93,13 +94,16 @@ describe('driverPerformanceEngine — rölanti israfı, verimlilik, istikrar ve 
     expect(calculateActualConsumption(-5, 100, 'KM')).toBeNull();
   });
 
-  it('verimlilik skoru hedef ve altında 60, %25 aşımda 30, %50+ aşımda 0 verir', () => {
-    expect(calculateEfficiencyScore(27, 30).score).toBe(60);
-    expect(calculateEfficiencyScore(30, 30).score).toBe(60);
-    expect(calculateEfficiencyScore(37.5, 30).score).toBe(30);
+  it('verimlilik skoru hedefte 50, %20+ tasarrufta 60, %25 aşımda 25, %50+ aşımda 0 verir', () => {
+    expect(calculateEfficiencyScore(24, 30).score).toBe(60);
+    expect(calculateEfficiencyScore(27, 30).score).toBe(55);
+    expect(calculateEfficiencyScore(30, 30).score).toBe(50);
+    expect(calculateEfficiencyScore(37.5, 30).score).toBe(25);
     expect(calculateEfficiencyScore(45, 30).score).toBe(0);
     expect(calculateEfficiencyScore(null, 30).score).toBe(30);
     expect(calculateEfficiencyScore(25, 0).score).toBe(30);
+    expect(calculateEfficiencyScoreFromRatio(null)).toEqual({ score: 30, ratio: null });
+    expect(calculateEfficiencyScoreFromRatio(-1)).toEqual({ score: 30, ratio: null });
   });
 
   it('rölanti disiplin skoru hem telemetri hem kestirim modunda çalışır', () => {
@@ -184,17 +188,47 @@ describe('driverPerformanceEngine — rölanti israfı, verimlilik, istikrar ve 
     expect(calculateConsistencyScore([100]).score).toBe(7);
   });
 
-  it('tasarruf ve teşvik primini doğru hesaplar', () => {
+  it('tasarruf, rölanti mahsubu, skor eşiği ve teşvik primini doğru hesaplar', () => {
     // 300 beklenen - 250 gerçekleşen = 50 L × 40 TL = 2000 TL × %15 = 300 TL
     expect(calculateSavingsAndBonus(250, 300, 40, 15)).toEqual({
+      grossSavedLiters: 50,
       netSavedLiters: 50,
       savedAmountTl: 2000,
-      bonusAmountTl: 300
+      bonusAmountTl: 300,
+      bonusEligible: true
+    });
+    // Rölanti israfı (10 L) mahsup edilirse net tasarruf = 40 L
+    expect(calculateSavingsAndBonus(250, 300, 40, 15, {
+      idleWasteLiters: 10,
+      deductIdleWaste: true,
+      totalScore: 80,
+      minBonusScore: 70
+    })).toEqual({
+      grossSavedLiters: 50,
+      netSavedLiters: 40,
+      savedAmountTl: 1600,
+      bonusAmountTl: 240,
+      bonusEligible: true
+    });
+    // Skor eşiği altında prim ödenmez
+    expect(calculateSavingsAndBonus(250, 300, 40, 15, {
+      idleWasteLiters: 10,
+      deductIdleWaste: false,
+      totalScore: 65,
+      minBonusScore: 70
+    })).toEqual({
+      grossSavedLiters: 50,
+      netSavedLiters: 50,
+      savedAmountTl: 2000,
+      bonusAmountTl: 0,
+      bonusEligible: false
     });
     expect(calculateSavingsAndBonus(320, 300, 40, 15)).toEqual({
+      grossSavedLiters: 0,
       netSavedLiters: 0,
       savedAmountTl: 0,
-      bonusAmountTl: 0
+      bonusAmountTl: 0,
+      bonusEligible: true
     });
   });
 });
@@ -339,5 +373,60 @@ describe('driverPerformanceEngine — liderlik sıralaması, yetersiz veri ve ro
     expect(ordered[3].badges).toEqual([]);
     expect(ordered[4].status).toBe('YETERSIZ_VERI');
     expect(ordered[5].status).toBe('YETERSIZ_VERI');
+  });
+
+  it('sayaç okuması olmayan şoförü 3+ ikmali olsa bile YETERSIZ_VERI sayar ve karma/çoklu araç beklenen yakıtını kullanır', () => {
+    const noMeter = evaluateDriverPerformance({
+      driverName: 'Sayaçsız Şoför',
+      siteName: 'Gebze',
+      primaryVehiclePlate: '34 KMY 99',
+      primaryVehicleType: 'Kamyon',
+      meterType: 'KM',
+      transactionCount: 6,
+      transactionAmounts: [50, 50, 50, 50, 50, 50],
+      usageAmount: 0,
+      actualLiters: 300,
+      targetConsumption: 30,
+      idleBurnRateLph: 2.5,
+      fuelUnitPriceTl: 40,
+      telemetryIdleMinutes: 0,
+      telemetryIdleWasteLiters: 0,
+      telemetryIdleWasteCostTl: 0,
+      telemetryEventCount: 0,
+      anomalyCount: 0
+    }, DEFAULT_PERFORMANCE_SETTINGS);
+
+    expect(noMeter.status).toBe('YETERSIZ_VERI');
+    expect(noMeter.insufficientReason).toContain('sayaç okuması');
+    expect(noMeter.bonusAmountTl).toBe(0);
+    expect(noMeter.detail.bonusEligible).toBe(false);
+
+    const mixed = evaluateDriverPerformance({
+      driverName: 'Karma Araç Şoförü',
+      siteName: 'Gebze',
+      primaryVehiclePlate: '34 KMY 01',
+      primaryVehicleType: 'Kamyon',
+      meterType: 'KM',
+      transactionCount: 5,
+      transactionAmounts: [60, 60, 60, 60, 60],
+      usageAmount: 500,
+      actualLiters: 300,
+      targetConsumption: 30,
+      idleBurnRateLph: 2.5,
+      fuelUnitPriceTl: 40,
+      telemetryIdleMinutes: 0,
+      telemetryIdleWasteLiters: 0,
+      telemetryIdleWasteCostTl: 0,
+      telemetryEventCount: 0,
+      anomalyCount: 0,
+      precomputedExpectedLiters: 360,
+      hasMixedMeterTypes: true
+    }, DEFAULT_PERFORMANCE_SETTINGS);
+
+    expect(mixed.status).toBe('SIRALAMADA');
+    expect(mixed.expectedLiters).toBe(360);
+    expect(mixed.actualConsumption).toBeNull();
+    expect(mixed.detail.hasMixedMeterTypes).toBe(true);
+    expect(mixed.netSavedLiters).toBe(60);
   });
 });
