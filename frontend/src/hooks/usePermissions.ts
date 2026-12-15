@@ -1,27 +1,25 @@
 import { useApp } from '../context/AppContext';
-import { ACTIONS, ActionKey, ROLE_GROUPS, roleAllowed, permissionGranted, type Permission } from '../utils/permissions';
-import type { UserRole } from '../context/AppContext';
+import { PANELS, permissionGranted, type PanelKey, type Permission } from '../utils/permissions';
 
 /**
- * FE-803 — bileşenlerin "bu butonu göster mi?" kararını verdiği kanca.
+ * Bileşenlerin "bu butonu göster mi / bu panele girebilir mi?" kararını verdiği kanca.
  *
  *   const { can } = usePermissions();
- *   {can('MANAGE_SITES') && <button>Yeni Şantiye</button>}
+ *   {can('sites.manage') && <button>Yeni Şantiye</button>}
  *
- * Karar HER ZAMAN currentUser.role (backend'in JWT'de imzaladığı gerçek rol)
- * üzerinden verilir — asla isManagerMode gibi bir görüntü bayrağına göre değil.
+ * Karar HER ZAMAN currentUser.permissions üzerinden verilir: backend'in login'de
+ * döndürdüğü, roles.ts'ten çözülmüş liste. İzin adı backend'deki
+ * requirePermission ile aynıdır; yazım hatası derlemede yakalanır.
+ * Rol adıyla yetki kararı verilmez.
  */
 export function usePermissions() {
   const { currentUser } = useApp();
-  const role: UserRole | undefined = currentUser?.role;
+  const granted = currentUser?.permissions;
 
   return {
-    role,
     /** İşlem (buton) yetkisi. */
-    can: (action: ActionKey): boolean => roleAllowed(role, ACTIONS[action]),
-    /** Rota/panel grubu yetkisi. */
-    canAccess: (group: keyof typeof ROLE_GROUPS): boolean => roleAllowed(role, ROLE_GROUPS[group]),
-    /** İzin tabanlı yetki (yeni sistem). Backend'in requirePermission'ı ile aynı ad. */
-    hasPermission: (permission: Permission): boolean => permissionGranted(currentUser?.permissions, permission),
+    can: (permission: Permission): boolean => permissionGranted(granted, permission),
+    /** Panel girişi (bkz. PANELS). */
+    canEnter: (panel: PanelKey): boolean => permissionGranted(granted, PANELS[panel]),
   };
 }

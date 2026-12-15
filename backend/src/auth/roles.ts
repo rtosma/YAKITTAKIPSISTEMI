@@ -178,6 +178,8 @@ export const ROLE_DEFINITIONS = {
       'privacy.manage',
       'privacy.fulfill',
       'reports.viewPii',
+      // ── Arayüz panelleri ──────────────────────────────
+      'companyPanel.access',
     ]
   },
   SUPER_ADMIN: {

@@ -62,6 +62,40 @@ export function permissionGranted(granted: readonly string[] | undefined, permis
 }
 
 /**
+ * Panel → giriş izni. Panel bir uç değil, bir arayüz bölgesi; yine de her biri
+ * backend'deki bir izne bağlıdır ki "kim hangi panele girer" kararı da
+ * roles.ts'ten gelsin (rol adı karşılaştırması yok).
+ */
+export const PANELS = {
+  /** `/admin`: panel GET /companies ile açılır. */
+  ADMIN: 'companies.view',
+  /** `/panel`: firma yönetim paneli. Hiçbir uç bu izni istemez; yalnızca arayüz kapısıdır. */
+  COMPANY: 'companyPanel.access',
+  /** `/santiye-panel`: saha operatör paneli; ana işlemi POST /dispense. */
+  SITE: 'fuel.dispense',
+} as const satisfies Record<string, Permission>;
+
+export type PanelKey = keyof typeof PANELS;
+
+/** Sıra önemli: birden fazla panele girebilen kullanıcı (ör. SA) ilk eşleşen panele gider. */
+const HOME_ORDER: ReadonlyArray<readonly [PanelKey, string]> = [
+  ['ADMIN', '/admin'],
+  ['COMPANY', '/panel'],
+  ['SITE', '/santiye-panel'],
+];
+
+/**
+ * Kullanıcının "ana sayfası": yanlış panele düşen ya da 403 alan kullanıcıyı
+ * girebildiği bir yere geri göndermek için (yönlendirme döngüsünü önler).
+ */
+export function homePathFor(granted: readonly string[] | undefined): string {
+  for (const [panel, path] of HOME_ORDER) {
+    if (permissionGranted(granted, PANELS[panel])) return path;
+  }
+  return '/';
+}
+
+/**
  * Bir rolün "ana sayfası" — yanlış panele düşen ya da 403 alan kullanıcıyı
  * anlamlı bir yere geri göndermek için (yönlendirme döngüsünü önler).
  */

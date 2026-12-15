@@ -35,8 +35,8 @@ export const TenantDetailModal: React.FC = () => {
   // altında render ediliyor (route guard'lı) — buradaki kontrol defense-in-depth
   // ve yetkisiz durumda butonlar DOM'a hiç basılmaz, salt-okunur rozet gösterilir.
   const { can } = usePermissions();
-  const canManageModules = can('TOGGLE_COMPANY_MODULE');
-  const canManageLicense = can('SET_COMPANY_LICENSE');
+  const canManageModules = can('companies.update');
+  const canManageLicense = can('companies.update');
 
   if (!selectedTenantForDetail) return null;
 

@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ACTIONS, ActionKey, ROLE_GROUPS, homePathForRole, roleAllowed, permissionGranted } from './permissions';
+import { ACTIONS, ActionKey, ROLE_GROUPS, homePathForRole, roleAllowed, permissionGranted, PANELS, homePathFor, type Permission } from './permissions';
+import type { UserRole } from '../context/AppContext';
+import { ROLE_DEFINITIONS } from '../../../backend/src/auth/roles';
+import { hasPermission, permissionListOf } from '../../../backend/src/auth/resolvePermissions';
 
 /**
  * TEST_PLAN.md §3.2 — FE-803 yetki matrisi ↔ backend sözleşmesi.
@@ -100,5 +103,46 @@ describe('roleAllowed / homePathForRole', () => {
     expect(permissionGranted([], 'companies.view')).toBe(false);
     expect(permissionGranted(['system.view'], 'companies.view')).toBe(false);
     expect(permissionGranted(['companies.view'], 'companies.view')).toBe(true);
+  });
+});
+
+const ROLES = Object.keys(ROLE_DEFINITIONS);
+/** Backend'in kendi çözümleyicisine göre bu izne sahip roller (kalıtım dahil). */
+const rolesWith = (p: Permission) => ROLES.filter((r) => hasPermission(r, p)).sort();
+const snapshotRoles = (endpoint: string) => sorted(snapshot[endpoint] as string[]);
+
+describe('PANELS ↔ backend', () => {
+  it('ADMIN paneli GET /companies ile aynı rollere açık', () => {
+    expect(rolesWith(PANELS.ADMIN)).toEqual(snapshotRoles('GET /companies'));
+  });
+  it('SITE paneli POST /dispense ile aynı rollere açık', () => {
+    expect(rolesWith(PANELS.SITE)).toEqual(snapshotRoles('POST /dispense'));
+  });
+  it('COMPANY paneli bugünkü gibi yalnızca COMPANY_OWNER ve SUPER_ADMIN (hiçbir uç bu izni istemez → davranış kilidi)', () => {
+    expect(rolesWith(PANELS.COMPANY)).toEqual(['COMPANY_OWNER', 'SUPER_ADMIN']);
+  });
+  it('geçiş kilidi: PANELS eski ROLE_GROUPS ile birebir aynı (FE-3 ile silinecek)', () => {
+    expect(rolesWith(PANELS.ADMIN)).toEqual(sorted(ROLE_GROUPS.ADMIN));
+    expect(rolesWith(PANELS.COMPANY)).toEqual(sorted(ROLE_GROUPS.PANEL));
+    expect(rolesWith(PANELS.SITE)).toEqual(sorted(ROLE_GROUPS.SITE_PANEL));
+  });
+});
+
+describe('homePathFor', () => {
+  it('her rol, eski homePathForRole ile aynı ana sayfaya gider (geçiş kilidi)', () => {
+    for (const role of ROLES) {
+      expect(homePathFor(permissionListOf(role)), role).toBe(homePathForRole(role as UserRole));
+    }
+  });
+  it('ana sayfa, kullanıcının girebildiği bir panel (403 → ana sayfa → 403 döngüsü yok)', () => {
+    const panelOf: Record<string, Permission> = { '/admin': PANELS.ADMIN, '/panel': PANELS.COMPANY, '/santiye-panel': PANELS.SITE };
+    for (const role of ROLES) {
+      const home = homePathFor(permissionListOf(role));
+      if (home !== '/') expect(hasPermission(role, panelOf[home]), `${role} → ${home}`).toBe(true);
+    }
+  });
+  it('izin listesi yoksa ya da boşsa ana sayfa /', () => {
+    expect(homePathFor(undefined)).toBe('/');
+    expect(homePathFor([])).toBe('/');
   });
 });

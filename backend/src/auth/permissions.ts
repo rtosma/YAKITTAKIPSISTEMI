@@ -144,7 +144,9 @@ export const PERMISSIONS = [
   'privacy.view',
   'privacy.manage',
   'privacy.fulfill',
-  'pii.viewFull'
+  'pii.viewFull',
+  // ── Arayüz panelleri ──────────────────────────────
+  'companyPanel.access',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -290,4 +292,6 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'privacy.manage': 'KVKK başvurusu kaydet ve reddet',
   'privacy.fulfill': 'KVKK başvurusunu yerine getir (veri dışa aktar / sil)',
   'pii.viewFull': 'Şoför ve personelin TC kimlik no ve telefonunu maskesiz görüntüle',
+  // ── Arayüz panelleri ──────────────────────────────
+  'companyPanel.access': 'Firma yönetim paneline (/panel) gir',
 };
