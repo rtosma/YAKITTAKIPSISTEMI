@@ -16,6 +16,7 @@ import { MeterHistoryModal } from './meterReadings/MeterHistoryModal';
 import { REASON_LABELS } from './meterReadings/reasonLabels';
 import { useBulkMeterEntry } from './meterReadings/useBulkMeterEntry';
 import { useMeterHistory } from './meterReadings/useMeterHistory';
+import { usePermissions } from '../../hooks/usePermissions';
 
 /**
  * FE-813 (#144) — Km/motor-saat giriş ekranı ve toplu giriş. FLEET-1404 +
@@ -25,7 +26,7 @@ import { useMeterHistory } from './meterReadings/useMeterHistory';
  * (disclosed): bu sayfa COMPANY_OWNER/SUPER_ADMIN'in /panel'inde (tüm filo,
  * toplu/Excel-yapıştırma, eksik giriş panosu, hatırlatma). Ticket'ın "sahada
  * tablet" notu SITE_MANAGER'ı da işaret ediyor ama SITE_MANAGER /panel'e HİÇ
- * giremiyor (ROLE_GROUPS.PANEL yalnızca SUPER_ADMIN/COMPANY_OWNER, bkz.
+ * giremiyor (PANELS.COMPANY (companyPanel.access) yalnızca SUPER_ADMIN/COMPANY_OWNER, bkz.
  * utils/permissions.ts) — o yüzden SiteOperatorPanel.tsx'e AYRI, küçük/
  * dokunma-dostu tekil bir giriş bölümü eklendi (bkz. o dosyadaki yorum);
  * toplu yapıştırma/Excel İÇE AKTARMA orada YOK (orası zaten kısıtlı bir
@@ -33,7 +34,7 @@ import { useMeterHistory } from './meterReadings/useMeterHistory';
  */
 export const MeterReadingsPage: React.FC = () => {
   const { t } = useTranslation();
-  const { vehicles, currentUser, showToast } = useApp();
+  const { vehicles, showToast } = useApp();
 
   const [periodLabel, setPeriodLabel] = useState(currentPeriodLabel());
   const [entries, setEntries] = useState<Record<string, string>>({});
@@ -115,8 +116,9 @@ export const MeterReadingsPage: React.FC = () => {
 
   const bulk = useBulkMeterEntry({ periodLabel, showToast, loadMissing });
   const { isBulkModalOpen, setIsBulkModalOpen, setBulkPasteText, setBulkResults } = bulk;
+  const { can } = usePermissions();
 
-  const canRemind = currentUser && ['SUPER_ADMIN', 'COMPANY_OWNER'].includes(currentUser.role);
+  const canRemind = can('meters.remind');
 
   return (
     <div className="space-y-4">

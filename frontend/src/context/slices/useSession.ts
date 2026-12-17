@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Company } from '../../types';
 import { API_BASE_URL, UNAUTHORIZED_EVENT } from '../../utils/api';
-import { ROLE_GROUPS, roleAllowed } from '../../utils/permissions';
+import { PANELS, permissionGranted, type Permission } from '../../utils/permissions';
 import { CurrentUser, LoginResult, ShowToast, UserRole } from '../appContextTypes';
 
 interface Deps {
@@ -78,11 +78,11 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     localStorage.setItem('YAKIT_REFRESH_TOKEN', refreshToken);
   };
 
-  /** Firma ve şantiye girişinin ortak akışı: doğrula → rol yetkisini kontrol et → token'ları sakla → firma profilini çek → panele geç. */
+  /** Firma ve şantiye girişinin ortak akışı: doğrula → panel iznini kontrol et → token'ları sakla → firma profilini çek → panele geç. */
   const login = async (
     username: string,
     password: string,
-    allowedRoles: readonly UserRole[],
+    requiredPermission: Permission,
     messages: LoginMessages,
     enterPanel: (user: any, profile: Company | null) => void
   ): Promise<LoginResult> => {
@@ -107,10 +107,10 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
         return { success: false, error: data.message || messages.rejected };
       }
 
-      // Kullanıcının rolü hedef panel için yetkili değilse oturum açma,
+      // Kullanıcı hedef panelin iznine sahip değilse oturum açma,
       // token saklama ve yönlendirme yapma; sunucuda oluşan refresh token'ı iptal et.
-      const userRole = data.user?.role as UserRole | undefined;
-      if (!roleAllowed(userRole, allowedRoles)) {
+      // İzin listesi login yanıtında (backend roles.ts'ten çözüyor); rol adına bakılmaz.
+      if (!permissionGranted(data.user?.permissions, requiredPermission)) {
         if (data.refreshToken) {
           fetch(`${API_BASE_URL}/auth/logout`, {
             method: 'POST',
@@ -137,7 +137,7 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     login(
       username,
       password,
-      ROLE_GROUPS.PANEL,
+      PANELS.COMPANY,
       {
         missing: 'Firma kullanıcı adı ve şifre zorunludur.',
         rejected: 'Girilen kullanıcı adı veya şifre hatalı.',
@@ -172,7 +172,7 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     login(
       username,
       password,
-      ROLE_GROUPS.SITE_PANEL,
+      PANELS.SITE,
       {
         missing: 'Şantiye kullanıcı adı ve şifre zorunludur.',
         rejected: 'Girilen şantiye kullanıcı adı veya şifre hatalı.',

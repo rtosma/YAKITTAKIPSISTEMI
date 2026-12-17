@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Company } from '../../types';
 import { CurrentUser } from '../appContextTypes';
+import { permissionGranted } from '../../utils/permissions';
 
 type Loader = () => Promise<void>;
 
@@ -65,32 +66,20 @@ export function useInitialLoad({ isAuthenticated, currentUser, load }: Deps) {
     load.fetchTanks();
     load.fetchTransactions();
     load.fetchCrossSitePermissions();
-    // Yalnızca SUPER_ADMIN — /companies tüm tenant'ları döndürür, diğer
-    // roller zaten 403 alır.
-    if (currentUser?.role === 'SUPER_ADMIN') {
-      load.fetchCompanies();
-      load.fetchHardwareDevices();
-      load.fetchSystemMetrics();
-    }
-    // FE-808: RFID kara listesi yönetimi RfidUnmatchedAlerts İLE AYNI rol
-    // kümesine açık (backend RFID_CARD_MANAGER_ROLES) — diğer roller
-    // (PUMP_OPERATOR) zaten 403 alır, gereksiz çağrı yapılmıyor.
-    if (currentUser && ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'].includes(currentUser.role)) {
-      load.fetchRfidDenylist();
-    }
-    // FE-809: cihaz yönetimi (hardware-devices/claim-codes) backend'in
-    // HARDWARE_DEVICE_MANAGER_ROLES İLE AYNI kısıtı — SITE_MANAGER burada
-    // YOK (yalnızca SUPER_ADMIN/COMPANY_OWNER cihaz provizyonlayabilir).
-    if (currentUser && ['SUPER_ADMIN', 'COMPANY_OWNER'].includes(currentUser.role)) {
-      load.fetchTenantHardwareDevices();
-      load.fetchDeviceClaimCodes();
-    }
-    // FE-810: backend QUOTA_MANAGER_ROLES İLE AYNI kısıt (/quotas,
-    // rep-715-mahsup de aynı rol kümesine açık).
-    if (currentUser && ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'].includes(currentUser.role)) {
-      load.fetchFuelQuotas();
-      load.fetchCrossSiteSettlementSummary();
-    }
+        // Her çağrı, backend'deki ucunun izniyle korunur: izni olmayan kullanıcı
+    // zaten 403 alır, gereksiz çağrı yapılmaz. İzinler roles.ts'ten (login yanıtı).
+    const granted = currentUser?.permissions;
+    if (permissionGranted(granted, 'companies.view')) load.fetchCompanies();          // GET /companies (tüm tenant'lar)
+    if (permissionGranted(granted, 'devices.viewAll')) load.fetchHardwareDevices();   // GET /devices
+    if (permissionGranted(granted, 'system.view')) load.fetchSystemMetrics();         // GET /admin/system-metrics
+    // FE-808: RFID kara listesi (RfidUnmatchedAlerts ile aynı kitle).
+    if (permissionGranted(granted, 'rfidCards.view')) load.fetchRfidDenylist();       // GET /rfid-cards/denylist
+    // FE-809: cihaz yönetimi — SITE_MANAGER'da yok (cihaz kaydı firma seviyesinde).
+    if (permissionGranted(granted, 'hardwareDevices.view')) load.fetchTenantHardwareDevices(); // GET /hardware-devices
+    if (permissionGranted(granted, 'hardwareDevices.claim')) load.fetchDeviceClaimCodes();     // GET /devices/claim-codes
+    // FE-810: kotalar ve çapraz şantiye mahsup özeti.
+    if (permissionGranted(granted, 'quotas.view')) load.fetchFuelQuotas();            // GET /quotas
+    if (permissionGranted(granted, 'operationsReports.view')) load.fetchCrossSiteSettlementSummary(); // rep-715-mahsup
     setIsLoadingInitialData(false);
   };
 

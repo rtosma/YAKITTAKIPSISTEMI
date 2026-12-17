@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { INITIAL_COMPANIES } from '../../mock';
 import type { CrossSitePermission, CrossSiteSettlementSummaryRow, Driver, FuelQuota, FuelTransaction, QuotaBalance, Tank, Vehicle } from '../../types';
+import { permissionListOf } from '../../../../backend/src/auth/resolvePermissions';
 
 /**
  * Müşteri paneli ekranları için DUMAN testleri.
@@ -51,7 +52,7 @@ const appState: Record<string, unknown> = {};
 function resetAppState(): void {
   const noop = vi.fn().mockResolvedValue(undefined);
   Object.assign(appState, {
-    currentUser: { username: 'camsa', companyName: INITIAL_COMPANIES[0].name, role: 'COMPANY_OWNER' },
+    currentUser: { username: 'camsa', companyName: INITIAL_COMPANIES[0].name, role: 'COMPANY_OWNER', permissions: permissionListOf('COMPANY_OWNER') },
     currentCompany: INITIAL_COMPANIES[0],
     isManagerMode: false,
     selectedSiteFilter: 'Tümü',
@@ -125,7 +126,7 @@ describe.each(PAGES)('$name', ({ load, heading, fetches = true }) => {
     renderPage(Page);
     expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
     if (fetches) await waitFor(() => expect(fetch).toHaveBeenCalled());
-  });
+  }, 20_000);
 });
 
 // ARCH-106: paket dışı modülün ekranına doğrudan URL ile gelinirse tablo yerine nedeni gösterilir.

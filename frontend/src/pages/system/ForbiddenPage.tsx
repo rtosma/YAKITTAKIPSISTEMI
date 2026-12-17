@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { homePathForRole } from '../../utils/permissions';
+import { homePathFor } from '../../utils/permissions';
 
 export const ForbiddenPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated, currentUser } = useApp();
 
-  const backPath = isAuthenticated ? homePathForRole(currentUser?.role) : '/';
+  const backPath = isAuthenticated ? homePathFor(currentUser?.permissions) : '/';
 
   return (
     <main data-testid="forbidden-page" className="min-h-screen bg-surface text-on-surface flex flex-col items-center justify-center p-6 text-center select-none font-sans antialiased relative overflow-hidden">

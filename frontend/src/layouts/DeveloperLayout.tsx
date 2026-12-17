@@ -14,7 +14,7 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { ROLE_GROUPS, roleAllowed } from '../utils/permissions';
+import { PANELS, permissionGranted } from '../utils/permissions';
 
 export const DeveloperLayout: React.FC = () => {
   const { t } = useTranslation();
@@ -54,7 +54,7 @@ export const DeveloperLayout: React.FC = () => {
     return <Navigate to="/parola-degistir" replace />;
   }
 
-  if (!roleAllowed(currentUser?.role, ROLE_GROUPS.ADMIN)) {
+  if (!permissionGranted(currentUser?.permissions, PANELS.ADMIN)) {
     return <Navigate to="/403" replace />;
   }
 

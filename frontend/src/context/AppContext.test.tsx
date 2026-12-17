@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNAUTHORIZED_EVENT } from '../utils/api';
+import { permissionListOf } from '../../../backend/src/auth/resolvePermissions';
 
 /**
  * TEST_PLAN.md §3.2 — AppContext oturum yaşam döngüsü.
@@ -79,7 +80,7 @@ function mockBackend(opts: { loginBody?: unknown; loginStatus?: number } = {}) {
           success: true,
           accessToken: 'access-abc',
           refreshToken: 'refresh-xyz',
-          user: { username: 'camsa', role: 'COMPANY_OWNER', mustChangePassword: false }
+          user: { username: 'camsa', role: 'COMPANY_OWNER', mustChangePassword: false, permissions: permissionListOf('COMPANY_OWNER') }
         },
         opts.loginStatus ?? 200
       );
@@ -118,7 +119,7 @@ describe('AppContext — giriş', () => {
         success: true,
         accessToken: 'a',
         refreshToken: 'r',
-        user: { username: 'admin', role: 'SUPER_ADMIN', mustChangePassword: false }
+        user: { username: 'admin', role: 'SUPER_ADMIN', mustChangePassword: false, permissions: permissionListOf('SUPER_ADMIN') }
       }
     });
     renderApp();
@@ -152,7 +153,7 @@ describe('AppContext — giriş', () => {
         success: true,
         accessToken: 'site-access',
         refreshToken: 'site-refresh',
-        user: { username: 'gebze-santiye', role: 'SITE_MANAGER', mustChangePassword: false }
+        user: { username: 'gebze-santiye', role: 'SITE_MANAGER', mustChangePassword: false, permissions: permissionListOf('SITE_MANAGER') }
       }
     });
     renderApp();

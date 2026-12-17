@@ -4,6 +4,7 @@ import { Wifi, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatTime } from '../../utils/format';
 import { inputClass } from '../ui/form';
+import { usePermissions } from '../../hooks/usePermissions';
 
 /**
  * FLEET-1402 AC: "Eşleşmemiş kart okutulduğunda uyarı ve hızlı tanımlama
@@ -20,13 +21,14 @@ import { inputClass } from '../ui/form';
  */
 export const RfidUnmatchedAlerts: React.FC = () => {
   const { t } = useTranslation();
-  const { unmatchedRfidAlerts, dismissRfidAlert, vehicles, drivers, updateVehicle, updateDriver, currentUser } = useApp();
+  const { unmatchedRfidAlerts, dismissRfidAlert, vehicles, drivers, updateVehicle, updateDriver } = useApp();
   const [assigningUid, setAssigningUid] = useState<string | null>(null);
   const [assignTarget, setAssignTarget] = useState<'vehicle' | 'driver'>('vehicle');
   const [selectedId, setSelectedId] = useState('');
   const [isAssigning, setIsAssigning] = useState(false);
+  const { can } = usePermissions();
 
-  if (!currentUser || !['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'].includes(currentUser.role)) return null;
+  if (!can('vehicles.manage') && !can('drivers.manage')) return null;
   if (unmatchedRfidAlerts.length === 0) return null;
 
   const openAssign = (uid: string) => {

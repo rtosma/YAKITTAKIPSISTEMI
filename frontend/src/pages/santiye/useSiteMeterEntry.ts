@@ -6,7 +6,7 @@ import { Vehicle } from '../../types';
 export function useSiteMeterEntry(siteVehicles: Vehicle[]) {
   // FE-813 Kapsam: "Sahada tablet ile giriş yapılır; sayısal klavye ve büyük
   // dokunma alanları kullanılmalıdır." SITE_MANAGER (bu panel) /panel'e HİÇ
-  // giremediğinden (ROLE_GROUPS.PANEL yalnızca SUPER_ADMIN/COMPANY_OWNER)
+  // giremediğinden (PANELS.COMPANY (companyPanel.access) yalnızca SUPER_ADMIN/COMPANY_OWNER)
   // MeterReadingsPage.tsx'in tam grid'i ona ulaşmıyor — bu yüzden AYRI,
   // küçük ve dokunma-dostu bir tekil giriş bölümü (toplu yapıştırma YOK,
   // o ofis panelinin işi). Aynı backend uçlarını (FLEET-1404/RES-903)

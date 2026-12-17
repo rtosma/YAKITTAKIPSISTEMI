@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Fuel, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatTime } from '../../utils/format';
+import { usePermissions } from '../../hooks/usePermissions';
 
 /**
  * FE-810 AC: "Kota tükendiğinde ekrana anlık uyarı düşmelidir (FUEL-402.2)."
@@ -19,9 +20,10 @@ import { formatTime } from '../../utils/format';
  */
 export const QuotaExhaustedAlerts: React.FC = () => {
   const { t } = useTranslation();
-  const { quotaExhaustedAlerts, dismissQuotaExhaustedAlert, currentUser } = useApp();
+  const { quotaExhaustedAlerts, dismissQuotaExhaustedAlert } = useApp();
+  const { can } = usePermissions();
 
-  if (!currentUser || !['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'].includes(currentUser.role)) return null;
+  if (!can('quotas.view')) return null;
   if (quotaExhaustedAlerts.length === 0) return null;
 
   return (

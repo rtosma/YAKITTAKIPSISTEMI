@@ -146,3 +146,36 @@ describe('homePathFor', () => {
     expect(homePathFor([])).toBe('/');
   });
 });
+
+/**
+ * FE'nin bir butonu/çağrıyı gate ettiği her izin → o iznin koruduğu backend uçları.
+ * FE ve backend aynı izni sormalı; bu tablo, iznin gerçekten o ucu açtığını snapshot'la kanıtlar.
+ * FE'de yeni bir can('...') eklerken buraya da satır ekle.
+ */
+const FE_PERMISSION_ENDPOINTS: Partial<Record<Permission, string[]>> = {
+  'companies.view': ['GET /companies'],
+  'companies.update': ['PATCH /companies/:id'],
+  'devices.viewAll': ['GET /devices'],
+  'system.view': ['GET /admin/system-metrics'],
+  'fuel.dispense': ['POST /dispense'],
+  'rfidCards.view': ['GET /rfid-cards/denylist'],
+  'hardwareDevices.view': ['GET /hardware-devices'],
+  'hardwareDevices.claim': ['GET /devices/claim-codes'],
+  'quotas.view': ['GET /quotas'],
+  'operationsReports.view': ['REPORT rep-715-mahsup'],
+  'compliance.view': ['GET /fleet/compliance/dashboard'],
+  'vehicles.manage': ['PUT /vehicles/:id'],
+  'drivers.manage': ['PUT /drivers/:id'],
+  'meters.remind': ['POST /meter-readings/missing/remind'],
+  'despatch.view': ['GET /transactions/:id/e-irsaliye/status'],
+};
+
+describe('FE izinleri ↔ backend uçları', () => {
+  for (const [permission, endpoints] of Object.entries(FE_PERMISSION_ENDPOINTS) as [Permission, string[]][]) {
+    it(`${permission} → ${endpoints.join(', ')}`, () => {
+      for (const endpoint of endpoints) {
+        expect(rolesWith(permission), `${permission} ↔ ${endpoint}`).toEqual(snapshotRoles(endpoint));
+      }
+    });
+  }
+});
