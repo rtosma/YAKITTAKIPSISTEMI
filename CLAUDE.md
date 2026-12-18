@@ -23,7 +23,7 @@ npm run dev              # Docker'sız: backend :5000, Vite :3000
 npm run lint             # backend + frontend tip kontrolü
 npm test                 # backend + frontend birim testleri (vitest)
 cd backend && npm run authz:check            # yetki matrisi snapshot'ı + korumasız uç denetimi
-cd backend && npx tsx test/test_<kod>_<ad>.ts # tek entegrasyon testi (çalışan backend + PG + Redis ister)
+# tek entegrasyon testi: aşağıdaki "Entegrasyon testini Docker yığınına karşı koşturmak"
 node scripts/e2e/run-e2e.mjs [--files e2e_fuel_cycle.ts] [--keep] [--browser]  # izole Docker'da uçtan uca
 ```
 
@@ -32,10 +32,26 @@ Firmware derleme ve testi Docker'da `espressif/idf:v5.3.2` imajıyla yapılır; 
 ## Ortam tuzakları
 
 - Docker'da backend portu dışarı açık değil. API: `http://localhost:3000/api/v1` (frontend nginx'i üzerinden). README'deki "Backend: localhost:5000" yalnız `npm run dev` için geçerli.
-- Entegrasyon testlerinin çoğu `localhost:5000`'i sabit yazıyor. Docker yığınına karşı koşturmak için: `docs/rbac/RBAC_DEVAM.md` §1.
+- Redis host'a kapalıdır. Redis'e bağlanan entegrasyon testleri için repo köküne yalnız yerel bir
+  `docker-compose.override.yml` koy (commit edilmez; `.git/info/exclude`'a ekle):
+  ```yaml
+  services:
+    redis:
+      ports:
+        - "127.0.0.1:6380:6379"   # 6379'u makinedeki başka bir Redis tutuyor olabilir
+  ```
+  Testlere `REDIS_PORT=6380` ver. Port açılmazsa ioredis kullanan test sonsuza dek bekler.
 - Login 429 (deneme limiti) yerelde takılırsa:
   `docker exec yakittakip_redis sh -c "redis-cli --scan --pattern 'rl:auth-login:*' | xargs -r redis-cli DEL"`
 - `.env` içindeki `__CHANGE_ME__` yer tutucuları backend tarafından reddedilir; `make env` doldurur.
+- **Entegrasyon testini Docker yığınına karşı koşturmak** (`backend/` içinden). DB parolası `make env` ile
+  rastgele üretildiği için `--env-file=.env` şart; çöken test `SONUÇ` yazmaz, `timeout` ve `beklenmeyen hata`
+  filtresi bu yüzden. Testlerin çoğu `localhost:5000`'i sabit yazıyor; geçici kopyayla 3000'e çevrilir:
+  ```bash
+  sed 's#localhost:5000#localhost:3000#' test/test_x.ts > test/_tmp_x.ts && REDIS_PORT=6380 API_URL=http://localhost:3000/api/v1 \
+    timeout 300 node --env-file=.env --import tsx test/_tmp_x.ts 2>&1 | grep -E "SONUÇ|FAIL|beklenmeyen hata"; rm -f test/_tmp_x.ts
+  ```
+  Rapor teslim testleri (`test_rep705_*`, `test_rep724_*`) ayrıca `SMTP_HOST=localhost SMTP_PORT=2525 SMTP_FROM=ci-test@yakittakip.local` ister.
 - CI ve Docker Node 20 kullanır. Yerelde daha yeni Node olabilir; Node 20'de olmayan API kullanma.
 
 ## Mimari kurallar
@@ -59,15 +75,25 @@ Kuralların çoğunu CI denetler; ihlal kırmızı yanar. Ayrıntı ve "yeni dos
 
 - **İzinler:** uçlar `requirePermission('kaynak.eylem')` ile korunur. İzin kataloğu `auth/permissions.ts`'te.
 - **Roller:** `auth/roles.ts`'te tanımlı ve kalıtımlı: `DRIVER`/`PUMP_OPERATOR` → `SITE_MANAGER` → `COMPANY_OWNER` → `SUPER_ADMIN`. Her izin, onu kullanabilen en alt role verilir.
-- **Snapshot:** `backend/scripts/authz-snapshot.json` her ucun etkin rol kümesini tutar.
+- **Snapshot:** `backend/scripts/authz-snapshot.json` her ucun ve raporun etkin rol kümesini tutar. Handler içindeki kontrolleri göremez; onları entegrasyon testleri kanıtlar.
   - Erişimi değiştirmeyen refactor'da dosya byte byte aynı kalmalı.
   - Erişim bilerek değişiyorsa `npm run authz:snapshot` çalıştırılır ve diff commit'e girer.
 - **İzinsiz uçlar:** JWT'li ama izin kontrolü olmayan uç `backend/scripts/authOnlyRoutes.ts`'te gerekçesiyle listelenir.
+- **Koşullu yetki:** yetki isteğin içeriğine bağlıysa (ör. `?userId=` başka bir kullanıcıyı gösteriyorsa) kontrol
+  handler'da `hasPermission(role, 'izin')` ile yapılır. Rol adıyla karşılaştırma (`role === '…'`, rol listesi) yapılmaz;
+  kural tek kaynaktan, `roles.ts`'ten gelmeli. İstisna: yetki olmayan veri kapsamı (`siteScopeFor`) ve iş akışı kuralları.
+- **Raporlar:** her `ReportDefinition` bir `permission` taşır; erişimin tek kapısı `reportRegistry.canAccessReport`.
+  Snapshot rapor erişimini de `"REPORT <id>"` satırlarıyla tutar.
+- **2FA:** zorunlu 2FA izin değil, rol özelliğidir (`roles.ts`'te `requires2fa`, kalıtımla geçmez; `requiresTwoFactor`).
 
 ### Frontend
 
 - **Metinler:** arayüz metni sabit yazılmaz; `i18n/locales/tr.json` + `t()` kullanılır (`check-no-hardcoded-ui-strings.mjs`).
 - **Güvenlik:** `dangerouslySetInnerHTML`, `eval`, `innerHTML` yasak (`check-frontend-security.mjs`).
+- **Yetki:** "göster mi / girebilir mi" kararı `currentUser.permissions`'tan verilir (backend login'de ve `/auth/me`'de
+  döndürür). Bileşende `usePermissions().can('izin')`, rotada `<PermissionRoute need={PANELS.X}>`, context dilimlerinde
+  `permissionGranted(...)`. Rol adıyla karşılaştırma yapılmaz; ana sayfa `homePathFor(izinler)`. Yeni bir `can('…')`
+  eklenince `utils/permissions.test.ts`'teki `FE_PERMISSION_ENDPOINTS` tablosuna izin → uç satırı eklenir.
 - **Import kuralı:** `utils/` ve `components/` `context/AppContext.tsx`'i import etmez. Tip gerekiyorsa `context/appContextTypes.ts` veya `types/` kullanılır.
 - **Büyük ekranlar:** yaklaşık 400 satırı geçen ekran kendi alt klasörüne bölünür (`pages/customer/<ekran>/`).
 
@@ -77,7 +103,9 @@ Kuralların çoğunu CI denetler; ihlal kırmızı yanar. Ayrıntı ve "yeni dos
   - `ENGINE_FILES`: %90 eşik; hesap motorları (`fuel/`, `fleet/`) buraya.
   - `OTHER_UNIT_FILES`: %70 eşik.
 - **Backend entegrasyon testleri** (`backend/test/test_*.ts`): vitest değil, `tsx` betikleri; gerçek PG, Redis ve EMQX ister. Testlerin `make rebuild-backend` sonrası koşturulması gerekir.
-- **Frontend:** birim testleri kaynağın yanında `*.test.ts(x)`, Playwright testleri `frontend/e2e/*.spec.ts`.
+- **Frontend:** birim testleri kaynağın yanında `*.test.ts(x)`, Playwright testleri `frontend/e2e/*.spec.ts`. Sahte
+  kullanıcının izinleri elle yazılmaz, backend çözümleyicisinden alınır (`permissionListOf(rol)`); `sentry.test.ts` yerelde
+  `VITE_API_BASE_URL=/api/v1` ile koşturulur.
 - **Commit öncesi** (dokunduğun alana göre):
   ```bash
   npm run lint && npm test
@@ -99,6 +127,7 @@ Kuralların çoğunu CI denetler; ihlal kırmızı yanar. Ayrıntı ve "yeni dos
 
 - **Commit mesajı:** Türkçe, `tip(kapsam): açıklama`. Örnek: `refactor(auth): …`, `feat(fleet): …`, `fix(ci): …`, `docs(ARCH): …`.
 - **Davranış değişikliği:** erişimi genişleten veya daraltan değişiklik ayrı commit'te yapılır ve mesajda belirtilir.
+- **Atıf yok:** commit mesajlarına ve PR açıklamalarına Claude/AI atıf satırı (`Co-Authored-By: Claude …`, "Generated with …") eklenmez.
 - **Dallar:** `feat/…`, `fix/…`, `refactor/…`, `chore/…`; PR'lar `main`'e açılır.
 - **Commit edilmez:** `.env` dosyaları (`*.example` hariç), `frontend/*.xlsx`, `*ota*.pem`.
 
