@@ -19,11 +19,11 @@ import {
   ShieldCheck,
   Blocks,
   LogOut,
-  Construction,
   Menu,
   Lock,
   ChevronDown
 } from 'lucide-react';
+import { BrandLogo } from '../components/common/BrandLogo';
 import { useApp } from '../context/AppContext';
 import { ListSkeleton } from '../components/ui/ListSkeleton';
 import { ErrorState } from '../components/ui/ErrorState';
@@ -180,9 +180,7 @@ export const CustomerLayout: React.FC = () => {
       }`}>
         {/* Compact Brand Header */}
         <div className="h-14 px-4 border-b border-slate-200/80 flex items-center gap-2.5 shrink-0">
-          <div className="w-8 h-8 bg-primary text-on-primary-container flex items-center justify-center rounded-lg shrink-0 shadow-xs">
-            <Construction className="w-4 h-4" />
-          </div>
+          <BrandLogo className="w-8 h-8 rounded-lg shadow-xs" />
           <div className="min-w-0">
             <h1 className="text-sm font-semibold text-on-surface tracking-tight leading-tight truncate">{t('layout.brand.name')}</h1>
             <p className="text-[11px] text-on-surface-variant truncate leading-tight" title={currentCompany.name}>

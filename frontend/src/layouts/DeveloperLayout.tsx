@@ -13,6 +13,7 @@ import {
   Menu,
   ArrowUpRight
 } from 'lucide-react';
+import { BrandLogo } from '../components/common/BrandLogo';
 import { useApp } from '../context/AppContext';
 import { PANELS, permissionGranted } from '../utils/permissions';
 
@@ -85,9 +86,7 @@ export const DeveloperLayout: React.FC = () => {
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         <div className="h-14 px-4 border-b border-slate-200/80 flex items-center gap-2.5 shrink-0">
-          <div className="w-8 h-8 bg-primary flex items-center justify-center rounded-lg shadow-xs shrink-0">
-            <Terminal className="text-on-primary-container w-4 h-4" />
-          </div>
+          <BrandLogo className="w-8 h-8 rounded-lg shadow-xs" />
           <div className="min-w-0">
             <h1 className="text-sm font-semibold text-on-surface tracking-tight truncate">{t('layout.brand.name')}</h1>
             <p className="text-[11px] text-on-surface-variant truncate">{t('layout.developer.superAdminSubtitle')}</p>

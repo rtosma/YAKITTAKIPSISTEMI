@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Construction, Building2, Terminal, ArrowRight } from 'lucide-react';
+import { Building2, Terminal, ArrowRight } from 'lucide-react';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../../utils/gsap';
 import { SpotlightCard } from '../../components/reactbits';
 
@@ -38,9 +39,7 @@ export const WelcomeScreen: React.FC = () => {
       {/* Brand Header */}
       <header className="flex items-center justify-between border-b border-outline-variant/20 pb-6 max-w-5xl w-full mx-auto relative z-10">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center shadow-inner">
-            <Construction className="w-6 h-6" />
-          </div>
+          <BrandLogo className="w-11 h-11 rounded-lg shadow-inner" />
           <div>
             <h1 className="font-black text-primary text-lg tracking-tight uppercase">{t('layout.brand.name')}</h1>
             <p className="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold opacity-70">
