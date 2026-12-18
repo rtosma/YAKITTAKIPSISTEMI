@@ -5,6 +5,7 @@ import { KeyRound, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiFetch } from '../../utils/api';
 import { AnimatedContent, SpotlightCard } from '../../components/reactbits';
+import { homePathFor } from '../../utils/permissions';
 
 export const ForcedPasswordChangePage: React.FC = () => {
   const { t } = useTranslation();
@@ -22,7 +23,7 @@ export const ForcedPasswordChangePage: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
   if (currentUser && !currentUser.mustChangePassword) {
-    return <Navigate to={currentUser.role === 'SITE_MANAGER' ? '/santiye-panel' : currentUser.role === 'SUPER_ADMIN' ? '/admin' : '/panel'} replace />;
+    return <Navigate to={homePathFor(currentUser.permissions)} replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -53,8 +54,9 @@ export const ForcedPasswordChangePage: React.FC = () => {
         body: JSON.stringify({ currentPassword, newPassword })
       });
       completePasswordChange(data.accessToken, data.refreshToken);
-      const target = currentUser?.role === 'SITE_MANAGER' ? '/santiye-panel' : currentUser?.role === 'SUPER_ADMIN' ? '/admin' : '/panel';
-      navigate(target, { replace: true });
+      // Hedef, kullanıcının girebildiği panel (izinlerden). Rol adına bakmak PUMP_OPERATOR'ı
+      // girmeye yetkisi olmayan /panel'e gönderiyordu → /403.
+      navigate(homePathFor(currentUser?.permissions), { replace: true });
     } catch (err: any) {
       setErrorMessage(err.message || t('auth.forcedPasswordChange.errors.submitFailed'));
     } finally {
