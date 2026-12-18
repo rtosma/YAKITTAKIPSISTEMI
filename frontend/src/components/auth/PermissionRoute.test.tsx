@@ -36,7 +36,7 @@ const loginAs = (role: string, extra: Partial<MockUser> = {}) => {
   appState.currentUser = { role, permissions: permissionListOf(role), ...extra };
 };
 
-/** Davranış kilidi: bugün (RoleRoute + ROLE_GROUPS) hangi rol hangi panele giriyorsa. */
+/** Davranış kilidi: hangi rol hangi panele girer. Bu tablo ancak bilinçli bir kararla değişmeli. */
 const EXPECTED: Record<PanelKey, string[]> = {
   ADMIN: ['SUPER_ADMIN'],
   COMPANY: ['SUPER_ADMIN', 'COMPANY_OWNER'],

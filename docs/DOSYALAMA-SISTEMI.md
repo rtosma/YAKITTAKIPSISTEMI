@@ -76,7 +76,7 @@ Aşağıdaki sınırlar zorunludur (Graphify / statik analizle sıfır döngü d
 | ------ | ---------- | ------------- |
 | `App.tsx`, `main.tsx`, `index.css` | Uygulama girişi, rota ağacı, global stil ve ErrorBoundary | Kök dosyaları |
 | `pages/` | Rota bazlı ekranlar — kökte dağınık sayfa dosyası bırakılmaz | `auth/` (giriş & parola akışları + testleri) · `customer/` (yönetici paneli) · `developer/` (süper admin paneli) · `santiye/` (saha operatör paneli) · `system/` (`WelcomeScreen`, `ForbiddenPage`, `NotFoundPage`) |
-| `components/` | Birden çok sayfada paylaşılan bileşenler — kökte dağınık bileşen bırakılmaz | `ui/` (ortak primitifler: `Modal`, `ConfirmDialog`, `form`, `EmptyState`, `ErrorState`, `ListSkeleton`, `ModuleDisabledNotice`, `Toast`) · `modals/` (iş akışı modalları ve `CalibrationWizard`) · `widgets/` (canlı göstergeler ve uyarı banner'ları) · `auth/` (`RoleRoute` + testi) · `motion/` (`SmoothScrollProvider`) · `reactbits/` (hareket efekt bileşenleri) |
+| `components/` | Birden çok sayfada paylaşılan bileşenler — kökte dağınık bileşen bırakılmaz | `ui/` (ortak primitifler: `Modal`, `ConfirmDialog`, `form`, `EmptyState`, `ErrorState`, `ListSkeleton`, `ModuleDisabledNotice`, `Toast`) · `modals/` (iş akışı modalları ve `CalibrationWizard`) · `widgets/` (canlı göstergeler ve uyarı banner'ları) · `auth/` (`PermissionRoute` + testi) · `motion/` (`SmoothScrollProvider`) · `reactbits/` (hareket efekt bileşenleri) |
 | `layouts/` | Panel çerçeveleri (`CustomerLayout`, `DeveloperLayout`) | Düz liste |
 | `context/` | Ortak uygulama durumu (`AppContext.tsx`, `appContextTypes.ts`, `apiMappers.ts`) | `slices/` (alan başına bir durum/aksiyon dosyası, `slices/fleet/`) |
 | `hooks/` | React Query sunucu durumu ve yetki kancaları (`use*.ts`) | Düz liste |

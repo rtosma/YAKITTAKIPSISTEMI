@@ -1,61 +1,21 @@
-import type { UserRole } from '../context/appContextTypes';
 import type { Permission } from '../../../backend/src/auth/permissions';
 
 export type { Permission };
 
 /**
- * FE-803 — Rol Bazlı Yetki Matrisi (TEK doğruluk kaynağı).
+ * Arayüzün yetki kararları: "bu butonu göster mi, bu panele girebilir mi?"
  *
- * Buradaki listeler backend'in ETKİN erişiminin (authz-snapshot.json) FE
- * karşılığıdır; permissions.test.ts birebir uyumu doğrular. Bir rota veya buton
- * gösterilmeden ÖNCE bu matrise bakılır:
+ * Burada ROL LİSTESİ YOKTUR. Hangi rolün hangi izne sahip olduğu yalnızca
+ * backend/src/auth/roles.ts'te yazar; kullanıcının çözülmüş izinleri login
+ * yanıtıyla gelir (currentUser.permissions). Arayüz yalnızca "bu izin var mı?"
+ * diye sorar:
  *  - Yetkisiz butonlar DOM'a hiç basılmaz (disabled edilmez — tamamen kaldırılır).
- *  - Yetkisiz rotaya doğrudan URL ile gidilirse /403'e yönlenir (RoleRoute).
+ *  - Yetkisiz rotaya doğrudan URL ile gidilirse /403'e yönlenir (PermissionRoute).
  *
- * Backend hâlâ tek gerçek güvenlik sınırıdır (her uç JWT rolünü ayrıca
- * doğrular); bu matris yalnızca kullanıcının hiç yapamayacağı bir işlemi
- * görüp denememesi (ve 403 almaması) içindir.
+ * Asıl güvenlik sınırı backend'dir (her uç izni ayrıca doğrular); buradaki
+ * kontroller yalnızca kullanıcının yapamayacağı bir işlemi görüp 403 almaması
+ * içindir. FE ile backend'in aynı izni sorduğunu permissions.test.ts doğrular.
  */
-
-/** Panel/rota seviyesi rol grupları. */
-export const ROLE_GROUPS = {
-  /** `/login` → `/panel` (firma yönetim paneli). */
-  PANEL: ['SUPER_ADMIN', 'COMPANY_OWNER'] as UserRole[],
-  /** `/santiye-login` → `/santiye-panel` (saha operatör paneli). POST /dispense yetkisiyle aynı küme. */
-  SITE_PANEL: ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER', 'PUMP_OPERATOR'] as UserRole[],
-  /** `/admin` (Süper Admin paneli). GET /companies, GET /devices, PATCH /companies/:id. */
-  ADMIN: ['SUPER_ADMIN'] as UserRole[],
-} as const;
-
-/** İşlem (buton) seviyesi yetkiler — anahtar = kavramsal işlem, değer = backend'in izin verdiği roller. */
-export const ACTIONS = {
-  /** POST /companies */
-  CREATE_COMPANY: ['SUPER_ADMIN'] as UserRole[],
-  /** PATCH /companies/:id — modül aç/kapa */
-  TOGGLE_COMPANY_MODULE: ['SUPER_ADMIN'] as UserRole[],
-  /** PATCH /companies/:id — lisans durumu (AKTİF/ASKIDA/DENEME) */
-  SET_COMPANY_LICENSE: ['SUPER_ADMIN'] as UserRole[],
-  /** POST/DELETE /sites */
-  MANAGE_SITES: ['SUPER_ADMIN', 'COMPANY_OWNER'] as UserRole[],
-  /** POST/PUT/DELETE /vehicles | /drivers | /tanks */
-  MANAGE_FLEET: ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as UserRole[],
-  /** POST/PATCH /cross-site-permissions */
-  MANAGE_CROSS_SITE: ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as UserRole[],
-  /** POST /dispense — "Pompayı Başlat & İkmal Et" */
-  DISPENSE_FUEL: ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER', 'PUMP_OPERATOR'] as UserRole[],
-  /** hardware-devices/* (HARDWARE_DEVICE_MANAGER_ROLES) */
-  MANAGE_HARDWARE: ['SUPER_ADMIN', 'COMPANY_OWNER'] as UserRole[],
-  /** GET /audit-logs */
-  VIEW_AUDIT_LOG: ['SUPER_ADMIN', 'COMPANY_OWNER'] as UserRole[],
-} as const;
-
-export type ActionKey = keyof typeof ACTIONS;
-
-/** `role` verilen listede mi? (rol yoksa her zaman false). */
-export function roleAllowed(role: UserRole | undefined, allowed: readonly UserRole[]): boolean {
-  return !!role && allowed.includes(role);
-}
-
 /** Kullanıcının izin listesinde bu izin var mı? (liste yoksa — eski oturum — her zaman false). */
 export function permissionGranted(granted: readonly string[] | undefined, permission: Permission): boolean {
   return !!granted && granted.includes(permission);
@@ -93,22 +53,4 @@ export function homePathFor(granted: readonly string[] | undefined): string {
     if (permissionGranted(granted, PANELS[panel])) return path;
   }
   return '/';
-}
-
-/**
- * Bir rolün "ana sayfası" — yanlış panele düşen ya da 403 alan kullanıcıyı
- * anlamlı bir yere geri göndermek için (yönlendirme döngüsünü önler).
- */
-export function homePathForRole(role: UserRole | undefined): string {
-  switch (role) {
-    case 'SUPER_ADMIN':
-      return '/admin';
-    case 'COMPANY_OWNER':
-      return '/panel';
-    case 'SITE_MANAGER':
-    case 'PUMP_OPERATOR':
-      return '/santiye-panel';
-    default:
-      return '/';
-  }
 }
