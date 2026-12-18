@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Company } from '../../types';
-import { API_BASE_URL, UNAUTHORIZED_EVENT } from '../../utils/api';
+import { API_BASE_URL, UNAUTHORIZED_EVENT, apiFetch } from '../../utils/api';
 import { PANELS, permissionGranted, type Permission } from '../../utils/permissions';
 import { CurrentUser, LoginResult, ShowToast, UserRole } from '../appContextTypes';
 
@@ -39,6 +39,12 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     } catch {
       return null;
     }
+  });
+
+  // FE-4: kayıtlı (F5 sonrası) oturumun izinleri sunucudan tazelenene kadar false.
+  // Oturum yoksa doğrulanacak bir şey yok → true. Login yanıtı zaten taze → login'de true.
+  const [isSessionVerified, setIsSessionVerified] = useState<boolean>(() => {
+    return localStorage.getItem('YAKIT_IS_AUTH') !== 'true';
   });
 
   // Automatically sync Auth & Mode state changes to localStorage
@@ -123,6 +129,7 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
       }
 
       storeTokens(data.accessToken, data.refreshToken);
+      setIsSessionVerified(true);
 
       // Firma bilgisi mock eşleştirmeyle değil, DB'den (/companies/me) çekiliyor.
       enterPanel(data.user, await fetchCompanyProfile());
@@ -252,8 +259,42 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
   }, []);
 
+  // FE-4: açılışta kayıtlı oturum varsa kimlik ve izinler GET /auth/me ile tazelenir.
+  // Kazanç: roles.ts'te izin değişince açık oturumlar F5'te güncellenir; izin listesi
+  // olmayan eski oturumlar da düzelir. HERHANGİ bir hata (401, ağ, 5xx, beklenmeyen
+  // yanıt) → güvenilir bir izin listesi yok demektir → çıkış, kullanıcı yeniden girer.
+  useEffect(() => {
+    if (isSessionVerified) return;
+    let cancelled = false;
+    const fail = () => {
+      if (cancelled) return;
+      logoutCompany();
+      showToast('Oturumunuz doğrulanamadı. Lütfen tekrar giriş yapın.', 'warning');
+    };
+    if (!currentUser) {
+      fail();
+      return;
+    }
+    apiFetch('/auth/me')
+      .then((data) => {
+        if (cancelled) return;
+        if (!Array.isArray(data?.permissions)) return fail();
+        setCurrentUser((prev) => prev && {
+          ...prev,
+          role: data.user?.role ?? prev.role,
+          siteName: data.user?.siteName ?? prev.siteName,
+          mustChangePassword: data.user?.mustChangePassword === true,
+          permissions: data.permissions
+        });
+        setIsSessionVerified(true);
+      })
+      .catch(fail);
+    return () => { cancelled = true; };
+  }, []);
+
   return {
     isAuthenticated,
+    isSessionVerified,
     isManagerMode,
     currentUser,
     selectedSiteFilter,

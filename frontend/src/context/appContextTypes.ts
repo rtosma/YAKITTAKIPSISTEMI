@@ -76,6 +76,7 @@ export interface NewFuelQuota {
 export interface AppContextType {
   // Auth & Permissions Mode State
   isAuthenticated: boolean;
+  isSessionVerified: boolean;
   isManagerMode: boolean;
   currentUser: CurrentUser | null;
   loginCompany: (username: string, password: string) => Promise<LoginResult>;

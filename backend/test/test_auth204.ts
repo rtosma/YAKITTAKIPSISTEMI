@@ -102,6 +102,13 @@ async function runAuth204Tests() {
     `HTTP ${blockedRes.status}, error=${blockedRes.body?.error}`
   );
 
+  const meRes = await call('GET', '/auth/me', { token: tempToken });
+  check(
+    'Test 3b: Geçici parolayla /auth/me erişilebilir (kimlik + izinler)',
+    meRes.status === 200 && Array.isArray(meRes.body?.permissions),
+    `HTTP ${meRes.status}`
+  );
+
   // 4. Logout, gate'in izin verdiği bir istisna olarak hâlâ çalışmalı
   const logoutRes = await call('POST', '/auth/logout', { token: tempToken, body: {} });
   check(

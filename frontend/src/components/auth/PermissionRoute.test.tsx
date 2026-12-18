@@ -13,7 +13,7 @@ import { PANELS, type PanelKey, type Permission } from '../../utils/permissions'
  * (permissionListOf) gelir, yani login yanıtının birebir aynısı.
  */
 type MockUser = { role: string; permissions?: Permission[]; mustChangePassword?: boolean };
-const appState: { isAuthenticated: boolean; currentUser: MockUser | null } = { isAuthenticated: false, currentUser: null };
+const appState: { isAuthenticated: boolean; isSessionVerified: boolean; currentUser: MockUser | null } = { isAuthenticated: false, isSessionVerified: true, currentUser: null };
 vi.mock('../../context/AppContext', () => ({ useApp: () => appState }));
 
 import { PermissionRoute } from './PermissionRoute';
@@ -47,6 +47,7 @@ const ALL_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER', 'PUMP_OPERATO
 describe('PermissionRoute', () => {
   beforeEach(() => {
     appState.isAuthenticated = false;
+    appState.isSessionVerified = true;
     appState.currentUser = null;
   });
 
@@ -54,6 +55,14 @@ describe('PermissionRoute', () => {
     renderAt(PANELS.ADMIN);
     expect(screen.getByText('LOGIN')).toBeInTheDocument();
     expect(screen.queryByText('GIZLI-ICERIK')).not.toBeInTheDocument();
+  });
+
+  it('oturum sunucudan doğrulanırken (FE-4) ne içerik ne /403 — karar bekler', () => {
+    loginAs('SUPER_ADMIN');
+    appState.isSessionVerified = false;
+    renderAt(PANELS.ADMIN);
+    expect(screen.queryByText('GIZLI-ICERIK')).not.toBeInTheDocument();
+    expect(screen.queryByText('FORBIDDEN')).not.toBeInTheDocument();
   });
 
   it('isAuthenticated=true ama currentUser yoksa (bozuk localStorage) içerik gösterilmez', () => {

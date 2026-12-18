@@ -23,11 +23,15 @@ interface PermissionRouteProps {
  * her layout aynı bloğu tekrarlamak zorunda kalmasın.
  */
 export const PermissionRoute: React.FC<PermissionRouteProps> = ({ need, children }) => {
-  const { isAuthenticated, currentUser } = useApp();
+  const { isAuthenticated, isSessionVerified, currentUser } = useApp();
   const { can } = usePermissions();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+  if (!isSessionVerified) {
+    // FE-4: izinler sunucudan tazelenirken karar verme; eski izinlerle /403'e erken düşmesin.
+    return null;
   }
   if (currentUser?.mustChangePassword) {
     return <Navigate to="/parola-degistir" replace />;

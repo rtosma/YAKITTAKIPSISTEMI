@@ -14,7 +14,9 @@ export interface AuthenticatedRequest extends Request {
 // 403 alır — değiştirme ucunun kendisi (aksi halde kullanıcı asla
 // değiştiremez) ve logout (kullanıcının oturumdan çıkabilmesi her zaman
 // bir çıkış kapısı olmalı).
-const PASSWORD_CHANGE_GATE_ALLOWLIST = new Set(['/auth/change-password', '/auth/logout']);
+// /auth/me: kimlik ve izin listesini okumak bir veri erişimi değildir; arayüz açılışta
+// oturumu bununla doğrular (FE-4). Engellenirse geçici parolalı kullanıcı F5'te çıkışa düşer.
+const PASSWORD_CHANGE_GATE_ALLOWLIST = new Set(['/auth/change-password', '/auth/logout', '/auth/me']);
 
 // BILL-1701: firmanın lisansı askıya alınmış (ASKIDA) ya da süresi geçmişse
 // (license_expiry < bugün) kilitli tenant'ın kullanıcıları HALA kendi
