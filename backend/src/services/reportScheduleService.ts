@@ -8,7 +8,7 @@ import { getTenantId } from '../context/tenantContext';
 // dosyası, tenantDb.ts'i doğrudan import eden NOTIF-1601 testleriyle AYNI
 // desen) BOŞ bir katalogla baş başa bırakırdı — canlıda bunu YAKALAYAN
 // gerçek bir test hatası bu ticket'ın kendi entegrasyon testinde bulundu.
-import { getReportDefinition } from '../reports';
+import { getReportDefinition, canAccessReport } from '../reports';
 import { streamReportExport } from '../reports/reportEngine';
 import { ReportDefinition } from '../reports/reportTypes';
 import { sendEmail, deriveHtmlFromText } from '../notifications/emailChannel';
@@ -124,7 +124,7 @@ export async function createReportSchedule(
 ): Promise<ReportScheduleRecord> {
   const def = getReportDefinition(input.reportId);
   if (!def) throw new NotFoundError('Rapor bulunamadı.', { error: 'REPORT_NOT_FOUND' });
-  if (!def.allowedRoles.includes(createdByRole)) {
+  if (!canAccessReport(def, createdByRole)) {
     throw new ForbiddenError('Bu raporu zamanlama yetkiniz yok.', { error: 'REPORT_FORBIDDEN' });
   }
 

@@ -3,10 +3,10 @@ import { recordFuelIntake, getFuelIntakes, getFuelIntake } from '../../db/tenant
 import { createFuelIntakeSchema, listFuelIntakeQuerySchema } from '../../schemas/fuelIntakeSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 import { logger } from '../../utils/logger';
-import { INTAKE_ROLES } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -31,7 +31,7 @@ const router = Router();
 router.post(
   '/tanks/:id/intakes',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('intakes.manage'),
   validateRequest({ body: createFuelIntakeSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await recordFuelIntake(req.params.id, req.body, req.user!.userId);
@@ -68,7 +68,7 @@ router.post(
 router.get(
   '/tanks/:id/intakes',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('intakes.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const intakes = await getFuelIntakes({ tankId: req.params.id });
     res.json({ success: true, totalCount: intakes.length, data: intakes });
@@ -87,7 +87,7 @@ router.get(
 router.get(
   '/fuel-intakes',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('intakes.view'),
   validateRequest({ query: listFuelIntakeQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { tankId?: string; status?: string; from?: string; to?: string };
@@ -99,7 +99,7 @@ router.get(
 router.get(
   '/fuel-intakes/:id',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('intakes.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getFuelIntake(req.params.id) });
   })

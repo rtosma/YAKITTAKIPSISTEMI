@@ -2,9 +2,9 @@
 // ==============================================================================
 // DOC-1203 (#40) — docs/PROJE-REHBERI.md'nin KODDAN ÜRETİLEN bölümleri (eskiyen rehber, rehber olmamasından kötüdür):
 //   VERITABANI  : schema.sql → tablo/sütun/RLS/saklama sınıfı
-//   ROLLER      : routes/ → rol × kaynak yetki matrisi (authorizeRoles + sabit rol listeleri)
+//   ROLLER      : backend/scripts/authz-snapshot.json → rol × kaynak yetki matrisi (etkin erişim, kalıtım dahil)
 //   ENDPOINT    : routes/ → kaynak grubu başına uç sayısı ve kimlik doğrulama türü
-//   RAPORLAR    : reports/definitions/* → rapor kataloğu (id, başlık, roller, filtre/sütun sayısı)
+//   RAPORLAR    :  reports/definitions/* → rapor kataloğu (id, başlık, sütun sayısı); roller authz-snapshot.json'dan
 //   node scripts/generate-project-guide.mjs          günceller
 //   node scripts/generate-project-guide.mjs --check  güncel değilse çıkış 1 (CI)
 // ==============================================================================
@@ -58,23 +58,10 @@ export function renderDb() {
   return [`**${tables.size} tablo**, ${[...tables.keys()].filter((t) => rls.has(t)).length} tanesinde satır düzeyi güvenlik (RLS, tenant izolasyonu). "Saklama sınıfı" [DATA_RETENTION.md](DATA_RETENTION.md)'deki katalogdandır.`, '', '| Tablo | Sütunlar (ad:tip) | Tenant RLS | Saklama sınıfı |', '|---|---|---|---|', ...rows].join('\n');
 }
 
-// ── Rotalar: roller + uç sayıları ─────────────────────────────────────────────
+// Yalnızca uç listesini (yöntem + yol) verir; erişim bilgisi withSnapshotAccess'ten gelir.
 export function parseRoutes(src) {
-  const consts = {};
-  for (const m of src.matchAll(/^(?:export )?const (\w+)(?:: [^=]+)? = \[([^\]]*)\](?: as const)?;/gm)) consts[m[1]] = [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1]);
-  const calls = [...src.matchAll(/^router\.(get|post|put|patch|delete)\(\s*(?:\n\s*)?'([^']+)'/gm)];
-  const out = [];
-  calls.forEach((m, i) => {
-    const seg = src.slice(m.index, i + 1 < calls.length ? calls[i + 1].index : m.index + 4000);
-    const head = seg.slice(0, seg.search(/async \(|\(req[:,)]|\(_req/) > 0 ? seg.search(/async \(|\(req[:,)]|\(_req/) : 1500);
-    const ar = /authorizeRoles\(([^)]*)\)/.exec(head);
-    let roles = null;
-    if (ar) { roles = []; for (const a of ar[1].split(',').map((s) => s.trim()).filter(Boolean)) { if (a.startsWith('...')) roles.push(...(consts[a.slice(3)] ?? [`?${a}`])); else { const l = /'(\w+)'/.exec(a); if (l) roles.push(l[1]); } } }
-    const jwt = /authenticateJWT/.test(head);
-    const hw = /hardwareAuthMiddleware|lorawanWebhookAuth/.test(head);
-    out.push({ method: m[1].toUpperCase(), path: m[2], auth: hw ? 'device' : jwt ? (roles ? 'roles' : 'any') : 'public', roles });
-  });
-  return out;
+  return [...src.matchAll(/^router\.(get|post|put|patch|delete)\(\s*(?:\n\s*)?'([^']+)'/gm)]
+    .map((m) => ({ method: m[1].toUpperCase(), path: m[2] }));
 }
 
 const GROUP_LABEL = {
@@ -85,8 +72,24 @@ const GROUP_LABEL = {
 };
 const segOf = (p) => p.split('/').filter(Boolean)[0] ?? '';
 
+/**
+ * Erişim bilgisini kaynak kodu regex'iyle değil, backend'in yetki matrisi snapshot'ından alır
+ * (backend/scripts/authz-snapshot.json — `npm run authz:snapshot`). Snapshot her ucun ETKİN rol kümesini
+ * tutar: requirePermission + rol kalıtımının sonucunu hazır hesaplanmış olarak verir. parseRoutes yalnızca
+ * uç listesini (yöntem + yol) sağlar.
+ */
+function withSnapshotAccess(routes) {
+  const snapshot = JSON.parse(read('backend/scripts/authz-snapshot.json'));
+  return routes.map((r) => {
+    const access = snapshot[`${r.method} ${r.path}`];
+    if (access === undefined) throw new Error(`${r.method} ${r.path} yetki snapshot'ında yok — backend'de \`npm run authz:snapshot\` çalıştırın.`);
+    if (Array.isArray(access)) return { ...r, auth: access.length === ROLES.length ? 'any' : 'roles', roles: access };
+    return { ...r, auth: access === 'PUBLIC' ? 'public' : 'device', roles: null };
+  });
+}
+
 export function renderRoles() {
-  const routes = parseRoutes(readRoutes());
+  const routes = withSnapshotAccess(parseRoutes(readRoutes()));
   const groups = new Map();
   for (const r of routes) {
     const g = segOf(r.path); if (!groups.has(g)) groups.set(g, { read: new Set(), write: new Set(), n: 0, device: 0, pub: 0 });
@@ -99,11 +102,11 @@ export function renderRoles() {
   const cell = (e, role) => (e.write.has(role) ? (e.read.has(role) ? 'O/Y' : 'Y') : e.read.has(role) ? 'O' : '—');
   const rows = [...groups.entries()].filter(([, e]) => e.n > e.device + e.pub).sort((a, b) => (GROUP_LABEL[a[0]] ?? a[0]).localeCompare(GROUP_LABEL[b[0]] ?? b[0], 'tr'))
     .map(([g, e]) => `| ${GROUP_LABEL[g] ?? g} (\`/${g}\`) | ${ROLES.map((r) => cell(e, r)).join(' | ')} |`);
-  return ['**O** = okuma (GET) yapabilir · **Y** = yazma/işlem (POST/PUT/PATCH/DELETE) yapabilir · **—** = erişemez. Kaynak: `routes/` (`authorizeRoles` ve rol sabitleri); kimlik doğrulaması olan ama rol kısıtı olmayan uçlar **tüm rollere** açıktır (site kapsamı ve PII maskesi ayrıca uygulanır — bkz. [KVKK_ENVANTER.md](KVKK_ENVANTER.md)). Ek kural: `SITE_MANAGER` yalnızca kendi şantiyesinin verisini görür (`siteScopeFor`).', '', `| Kaynak grubu | ${ROLES.map((r) => `\`${r}\``).join(' | ')} |`, `|---|${ROLES.map(() => ':-:').join('|')}|`, ...rows].join('\n');
+  return ['**O** = okuma (GET) yapabilir · **Y** = yazma/işlem (POST/PUT/PATCH/DELETE) yapabilir · **—** = erişemez. Kaynak: `backend/scripts/authz-snapshot.json` (uçların etkin rol kümesi; izinler ve rol kalıtımı çözülmüş hâliyle); kimlik doğrulaması olan ama rol kısıtı olmayan uçlar **tüm rollere** açıktır (site kapsamı ve PII maskesi ayrıca uygulanır — bkz. [KVKK_ENVANTER.md](KVKK_ENVANTER.md)). Ek kural: `SITE_MANAGER` yalnızca kendi şantiyesinin verisini görür (`siteScopeFor`).', '', `| Kaynak grubu | ${ROLES.map((r) => `\`${r}\``).join(' | ')} |`, `|---|${ROLES.map(() => ':-:').join('|')}|`, ...rows].join('\n');
 }
 
 export function renderEndpoints() {
-  const routes = parseRoutes(readRoutes());
+  const routes = withSnapshotAccess(parseRoutes(readRoutes()));
   const c = { public: 0, any: 0, roles: 0, device: 0 };
   for (const r of routes) c[r.auth]++;
   const groups = new Map();
@@ -115,19 +118,20 @@ export function renderEndpoints() {
 // ── Rapor kataloğu ───────────────────────────────────────────────────────────
 export function renderReports() {
   const dir = 'backend/src/reports/definitions';
+  const snapshot = JSON.parse(read('backend/scripts/authz-snapshot.json'));
   const rows = [];
   for (const f of readdirSync(path.join(ROOT, dir)).filter((x) => x.endsWith('.ts')).sort()) {
     const src = read(`${dir}/${f}`);
-    const consts = {};
-    for (const m of src.matchAll(/^const (\w+)(?:: [^=]+)? = \[([^\]]*)\];/gm)) consts[m[1]] = [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1]);
     const parts = src.split(/(?:export )?const \w+: ReportDefinition = \{/).slice(1);
     for (const p of parts) {
       const id = /^\s*id: '([^']+)'/m.exec(p)?.[1]; const title = /^\s*title: '([^']+)'/m.exec(p)?.[1];
-      const ar = /allowedRoles: (\[[^\]]*\]|\w+)/.exec(p)?.[1];
-      const roles = ar?.startsWith('[') ? [...ar.matchAll(/'(\w+)'/g)].map((x) => x[1]) : consts[ar] ?? [];
+      if (!id || !title) continue;
+      const access = snapshot[`REPORT ${id}`];
+      if (!Array.isArray(access)) throw new Error(`REPORT ${id} yetki snapshot'ında yok — backend'de \`npm run authz:snapshot\` çalıştırın.`);
+      const roles = ROLES.filter((r) => access.includes(r));
       const colBlock = /columns: \[([\s\S]*?)\n  \],/.exec(p)?.[1] ?? '';
       const nCols = (colBlock.match(/^\s{4}\{ key: '/gm) ?? []).length;
-      if (id && title) rows.push({ id, title, roles, nCols });
+      rows.push({ id, title, roles, nCols });
     }
   }
   const short = (r) => r.map((x) => ({ SUPER_ADMIN: 'SA', COMPANY_OWNER: 'CO', SITE_MANAGER: 'SM', PUMP_OPERATOR: 'PO', DRIVER: 'DR' }[x] ?? x)).join(' ');

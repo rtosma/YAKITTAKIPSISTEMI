@@ -16,13 +16,11 @@ import {
 } from '../../schemas/inventorySchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-const INVENTORY_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-const INVENTORY_SCAN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
 /**
  * @swagger
@@ -40,7 +38,7 @@ const INVENTORY_SCAN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 router.post(
   '/inventory-items',
   authenticateJWT,
-  authorizeRoles(...INVENTORY_MANAGER_ROLES),
+  requirePermission('inventory.manage'),
   validateRequest({ body: createInventoryItemSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const item = await createInventoryItem(req.body, req.user!.userId);
@@ -51,7 +49,7 @@ router.post(
 router.get(
   '/inventory-items',
   authenticateJWT,
-  authorizeRoles(...INVENTORY_MANAGER_ROLES),
+  requirePermission('inventory.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getInventoryItems(siteScopeFor(req.user!)) });
   })
@@ -60,7 +58,7 @@ router.get(
 router.get(
   '/inventory-items/:id',
   authenticateJWT,
-  authorizeRoles(...INVENTORY_MANAGER_ROLES),
+  requirePermission('inventory.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getInventoryItem(req.params.id) });
   })
@@ -84,7 +82,7 @@ router.get(
 router.post(
   '/inventory-items/:id/movements',
   authenticateJWT,
-  authorizeRoles(...INVENTORY_MANAGER_ROLES),
+  requirePermission('inventory.manage'),
   validateRequest({ body: recordInventoryMovementSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const movement = await recordInventoryMovement(req.params.id, req.body, req.user!.userId);
@@ -95,7 +93,7 @@ router.post(
 router.get(
   '/inventory-items/:id/movements',
   authenticateJWT,
-  authorizeRoles(...INVENTORY_MANAGER_ROLES),
+  requirePermission('inventory.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getInventoryMovements(req.params.id) });
   })
@@ -113,7 +111,7 @@ router.get(
 router.post(
   '/inventory-items/:id/count',
   authenticateJWT,
-  authorizeRoles(...INVENTORY_MANAGER_ROLES),
+  requirePermission('inventory.manage'),
   validateRequest({ body: recordInventoryCountSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const movement = await recordInventoryCount(req.params.id, req.body.countedQuantity, req.body.note, req.user!.userId);
@@ -138,7 +136,7 @@ router.post(
 router.get(
   '/inventory/critical-stock',
   authenticateJWT,
-  authorizeRoles(...INVENTORY_MANAGER_ROLES),
+  requirePermission('inventory.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getCriticalStockItems() });
@@ -148,7 +146,7 @@ router.get(
 router.post(
   '/inventory/critical-stock-scan',
   authenticateJWT,
-  authorizeRoles(...INVENTORY_SCAN_ROLES),
+  requirePermission('inventory.scan'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await runInventoryCriticalStockSweepForCurrentTenant() });
   })

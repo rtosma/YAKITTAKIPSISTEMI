@@ -59,8 +59,6 @@ import { formatIstanbulDateTime } from '../../utils/dateFormat';
  * Excel çıktısı: REP-711'deki KAPSAM UYARLAMASI geçerli (REP-703 CSV+PDF üretir).
  */
 
-const ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
-const PII_ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER'];
 const fmtDate = (v: unknown): string => formatIstanbulDateTime(v);
 const dash = (v: unknown): string => (v === null || v === undefined || v === '' ? '-' : String(v));
 const num2 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(2));
@@ -118,8 +116,8 @@ export const rep720DriverReport: ReportDefinition = {
     { key: 'total_liters', column: 'total_liters', fn: 'SUM', label: 'Toplam Litre' },
     { key: 'total_offhours', column: 'offhours_count', fn: 'SUM', label: 'Toplam Mesai Dışı Alım' }
   ],
-  allowedRoles: ROLES,
-  piiViewerRoles: PII_ROLES,
+  permission: 'operationsReports.view',
+  piiViewPermission: 'reports.viewPii',
   auditExport: true,
   defaultSort: { column: 'total_liters', direction: 'DESC' },
   siteScopeColumn: 'site_name'
@@ -174,8 +172,8 @@ export const rep720ScoreComponents: ReportDefinition = {
     { key: 'total_scores', column: 'id', fn: 'COUNT', label: 'Skor Kaydı' },
     { key: 'avg_score', column: 'score', fn: 'AVG', label: 'Ortalama Skor' }
   ],
-  allowedRoles: ROLES,
-  piiViewerRoles: PII_ROLES,
+  permission: 'operationsReports.view',
+  piiViewPermission: 'reports.viewPii',
   auditExport: true,
   defaultSort: { column: 'computed_at', direction: 'DESC' },
   siteScopeColumn: 'site_name'

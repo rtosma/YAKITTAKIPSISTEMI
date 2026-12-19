@@ -11,10 +11,10 @@ import {
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { setFailOpenPolicySchema } from '../../schemas/failOpenPolicySchema';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { hardwareAuthMiddleware } from '../../middleware/hardwareAuthMiddleware';
 import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
-import { HARDWARE_DEVICE_MANAGER_ROLES } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -30,7 +30,7 @@ const router = Router();
 router.post(
   '/policies/fail-open',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('failOpen.manage'),
   validateRequest({ body: setFailOpenPolicySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const policy = await setFailOpenPolicy({
@@ -49,7 +49,7 @@ router.post(
 router.get(
   '/policies/fail-open',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('failOpen.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const policies = await getFailOpenPolicies();
     res.json({ success: true, totalCount: policies.length, data: policies });
@@ -59,7 +59,7 @@ router.get(
 router.get(
   '/policies/fail-open/deployment-status',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('failOpen.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const status = await getFailOpenPolicyDeploymentStatus();
     res.json({ success: true, totalCount: status.length, data: status });
@@ -69,7 +69,7 @@ router.get(
 router.get(
   '/policies/fail-open/offline-ratio-alerts',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('failOpen.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const alerts = await getOfflineDispenseRatioAlerts();
     res.json({ success: true, totalCount: alerts.length, data: alerts });

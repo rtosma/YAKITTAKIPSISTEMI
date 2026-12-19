@@ -10,12 +10,12 @@ import { validateTaxId } from '../../compliance/taxIdValidation';
 import { getEInvoiceObligation } from '../../services/taxpayerRegistryService';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
 // ── COMP-605: mükellef (VKN/TCKN) doğrulama + alıcı bilgisi ─────────────
-const RECIPIENT_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -59,7 +59,7 @@ router.post(
 router.post(
   '/recipients',
   authenticateJWT,
-  authorizeRoles(...RECIPIENT_MANAGER_ROLES),
+  requirePermission('recipients.manage'),
   validateRequest({ body: createRecipientSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await upsertRecipientTaxpayer(req.body, req.user!.userId);
@@ -70,7 +70,7 @@ router.post(
 router.get(
   '/recipients',
   authenticateJWT,
-  authorizeRoles(...RECIPIENT_MANAGER_ROLES),
+  requirePermission('recipients.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const recs = await getRecipientTaxpayers();
     res.json({ success: true, totalCount: recs.length, data: recs });
@@ -80,7 +80,7 @@ router.get(
 router.get(
   '/recipients/:id',
   authenticateJWT,
-  authorizeRoles(...RECIPIENT_MANAGER_ROLES),
+  requirePermission('recipients.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getRecipientTaxpayer(req.params.id) });
   })
@@ -89,7 +89,7 @@ router.get(
 router.post(
   '/recipients/:id/refresh-obligation',
   authenticateJWT,
-  authorizeRoles(...RECIPIENT_MANAGER_ROLES),
+  requirePermission('recipients.manage'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await refreshRecipientObligation(req.params.id) });
   })

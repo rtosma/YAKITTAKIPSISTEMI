@@ -37,7 +37,6 @@ import { ReportDefinition } from '../reportTypes';
 const fmt2 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(2));
 const fmt4 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(4));
 const signed = (v: unknown): string => (v === null || v === undefined ? '-' : `${Number(v) > 0 ? '+' : ''}${Number(v).toFixed(2)}`);
-const ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
 const MONTH = `date_trunc('month', (t.created_at AT TIME ZONE 'UTC') + interval '3 hours')`;
 
 export const rep719SiteCost: ReportDefinition = {
@@ -107,7 +106,7 @@ export const rep719SiteCost: ReportDefinition = {
     { key: 'over_budget_count', column: 'CASE WHEN is_over_budget THEN 1 ELSE 0 END', fn: 'SUM', label: 'Bütçe Aşımı Sayısı' },
     { key: 'total_unpriced_liters', column: 'unpriced_liters', fn: 'SUM', label: 'Fiyatsız Litre' }
   ],
-  allowedRoles: ROLES,
+  permission: 'financeReports.view',
   defaultSort: { column: 'month_label', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
@@ -156,7 +155,7 @@ export const rep719FuelTypeCost: ReportDefinition = {
     { key: 'total_liters', column: 'liters', fn: 'SUM', label: 'Toplam Litre' },
     { key: 'total_cost', column: 'total_cost', fn: 'SUM', label: 'Toplam Maliyet' }
   ],
-  allowedRoles: ROLES,
+  permission: 'financeReports.view',
   defaultSort: { column: 'month_label', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
@@ -196,7 +195,7 @@ export const rep719VehicleCost: ReportDefinition = {
     { key: 'total_liters', column: 'liters', fn: 'SUM', label: 'Toplam Litre' },
     { key: 'total_cost', column: 'total_cost', fn: 'SUM', label: 'Toplam Maliyet' }
   ],
-  allowedRoles: ROLES,
+  permission: 'financeReports.view',
   defaultSort: { column: 'month_label', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };

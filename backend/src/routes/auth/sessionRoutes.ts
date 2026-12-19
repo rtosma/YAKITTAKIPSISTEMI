@@ -5,11 +5,11 @@ import { pool } from '../../db/postgresPool';
 import { listUserSessions, revokeOtherSessions, revokeSession } from '../../services/tokenService';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { AuthenticatedRequest, authenticateJWT } from '../../middleware/authMiddleware';
+import { hasPermission } from '../../auth/resolvePermissions';
 
 const router = Router();
 
 // ── AUTH-208: aktif oturum/cihaz listesi + uzaktan oturum kapatma ───────
-const SESSION_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'];
 
 /**
  * Hedef kullanıcının çağıranın kendi kullanıcısı mı, yoksa (yetkiliyse) aynı
@@ -19,7 +19,7 @@ const SESSION_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'];
 async function resolveSessionTargetUserId(req: AuthenticatedRequest): Promise<string> {
   const requested = (req.query.userId as string | undefined) || (req.body?.userId as string | undefined);
   if (!requested || requested === req.user!.userId) return req.user!.userId;
-  if (!SESSION_ADMIN_ROLES.includes(req.user!.role)) {
+  if (!hasPermission(req.user!.role, 'users.manageSessions')) {
     throw new ForbiddenError('Başka bir kullanıcının oturumlarını görüntüleme/kapatma yetkiniz yok.', { error: 'FORBIDDEN' });
   }
   const r = await pool.query('SELECT 1 FROM users WHERE id = $1 AND tenant_id = $2', [requested, req.user!.tenantId]);
@@ -37,8 +37,9 @@ async function resolveSessionTargetUserId(req: AuthenticatedRequest): Promise<st
  *     description: >
  *       Kullanıcının aktif oturumları (refresh token ailesi başına bir satır)
  *       — cihaz etiketi, IP, oluşturulma ve son kullanım zamanı, `current`
- *       bayrağı. `?userId=` ile COMPANY_OWNER/SUPER_ADMIN aynı firmadaki başka
- *       bir kullanıcının oturumlarını görebilir.
+ *       bayrağı. `?userId=` ile `users.manageSessions` iznine sahip roller
+ *       (bugün COMPANY_OWNER, SUPER_ADMIN) aynı firmadaki başka bir
+ *       kullanıcının oturumlarını görebilir.
  *     security:
  *       - bearerAuth: []
  */

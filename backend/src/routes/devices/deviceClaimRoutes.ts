@@ -5,9 +5,9 @@ import { redeemDeviceClaimCode } from '../../db/adminDb';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createDeviceClaimCodeSchema, claimDeviceSchema } from '../../schemas/hardwareDeviceSchema';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
-import { HARDWARE_DEVICE_MANAGER_ROLES } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -41,7 +41,7 @@ const router = Router();
 router.post(
   '/devices/claim-codes',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('hardwareDevices.claim'),
   validateRequest({ body: createDeviceClaimCodeSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const claim = await createDeviceClaimCode(req.body);
@@ -52,7 +52,7 @@ router.post(
 router.get(
   '/devices/claim-codes',
   authenticateJWT,
-  authorizeRoles(...HARDWARE_DEVICE_MANAGER_ROLES),
+  requirePermission('hardwareDevices.claim'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const codes = await getTenantClaimCodes();
     res.json({ success: true, totalCount: codes.length, data: codes });

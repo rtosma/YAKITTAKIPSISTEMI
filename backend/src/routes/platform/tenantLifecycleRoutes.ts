@@ -11,7 +11,8 @@ import {
 } from '../../db/adminDb';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -24,7 +25,7 @@ const router = Router();
  *     security:
  *       - bearerAuth: []
  */
-router.get('/admin/companies/:id/lifecycle', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/admin/companies/:id/lifecycle', authenticateJWT, requirePermission('lifecycle.manage'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.set('Cache-Control', 'no-store');
   res.json({ success: true, data: await getTenantLifecycleStatus(req.params.id) });
 }));
@@ -46,7 +47,7 @@ router.get('/admin/companies/:id/lifecycle', authenticateJWT, authorizeRoles('SU
 router.post(
   '/admin/companies/:id/freeze',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN'),
+  requirePermission('lifecycle.manage'),
   validateRequest({ body: tenantLifecycleReasonSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     await freezeCompany(req.params.id, req.body.reason, req.user!.userId);
@@ -54,7 +55,7 @@ router.post(
   })
 );
 
-router.post('/admin/companies/:id/unfreeze', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/admin/companies/:id/unfreeze', authenticateJWT, requirePermission('lifecycle.manage'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   await unfreezeCompany(req.params.id, req.user!.userId);
   res.json({ success: true, data: await getTenantLifecycleStatus(req.params.id) });
 }));
@@ -79,7 +80,7 @@ router.post('/admin/companies/:id/unfreeze', authenticateJWT, authorizeRoles('SU
 router.post(
   '/admin/companies/:id/schedule-deletion',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN'),
+  requirePermission('lifecycle.manage'),
   validateRequest({ body: tenantLifecycleReasonSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     await scheduleTenantDeletion(req.params.id, req.body.reason, req.user!.userId);
@@ -87,7 +88,7 @@ router.post(
   })
 );
 
-router.post('/admin/companies/:id/cancel-deletion', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/admin/companies/:id/cancel-deletion', authenticateJWT, requirePermission('lifecycle.manage'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   await cancelTenantDeletion(req.params.id, req.user!.userId);
   res.json({ success: true, data: await getTenantLifecycleStatus(req.params.id) });
 }));
@@ -105,7 +106,7 @@ router.post('/admin/companies/:id/cancel-deletion', authenticateJWT, authorizeRo
  *     security:
  *       - bearerAuth: []
  */
-router.post('/admin/companies/:id/approve-deletion', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.post('/admin/companies/:id/approve-deletion', authenticateJWT, requirePermission('lifecycle.manage'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await approveTenantDeletion(req.params.id, req.user!.userId) });
 }));
 
@@ -122,7 +123,7 @@ router.post('/admin/companies/:id/approve-deletion', authenticateJWT, authorizeR
  *     security:
  *       - bearerAuth: []
  */
-router.get('/admin/companies/:id/export', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/admin/companies/:id/export', authenticateJWT, requirePermission('lifecycle.manage'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const encrypted = await exportTenantDataEncrypted(req.params.id);
   res.setHeader('Content-Type', 'application/octet-stream');
   res.setHeader('Content-Disposition', `attachment; filename="tenant-export-${req.params.id}-${new Date().toISOString().slice(0, 10)}.bin"`);

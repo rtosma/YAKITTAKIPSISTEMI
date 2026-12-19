@@ -26,7 +26,7 @@ import {
   passwordResetSubmitLimiter
 } from '../../middleware/rateLimitMiddleware';
 import { checkLockout, recordFailedLogin, clearFailedLogins } from '../../services/accountLockoutService';
-import { REQUIRED_2FA_ROLES } from '../shared/accessRules';
+import { isPlatformRole, permissionListOf, requiresTwoFactor } from '../../auth/resolvePermissions';
 
 const router = Router();
 
@@ -125,8 +125,8 @@ router.post(
       // dondurulmuş bir tenant'ın kullanıcısı YENİ bir token alıp o kontrolü
       // (LICENSE_GATE_ALLOWLIST'teki /auth/me gibi uçlar hariç) atlayamasa
       // bile en azından YENİ oturum açabilirdi — bu ikisi tamamlayıcıdır.
-      // SUPER_ADMIN muaf (authMiddleware'deki AYNI gerekçe).
-      if (dbUser.role !== 'SUPER_ADMIN') {
+      // Platform rolleri muaf (authMiddleware'deki AYNI gerekçe).
+      if (!isPlatformRole(dbUser.role)) {
         const license = await getCompanyLicenseSnapshot(dbUser.tenant_id);
         if (license && (license.accountStatus === 'DONDURULDU' || license.accountStatus === 'SILME_BEKLIYOR')) {
           return res.status(403).json({
@@ -166,7 +166,7 @@ router.post(
           message: 'Parola doğrulandı. İkinci adım: doğrulayıcı uygulamanızdaki 6 haneli kod (POST /auth/2fa/verify).'
         });
       }
-      if (REQUIRED_2FA_ROLES.has(dbUser.role) && config.TOTP_ENFORCED) {
+      if (requiresTwoFactor(dbUser.role) && config.TOTP_ENFORCED) {
         return res.json({
           success: true,
           requires2faSetup: true,
@@ -198,7 +198,8 @@ router.post(
           username: dbUser.username,
           role: dbUser.role,
           siteName: dbUser.site_name || undefined,
-          mustChangePassword: dbUser.must_change_password === true
+          mustChangePassword: dbUser.must_change_password === true,
+          permissions: permissionListOf(dbUser.role)
         }
       });
     } catch (err: any) {
@@ -241,7 +242,7 @@ router.post('/auth/refresh', refreshRateLimiter, async (req: Request, res: Respo
       // AUTH-207: zorunlu bir rol 2FA kurmadan (config.TOTP_ENFORCED açıkken)
       // yenileme yapamaz — mevcut oturumun eski access token'ı 15 dk içinde
       // düşer, sonra yeniden login + kurulum akışına girer.
-      if (REQUIRED_2FA_ROLES.has(dbUser.role) && config.TOTP_ENFORCED) {
+      if (requiresTwoFactor(dbUser.role) && config.TOTP_ENFORCED) {
         const t = await getUserTotp(dbUser.id);
         if (!t?.enabled) return null;
       }
@@ -378,7 +379,8 @@ router.get('/auth/me', authenticateJWT, (req: AuthenticatedRequest, res: Respons
   res.json({
     success: true,
     message: 'Kimlik bilgileri doğrulandı.',
-    user: req.user
+    user: req.user,
+    permissions: permissionListOf(req.user!.role)
   });
 });
 

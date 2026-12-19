@@ -6,7 +6,8 @@ import { fuelCostSettingsSchema } from '../../schemas/fuelCostSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError } from '../../utils/errors';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -22,7 +23,7 @@ const router = Router();
 router.get(
   '/fuel-stock-summary',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('stock.view'),
   validateRequest({ query: fuelStockSummaryQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { days: number };
@@ -46,7 +47,7 @@ router.get(
  *     security:
  *       - bearerAuth: []
  */
-router.get('/companies/me/fuel-cost-settings', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/companies/me/fuel-cost-settings', authenticateJWT, requirePermission('fuelCosts.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const settings = await getFuelCostSettings(req.user!.tenantId);
   if (!settings) throw new NotFoundError('Firma bulunamadı.');
   res.json({ success: true, data: settings });
@@ -55,7 +56,7 @@ router.get('/companies/me/fuel-cost-settings', authenticateJWT, authorizeRoles('
 router.patch(
   '/companies/me/fuel-cost-settings',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('fuelCosts.manage'),
   validateRequest({ body: fuelCostSettingsSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const updated = await updateFuelCostMethod(req.user!.tenantId, req.body.method, req.user!.userId);

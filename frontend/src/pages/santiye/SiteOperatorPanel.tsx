@@ -56,7 +56,7 @@ const SiteOperatorPanelContent: React.FC = () => {
   } = useApp();
 
   const { can } = usePermissions();
-  const canDispense = can('DISPENSE_FUEL');
+  const canDispense = can('fuel.dispense');
 
   const handleDownloadReport = async () => {
     setReportError(null);

@@ -14,7 +14,7 @@
 //   - db/withTenant.ts   : sarmalayıcının kendisi (pool.connect kullanır, ama
 //                          burada yine de allowlist'te tutuyoruz)
 //   - db/admin/           : SUPER_ADMIN'e özel, kasıtlı çapraz-tenant sorgular
-//                          (uçlarda authorizeRoles('SUPER_ADMIN') ile kilitli)
+//                          (uçlarda SUPER_ADMIN'e özel platform izinleriyle kilitli)
 //   - services/readinessService.ts : RES-906 readiness — `SELECT 1` bir sağlık
 //                          kontrolüdür (tenant verisi değil, tenant context'i
 //                          de yok); withTenant üzerinden geçemez.

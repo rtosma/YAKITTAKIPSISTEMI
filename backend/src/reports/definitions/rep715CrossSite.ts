@@ -73,7 +73,6 @@ const CROSS_SITE_PULLS = `
 const fmt2 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(2));
 const fmtDate = (v: unknown): string => formatIstanbulDateTime(v);
 const SIGNED = (v: unknown): string => (v === null || v === undefined ? '-' : `${Number(v) > 0 ? '+' : ''}${Number(v).toFixed(2)}`);
-const ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
 
 export const rep715CrossSite: ReportDefinition = {
   id: 'rep-715',
@@ -103,7 +102,7 @@ export const rep715CrossSite: ReportDefinition = {
     { key: 'total_liters', column: 'amount_liters', fn: 'SUM', label: 'Toplam Litre' },
     { key: 'total_cost', column: 'total_cost', fn: 'SUM', label: 'Toplam Tutar' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'created_at', direction: 'DESC' },
   siteScopeColumn: 'source_site',
   siteScopeAltColumns: ['home_site']
@@ -171,7 +170,7 @@ export const rep715Settlement: ReportDefinition = {
     { key: 'total_net_cost', column: 'net_cost', fn: 'SUM', label: 'Toplam Net (A−B) — tek çift filtresiyle anlamlı' },
     { key: 'total_unpriced', column: 'unpriced_count', fn: 'SUM', label: 'Fiyatsız İkmal Sayısı' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'month_label', direction: 'DESC' },
   siteScopeColumn: 'site_a',
   siteScopeAltColumns: ['site_b']
@@ -215,7 +214,7 @@ export const rep715Denials: ReportDefinition = {
     { key: 'denial_count', column: 'id', fn: 'COUNT', label: 'Toplam Ret' },
     { key: 'quota_exhausted_count', column: "CASE WHEN reason = 'QUOTA_EXHAUSTED' THEN 1 ELSE 0 END", fn: 'SUM', label: 'Kota Aşımı Sayısı' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'occurred_at', direction: 'DESC' },
   siteScopeColumn: 'target_site',
   siteScopeAltColumns: ['home_site']

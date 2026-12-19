@@ -16,7 +16,8 @@ import { MissingTenantContextException } from '../utils/errors';
  * gerekir — bu fonksiyon bunu garanti eder.
  *
  * Bu sarmalayıcının DIŞINDA doğrudan `pool.query` kullanmak (adminDb.ts'teki
- * bilinçli, route seviyesinde `authorizeRoles('SUPER_ADMIN')` ile kilitli
+ * bilinçli, route seviyesinde yalnızca SUPER_ADMIN'de olan platform
+ * izinleriyle (`companies.*`, `lifecycle.manage` …) kilitli
  * SUPER_ADMIN bypass'ı ve routes.ts'teki pre-auth login/refresh sorguları
  * hariç — o ikisi henüz bir tenant context'i olmadan çalışır) RLS'i sessizce
  * bypass eder ve yalnızca elle yazılmış WHERE tenant_id=$1 şartına güvenir;

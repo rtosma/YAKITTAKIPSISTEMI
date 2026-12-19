@@ -15,8 +15,8 @@ import {
 } from '../../schemas/supplierSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
-import { INTAKE_ROLES } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -38,7 +38,7 @@ const router = Router();
 router.post(
   '/suppliers',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('suppliers.manage'),
   validateRequest({ body: createSupplierSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const supplier = await createSupplier(req.body, req.user!.userId);
@@ -49,7 +49,7 @@ router.post(
 router.get(
   '/suppliers',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('suppliers.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const suppliers = await getSuppliers();
     res.json({ success: true, totalCount: suppliers.length, data: suppliers });
@@ -71,7 +71,7 @@ router.get(
 router.get(
   '/suppliers/:id',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('suppliers.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getSupplier(req.params.id) });
   })
@@ -80,7 +80,7 @@ router.get(
 router.put(
   '/suppliers/:id',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('suppliers.manage'),
   validateRequest({ body: updateSupplierSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const supplier = await updateSupplier(req.params.id, req.body);
@@ -100,7 +100,7 @@ router.put(
 router.get(
   '/suppliers/:id/purchase-history',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('suppliers.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getSupplierPurchaseHistory(req.params.id) });
   })
@@ -122,7 +122,7 @@ router.get(
 router.post(
   '/fuel-waybills',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('intakes.manage'),
   validateRequest({ body: createFuelPurchaseWaybillSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const waybill = await createFuelPurchaseWaybill(req.body, req.user!.userId);
@@ -142,7 +142,7 @@ router.post(
 router.get(
   '/fuel-waybills/:id',
   authenticateJWT,
-  authorizeRoles(...INTAKE_ROLES),
+  requirePermission('intakes.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getFuelPurchaseWaybill(req.params.id) });
   })

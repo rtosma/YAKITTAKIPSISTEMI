@@ -24,6 +24,7 @@ import {
   CrossSiteSettlementSummaryRow,
   DespatchAdviceStatus
 } from '../types';
+import type { Permission } from '../utils/permissions';
 
 // Backend'in JWT payload'ında döndürdüğü GERÇEK yetki rolü (bkz.
 // backend/src/services/tokenService.ts UserRole). FE-803: rota koruması ve
@@ -46,6 +47,8 @@ export interface CurrentUser {
   role: UserRole;
   siteName?: string;
   mustChangePassword?: boolean;
+  /** Backend'in rolden (kalıtımla) çözdüğü izinler. Eski oturumlarda yok -> hiçbir izin yok sayılır. */
+  permissions?: Permission[];
 }
 
 export interface LoginResult {
@@ -73,6 +76,7 @@ export interface NewFuelQuota {
 export interface AppContextType {
   // Auth & Permissions Mode State
   isAuthenticated: boolean;
+  isSessionVerified: boolean;
   isManagerMode: boolean;
   currentUser: CurrentUser | null;
   loginCompany: (username: string, password: string) => Promise<LoginResult>;

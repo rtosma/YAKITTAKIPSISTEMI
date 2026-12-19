@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
 import { fetchFleetComplianceDashboard, FleetComplianceItem } from '../../hooks/useFleetComplianceDashboard';
+import { usePermissions } from '../../hooks/usePermissions';
 
 export const FleetComplianceWidget: React.FC = () => {
   const { t } = useTranslation();
-  const { currentUser } = useApp();
   const [items, setItems] = useState<FleetComplianceItem[] | null>(null);
+  const { can } = usePermissions();
 
-  const canView = !!currentUser && ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'].includes(currentUser.role);
+  const canView = can('compliance.view');
 
   useEffect(() => {
     if (!canView) return;

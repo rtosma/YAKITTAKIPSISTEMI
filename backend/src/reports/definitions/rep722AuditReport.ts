@@ -105,7 +105,7 @@ export const rep722AuditReport: ReportDefinition = {
     { key: 'critical_events', column: 'CASE WHEN critical_category IS NOT NULL THEN 1 ELSE 0 END', fn: 'SUM', label: 'Kritik İşlem' },
     { key: 'report_accesses', column: `CASE WHEN action IN ('REPORT_VIEW', 'REPORT_EXPORT') THEN 1 ELSE 0 END`, fn: 'SUM', label: 'Rapor Erişimi (görüntüleme/indirme)' }
   ],
-  allowedRoles: ['SUPER_ADMIN', 'COMPANY_OWNER'],
+  permission: 'auditReports.view',
   auditExport: true,
   auditAccess: true,
   defaultSort: { column: 'created_at', direction: 'DESC' }

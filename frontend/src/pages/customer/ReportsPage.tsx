@@ -33,7 +33,7 @@ import { useReportSchedules } from './reports/useReportSchedules';
  *
  * BİLİNÇLİ KAPSAM KARARI — Rapor Merkezi'nin tamamı (katalog, filtre,
  * zamanlama, dashboard) /panel altında (yalnızca SUPER_ADMIN/COMPANY_OWNER,
- * bkz. ROLE_GROUPS.PANEL) kurulu — SITE_MANAGER'ın gerçek paneli
+ * bkz. PANELS.COMPANY (companyPanel.access)) kurulu — SITE_MANAGER'ın gerçek paneli
  * /santiye-panel'dir ve ORADA ZATEN rep-711'in kendi CSV export butonu var
  * (SiteOperatorPanel.tsx) — bu "S" efor biletinde 27 raporluk tam katalog
  * UI'sini mobil-öncelikli saha paneline de taşımak orantısız olurdu.

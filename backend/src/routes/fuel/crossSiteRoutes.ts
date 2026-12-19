@@ -7,7 +7,8 @@ import {
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createCrossSitePermissionSchema, updateCrossSitePermissionStatusSchema } from '../../schemas/crossSiteSchema';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -46,7 +47,7 @@ router.get('/cross-site-permissions', authenticateJWT, asyncHandler(async (_req:
 router.post(
   '/cross-site-permissions',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('crossSite.manage'),
   validateRequest({ body: createCrossSitePermissionSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const b = req.body;
@@ -82,7 +83,7 @@ router.post(
 router.patch(
   '/cross-site-permissions/:id',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('crossSite.manage'),
   validateRequest({ body: updateCrossSitePermissionStatusSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const updated = await updateCrossSitePermissionStatus(req.params.id, req.body.status);

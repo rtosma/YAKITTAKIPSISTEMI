@@ -31,7 +31,6 @@ export function assertValidMonth(month: unknown): asserts month is string {
   }
 }
 
-const ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
 const num2 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(2));
 const pct1 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(1));
 
@@ -87,7 +86,7 @@ export const rep724MonthlyManagement: ReportDefinition = {
     { key: 'total_prev_cost', column: 'prev_cost', fn: 'SUM', label: 'Önceki Ay Toplam Tutar (₺)' },
     { key: 'total_alarms', column: 'alarms', fn: 'SUM', label: 'Toplam Alarm' }
   ],
-  allowedRoles: ROLES,
+  permission: 'managementReports.view',
   defaultSort: { column: 'site_name', direction: 'ASC' },
   siteScopeColumn: 'site_name',
   validateQuery: (query) => { if (query.month !== undefined && query.month !== null && query.month !== '') assertValidMonth(query.month); }

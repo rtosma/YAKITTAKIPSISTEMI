@@ -128,7 +128,7 @@ export const rep712VehicleConsumption: ReportDefinition = {
     { key: 'total_liters', column: 'fuel_liters', fn: 'SUM', label: 'Toplam Litre' },
     { key: 'total_amount', column: 'total_cost', fn: 'SUM', label: 'Toplam Tutar' }
   ],
-  allowedRoles: ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'],
+  permission: 'operationsReports.view',
   defaultSort: { column: 'vehicle_plate', direction: 'ASC' },
   siteScopeColumn: 'site_name'
 };

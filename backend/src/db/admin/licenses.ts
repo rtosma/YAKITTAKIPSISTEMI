@@ -66,7 +66,7 @@ export interface PackageUsage {
  * `sites`/`hardware_devices`/`users` RLS'li tablolardır ama bu dosyadaki
  * her fonksiyon gibi doğrudan `pool` (superuser) ile sorgulanır — dosyanın
  * başındaki nottaki gerekçeyle AYNI (yalnızca SUPER_ADMIN'e özel yollardan
- * çağrılır, routes.ts'te authorizeRoles('SUPER_ADMIN') ile kilitli).
+ * çağrılır, routes'ta platform izniyle (requirePermission) kilitli).
  */
 export async function getCompanyPackageUsage(companyId: string): Promise<PackageUsage | null> {
   const companyRes = await pool.query('SELECT package FROM companies WHERE id = $1', [companyId]);

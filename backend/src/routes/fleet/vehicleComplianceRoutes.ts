@@ -17,12 +17,10 @@ import {
 } from '../../schemas/vehicleComplianceSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-const COMPLIANCE_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-const COMPLIANCE_SCAN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
 /**
  * @swagger
@@ -40,7 +38,7 @@ const COMPLIANCE_SCAN_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 router.post(
   '/vehicles/:id/compliance-deadlines',
   authenticateJWT,
-  authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
+  requirePermission('compliance.manage'),
   validateRequest({ body: addVehicleComplianceDeadlineSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const record = await addVehicleComplianceDeadline(req.params.id, req.body, req.user!.userId);
@@ -51,7 +49,7 @@ router.post(
 router.get(
   '/vehicles/:id/compliance-deadlines',
   authenticateJWT,
-  authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
+  requirePermission('compliance.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getVehicleComplianceDeadlines(req.params.id) });
   })
@@ -60,7 +58,7 @@ router.get(
 router.get(
   '/vehicles/:id/compliance-deadlines/current',
   authenticateJWT,
-  authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
+  requirePermission('compliance.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getCurrentVehicleComplianceDeadlines(req.params.id) });
@@ -86,7 +84,7 @@ router.get(
 router.post(
   '/vehicles/:id/tires',
   authenticateJWT,
-  authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
+  requirePermission('compliance.manage'),
   validateRequest({ body: registerVehicleTireSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const tire = await registerVehicleTire(req.params.id, req.body, req.user!.userId);
@@ -97,7 +95,7 @@ router.post(
 router.get(
   '/vehicles/:id/tires',
   authenticateJWT,
-  authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
+  requirePermission('compliance.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getVehicleTires(req.params.id, req.query.includeReplaced === 'true') });
   })
@@ -115,7 +113,7 @@ router.get(
 router.patch(
   '/tires/:id/tread-depth',
   authenticateJWT,
-  authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
+  requirePermission('compliance.manage'),
   validateRequest({ body: recordTireTreadDepthSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const tire = await recordTireTreadDepth(req.params.id, req.body.treadDepthMm, req.body.measuredAt);
@@ -126,7 +124,7 @@ router.patch(
 router.get(
   '/tires/:id/status',
   authenticateJWT,
-  authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
+  requirePermission('compliance.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getVehicleTireStatus(req.params.id) });
@@ -151,7 +149,7 @@ router.get(
 router.get(
   '/fleet/compliance/dashboard',
   authenticateJWT,
-  authorizeRoles(...COMPLIANCE_MANAGER_ROLES),
+  requirePermission('compliance.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getFleetComplianceDashboard() });
@@ -161,7 +159,7 @@ router.get(
 router.post(
   '/fleet/compliance/scan',
   authenticateJWT,
-  authorizeRoles(...COMPLIANCE_SCAN_ROLES),
+  requirePermission('compliance.scan'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await runFleetComplianceSweepForCurrentTenant() });
   })

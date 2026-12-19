@@ -3,15 +3,10 @@ import { setVehicleFuelLimit, getVehicleFuelLimitBalance, approveTemporaryFuelLi
 import { setVehicleFuelLimitSchema, temporaryFuelLimitIncreaseSchema } from '../../schemas/vehicleFuelLimitSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── FLEET-1406: araç bazlı dönemsel yakıt limiti ────────────────────────
-const VEHICLE_LIMIT_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-// Geçici artış onayı yalnızca üst düzey — bir SITE_MANAGER kendi koyduğu
-// limiti kendine geçici olarak artıramaz (AC: "onay" gerçek bir onay olmalı).
-const VEHICLE_LIMIT_APPROVER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 
 /**
  * @swagger
@@ -35,7 +30,8 @@ const VEHICLE_LIMIT_APPROVER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 router.put(
   '/vehicles/:id/fuel-limit',
   authenticateJWT,
-  authorizeRoles(...VEHICLE_LIMIT_MANAGER_ROLES),
+  
+  requirePermission('fuelLimits.manage'),
   validateRequest({ body: setVehicleFuelLimitSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const limit = await setVehicleFuelLimit(req.params.id, req.body, req.user!.userId);
@@ -46,7 +42,8 @@ router.put(
 router.get(
   '/vehicles/:id/fuel-limit',
   authenticateJWT,
-  authorizeRoles(...VEHICLE_LIMIT_MANAGER_ROLES),
+  
+  requirePermission('fuelLimits.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getVehicleFuelLimitBalance(req.params.id) });
@@ -68,7 +65,8 @@ router.get(
 router.post(
   '/vehicles/:id/fuel-limit/temporary-increase',
   authenticateJWT,
-  authorizeRoles(...VEHICLE_LIMIT_APPROVER_ROLES),
+  
+  requirePermission('fuelLimits.approveIncrease'),
   validateRequest({ body: temporaryFuelLimitIncreaseSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const limit = await approveTemporaryFuelLimitIncrease(req.params.id, req.body, req.user!.userId);

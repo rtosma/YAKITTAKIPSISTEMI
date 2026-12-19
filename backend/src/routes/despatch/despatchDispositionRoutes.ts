@@ -8,16 +8,15 @@ import {
 import { rejectDespatchAdviceSchema, cancelDespatchAdviceSchema } from '../../schemas/despatchAdviceDispositionSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
-import { DESPATCH_TRANSMISSION_VIEW_ROLES, siteScopeFor } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
-// İptal, red işleminden daha ağır bir hukuki eylem (sertifika üretir) — bu
-// yüzden VEHICLE_LIMIT_APPROVER_ROLES/DESPATCH_TRANSMISSION_SWEEP_ROLES ile
-// AYNI daha dar rol kümesi. Red/yeniden gönderim ise transmit ile AYNI kapsam.
-const DESPATCH_DISPOSITION_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-const DESPATCH_CANCEL_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
+// İptal (despatch.cancel) red işleminden daha ağır bir hukuki eylem
+// (sertifika üretir) — bu yüzden firma seviyesinde. Red ve yeniden
+// gönderim şantiye seviyesinde (despatch.reject / despatch.transmit).
 
 /**
  * @swagger
@@ -31,7 +30,7 @@ const DESPATCH_CANCEL_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 router.get(
   '/transactions/:id/e-irsaliye/status',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_TRANSMISSION_VIEW_ROLES),
+  requirePermission('despatch.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getDespatchAdviceStatus(req.params.id, siteScopeFor(req.user!)) });
@@ -53,7 +52,7 @@ router.get(
 router.post(
   '/transactions/:id/e-irsaliye/reject',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_DISPOSITION_ROLES),
+  requirePermission('despatch.reject'),
   validateRequest({ body: rejectDespatchAdviceSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await rejectDespatchAdvice(req.params.id, req.body.reason, siteScopeFor(req.user!)) });
@@ -76,7 +75,7 @@ router.post(
 router.post(
   '/transactions/:id/e-irsaliye/cancel',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_CANCEL_ROLES),
+  requirePermission('despatch.cancel'),
   validateRequest({ body: cancelDespatchAdviceSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await cancelDespatchAdvice(req.params.id, req.body.reason, siteScopeFor(req.user!)) });
@@ -99,7 +98,7 @@ router.post(
 router.post(
   '/transactions/:id/e-irsaliye/resubmit',
   authenticateJWT,
-  authorizeRoles(...DESPATCH_DISPOSITION_ROLES),
+  requirePermission('despatch.transmit'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await resubmitDespatchAdvice(req.params.id, siteScopeFor(req.user!)) });
   })

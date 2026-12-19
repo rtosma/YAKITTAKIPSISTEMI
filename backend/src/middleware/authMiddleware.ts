@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken, isSessionDenied, JwtUserPayload, UserRole } from '../services/tokenService';
+import { verifyAccessToken, isSessionDenied, JwtUserPayload } from '../services/tokenService';
 import { tenantStorage, TenantStore } from '../context/tenantContext';
 import { getCompanyLicenseSnapshot } from '../db/adminDb';
 import { isModuleOn, moduleDisabledBody, moduleForPath } from '../modules/moduleGate';
+import { isPlatformRole } from '../auth/resolvePermissions';
 
 export interface AuthenticatedRequest extends Request {
   user?: JwtUserPayload;
@@ -13,7 +14,9 @@ export interface AuthenticatedRequest extends Request {
 // 403 alır — değiştirme ucunun kendisi (aksi halde kullanıcı asla
 // değiştiremez) ve logout (kullanıcının oturumdan çıkabilmesi her zaman
 // bir çıkış kapısı olmalı).
-const PASSWORD_CHANGE_GATE_ALLOWLIST = new Set(['/auth/change-password', '/auth/logout']);
+// /auth/me: kimlik ve izin listesini okumak bir veri erişimi değildir; arayüz açılışta
+// oturumu bununla doğrular (FE-4). Engellenirse geçici parolalı kullanıcı F5'te çıkışa düşer.
+const PASSWORD_CHANGE_GATE_ALLOWLIST = new Set(['/auth/change-password', '/auth/logout', '/auth/me']);
 
 // BILL-1701: firmanın lisansı askıya alınmış (ASKIDA) ya da süresi geçmişse
 // (license_expiry < bugün) kilitli tenant'ın kullanıcıları HALA kendi
@@ -78,7 +81,7 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
       });
     }
 
-    // BILL-1701/1702: SUPER_ADMIN platform operatörüdür, herhangi bir tek
+    // BILL-1701/1702: Platform rolleri, herhangi bir tek
     // tenant'ın lisansına bağlı DEĞİLDİR (billing'i YÖNETEN taraf
     // kilitlenmemeli) — bkz. adminDb.ts başındaki not: `companies` RLS'siz,
     // bu kontrol app_user transaction'ı AÇILMADAN (tenantStorage.run'dan
@@ -94,7 +97,7 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
     //    402 alır. 30/15/7 günlük ÖNCEDEN uyarı (licenseWarningService.ts)
     //    zaten bu noktaya gelmeden kullanıcıyı bilgilendirmiş olur — "önce
     //    uyarı" kısmı budur.
-    if (userPayload.role !== 'SUPER_ADMIN' && req.path !== '/auth/logout') {
+    if (!isPlatformRole(userPayload.role) && req.path !== '/auth/logout') {
       const license = await getCompanyLicenseSnapshot(userPayload.tenantId);
 
       // Firma satırı YOK = tenant kalıcı olarak silinmiş (approveTenantDeletion
@@ -150,8 +153,8 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
       // ARCH-106 AC: "Kapalı modüle ait endpoint çağrısı 403 MODULE_DISABLED
       // dönmelidir." Lisans kapısıyla AYNI firma satırından (ek sorgu yok) —
       // panelden açılan/kapatılan modül bir sonraki istekte, tüm sunucu
-      // örneklerinde etkili (AC: "60 saniye içinde"). SUPER_ADMIN bu bloğa
-      // hiç girmez: platform operatörü bir tenant'ın paketine bağlı değil.
+      // örneklerinde etkili (AC: "60 saniye içinde"). Platform rolleri bu bloğa hiç girmez: 
+      // platform operatörü bir tenant'ın paketine bağlı değil.
       const gatedModule = moduleForPath(req.path);
       if (gatedModule && !isModuleOn(license.modules, gatedModule)) {
         return res.status(403).json(moduleDisabledBody(gatedModule));
@@ -175,29 +178,4 @@ export async function authenticateJWT(req: AuthenticatedRequest, res: Response, 
     // durum koduna sahip bir yanıt döner ("oturumunuz sona erdi" yalanı yok).
     next(err);
   }
-}
-
-/**
- * Role-Based Access Control (RBAC) Guard
- */
-export function authorizeRoles(...allowedRoles: UserRole[]) {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        error: 'UNAUTHORIZED',
-        message: 'Kullanıcı kimliği doğrulanamadı.'
-      });
-    }
-
-    if (!allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        error: 'FORBIDDEN',
-        message: `Yetkisiz erişim. Bu işlemi gerçekleştirme yetkiniz bulunmamaktadır. (Gerekli Rol: ${allowedRoles.join(', ')})`
-      });
-    }
-
-    next();
-  };
 }

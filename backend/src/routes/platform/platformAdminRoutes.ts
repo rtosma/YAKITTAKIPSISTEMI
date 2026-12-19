@@ -2,8 +2,8 @@ import { Router, Response } from 'express';
 import { getTenantUsers, getAuditLogs } from '../../db/tenantDb';
 import { registry } from '../../observability/metrics';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
-import { ALARM_MANAGER_ROLES } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -22,7 +22,7 @@ const router = Router();
  *     security:
  *       - bearerAuth: []
  */
-router.get('/admin/system-metrics', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.get('/admin/system-metrics', authenticateJWT, requirePermission('system.view'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   const sumValues = (values: { value: number; labels: Record<string, unknown> }[]): number =>
     values.reduce((acc, v) => acc + v.value, 0);
   const byLabel = (values: { value: number; labels: Record<string, unknown> }[], labelKey: string): Record<string, number> => {
@@ -94,7 +94,7 @@ router.get('/admin/system-metrics', authenticateJWT, authorizeRoles('SUPER_ADMIN
 router.get(
   '/users',
   authenticateJWT,
-  authorizeRoles(...ALARM_MANAGER_ROLES),
+  requirePermission('users.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getTenantUsers() });
   })
@@ -109,7 +109,7 @@ router.get(
 router.get(
   '/audit-logs',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('auditLogs.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const limit = req.query.limit ? Number(req.query.limit) : 100;
     const logs = await getAuditLogs(limit);

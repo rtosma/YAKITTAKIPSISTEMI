@@ -14,7 +14,8 @@ import { findAvailableUsername } from '../uniqueUsername';
  * RLS akışı YOKTUR — `companies` tablosunun kendisi zaten RLS'siz (tenant
  * kaydının kendisidir), diğer tablolarda ise `pool` doğrudan superuser
  * (postgres) olarak bağlandığından RLS'i bypass eder; bu dosyadaki her route
- * routes.ts içinde authorizeRoles('SUPER_ADMIN') ile kilitlenmelidir.
+ * routes.ts içinde yalnızca SUPER_ADMIN'e ait bir platform izniyle
+ * (requirePermission) kilitlenmelidir.
  */
 
 export interface AdminCompanySite {

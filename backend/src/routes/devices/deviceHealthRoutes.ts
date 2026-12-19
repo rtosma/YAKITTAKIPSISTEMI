@@ -14,18 +14,14 @@ import {
 } from '../../schemas/deviceHealthScoreSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
 // ── IOT-308: cihaz sağlık skoru, sürüm envanteri, online SLA ───────────
-// AI-506'daki DRIVER_SCORE_MANAGER_ROLES/COMPUTE_ROLES ayrımıyla AYNI mantık
-// — okuma (izleme) SITE_MANAGER'a da açık, hesaplama tetikleme YALNIZCA
-// SUPER_ADMIN/COMPANY_OWNER (HARDWARE_DEVICE_MANAGER_ROLES'ün AKSİNE, çünkü
-// sağlık skoru SITE_MANAGER için de anlamlı bir izleme/gözlem verisi —
-// cihaz yönetimi/provizyon MUTASYONU değil).
-const DEVICE_HEALTH_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
-const DEVICE_HEALTH_COMPUTE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
+// Okuma (deviceHealth.view) SITE_MANAGER'a da açık: sağlık skoru sahada
+// izleme verisi. Hesaplama tetikleme (deviceHealth.compute) firma seviyesinde.
 
 /**
  * @swagger
@@ -43,7 +39,7 @@ const DEVICE_HEALTH_COMPUTE_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER'] as const;
 router.post(
   '/hardware-devices/health-scores/compute',
   authenticateJWT,
-  authorizeRoles(...DEVICE_HEALTH_COMPUTE_ROLES),
+  requirePermission('deviceHealth.compute'),
   validateRequest({ body: computeDeviceHealthScoresSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await computeDeviceHealthScores(req.body);
@@ -63,7 +59,7 @@ router.post(
 router.get(
   '/hardware-devices/health-scores',
   authenticateJWT,
-  authorizeRoles(...DEVICE_HEALTH_MANAGER_ROLES),
+  requirePermission('deviceHealth.view'),
   validateRequest({ query: listDeviceHealthScoresQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { siteName?: string; minScore?: number; maxScore?: number };
@@ -84,7 +80,7 @@ router.get(
 router.get(
   '/hardware-devices/:deviceId/health-score/history',
   authenticateJWT,
-  authorizeRoles(...DEVICE_HEALTH_MANAGER_ROLES),
+  requirePermission('deviceHealth.view'),
   validateRequest({ query: deviceHealthScoreHistoryQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { limit: number };
@@ -105,7 +101,7 @@ router.get(
 router.get(
   '/hardware-devices/:deviceId/online-sla',
   authenticateJWT,
-  authorizeRoles(...DEVICE_HEALTH_MANAGER_ROLES),
+  requirePermission('deviceHealth.view'),
   validateRequest({ query: deviceOnlineSlaQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { months: number };
@@ -129,7 +125,7 @@ router.get(
 router.get(
   '/hardware-devices/firmware-inventory',
   authenticateJWT,
-  authorizeRoles(...DEVICE_HEALTH_MANAGER_ROLES),
+  requirePermission('deviceHealth.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const rows = await getDeviceFirmwareInventory();
     res.json({ success: true, totalCount: rows.length, data: rows });

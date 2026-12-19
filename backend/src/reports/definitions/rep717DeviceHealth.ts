@@ -54,7 +54,6 @@ import { formatIstanbulDateTime } from '../../utils/dateFormat';
 const fmtDate = (v: unknown): string => formatIstanbulDateTime(v);
 const dash = (v: unknown): string => (v === null || v === undefined || v === '' ? '-' : String(v));
 const num2 = (v: unknown): string => (v === null || v === undefined ? '-' : Number(v).toFixed(2));
-const ROLES: ReportDefinition['allowedRoles'] = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
 
 /** Saniyeyi "Ng Nsa Ndk" biçimine çevirir (CSV/PDF için okunur süre). */
 function fmtDuration(v: unknown): string {
@@ -148,7 +147,7 @@ export const rep717DeviceSummary: ReportDefinition = {
     { key: 'avg_online_ratio_pct', column: 'online_ratio_pct', fn: 'AVG', label: 'Ortalama Online % (verisi olanlar)' },
     { key: 'total_offline_records', column: 'offline_records', fn: 'SUM', label: 'Toplam Offline Biriken Kayıt' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'device_id', direction: 'ASC' },
   siteScopeColumn: 'site_name'
 };
@@ -188,7 +187,7 @@ export const rep717Outages: ReportDefinition = {
     { key: 'outage_count', column: 'id', fn: 'COUNT', label: 'Kesinti Sayısı' },
     { key: 'total_outage_seconds', column: 'duration_seconds', fn: 'SUM', label: 'Toplam Kesinti (sn)' }
   ],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'outage_start', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };
@@ -224,7 +223,7 @@ export const rep717Firmware: ReportDefinition = {
     { key: 'firmwareVersion', column: 'firmware_version', type: 'exact', label: 'Firmware Sürümü' }
   ],
   aggregates: [{ key: 'total_devices', column: 'device_count', fn: 'SUM', label: 'Toplam Cihaz' }],
-  allowedRoles: ROLES,
+  permission: 'operationsReports.view',
   defaultSort: { column: 'device_count', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };

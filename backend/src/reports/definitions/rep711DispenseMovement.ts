@@ -82,7 +82,7 @@ export const rep711DispenseMovement: ReportDefinition = {
     { key: 'total_liters', column: 'amount_liters', fn: 'SUM', label: 'Toplam Litre' },
     { key: 'total_amount', column: 'total_cost', fn: 'SUM', label: 'Toplam Tutar' }
   ],
-  allowedRoles: ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER', 'PUMP_OPERATOR'],
+  permission: 'dispenseReports.view',
   defaultSort: { column: 'created_at', direction: 'DESC' },
   siteScopeColumn: 'site_name'
 };

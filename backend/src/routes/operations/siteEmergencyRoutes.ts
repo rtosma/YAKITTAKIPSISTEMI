@@ -3,8 +3,8 @@ import { getSiteEmergencyStatus, emergencyStopSite, emergencyResumeSite } from '
 import { emergencyStopSchema } from '../../schemas/siteEmergencyStopSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
-import { ANOMALY_MANAGER_ROLES } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -14,15 +14,14 @@ const router = Router();
  *   get:
  *     summary: Şantiye Acil Durdurma Durumu (FE-811)
  *     description: >
- *       Cihaz yönetimi yetkisi gerektirmez — ANOMALY_MANAGER_ROLES (working-hours
- *       ile AYNI, SITE_MANAGER dahil) yalnızca "durduruldu mu" bilgisini görür.
+ *       Cihaz yönetimi yetkisi gerektirmez — siteEmergency.view izni (SITE_MANAGER dahil)
  *     security:
  *       - bearerAuth: []
  */
 router.get(
   '/sites/:siteName/emergency-status',
   authenticateJWT,
-  authorizeRoles(...ANOMALY_MANAGER_ROLES),
+  requirePermission('siteEmergency.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await getSiteEmergencyStatus(decodeURIComponent(req.params.siteName));
     res.json({ success: true, data: result });
@@ -35,19 +34,14 @@ router.get(
  *   post:
  *     summary: Şantiye Acil Durdurma (FE-811)
  *     description: >
- *       Bu şantiyedeki TÜM cihazları ANINDA bloke eder (yeni bir
- *       komut/MQTT mekanizması YOK — zaten var olan HMAC bloke kontrolü,
- *       hardwareAuthMiddleware'in BLOKE bir cihazı 403 DEVICE_BLOCKED ile
- *       reddetmesi, toplu uygulanır). Gerçekten pompaların durmasını
- *       sağlar. Rol kümesi working-hours ile AYNI (ANOMALY_MANAGER_ROLES
- *       — SITE_MANAGER dahil, kendi vardiyasında acil durdurabilmeli).
+ *       Yetki: siteEmergency.control (SITE_MANAGER dahil, kendi vardiyasında acil durdurabilmeli).
  *     security:
  *       - bearerAuth: []
  */
 router.post(
   '/sites/:siteName/emergency-stop',
   authenticateJWT,
-  authorizeRoles(...ANOMALY_MANAGER_ROLES),
+  requirePermission('siteEmergency.control'),
   validateRequest({ body: emergencyStopSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await emergencyStopSite(decodeURIComponent(req.params.siteName), req.body.reason);
@@ -66,7 +60,7 @@ router.post(
 router.post(
   '/sites/:siteName/emergency-resume',
   authenticateJWT,
-  authorizeRoles(...ANOMALY_MANAGER_ROLES),
+  requirePermission('siteEmergency.control'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await emergencyResumeSite(decodeURIComponent(req.params.siteName));
     res.json({ success: true, message: `${result.resumedDeviceCount} cihaz tekrar aktifleştirildi.`, data: result });

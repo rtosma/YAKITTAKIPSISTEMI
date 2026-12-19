@@ -17,13 +17,12 @@ import {
 } from '../../schemas/consumptionAnomalySchemaFleet';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
-// ── FLEET-1405: L/100km ve L/motor-saat tüketim hesap motoru ────────────
-const FLEET_CONSUMPTION_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -41,7 +40,7 @@ const FLEET_CONSUMPTION_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER']
 router.get(
   '/fleet/consumption',
   authenticateJWT,
-  authorizeRoles(...FLEET_CONSUMPTION_ROLES),
+  requirePermission('consumption.view'),
   validateRequest({ query: fleetConsumptionQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { periodLabel: string; vehicleId?: string };
@@ -61,7 +60,7 @@ router.get(
 router.get(
   '/fleet/consumption/comparison',
   authenticateJWT,
-  authorizeRoles(...FLEET_CONSUMPTION_ROLES),
+  requirePermission('consumption.view'),
   validateRequest({ query: fleetComparisonQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { periodLabel: string; groupBy: 'vehicle_type' | 'site_name' };
@@ -81,7 +80,7 @@ router.get(
 router.get(
   '/fleet/consumption/trend',
   authenticateJWT,
-  authorizeRoles(...FLEET_CONSUMPTION_ROLES),
+  requirePermission('consumption.view'),
   validateRequest({ query: fleetTrendQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { vehicleId: string; periods: number };
@@ -106,7 +105,7 @@ router.get(
 router.get(
   '/fleet/consumption/anomaly',
   authenticateJWT,
-  authorizeRoles(...FLEET_CONSUMPTION_ROLES),
+  requirePermission('consumption.view'),
   validateRequest({ query: vehicleConsumptionAnomalyQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { vehicleId: string; periodLabel: string };
@@ -129,7 +128,7 @@ router.get(
 router.post(
   '/fleet/consumption/anomaly-scan',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('consumption.scan'),
   validateRequest({ body: consumptionAnomalyScanSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await scanConsumptionAnomalies(req.body.periodLabel);

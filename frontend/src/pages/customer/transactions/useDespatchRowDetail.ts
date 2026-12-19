@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { CurrentUser } from '../../../context/appContextTypes';
 import { DespatchAdviceStatus } from '../../../types';
-
-export const DESPATCH_STATUS_VIEW_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'];
+import { permissionGranted } from '../../../utils/permissions';
 
 interface UseDespatchRowDetailDeps {
   currentUser: CurrentUser;
@@ -25,10 +24,10 @@ export function useDespatchRowDetail({ currentUser, fetchTransactionDespatchStat
       return;
     }
     setExpandedRowId(transactionId);
-    // Backend DESPATCH_TRANSMISSION_VIEW_ROLES'da yok (PUMP_OPERATOR) —
+    // e-İrsaliye durum ucu despatch.view ister (PUMP_OPERATOR'da yok) —
     // hiç çağrı yapılmaz, "henüz oluşturulmadı" gibi YANILTICI bir mesaj
     // yerine doğrudan yetkisiz olduğu belirtilir.
-    if (!currentUser || !DESPATCH_STATUS_VIEW_ROLES.includes(currentUser.role)) {
+    if (!permissionGranted(currentUser?.permissions, 'despatch.view')) {
       setDespatchStatus('forbidden');
       return;
     }

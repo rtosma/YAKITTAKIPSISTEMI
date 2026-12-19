@@ -3,14 +3,12 @@ import { computeStockReconciliation, getStockReconciliations, getStockReconcilia
 import { createReconciliationSchema, listReconciliationQuerySchema } from '../../schemas/stockReconciliationSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
 import { logger } from '../../utils/logger';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── FUEL-409: teorik vs fiziksel stok mutabakatı + fire hesabı ──────────
-const RECONCILIATION_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -36,7 +34,7 @@ const RECONCILIATION_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as
 router.post(
   '/tanks/:id/reconciliations',
   authenticateJWT,
-  authorizeRoles(...RECONCILIATION_ROLES),
+  requirePermission('reconciliation.manage'),
   validateRequest({ body: createReconciliationSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await computeStockReconciliation(req.params.id, req.body, req.user!.userId);
@@ -66,7 +64,7 @@ router.post(
 router.get(
   '/tanks/:id/reconciliations',
   authenticateJWT,
-  authorizeRoles(...RECONCILIATION_ROLES),
+  requirePermission('reconciliation.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const recs = await getStockReconciliations({ tankId: req.params.id });
     res.json({ success: true, totalCount: recs.length, data: recs });
@@ -85,7 +83,7 @@ router.get(
 router.get(
   '/stock-reconciliations',
   authenticateJWT,
-  authorizeRoles(...RECONCILIATION_ROLES),
+  requirePermission('reconciliation.view'),
   validateRequest({ query: listReconciliationQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { tankId?: string; status?: string; from?: string; to?: string };
@@ -97,7 +95,7 @@ router.get(
 router.get(
   '/stock-reconciliations/:id',
   authenticateJWT,
-  authorizeRoles(...RECONCILIATION_ROLES),
+  requirePermission('reconciliation.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getStockReconciliation(req.params.id) });
   })

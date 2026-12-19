@@ -14,13 +14,11 @@ import {
 } from '../../schemas/meterReadingSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { broadcastToTenant } from '../../socket/socketServer';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── FLEET-1404 + RES-903: araç sayaç (km / motor-saat) girişi + doğrulama ──
-const METER_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -42,7 +40,7 @@ const METER_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as 
 router.post(
   '/vehicles/:id/meter-readings',
   authenticateJWT,
-  authorizeRoles(...METER_MANAGER_ROLES),
+  requirePermission('meters.manage'),
   validateRequest({ body: recordMeterReadingSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await recordMeterReading(req.params.id, req.body, req.user!.userId);
@@ -53,7 +51,7 @@ router.post(
 router.get(
   '/vehicles/:id/meter-readings',
   authenticateJWT,
-  authorizeRoles(...METER_MANAGER_ROLES),
+  requirePermission('meters.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const readings = await getVehicleMeterReadings(req.params.id);
     res.json({ success: true, totalCount: readings.length, data: readings });
@@ -72,7 +70,7 @@ router.get(
 router.post(
   '/meter-readings/bulk',
   authenticateJWT,
-  authorizeRoles(...METER_MANAGER_ROLES),
+  requirePermission('meters.manage'),
   validateRequest({ body: bulkMeterReadingSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await recordMeterReadingsBulk(req.body.items, req.user!.userId);
@@ -92,7 +90,7 @@ router.post(
 router.get(
   '/meter-readings/missing',
   authenticateJWT,
-  authorizeRoles(...METER_MANAGER_ROLES),
+  requirePermission('meters.view'),
   validateRequest({ query: missingMeterQuerySchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const q = req.query as unknown as { periodLabel: string; meterType?: 'KM' | 'MOTOR_SAAT' };
@@ -112,7 +110,7 @@ router.get(
 router.post(
   '/meter-readings/missing/remind',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('meters.remind'),
   validateRequest({ body: remindMeterSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await remindMissingMeterReadings(req.body.periodLabel, req.body.meterType, req.user!.userId);

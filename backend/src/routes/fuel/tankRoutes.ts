@@ -16,8 +16,9 @@ import { setStrappingTableSchema, parseStrappingCsv, tankVolumeQuerySchema } fro
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { createTankSchema, updateTankSchema } from '../../schemas/tankSchema';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -59,7 +60,7 @@ router.get('/tanks', authenticateJWT, asyncHandler(async (req: AuthenticatedRequ
 router.post(
   '/tanks',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('tanks.manage'),
   validateRequest({ body: createTankSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { name, capacityLiters, currentLevelLiters, fuelType, siteName, status, deadVolumeLiters, sensorDevEui, sensorMountHeightMm, operationalStatus } = req.body;
@@ -107,7 +108,7 @@ router.post(
 router.put(
   '/tanks/:id',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('tanks.manage'),
   validateRequest({ body: updateTankSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const id = req.params.id;
@@ -163,7 +164,7 @@ router.put(
 router.delete(
   '/tanks/:id',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('tanks.manage'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     await deleteTank(req.params.id);
     res.json({
@@ -194,7 +195,7 @@ router.delete(
 router.get(
   '/tanks/stock-forecast',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('stock.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getTankStockForecasts() });
@@ -204,7 +205,7 @@ router.get(
 router.post(
   '/tanks/stock-forecast-scan',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('stock.scan'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await runTankStockAlertSweepForCurrentTenant() });
   })
@@ -231,7 +232,7 @@ router.post(
 router.post(
   '/tanks/:id/strapping-table',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('tanks.manage'),
   validateRequest({ body: setStrappingTableSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const tankName = await getTankNameById(req.params.id);
@@ -265,7 +266,7 @@ router.post(
 router.get(
   '/tanks/:id/strapping-table',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'),
+  requirePermission('tanks.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const tankName = await getTankNameById(req.params.id);
     const [effective, history] = await Promise.all([

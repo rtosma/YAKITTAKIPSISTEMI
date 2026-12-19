@@ -58,7 +58,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   });
 
   const initialLoad = useInitialLoad({
-    isAuthenticated: session.isAuthenticated,
+    isAuthenticated: session.isAuthenticated && session.isSessionVerified,
     currentUser: session.currentUser,
     load: { fetchCompanyProfile, ...fleet, ...rfid, ...quotas, ...crossSite, ...tenantDevices, ...platform }
   });

@@ -32,8 +32,9 @@ import {
   revokeAllUserTokens
 } from '../../services/tokenService';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, AuthenticatedRequest, authorizeRoles } from '../../middleware/authMiddleware';
-import { REQUIRED_2FA_ROLES } from '../shared/accessRules';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requiresTwoFactor } from '../../auth/resolvePermissions';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -268,7 +269,7 @@ router.get('/auth/2fa/status', authenticateJWT, asyncHandler(async (req: Authent
     data: {
       enabled: !!row?.enabled,
       recoveryCodesRemaining: row ? row.recovery_code_hashes.length : 0,
-      requiredForRole: REQUIRED_2FA_ROLES.has(req.user!.role) && config.TOTP_ENFORCED
+      requiredForRole: requiresTwoFactor(req.user!.role) && config.TOTP_ENFORCED
     }
   });
 }));
@@ -285,7 +286,7 @@ router.get('/auth/2fa/status', authenticateJWT, asyncHandler(async (req: Authent
  *     security:
  *       - bearerAuth: []
  */
-router.delete('/auth/2fa/users/:userId', authenticateJWT, authorizeRoles('SUPER_ADMIN'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.delete('/auth/2fa/users/:userId', authenticateJWT, requirePermission('users.resetTwoFactor'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const target = await getUserAuthById(req.params.userId);
   if (!target || target.tenant_id !== req.user!.tenantId) {
     throw new NotFoundError('Kullanıcı bu firmada bulunamadı.', { error: 'USER_NOT_FOUND' });

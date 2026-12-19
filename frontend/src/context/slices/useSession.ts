@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Company } from '../../types';
-import { API_BASE_URL, UNAUTHORIZED_EVENT } from '../../utils/api';
-import { ROLE_GROUPS, roleAllowed } from '../../utils/permissions';
+import { API_BASE_URL, UNAUTHORIZED_EVENT, apiFetch } from '../../utils/api';
+import { PANELS, permissionGranted, type Permission } from '../../utils/permissions';
 import { CurrentUser, LoginResult, ShowToast, UserRole } from '../appContextTypes';
 
 interface Deps {
@@ -41,6 +41,12 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     }
   });
 
+  // FE-4: kayıtlı (F5 sonrası) oturumun izinleri sunucudan tazelenene kadar false.
+  // Oturum yoksa doğrulanacak bir şey yok → true. Login yanıtı zaten taze → login'de true.
+  const [isSessionVerified, setIsSessionVerified] = useState<boolean>(() => {
+    return localStorage.getItem('YAKIT_IS_AUTH') !== 'true';
+  });
+
   // Automatically sync Auth & Mode state changes to localStorage
   useEffect(() => {
     localStorage.setItem('YAKIT_IS_AUTH', isAuthenticated ? 'true' : 'false');
@@ -78,11 +84,11 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     localStorage.setItem('YAKIT_REFRESH_TOKEN', refreshToken);
   };
 
-  /** Firma ve şantiye girişinin ortak akışı: doğrula → rol yetkisini kontrol et → token'ları sakla → firma profilini çek → panele geç. */
+  /** Firma ve şantiye girişinin ortak akışı: doğrula → panel iznini kontrol et → token'ları sakla → firma profilini çek → panele geç. */
   const login = async (
     username: string,
     password: string,
-    allowedRoles: readonly UserRole[],
+    requiredPermission: Permission,
     messages: LoginMessages,
     enterPanel: (user: any, profile: Company | null) => void
   ): Promise<LoginResult> => {
@@ -107,10 +113,10 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
         return { success: false, error: data.message || messages.rejected };
       }
 
-      // Kullanıcının rolü hedef panel için yetkili değilse oturum açma,
+      // Kullanıcı hedef panelin iznine sahip değilse oturum açma,
       // token saklama ve yönlendirme yapma; sunucuda oluşan refresh token'ı iptal et.
-      const userRole = data.user?.role as UserRole | undefined;
-      if (!roleAllowed(userRole, allowedRoles)) {
+      // İzin listesi login yanıtında (backend roles.ts'ten çözüyor); rol adına bakılmaz.
+      if (!permissionGranted(data.user?.permissions, requiredPermission)) {
         if (data.refreshToken) {
           fetch(`${API_BASE_URL}/auth/logout`, {
             method: 'POST',
@@ -123,6 +129,7 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
       }
 
       storeTokens(data.accessToken, data.refreshToken);
+      setIsSessionVerified(true);
 
       // Firma bilgisi mock eşleştirmeyle değil, DB'den (/companies/me) çekiliyor.
       enterPanel(data.user, await fetchCompanyProfile());
@@ -137,7 +144,7 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     login(
       username,
       password,
-      ROLE_GROUPS.PANEL,
+      PANELS.COMPANY,
       {
         missing: 'Firma kullanıcı adı ve şifre zorunludur.',
         rejected: 'Girilen kullanıcı adı veya şifre hatalı.',
@@ -160,7 +167,8 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
           // AUTH-204: true ise (geçici parolayla giriş) route guard'ları
           // kullanıcıyı doğrudan panele değil parola değiştirme ekranına
           // yönlendirir — bkz. CustomerLayout/DeveloperLayout.
-          mustChangePassword: user?.mustChangePassword === true
+          mustChangePassword: user?.mustChangePassword === true,
+          permissions: Array.isArray(user?.permissions) ? user.permissions : []
         });
 
         showToast(`PostgreSQL Giriş Başarılı: ${companyName} Yönetici paneline yönlendiriliyorsunuz`, 'success');
@@ -171,7 +179,7 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     login(
       username,
       password,
-      ROLE_GROUPS.SITE_PANEL,
+      PANELS.SITE,
       {
         missing: 'Şantiye kullanıcı adı ve şifre zorunludur.',
         rejected: 'Girilen şantiye kullanıcı adı veya şifre hatalı.',
@@ -195,7 +203,8 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
           // AUTH-204: şantiye yöneticisi hesapları hep geçici parolayla
           // provizyonlanır (bkz. backend createSiteWithManager) — bu akış
           // gerçekte en sık BURADA tetiklenir.
-          mustChangePassword: user?.mustChangePassword === true
+          mustChangePassword: user?.mustChangePassword === true,
+          permissions: Array.isArray(user?.permissions) ? user.permissions : []
         });
 
         showToast(`PostgreSQL Şantiye Girişi Başarılı: ${activeSiteName || companyName} modunda panele yönlendiriliyorsunuz`, 'success');
@@ -250,8 +259,42 @@ export function useSession({ showToast, fetchCompanyProfile }: Deps) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
   }, []);
 
+  // FE-4: açılışta kayıtlı oturum varsa kimlik ve izinler GET /auth/me ile tazelenir.
+  // Kazanç: roles.ts'te izin değişince açık oturumlar F5'te güncellenir; izin listesi
+  // olmayan eski oturumlar da düzelir. HERHANGİ bir hata (401, ağ, 5xx, beklenmeyen
+  // yanıt) → güvenilir bir izin listesi yok demektir → çıkış, kullanıcı yeniden girer.
+  useEffect(() => {
+    if (isSessionVerified) return;
+    let cancelled = false;
+    const fail = () => {
+      if (cancelled) return;
+      logoutCompany();
+      showToast('Oturumunuz doğrulanamadı. Lütfen tekrar giriş yapın.', 'warning');
+    };
+    if (!currentUser) {
+      fail();
+      return;
+    }
+    apiFetch('/auth/me')
+      .then((data) => {
+        if (cancelled) return;
+        if (!Array.isArray(data?.permissions)) return fail();
+        setCurrentUser((prev) => prev && {
+          ...prev,
+          role: data.user?.role ?? prev.role,
+          siteName: data.user?.siteName ?? prev.siteName,
+          mustChangePassword: data.user?.mustChangePassword === true,
+          permissions: data.permissions
+        });
+        setIsSessionVerified(true);
+      })
+      .catch(fail);
+    return () => { cancelled = true; };
+  }, []);
+
   return {
     isAuthenticated,
+    isSessionVerified,
     isManagerMode,
     currentUser,
     selectedSiteFilter,

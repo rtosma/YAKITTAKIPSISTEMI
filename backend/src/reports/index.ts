@@ -19,7 +19,7 @@ import './definitions/rep722AuditReport';
 import './definitions/rep723ExecutiveSummary';
 import './definitions/rep724MonthlyManagement';
 
-export { getReportDefinition, listReportsForRole } from './reportRegistry';
+export { getReportDefinition, listReportsForRole, canAccessReport, listAllReports } from './reportRegistry';
 export { runReport, streamReportExport, assertPdfRowLimit, assertPiiFilterAccess, assertReportQueryValid } from './reportEngine';
 export type { ReportQueryParams } from './reportEngine';
 export { streamReportToCsv } from './csvExport';

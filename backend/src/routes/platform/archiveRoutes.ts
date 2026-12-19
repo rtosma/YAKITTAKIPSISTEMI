@@ -11,7 +11,8 @@ import { validateRequest } from '../../middleware/validateMiddleware';
 import { NotFoundError } from '../../utils/errors';
 import { pool } from '../../db/postgresPool';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
 
@@ -32,7 +33,7 @@ const router = Router();
  *     security:
  *       - bearerAuth: []
  */
-router.get('/companies/me/archive-settings', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+router.get('/companies/me/archive-settings', authenticateJWT, requirePermission('archives.view'), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const settings = await getArchiveSettings(req.user!.tenantId);
   if (!settings) throw new NotFoundError('Firma bulunamadı.');
   res.json({ success: true, data: settings });
@@ -41,7 +42,7 @@ router.get('/companies/me/archive-settings', authenticateJWT, authorizeRoles('SU
 router.patch(
   '/companies/me/archive-settings',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('archives.manage'),
   validateRequest({ body: archiveSettingsSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const updated = await updateArchiveSettings(req.user!.tenantId, req.body.periodDays, req.user!.userId);
@@ -69,7 +70,7 @@ router.patch(
 router.post(
   '/archives',
   authenticateJWT,
-  authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'),
+  requirePermission('archives.manage'),
   validateRequest({ body: createArchiveSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await generateArchiveForTenant(req.user!.tenantId, req.body.periodDays, req.user!.userId, 'MANUEL');
@@ -86,7 +87,7 @@ router.post(
   })
 );
 
-router.get('/archives', authenticateJWT, authorizeRoles('SUPER_ADMIN', 'COMPANY_OWNER'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
+router.get('/archives', authenticateJWT, requirePermission('archives.view'), asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
   res.json({ success: true, data: await listTenantArchives() });
 }));
 

@@ -11,12 +11,11 @@ import {
 import { createLabSampleSchema, cancelLabSampleSchema, recordLabTestResultSchema } from '../../schemas/labSampleSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { siteScopeFor } from '../shared/accessRules';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-const LAB_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -35,7 +34,7 @@ const LAB_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as co
 router.post(
   '/lab-samples',
   authenticateJWT,
-  authorizeRoles(...LAB_MANAGER_ROLES),
+  requirePermission('lab.manage'),
   validateRequest({ body: createLabSampleSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const sample = await createLabSample(req.body, req.user!.userId);
@@ -46,7 +45,7 @@ router.post(
 router.get(
   '/lab-samples',
   authenticateJWT,
-  authorizeRoles(...LAB_MANAGER_ROLES),
+  requirePermission('lab.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const status = typeof req.query.status === 'string' ? req.query.status : undefined;
     res.json({ success: true, data: await getLabSamples({ siteRestriction: siteScopeFor(req.user!), status }) });
@@ -56,7 +55,7 @@ router.get(
 router.get(
   '/lab-samples/:id',
   authenticateJWT,
-  authorizeRoles(...LAB_MANAGER_ROLES),
+  requirePermission('lab.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getLabSample(req.params.id) });
   })
@@ -74,7 +73,7 @@ router.get(
 router.post(
   '/lab-samples/:id/cancel',
   authenticateJWT,
-  authorizeRoles(...LAB_MANAGER_ROLES),
+  requirePermission('lab.manage'),
   validateRequest({ body: cancelLabSampleSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await cancelLabSample(req.params.id, req.body.reason) });
@@ -99,7 +98,7 @@ router.post(
 router.post(
   '/lab-samples/:id/results',
   authenticateJWT,
-  authorizeRoles(...LAB_MANAGER_ROLES),
+  requirePermission('lab.manage'),
   validateRequest({ body: recordLabTestResultSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await recordLabTestResult(req.params.id, req.body, req.user!.userId);
@@ -110,7 +109,7 @@ router.post(
 router.get(
   '/lab-samples/:id/results',
   authenticateJWT,
-  authorizeRoles(...LAB_MANAGER_ROLES),
+  requirePermission('lab.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.json({ success: true, data: await getLabTestResults(req.params.id) });
   })
@@ -127,7 +126,7 @@ router.get(
 router.get(
   '/lab/nonconforming-results',
   authenticateJWT,
-  authorizeRoles(...LAB_MANAGER_ROLES),
+  requirePermission('lab.view'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: await getNonConformingLabResults(siteScopeFor(req.user!)) });

@@ -35,8 +35,8 @@ import { ForbiddenPage } from './pages/system/ForbiddenPage';
 import { CustomerLayout } from './layouts/CustomerLayout';
 import { DeveloperLayout } from './layouts/DeveloperLayout';
 import { SiteOperatorPanel } from './pages/santiye/SiteOperatorPanel';
-import { RoleRoute } from './components/auth/RoleRoute';
-import { ROLE_GROUPS } from './utils/permissions';
+import { PermissionRoute } from './components/auth/PermissionRoute';
+import { PANELS } from './utils/permissions';
 
 // Customer Pages
 import { OverviewPage } from './pages/customer/OverviewPage';
@@ -111,9 +111,9 @@ export function App() {
           <Route
             path="/santiye-panel"
             element={
-              <RoleRoute allow={ROLE_GROUPS.SITE_PANEL}>
+              <PermissionRoute need={PANELS.SITE}>
                 <SiteOperatorPanel />
-              </RoleRoute>
+              </PermissionRoute>
             }
           />
           <Route path="/parola-degistir" element={<ForcedPasswordChangePage />} />
@@ -126,9 +126,9 @@ export function App() {
           <Route
             path="/panel"
             element={
-              <RoleRoute allow={ROLE_GROUPS.PANEL}>
+              <PermissionRoute need={PANELS.COMPANY}>
                 <CustomerLayout />
-              </RoleRoute>
+              </PermissionRoute>
             }
           >
             <Route index element={<OverviewPage />} />
@@ -169,9 +169,9 @@ export function App() {
           <Route
             path="/admin"
             element={
-              <RoleRoute allow={ROLE_GROUPS.ADMIN}>
+              <PermissionRoute need={PANELS.ADMIN}>
                 <DeveloperLayout />
-              </RoleRoute>
+              </PermissionRoute>
             }
           >
             <Route index element={<DeveloperOverviewPage />} />

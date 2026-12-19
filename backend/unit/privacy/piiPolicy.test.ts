@@ -1,14 +1,13 @@
-import { describe, it, expect } from 'vitest';
-import { canViewFullPii, maskTcNo, maskPhone, maskEmail, maskDriverForRole, maskPersonnelForRole, FULL_PII_ROLES } from '../../src/privacy/piiPolicy';
+import { canViewFullPii, maskTcNo, maskPhone, maskEmail, maskDriverForRole, maskPersonnelForRole } from '../../src/privacy/piiPolicy';
 import { driverFactory } from '@test-support/factories';
+import { describe, it, expect } from 'vitest';
 
-describe('canViewFullPii (fail-closed)', () => {
-  it('yalnızca kaydı düzenleyebilen roller tam görür', () => {
-    expect([...FULL_PII_ROLES]).toEqual(['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER']);
-    for (const r of FULL_PII_ROLES) expect(canViewFullPii(r)).toBe(true);
+describe('canViewFullPii (izin: pii.viewFull, fail-closed)', () => {
+  it.each(['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'])('%s tam görür', (r) => {
+    expect(canViewFullPii(r)).toBe(true);
   });
-  it('diğer HER rol, bilinmeyen rol ve rolsüz görüntüleyici maskeli görür', () => {
-    for (const r of ['PUMP_OPERATOR', 'DRIVER', 'ILERIDE_EKLENECEK', '', undefined]) expect(canViewFullPii(r)).toBe(false);
+  it.each(['PUMP_OPERATOR', 'DRIVER', 'ILERIDE_EKLENECEK', '__proto__', '', undefined])('%s maskeli görür', (r) => {
+    expect(canViewFullPii(r)).toBe(false);
   });
 });
 

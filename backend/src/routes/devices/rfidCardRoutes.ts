@@ -13,14 +13,12 @@ import {
 import { blockRfidCardSchema, replaceRfidCardSchema } from '../../schemas/rfidCardSchema';
 import { validateRequest } from '../../middleware/validateMiddleware';
 import { asyncHandler } from '../../middleware/asyncHandler';
-import { authenticateJWT, authorizeRoles, AuthenticatedRequest } from '../../middleware/authMiddleware';
+import { authenticateJWT, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { hardwareAuthMiddleware } from '../../middleware/hardwareAuthMiddleware';
 import { hardwareRateLimiter } from '../../middleware/rateLimitMiddleware';
+import { requirePermission } from '../../auth/requirePermission';
 
 const router = Router();
-
-// ── AUTH-210: RFID kart kayıp/blokaj/kara liste ──────────────────────────
-const RFID_CARD_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER'] as const;
 
 /**
  * @swagger
@@ -37,7 +35,7 @@ const RFID_CARD_MANAGER_ROLES = ['SUPER_ADMIN', 'COMPANY_OWNER', 'SITE_MANAGER']
 router.post(
   '/rfid-cards/:cardUid/block',
   authenticateJWT,
-  authorizeRoles(...RFID_CARD_MANAGER_ROLES),
+  requirePermission('rfidCards.manage'),
   validateRequest({ body: blockRfidCardSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const b = req.body as { status: 'LOST' | 'BLOCKED'; reason?: string };
@@ -57,7 +55,7 @@ router.post(
 router.post(
   '/rfid-cards/:cardUid/unblock',
   authenticateJWT,
-  authorizeRoles(...RFID_CARD_MANAGER_ROLES),
+  requirePermission('rfidCards.manage'),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await unblockRfidCard(req.params.cardUid, req.user!.userId);
     res.json({ success: true, ...result });
@@ -80,7 +78,7 @@ router.post(
 router.post(
   '/rfid-cards/replace',
   authenticateJWT,
-  authorizeRoles(...RFID_CARD_MANAGER_ROLES),
+  requirePermission('rfidCards.manage'),
   validateRequest({ body: replaceRfidCardSchema }),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const b = req.body as { oldCardUid: string; newCardUid: string };
@@ -92,7 +90,7 @@ router.post(
 router.get(
   '/rfid-cards/denylist',
   authenticateJWT,
-  authorizeRoles(...RFID_CARD_MANAGER_ROLES),
+  requirePermission('rfidCards.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const denylist = await getRfidDenylist();
     res.json({ success: true, totalCount: denylist.length, data: denylist });
@@ -110,7 +108,7 @@ router.get(
 router.get(
   '/rfid-cards/denylist-deployment-status',
   authenticateJWT,
-  authorizeRoles(...RFID_CARD_MANAGER_ROLES),
+  requirePermission('rfidCards.view'),
   asyncHandler(async (_req: AuthenticatedRequest, res: Response) => {
     const status = await getRfidDenylistDeploymentStatus();
     const staleCount = status.filter((s) => s.status === 'DAĞITIM_BEKLIYOR').length;
