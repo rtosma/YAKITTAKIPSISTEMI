@@ -1,0 +1,6 @@
+# GELİŞTİRME KARTI (pioarduino, platformio.ini): sdkconfig.defaults'un üzerine eklenir. ÜRETİMDE KULLANILMAZ.
+# Seri konsoldan kart/akış simülasyonu ("kart <uid>", "akis <litre> <L/dk>", "durum") ve yerel sunucuya düz HTTP.
+CONFIG_YT_DEV_CONSOLE=y
+CONFIG_YT_DEV_ALLOW_PLAINTEXT=y
+# Pompa ve akışmetre yokken gösterim: yetki verilince 20 L kendiliğinden "akar" (0 = kapalı). Akışmetre bağlanınca 0 yapın.
+CONFIG_YT_DEV_AUTO_FLOW_LITERS=20

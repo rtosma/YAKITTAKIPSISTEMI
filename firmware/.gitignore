@@ -3,3 +3,9 @@ sdkconfig
 sdkconfig.old
 managed_components/
 dependencies.lock
+
+# pioarduino / PlatformIO
+.pio/
+sdkconfig.esp32dev
+sdkconfig.esp32dev.old
+.vscode/
