@@ -29,12 +29,15 @@ bool yt_reader_ok(void)
 /* I2C modunda her okuma bir durum baytıyla başlar: bit0 = 1 → yanıt hazır. */
 static bool wait_ready(int timeout_ms)
 {
+    /* Süre tick sayacıyla ölçülür: 100 Hz'te pdMS_TO_TICKS(5) = 0'dır, bekleme saymak 120 ms yerine
+     * ~10 ms'de vazgeçirir ve kart araması (InListPassiveTarget) hiç yanıt alamaz. */
+    const TickType_t start = xTaskGetTickCount();
     uint8_t st = 0;
-    for (int waited = 0; waited <= timeout_ms; waited += 5) {
+    for (;;) {
         if (i2c_master_receive(s_dev, &st, 1, I2C_TIMEOUT_MS) == ESP_OK && (st & 0x01)) return true;
-        vTaskDelay(pdMS_TO_TICKS(5));
+        if (xTaskGetTickCount() - start >= pdMS_TO_TICKS(timeout_ms)) return false;
+        vTaskDelay(1);
     }
-    return false;
 }
 
 static esp_err_t pn532_cmd(uint8_t cmd, const uint8_t *params, size_t plen, uint8_t *resp, size_t cap, size_t *rlen)
