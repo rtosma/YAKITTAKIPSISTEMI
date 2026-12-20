@@ -212,6 +212,16 @@ menu "Yakıt Takip pompa ünitesi"
             Donanımsız test için: "kart <uid>", "akis <litre> <L/dk>", "durum".
             Üretimde kapalı kalmalı.
 
+    config YT_DEV_AUTO_FLOW_LITERS
+        int "GELİŞTİRME: yetki verilince kendiliğinden akacak litre (0 = kapalı)"
+        depends on YT_DEV_CONSOLE
+        default 0
+        range 0 1000
+        help
+            Pompa ve akışmetre olmadan gösterim için: röle açıldıktan birkaç saniye sonra "akis"
+            komutu verilmiş gibi akış başlar. Her yetkili kart sunucuda gerçek bir ikmal kaydı
+            oluşturur ve tank seviyesini düşürür. Akışmetre bağlıyken kullanmayın (litreler toplanır).
+
     config YT_DEFAULT_K_FACTOR
         int "Varsayılan K-faktörü (pals/litre) — NVS'te değer yoksa"
         default 450

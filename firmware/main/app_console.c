@@ -13,6 +13,9 @@
 
 static const char *TAG = "konsol";
 
+#define AUTO_FLOW_DELAY_MS 5000   /* "Yetki verildi" ekranı okunsun, tabanca açılıyormuş gibi */
+#define AUTO_FLOW_LPM 40.0
+
 static QueueHandle_t s_card_q;
 static volatile double s_sim_liters_left;   /* akacak litre */
 static volatile double s_sim_lpm;           /* debi */
@@ -70,6 +73,9 @@ void app_console_start(QueueHandle_t card_q)
     setvbuf(stdin, NULL, _IONBF, 0);
     xTaskCreate(console_task, "yt_console", 4096, NULL, tskIDLE_PRIORITY + 1, NULL);
     ESP_LOGW(TAG, "GELİŞTİRME KONSOLU AÇIK — üretimde kapatın (CONFIG_YT_DEV_CONSOLE)");
+#if CONFIG_YT_DEV_AUTO_FLOW_LITERS > 0
+    ESP_LOGW(TAG, "OTOMATİK AKIŞ AÇIK: her yetkide %d L taklit edilir", CONFIG_YT_DEV_AUTO_FLOW_LITERS);
+#endif
 }
 
 uint32_t app_console_sim_pulses(double k_factor, bool relay_on)
@@ -77,6 +83,21 @@ uint32_t app_console_sim_pulses(double k_factor, bool relay_on)
     /* Solenoid kapanınca tabancada kalan "istek" de biter (sonraki ikmale taşınmaz). */
     static bool was_on;
     if (was_on && !relay_on) s_sim_liters_left = 0;
+#if CONFIG_YT_DEV_AUTO_FLOW_LITERS > 0
+    static bool auto_pending;
+    static TickType_t relay_on_at;
+    if (relay_on && !was_on) {
+        auto_pending = true;
+        relay_on_at = xTaskGetTickCount();
+    }
+    if (!relay_on || s_sim_liters_left > 0) auto_pending = false; /* elle verilen "akis" önceliklidir */
+    if (auto_pending && xTaskGetTickCount() - relay_on_at >= pdMS_TO_TICKS(AUTO_FLOW_DELAY_MS)) {
+        auto_pending = false;
+        s_sim_lpm = AUTO_FLOW_LPM;
+        s_sim_liters_left = CONFIG_YT_DEV_AUTO_FLOW_LITERS;
+        ESP_LOGI(TAG, "otomatik akış: %d L, %.0f L/dk", CONFIG_YT_DEV_AUTO_FLOW_LITERS, AUTO_FLOW_LPM);
+    }
+#endif
     was_on = relay_on;
     double liters = 0;
     if (s_leak_liters_left > 0 && s_leak_lpm > 0) {
