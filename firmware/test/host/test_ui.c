@@ -123,7 +123,13 @@ static void test_flow_of_screens(void)
     s.max_allowed_liters = 99.5;
     line_at(YT_MSG_YETKI_VERILDI, 2, "En çok 99.5 L");
     yt_session_on_heartbeat_ack(&s, false, 2100);
+    /* İlk heartbeat akıştan önce PUMPING yapar: plaka ve limit akış başlayana kadar ekranda kalır. */
+    CHECK(s.state == YT_S_PUMPING && yt_ui_select(&in, 9000) == YT_MSG_YETKI_VERILDI);
+    in.no_flow_warning = true;
+    CHECK(yt_ui_select(&in, 9000) == YT_MSG_NO_FLOW_WARNING);
+    in.no_flow_warning = false;
     yt_session_tick(&s, 1, true, 2200);
+    in.liters = 1;
     CHECK(s.state == YT_S_PUMPING && yt_ui_select(&in, 2300) == YT_MSG_AKIS);
     /* AC: litre ve debi canlı */
     in.liters = 12.34;
@@ -206,6 +212,7 @@ static void test_flow_of_screens(void)
     CHECK(yt_ui_select(&in, 0) == YT_MSG_UNEXPECTED_FLOW);
     s.state = YT_S_PUMPING;
     in.no_flow_warning = false;
+    in.liters = 5;
     CHECK(yt_ui_select(&in, 0) == YT_MSG_AKIS);
     in.estop = true;
     CHECK(yt_ui_select(&in, 0) == YT_MSG_EMERGENCY_STOP);

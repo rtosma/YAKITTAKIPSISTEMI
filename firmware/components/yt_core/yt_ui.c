@@ -96,7 +96,10 @@ yt_msg_id_t yt_ui_select(const yt_ui_in_t *in, int64_t now_ms)
         if (in->no_flow_warning) return YT_MSG_NO_FLOW_WARNING;
         return s->offline ? YT_MSG_OFFLINE : YT_MSG_YETKI_VERILDI;
     case YT_S_PUMPING:
-        return in->no_flow_warning ? YT_MSG_NO_FLOW_WARNING : YT_MSG_AKIS;
+        if (in->no_flow_warning) return YT_MSG_NO_FLOW_WARNING;
+        /* İlk heartbeat yanıtı oturumu akış başlamadan PUMPING yapar (yetkiden ~0,1 sn sonra):
+         * plaka ve limit okunabilsin diye yetki ekranı ilk akışa kadar kalır. */
+        return in->liters > 0 || s->offline ? YT_MSG_AKIS : YT_MSG_YETKI_VERILDI;
     case YT_S_FINALIZING:
         return ended_message(in);
     case YT_S_COMPLETED:
