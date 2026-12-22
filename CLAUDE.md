@@ -121,7 +121,6 @@ Kuralların çoğunu CI denetler; ihlal kırmızı yanar. Ayrıntı ve "yeni dos
 | `docs/PROJE-REHBERI.md` (üretilen bölümler) | `schema.sql`, `authz-snapshot.json`, `routes/`, `reports/definitions/` | `node scripts/generate-project-guide.mjs` |
 | `docs/OPERATOR_EL_KITABI.md` ve firmware ekran mesajları | `docs/operator/device-messages.json` | `node scripts/generate-operator-manual.mjs`; firmware tarafı derlemede üretilir |
 | `backend/scripts/authz-snapshot.json` | uçlar ve roller | `cd backend && npm run authz:snapshot` |
-| `graphify-out/` | Graphify aracı | Eski olabilir; üretildiği commit `GRAPH_REPORT.md`'de yazar. Bilgiyi kodla doğrula. |
 
 ## Git
 

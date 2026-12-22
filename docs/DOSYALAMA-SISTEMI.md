@@ -50,7 +50,7 @@ Bu belge, projedeki tüm klasörlerin sorumluluklarını, katmanlar arası bağ�
 
 ### 2.2 Backend Katman ve Bağımlılık Kuralları (Döngüsüz Mimari)
 
-Aşağıdaki sınırlar zorunludur (Graphify / statik analizle sıfır döngü doğrulanır):
+Aşağıdaki sınırlar zorunludur (statik analizle sıfır döngü doğrulanır):
 
 1. **Sıfır döngüsel bağımlılık:** `backend/src/` altında hiçbir dosya grubu birbirini döngüsel (`A → B → A`) import edemez.
 2. **Bağımsız olay yolu (`iot/iotEventBus.ts`):** `ioTEventBus` sıfır iç bağımlılıklı modüldedir. Olay dinleyici motorlar (`theftDetectionService`, `unauthorizedFlowDetector`, `commandQueueService`) `mqttClient.ts` içinden değil, uygulama açılışında `index.ts` üzerinden başlatılır.
@@ -140,4 +140,4 @@ Aşağıdaki sınırlar zorunludur (Graphify / statik analizle sıfır döngü d
 - **Repoya ASLA commit edilmeyen dosyalar (`.gitignore`):**
   - Gerçek ortam/sır dosyaları (`.env`, `backend/.env`, `frontend/.env`, `*ota*.pem`)
   - Derleme/bağımlılık/test çıktıları (`node_modules/`, `dist/`, `coverage/`, `playwright-report/`, `test-results/`)
-  - Yerel dışa aktarmalar ve araç önbellekleri (`frontend/*.xlsx`, `graphify-out/*` önbellek/yedek/yerel durum dosyaları, `.agents/`) — `graphify-out/` altında yalnızca paylaşılabilir `graph.html`, `GRAPH_REPORT.md`, `graph.json` ve `manifest.json` takip edilir (`.gitattributes` ile PR diff'inde katlanır)
+  - Yerel dışa aktarmalar ve araç önbellekleri (`frontend/*.xlsx`, `.agents/`)

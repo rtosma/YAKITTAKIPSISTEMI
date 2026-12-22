@@ -15,7 +15,7 @@
 1. Bu dosyayı oku. §1 (çalışma kuralı) ve §5 (kalan işler) en önemli bölümler.
 2. `git checkout feat/permission-rbac && git pull --ff-only`, sonra PR'ın durumuna bak:
    `gh pr list --head feat/permission-rbac --state all`.
-3. PR açılmadıysa §5.1'den devam et. Birleştiyse §5.2 (graphify kaldırma) ve §5.3 (Adım 9) sırada.
+3. PR açılmadıysa §5.1'den devam et. Birleştiyse §5.2 (Adım 9) sırada.
 
 ---
 
@@ -163,11 +163,7 @@ parolada F5 çıkışa düşürmez; FE-5: PO parola değiştirince `/santiye-pan
    (`roles.ts`, `authz-snapshot.json` diff'i). Atıf satırı YOK. CI'ın (`authz:check` adımı dahil) yeşil olmasını bekle.
 4. PR açıldığında CLAUDE.md'deki "Süren işler" maddesini güncelle (birleşince kaldır).
 
-### 5.2 PR birleşince: graphify'ı main'den kaldır
-Kullanıcı kararı: RBAC main'e girince `graphify-out/` ve graphify ile ilgili her şey main'den tamamen kaldırılır
-(`.gitignore` 57–59, CLAUDE.md'deki `graphify-out/` satırı; önce `git grep -n graphify` ile okuyucuları bul). Ayrı dal/PR.
-
-### 5.3 Adım 9 — `PLATFORM_ACCOUNTANT` (DAVRANIŞ DEĞİŞİR) — önce kullanıcıya sor (K6)
+### 5.2 Adım 9 — `PLATFORM_ACCOUNTANT` (DAVRANIŞ DEĞİŞİR) — önce kullanıcıya sor (K6)
 Öneri: bu PR main'e girdikten sonra **ayrı dalda**. Yol haritası (PDF Bölüm 4):
 `PLATFORM_ACCOUNTANT: { scope: 'platform', requires2fa: true, permissions: ['companies.view', <faturalama görüntüleme>, <faturalama dışa aktarma>] }`,
 `SUPER_ADMIN: { inherits: ['COMPANY_OWNER', 'PLATFORM_ACCOUNTANT'], … }` — SA'nın kendi listesinden devraldıkları çıkarılır.
@@ -182,7 +178,7 @@ Faturalama bugün `usage.view` / `usage.compute` (`/usage-metering`); `billing.e
 - `isPlatformRole` lisans kapısı; RLS / çapraz tenant okuma (`db/admin/*`, `withTenant.ts`).
 - Kullanıcı oluşturma akışı (kim muhasebeci oluşturabilir?) — admin panelindeki "platform kullanıcıları" ekranı işi.
 
-### 5.4 Sırası gelince kullanıcıya hatırlat
+### 5.3 Sırası gelince kullanıcıya hatırlat
 - SM, rep-718 (kalibrasyon) ve rep-719 (maliyet/bütçe) raporlarıyla veriyi görüyor; aynı verinin uçları
   `calibration.view` / `budgets.view` / `fuelCosts.view` istiyor ve bunlar CO'da. Bilinçli mi, sızıntı mı?
 - `users.role` için DB `CHECK` kısıtı (`schema.sql:1043`, bugün yok).
