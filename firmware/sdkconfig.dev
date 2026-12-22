@@ -4,3 +4,5 @@ CONFIG_YT_DEV_CONSOLE=y
 CONFIG_YT_DEV_ALLOW_PLAINTEXT=y
 # Pompa ve akışmetre yokken gösterim: yetki verilince 20 L kendiliğinden "akar" (0 = kapalı). Akışmetre bağlanınca 0 yapın.
 CONFIG_YT_DEV_AUTO_FLOW_LITERS=20
+# Röle modülü HL-52S (Songle SRD-05VDC-SL-C): IN GND'ye çekilince çeker (aktif-düşük). Pull-up D13→3V3.
+# CONFIG_YT_RELAY_ACTIVE_HIGH is not set

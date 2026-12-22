@@ -818,7 +818,11 @@ static bool can_accept_card(bool estop, bool pf)
 void app_main(void)
 {
     /* 1) Her şeyden önce röle KAPALI (FW-1303). */
-    yt_relay_init(CONFIG_YT_PIN_RELAY, CONFIG_YT_RELAY_ACTIVE_HIGH);
+#if CONFIG_YT_RELAY_ACTIVE_HIGH
+    yt_relay_init(CONFIG_YT_PIN_RELAY, true);
+#else /* bool seçenek kapalıyken sdkconfig.h'de hiç tanımlanmaz: değer olarak kullanılamaz */
+    yt_relay_init(CONFIG_YT_PIN_RELAY, false);
+#endif
 
     /* 2) Sürüm (FW-1301 AC: açılışta log'a basılır). */
     const esp_app_desc_t *app = esp_app_get_description();
