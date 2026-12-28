@@ -129,10 +129,12 @@ async function run() {
   check('Test 1: Personel oluşturuldu', personnelRes.status === 200 && !!personnelId, `yanıt: ${JSON.stringify(personnelRes.data)}`);
 
   // --- Test 2: izin talebi oluştur → vehicleAssignmentConflict=true (şoför bir araca atanmış) ---
+  const leaveStartDate = isoDatePlusDays(10);
+  const leaveEndDate = isoDatePlusDays(15);
   const leaveRes = await api('POST', `/personnel/${personnelId}/leave-requests`, ownerToken, {
     leaveType: 'YILLIK',
-    startDate: isoDatePlusDays(10),
-    endDate: isoDatePlusDays(15),
+    startDate: leaveStartDate,
+    endDate: leaveEndDate,
     reason: 'Yıllık izin'
   });
   const leaveId = leaveRes.data.data?.id;
@@ -172,7 +174,10 @@ async function run() {
   );
 
   // --- Test 7: izin bakiyesi — 6 gün kullanıldı, 20 hak → 14 kaldı ---
-  const balanceRes = await api('GET', `/personnel/${personnelId}/leave-balance?year=${new Date().getUTCFullYear()}`, ownerToken);
+  // Yıl sonu geçişlerinde (22–31 Aralık) `isoDatePlusDays(10)` ertesi yıla düşer;
+  // bakiye `EXTRACT(YEAR FROM start_date)` üzerinden hesaplandığı için izin başlangıç yılı sorgulanır.
+  const leaveYear = Number(leaveStartDate.slice(0, 4));
+  const balanceRes = await api('GET', `/personnel/${personnelId}/leave-balance?year=${leaveYear}`, ownerToken);
   check(
     'Test 7: İzin bakiyesi doğru (hak=20, kullanılan=6, kalan=14)',
     balanceRes.status === 200 &&
