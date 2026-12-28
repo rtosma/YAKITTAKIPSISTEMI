@@ -59,7 +59,7 @@ export function useTransactionExports({
       const today = new Date().toISOString().split('T')[0];
       const filename = `yakit-hareketleri_${today}.xlsx`;
 
-      exportToExcelWithTotals<FuelTransaction>({
+      await exportToExcelWithTotals<FuelTransaction>({
         data: allFiltered,
         sheetName: t('customer.transactions.export.sheetName'),
         filename,

@@ -104,7 +104,7 @@ const SiteOperatorPanelContent: React.FC = () => {
   const meter = useSiteMeterEntry(siteVehicles);
 
   return (
-    <div data-testid="site-panel" className="min-h-screen bg-surface text-on-surface flex flex-col font-sans antialiased">
+    <div data-testid="site-panel" className="min-h-dvh bg-surface text-on-surface flex flex-col font-sans antialiased">
 
       <SitePanelHeader
         activeSiteName={activeSiteName}

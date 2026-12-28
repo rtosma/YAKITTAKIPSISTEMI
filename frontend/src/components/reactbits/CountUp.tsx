@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { gsap, useGSAP, prefersReducedMotion, isJsdomEnv } from '../../utils/gsap';
 
 interface CountUpProps {
@@ -11,8 +11,18 @@ interface CountUpProps {
   className?: string;
 }
 
+function formatNumericValue(
+  value: number,
+  decimals: number,
+  formatter?: (value: number) => string
+): string {
+  if (formatter) return formatter(value);
+  return decimals > 0 ? value.toFixed(decimals) : String(Math.round(value));
+}
+
 /**
  * Crisp GSAP-driven numeric transition with tabular numerals for zero layout shift.
+ * Writes directly to DOM textContent on each animation frame to avoid React re-renders.
  */
 export const CountUp: React.FC<CountUpProps> = ({
   to,
@@ -24,26 +34,31 @@ export const CountUp: React.FC<CountUpProps> = ({
   className = ''
 }) => {
   const skipAnim = prefersReducedMotion() || isJsdomEnv();
-  const [displayValue, setDisplayValue] = useState<number>(skipAnim ? to : from);
   const counterRef = useRef<{ value: number }>({ value: skipAnim ? to : from });
   const spanRef = useRef<HTMLSpanElement>(null);
+  const formatterRef = useRef(formatter);
+  formatterRef.current = formatter;
 
   useGSAP(
     () => {
+      if (!spanRef.current) return;
+
       if (prefersReducedMotion() || isJsdomEnv()) {
         counterRef.current.value = to;
-        setDisplayValue(to);
+        spanRef.current.textContent = formatNumericValue(to, decimals, formatterRef.current);
         return;
       }
 
+      const factor = Math.pow(10, decimals);
       const tween = gsap.to(counterRef.current, {
         value: to,
         duration,
         delay,
         ease: 'power2.out',
         onUpdate: () => {
-          const factor = Math.pow(10, decimals);
-          setDisplayValue(Math.round(counterRef.current.value * factor) / factor);
+          if (!spanRef.current) return;
+          const rounded = Math.round(counterRef.current.value * factor) / factor;
+          spanRef.current.textContent = formatNumericValue(rounded, decimals, formatterRef.current);
         }
       });
 
@@ -54,15 +69,11 @@ export const CountUp: React.FC<CountUpProps> = ({
     { scope: spanRef, dependencies: [to, duration, delay, decimals] }
   );
 
-  const formatted = formatter
-    ? formatter(displayValue)
-    : decimals > 0
-      ? displayValue.toFixed(decimals)
-      : String(Math.round(displayValue));
+  const initialText = formatNumericValue(skipAnim ? to : from, decimals, formatter);
 
   return (
     <span ref={spanRef} className={`tabular-nums ${className}`}>
-      {formatted}
+      {initialText}
     </span>
   );
 };
