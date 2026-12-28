@@ -162,7 +162,7 @@ export const CustomerLayout: React.FC = () => {
   const isNotificationsActive = currentPath === '/panel/notifications';
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex font-sans antialiased">
+    <div className="min-h-dvh bg-surface text-on-surface flex font-sans antialiased">
 
       {/* MOBILE MENU BACKDROP OVERLAY */}
       {isMobileMenuOpen && (
@@ -175,7 +175,7 @@ export const CustomerLayout: React.FC = () => {
       {/* COMPACT ACCORDION SIDEBAR */}
       <aside
         data-lenis-prevent=""
-        className={`fixed left-0 top-0 h-screen w-60 bg-surface-container-low border-r border-slate-200/80 flex flex-col z-50 select-none transition-transform duration-200 md:translate-x-0 ${
+        className={`fixed left-0 top-0 h-dvh w-60 bg-surface-container-low border-r border-slate-200/80 flex flex-col z-50 select-none transition-transform duration-200 md:translate-x-0 ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         {/* Compact Brand Header */}
@@ -272,7 +272,7 @@ export const CustomerLayout: React.FC = () => {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="p-2.5 border-t border-slate-100 shrink-0">
+        <div className="p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] border-t border-slate-100 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -288,7 +288,7 @@ export const CustomerLayout: React.FC = () => {
       </aside>
 
       {/* MAIN CONTENT WRAPPER */}
-      <div className="flex-1 flex flex-col min-w-0 md:ml-60 min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 md:ml-60 min-h-dvh">
 
         {/* SLIM TOP BAR */}
         <header className="h-14 bg-surface-container-low/95 backdrop-blur-md border-b border-slate-200/80 flex justify-between items-center px-4 md:px-6 sticky top-0 z-30 select-none">

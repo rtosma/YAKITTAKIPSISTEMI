@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { t } from './i18n';
@@ -23,44 +24,59 @@ const queryClient = new QueryClient({
   }
 });
 
-// Pages & Layouts
+// Eagerly loaded landing page for instant first paint on `/` and `/login`
 import { LoginPage } from './pages/auth/LoginPage';
-import { SiteLoginPage } from './pages/auth/SiteLoginPage';
-import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
-import { ForcedPasswordChangePage } from './pages/auth/ForcedPasswordChangePage';
-import { WelcomeScreen } from './pages/system/WelcomeScreen';
-import { NotFoundPage } from './pages/system/NotFoundPage';
-import { ForbiddenPage } from './pages/system/ForbiddenPage';
-import { CustomerLayout } from './layouts/CustomerLayout';
-import { DeveloperLayout } from './layouts/DeveloperLayout';
-import { SiteOperatorPanel } from './pages/santiye/SiteOperatorPanel';
 import { PermissionRoute } from './components/auth/PermissionRoute';
 import { PANELS } from './utils/permissions';
 
-// Customer Pages
-import { OverviewPage } from './pages/customer/OverviewPage';
-import { SitesPage } from './pages/customer/SitesPage';
-import { VehiclesPage } from './pages/customer/VehiclesPage';
-import { MeterReadingsPage } from './pages/customer/MeterReadingsPage';
-import { DriversPage } from './pages/customer/DriversPage';
-import { DriverPerformancePage } from './pages/customer/DriverPerformancePage';
-import { TransactionsPage } from './pages/customer/TransactionsPage';
-import { TankStatusPage } from './pages/customer/TankStatusPage';
-import { DeviceManagementPage } from './pages/customer/DeviceManagementPage';
-import { ArchivePage } from './pages/customer/ArchivePage';
-import { NotificationsPage } from './pages/customer/NotificationsPage';
-import { ReportsPage } from './pages/customer/ReportsPage';
-import { SettingsPage } from './pages/customer/SettingsPage';
-import { CrossSitePage } from './pages/customer/CrossSitePage';
-import { ModulesPage } from './pages/customer/ModulesPage';
+// Route-level code splitting: keeps heavy charts, admin views, and role-specific panels
+// out of the initial bundle (react-best-practices: bundle-dynamic-imports).
+const SiteLoginPage = lazy(() => import('./pages/auth/SiteLoginPage').then((m) => ({ default: m.SiteLoginPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
+const ForcedPasswordChangePage = lazy(() => import('./pages/auth/ForcedPasswordChangePage').then((m) => ({ default: m.ForcedPasswordChangePage })));
+const WelcomeScreen = lazy(() => import('./pages/system/WelcomeScreen').then((m) => ({ default: m.WelcomeScreen })));
+const NotFoundPage = lazy(() => import('./pages/system/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+const ForbiddenPage = lazy(() => import('./pages/system/ForbiddenPage').then((m) => ({ default: m.ForbiddenPage })));
+const CustomerLayout = lazy(() => import('./layouts/CustomerLayout').then((m) => ({ default: m.CustomerLayout })));
+const DeveloperLayout = lazy(() => import('./layouts/DeveloperLayout').then((m) => ({ default: m.DeveloperLayout })));
+const SiteOperatorPanel = lazy(() => import('./pages/santiye/SiteOperatorPanel').then((m) => ({ default: m.SiteOperatorPanel })));
 
-// Developer Pages
-import { DeveloperOverviewPage } from './pages/developer/DeveloperOverviewPage';
-import { TenantsPage } from './pages/developer/TenantsPage';
-import { DevicesPage } from './pages/developer/DevicesPage';
-import { LiveLogsPage } from './pages/developer/LiveLogsPage';
-import { SystemHealthPage } from './pages/developer/SystemHealthPage';
+// Customer Pages (lazy chunks)
+const OverviewPage = lazy(() => import('./pages/customer/OverviewPage').then((m) => ({ default: m.OverviewPage })));
+const SitesPage = lazy(() => import('./pages/customer/SitesPage').then((m) => ({ default: m.SitesPage })));
+const VehiclesPage = lazy(() => import('./pages/customer/VehiclesPage').then((m) => ({ default: m.VehiclesPage })));
+const MeterReadingsPage = lazy(() => import('./pages/customer/MeterReadingsPage').then((m) => ({ default: m.MeterReadingsPage })));
+const DriversPage = lazy(() => import('./pages/customer/DriversPage').then((m) => ({ default: m.DriversPage })));
+const DriverPerformancePage = lazy(() => import('./pages/customer/DriverPerformancePage').then((m) => ({ default: m.DriverPerformancePage })));
+const TransactionsPage = lazy(() => import('./pages/customer/TransactionsPage').then((m) => ({ default: m.TransactionsPage })));
+const TankStatusPage = lazy(() => import('./pages/customer/TankStatusPage').then((m) => ({ default: m.TankStatusPage })));
+const DeviceManagementPage = lazy(() => import('./pages/customer/DeviceManagementPage').then((m) => ({ default: m.DeviceManagementPage })));
+const ArchivePage = lazy(() => import('./pages/customer/ArchivePage').then((m) => ({ default: m.ArchivePage })));
+const NotificationsPage = lazy(() => import('./pages/customer/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
+const ReportsPage = lazy(() => import('./pages/customer/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const SettingsPage = lazy(() => import('./pages/customer/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const CrossSitePage = lazy(() => import('./pages/customer/CrossSitePage').then((m) => ({ default: m.CrossSitePage })));
+const ModulesPage = lazy(() => import('./pages/customer/ModulesPage').then((m) => ({ default: m.ModulesPage })));
+
+// Developer Pages (lazy chunks)
+const DeveloperOverviewPage = lazy(() => import('./pages/developer/DeveloperOverviewPage').then((m) => ({ default: m.DeveloperOverviewPage })));
+const TenantsPage = lazy(() => import('./pages/developer/TenantsPage').then((m) => ({ default: m.TenantsPage })));
+const DevicesPage = lazy(() => import('./pages/developer/DevicesPage').then((m) => ({ default: m.DevicesPage })));
+const LiveLogsPage = lazy(() => import('./pages/developer/LiveLogsPage').then((m) => ({ default: m.LiveLogsPage })));
+const SystemHealthPage = lazy(() => import('./pages/developer/SystemHealthPage').then((m) => ({ default: m.SystemHealthPage })));
+
+function RouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="min-h-dvh flex items-center justify-center bg-surface text-on-surface-variant"
+    >
+      <div className="w-6 h-6 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
+    </div>
+  );
+}
 
 /**
  * FE-817 — test seam for the error boundary (frontend/e2e/error-states.spec.ts).
@@ -98,6 +114,7 @@ export function App() {
         <DevErrorTrigger />
         <RfidUnmatchedAlerts />
         <QuotaExhaustedAlerts />
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
           {/* Home Login Page */}
           <Route path="/" element={<LoginPage />} />
@@ -188,6 +205,7 @@ export function App() {
           {/* Global Fallback Catch-All -> Modern 404 Page */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
         </SmoothScrollProvider>
       </BrowserRouter>
     </AppProvider>

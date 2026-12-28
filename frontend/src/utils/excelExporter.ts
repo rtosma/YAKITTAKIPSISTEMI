@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { formatCurrency } from './format';
 
 export interface ExportColumnConfig<T> {
@@ -21,8 +20,9 @@ export interface ExportOptions<T> {
 /**
  * Reusable helper function to export tabular data to an Excel (.xlsx) file
  * with an automatically calculated "GENEL TOPLAM" (Grand Total) row at the bottom.
+ * Dynamically imports SheetJS (`xlsx`) on demand so it stays out of the initial bundle.
  */
-export function exportToExcelWithTotals<T>(options: ExportOptions<T>) {
+export async function exportToExcelWithTotals<T>(options: ExportOptions<T>): Promise<void> {
   const {
     data,
     columns,
@@ -71,7 +71,8 @@ export function exportToExcelWithTotals<T>(options: ExportOptions<T>) {
   // Combine rows + total summary row
   const fullExportData = [...rawRows, totalsObj];
 
-  // 3. Create Worksheet & Workbook
+  // 3. Dynamically load SheetJS and create Worksheet & Workbook
+  const XLSX = await import('xlsx');
   const worksheet = XLSX.utils.json_to_sheet(fullExportData);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);

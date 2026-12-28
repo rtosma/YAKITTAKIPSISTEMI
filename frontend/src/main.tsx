@@ -30,7 +30,7 @@ createRoot(document.getElementById('root')!).render(
         const apiTraceId = getLastApiTraceId();
         const supportCode = apiTraceId || eventId || t('errors.noSupportCode');
         return (
-          <div data-testid="error-boundary-screen" role="alert" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', fontFamily: 'Inter, sans-serif', background: '#f6f6f6', color: '#18181b' }}>
+          <div data-testid="error-boundary-screen" role="alert" style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', fontFamily: 'Inter, sans-serif', background: '#f6f6f6', color: '#18181b' }}>
             <div style={{ maxWidth: '480px', textAlign: 'center', background: '#ffffff', padding: '2rem', borderRadius: '1rem', border: '1px solid #e5e7eb', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }}>
               <h1 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{t('errors.boundaryTitle')}</h1>
               <p style={{ fontSize: '0.875rem', color: '#6b7280', marginTop: '0.5rem' }}>

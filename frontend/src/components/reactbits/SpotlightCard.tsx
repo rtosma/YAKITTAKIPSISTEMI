@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { prefersReducedMotion } from '../../utils/gsap';
 
 interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -6,8 +6,16 @@ interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
   spotlightColor?: string;
 }
 
+function supportsFineHover(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
 /**
  * Subtle ReactBits-inspired SpotlightCard tuned for clean B2B SaaS dashboards.
+ * Updates overlay styles via DOM ref to avoid per-frame React re-renders on pointer move.
  */
 export const SpotlightCard: React.FC<SpotlightCardProps> = ({
   children,
@@ -19,24 +27,27 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
   ...rest
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [opacity, setOpacity] = useState(0);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   const handleMouseMove: React.MouseEventHandler<HTMLDivElement> = (e) => {
     onMouseMove?.(e);
-    if (!cardRef.current || prefersReducedMotion()) return;
+    if (!cardRef.current || !overlayRef.current || prefersReducedMotion() || !supportsFineHover()) return;
     const rect = cardRef.current.getBoundingClientRect();
-    setPosition({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    overlayRef.current.style.background = `radial-gradient(240px circle at ${x}px ${y}px, ${spotlightColor}, transparent 72%)`;
   };
 
   const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = (e) => {
     onMouseEnter?.(e);
-    if (!prefersReducedMotion()) setOpacity(1);
+    if (!overlayRef.current || prefersReducedMotion() || !supportsFineHover()) return;
+    overlayRef.current.style.opacity = '1';
   };
 
   const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = (e) => {
     onMouseLeave?.(e);
-    setOpacity(0);
+    if (!overlayRef.current) return;
+    overlayRef.current.style.opacity = '0';
   };
 
   return (
@@ -49,11 +60,12 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
       {...rest}
     >
       <div
+        ref={overlayRef}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-200"
         style={{
-          opacity,
-          background: `radial-gradient(240px circle at ${position.x}px ${position.y}px, ${spotlightColor}, transparent 72%)`
+          opacity: 0,
+          background: `radial-gradient(240px circle at 0px 0px, ${spotlightColor}, transparent 72%)`
         }}
       />
       <div className="relative z-10 h-full">{children}</div>

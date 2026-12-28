@@ -69,7 +69,7 @@ export const DeveloperLayout: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex font-sans antialiased">
+    <div className="min-h-dvh bg-surface text-on-surface flex font-sans antialiased">
 
       {/* MOBILE MENU BACKDROP OVERLAY */}
       {isMobileMenuOpen && (
@@ -82,7 +82,7 @@ export const DeveloperLayout: React.FC = () => {
       {/* DEVELOPER SIDEBAR */}
       <aside
         data-lenis-prevent=""
-        className={`fixed left-0 top-0 h-screen w-60 bg-surface-container-low border-r border-slate-200/80 flex flex-col z-50 select-none transition-transform duration-200 md:translate-x-0 ${
+        className={`fixed left-0 top-0 h-dvh w-60 bg-surface-container-low border-r border-slate-200/80 flex flex-col z-50 select-none transition-transform duration-200 md:translate-x-0 ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         <div className="h-14 px-4 border-b border-slate-200/80 flex items-center gap-2.5 shrink-0">
@@ -123,7 +123,7 @@ export const DeveloperLayout: React.FC = () => {
         </nav>
 
         {/* Sidebar Footer - Hardware status */}
-        <div className="p-3 border-t border-slate-100 space-y-2.5 shrink-0">
+        <div className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] border-t border-slate-100 space-y-2.5 shrink-0">
           <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 text-xs font-mono space-y-1">
             <div className="flex items-center justify-between text-on-surface-variant font-medium text-[11px]">
               <span>{t('layout.developer.mqttBroker')}</span>
@@ -147,7 +147,7 @@ export const DeveloperLayout: React.FC = () => {
       </aside>
 
       {/* MAIN CONTENT WRAPPER */}
-      <div className="flex-1 flex flex-col min-w-0 md:ml-60 min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 md:ml-60 min-h-dvh">
 
         {/* DEVELOPER HEADER */}
         <header className="h-14 bg-surface-container-low/95 backdrop-blur-md border-b border-slate-200/80 flex justify-between items-center px-4 md:px-6 sticky top-0 z-30 select-none">
@@ -157,9 +157,10 @@ export const DeveloperLayout: React.FC = () => {
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? t('layout.menu.close') : t('layout.menu.open')}
+              aria-expanded={isMobileMenuOpen}
               className="md:hidden p-1.5 text-on-surface hover:bg-slate-100 rounded-lg cursor-pointer"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
 
             <span className="text-sm font-semibold text-on-surface tracking-tight">
